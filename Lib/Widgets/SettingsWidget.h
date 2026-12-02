@@ -3,6 +3,8 @@
 
 #include <QFrame>
 
+#include "ToolsType.h"
+
 class QCheckBox;
 class QCloseEvent;
 class QComboBox;
@@ -57,7 +59,10 @@ namespace UI {
         QComboBox*   languageCombo_{nullptr};
 
         QCheckBox* notificationsCheck_{nullptr};
-        // applyButton_ удалён
+
+        QLabel    *solverLabel_ = nullptr;
+        QComboBox *solverCombo_ = nullptr;
+
     };
 
 } // namespace UI

@@ -13,6 +13,8 @@
 #include <QSlider>
 #include <QVBoxLayout>
 
+#include "ToolsType.h"
+
 namespace {
     constexpr int kSliderScale = 100;
     constexpr int kSliderMax = 10000;
@@ -37,7 +39,44 @@ namespace {
             default: return UI::SettingsSystem::Language::English;
         }
     }
+
+    int solverToIndex(UI::SolverType t) {
+        using S = UI::SolverType;
+        switch (t) {
+            case S::ML:     return 0;
+            case S::LM:     return 1;
+            case S::DOGLEG: return 2;
+            case S::NG:     return 3;
+            default:        return 0;
+        }
+    }
+
+
 } // namespace
+
+UI::SolverType solverFromIndex(int index) {
+    using S = UI::SolverType;
+    switch (index) {
+        case 1: return S::LM;
+        case 2: return S::DOGLEG;
+        case 3: return S::NG;
+        default: return S::ML;
+    }
+}
+
+UI::SolverType UI::SettingsSystem::solverType() const {
+    const int v = settings_.value("solverType", 0).toInt();
+    switch (v) {
+        case 1: return SolverType::LM;
+        case 2: return SolverType::DOGLEG;
+        case 3: return SolverType::NG;
+        default: return SolverType::ML;
+    }
+}
+
+void UI::SettingsSystem::setSolverType(SolverType type) {
+    settings_.setValue("solverType", static_cast<int>(type));
+}
 
 UI::SettingsWidget::SettingsWidget(SettingsSystem *settings, QWidget *parent)
     : QWidget(parent),
@@ -116,6 +155,13 @@ UI::SettingsWidget::SettingsWidget(SettingsSystem *settings, QWidget *parent)
 
     layout_->addStretch();
 
+    auto *solverRow = new QHBoxLayout();
+    solverLabel_ = new QLabel(this);
+    solverCombo_ = new QComboBox(this);
+    solverRow->addWidget(solverLabel_);
+    solverRow->addWidget(solverCombo_, 1);
+    layout_->addLayout(solverRow);
+
     wireSignals();
     translate();
     loadFromSettings();
@@ -169,6 +215,11 @@ void UI::SettingsWidget::wireSignals() {
         if (settings_) settings_->setLanguage(languageFromIndex(idx));
         emit settingsChanged();
     });
+
+    connect(solverCombo_, &QComboBox::currentIndexChanged, this, [this](int idx) {
+    if (settings_) settings_->setSolverType(solverFromIndex(idx));
+    emit settingsChanged();
+});
 }
 
 
@@ -202,6 +253,7 @@ void UI::SettingsWidget::loadFromSettings() {
     const QSignalBlocker b6(snapStepSlider_);
     const QSignalBlocker b7(languageCombo_);
     const QSignalBlocker b8(notificationsCheck_);
+    const QSignalBlocker b9(solverCombo_);
 
     notificationsCheck_->setChecked(settings_->isNotificationsEnabled());
 
@@ -218,6 +270,9 @@ void UI::SettingsWidget::loadFromSettings() {
 
     if (languageCombo_->count() >= 3)
         languageCombo_->setCurrentIndex(languageToIndex(settings_->language()));
+
+    if (solverCombo_->count() >= 4)
+        solverCombo_->setCurrentIndex(solverToIndex(settings_->solverType()));
 }
 
 
@@ -261,4 +316,16 @@ void UI::SettingsWidget::translate() const {
     }
 
     if (notificationsCheck_) notificationsCheck_->setText(tr("Show notifications"));
+
+    if (solverLabel_) solverLabel_->setText(tr("Solver:"));
+    if (solverCombo_) {
+        const int current = solverCombo_->currentIndex();
+        const QSignalBlocker blocker(solverCombo_);
+        solverCombo_->clear();
+        solverCombo_->addItem(tr("ML"));
+        solverCombo_->addItem(tr("LM"));
+        solverCombo_->addItem(tr("DOGLEG"));
+        solverCombo_->addItem(tr("NG"));
+        solverCombo_->setCurrentIndex(current >= 0 ? current : 0);
+    }
 }

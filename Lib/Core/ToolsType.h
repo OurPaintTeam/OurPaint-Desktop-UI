@@ -56,6 +56,13 @@ namespace UI {
         None,
         Size
     };
+
+    enum class SolverType {
+        ML,
+        LM,
+        DOGLEG,
+        NG,
+    };
 } // namespace UI
 
 Q_DECLARE_METATYPE(UI::PrimitiveType)

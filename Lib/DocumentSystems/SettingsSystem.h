@@ -6,6 +6,8 @@
 #include <QString>
 #include <optional>
 
+#include "ToolsType.h"
+
 namespace UI {
 
     class SettingsSystem {
@@ -64,6 +66,8 @@ namespace UI {
         double snapStep() const;
         void setSnapStep(double step);
 
+        UI::SolverType solverType() const;
+        void setSolverType(SolverType type);
         bool isNotificationsEnabled() const;
         void setNotificationsEnabled(bool enabled);
 
