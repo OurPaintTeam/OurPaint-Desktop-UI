@@ -24,7 +24,6 @@ UI::MenuButton::MenuButton(const QString& text, QMenu* menu, QWidget* parent)
     setFont(f);
 
     if (menu) {
-        //setMenu(menu);
 
         connect(menu, &QMenu::aboutToShow, this, [this]() {
             setChecked(true);
@@ -57,7 +56,6 @@ void UI::MenuButton::bindMenu(QMenu* menu) {
         return;
     }
 
-   // setMenu(menu_);
 
     for (auto* action: menu_->actions()) {
         connect(action, &QAction::triggered, this, [this, action]() {
@@ -176,14 +174,14 @@ void UI::MenuButton::wheelEvent(QWheelEvent* event) {
     }
 
     if (event->angleDelta().y() > 0) {
-        // вверх
+        // Move the selected action up.
         if (index > blockStart) {
             index--;
         } else {
             index = blockEnd;
         }
     } else {
-        // вниз
+        // Move the selected action down.
         if (index < blockEnd) {
             index++;
         } else {

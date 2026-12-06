@@ -2,11 +2,12 @@
 
 #include <QDrag>
 
-#include "DraggleButton.h"
+#include "DraggableButton.h"
 
 #include  <QHBoxLayout>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPixmap>
 
 #include "MenuButton.h"
 
@@ -55,10 +56,10 @@ QPushButton* UI::ContainerWidget::addButton(const QIcon& icon) {
         return nullptr;
     }
 
-    auto* btn = new DraggleButton(icon, this);
+    auto* btn = new DraggableButton(icon, this);
 
     connect(btn,
-            &DraggleButton::rightClicked,
+            &DraggableButton::rightClicked,
             this,
             &ContainerWidget::startDrag);
 
@@ -73,10 +74,10 @@ QPushButton* UI::ContainerWidget::addButton(const QString& text) {
         return nullptr;
     }
 
-    auto* btn = new DraggleButton(text, this);
+    auto* btn = new DraggableButton(text, this);
 
     connect(btn,
-            &DraggleButton::rightClicked,
+            &DraggableButton::rightClicked,
             this,
             &ContainerWidget::startDrag);
 
@@ -124,6 +125,14 @@ void UI::ContainerWidget::startDrag() {
     );
 
     drag->setMimeData(mime.release());
+
+    // Show the actual tool group instead of the platform's generic drag glyph.
+    QPixmap preview(size() * devicePixelRatioF());
+    preview.setDevicePixelRatio(devicePixelRatioF());
+    preview.fill(Qt::transparent);
+    render(&preview);
+    drag->setPixmap(preview);
+    drag->setHotSpot(rect().center());
     drag->exec(Qt::MoveAction);
 
     setCursor(Qt::ArrowCursor);
@@ -142,8 +151,12 @@ UI::SlotWidget* UI::ContainerWidget::currentSlot() const {
 
 void UI::ContainerWidget::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::RightButton) {
+        e->accept();
         startDrag();
+        return;
     }
+
+    QWidget::mousePressEvent(e);
 }
 
 

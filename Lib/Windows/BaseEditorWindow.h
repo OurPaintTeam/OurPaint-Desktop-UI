@@ -4,7 +4,6 @@
 #include <QString>
 
 #include "BaseWindow.h"
-#include "SettingsSystem.h"
 
 class QLineEdit;
 class QOpenGLWindow;
@@ -36,13 +35,6 @@ namespace UI {
         void setQWindowRender(QWindow *engine) const;
         void setCommandConsoleEngine(QLineEdit *engine) const;
 
-        virtual void setSettings(UI::SettingsSystem* settings) const;
-
-    signals:
-        void sentCommandTriggered(const qint64 id, const QString command);
-        void primitiveTriggered(const qint64 id, PrimitiveType type);
-        void constraintTriggered(const qint64 id, ConstraintType type);
-        void toolsTriggered(const qint64 id, ToolsType type);
 
     protected:
         void initEditor(BaseEditorPage *editorPage);

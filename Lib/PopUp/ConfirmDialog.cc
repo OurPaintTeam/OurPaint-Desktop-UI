@@ -34,6 +34,10 @@ void UI::ConfirmDialog::setupButtons(const QString& yesText, const QString& noTe
     noButton_ = new QPushButton(noText, this);
     noButton_->setObjectName("ConfirmDialogNoButton");
     noButton_->setFixedHeight(26);
+
+    cancelButton_ = new QPushButton(tr("Cancel"), this);
+    cancelButton_->setObjectName("ConfirmDialogNoButton");
+    cancelButton_->setFixedHeight(26);
     
     QLayoutItem* item;
     while ((item = buttonLayout_->takeAt(0)) != nullptr) {
@@ -41,12 +45,14 @@ void UI::ConfirmDialog::setupButtons(const QString& yesText, const QString& noTe
     }
     
     buttonLayout_->addStretch();
+    buttonLayout_->addWidget(cancelButton_);
     buttonLayout_->addWidget(noButton_);
     buttonLayout_->addWidget(yesButton_);
     buttonLayout_->addStretch();
     
     connect(yesButton_, &QPushButton::clicked, this, &ConfirmDialog::onYesClicked);
     connect(noButton_, &QPushButton::clicked, this, &ConfirmDialog::onNoClicked);
+    connect(cancelButton_, &QPushButton::clicked, this, &ConfirmDialog::onCancelClicked);
 }
 
 void UI::ConfirmDialog::setYesButtonText(const QString& text) {
@@ -68,5 +74,10 @@ void UI::ConfirmDialog::onYesClicked() {
 
 void UI::ConfirmDialog::onNoClicked() {
     emit noClicked();
+    close();
+}
+
+void UI::ConfirmDialog::onCancelClicked() {
+    emit cancelClicked();
     close();
 }

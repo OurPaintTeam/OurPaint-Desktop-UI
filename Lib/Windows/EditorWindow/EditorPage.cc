@@ -1,8 +1,10 @@
 #include "EditorPage.h"
 
 #include <QEvent>
+#include <QDebug>
 #include <QFileDialog>
-#include <qguiapplication.h>
+#include <QStandardPaths>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QPushButton>
 #include <QScreen>
@@ -12,13 +14,11 @@
 
 #include "ContainerWidget.h"
 #include "InputWidget.h"
-#include "NameInputWidget.h"
-#include "NavigationWidget.h"
 #include "PathInputWidget.h"
 #include "SideMenu.h"
 #include "TabBar.h"
 #include "ToolBar.h"
-#include "ToolsType.h"
+#include "ToolTypes.h"
 #include "TopBarEditor.h"
 
 
@@ -37,14 +37,6 @@ UI::EditorPage::EditorPage(QWidget* parent)
 }
 
 
-void UI::EditorPage::setDefaultProjectPath(const QString& path) {
-    defaultProjectPath_ = path;
-}
-
-void UI::EditorPage::setDefaultScriptPath(const QString& path) {
-    defaultScriptPath_ = path;
-}
-
 qint64  UI::EditorPage::getActiveTabId() const {
     return tabBar_->getActiveTabId();
 }
@@ -53,13 +45,16 @@ void UI::EditorPage::setActiveTabId(qint64 id) {
     tabBar_->setActiveTabId(id);
 }
 
+UI::TabBar* UI::EditorPage::getTabBar() const { return tabBar_; }
+UI::TopBarEditor* UI::EditorPage::getTopBar() const { return topBar_; }
+
+
 void UI::EditorPage::initUI() {
     initBaseEditorPage();
     createTopBar();
     createSideColumns();
     createCenterColumn();
     createWorkspace();
-    createNavigation();
     createSideContainers();
     assembleLayout();
     updatePageSlot();
@@ -67,26 +62,10 @@ void UI::EditorPage::initUI() {
 
 
 void UI::EditorPage::setupConnections() {
-    connect(tabBar_, &TabBar::openLightEditorWindowTriggered, this, &EditorPage::openLightEditorWindowTriggered);
     connect(tabBar_, &TabBar::setActiveTabTriggered, this, [this](const qint64 id) {
         setActiveID(id);
-        emit setActiveTabTriggered(id);
-    });
-    connect(tabBar_, &TabBar::createTabTriggered, this, [this](const QString& name) {
-    emit createFileTriggered(name,false);
     });
     connect(tabBar_, &TabBar::allTabsCloseTriggered, this, &EditorPage::updatePageSlot);
-    connect(tabBar_, &TabBar::renameTabTriggered, this, &EditorPage::renameTabTriggered);
-    connect(tabBar_, &TabBar::removeTabTriggered, this, &EditorPage::removeTabTriggered);
-    connect(tabBar_, &TabBar::closeTabTriggered, this, &EditorPage::closeTabTriggered);
-    connect(tabBar_, &TabBar::tabMovedToAnotherWindow, this, &EditorPage::tabMovedToAnotherWindow);
-
-    connect(navigationPage_, &NavigationWidget::closeApplicationTriggered, this,
-            &EditorPage::closeApplicationTriggered);
-    connect(navigationPage_, &NavigationWidget::goToStartWindowTriggered, this,
-            &EditorPage::goToStartWindowTriggered);
-    connect(navigationPage_, &NavigationWidget::createFileTriggered, this,
-            &EditorPage::createFileSlot);
 
     connect(infoButton_, &QPushButton::clicked, this, &EditorPage::openInformationPanel);
     connect(messengerButton_, &QPushButton::clicked, this, &EditorPage::openMessengerPanel);
@@ -94,21 +73,13 @@ void UI::EditorPage::setupConnections() {
     connect(topBar_, &TopBarEditor::projectTriggered,
             this,    &EditorPage::onProjectAction);
 
-    connect(topBar_, &TopBarEditor::collaborationTriggered,
-            this, &EditorPage::collaborationTriggered);
-    connect(topBar_, &TopBarEditor::versionTriggered,
-            this, &EditorPage::versionTriggered);
-
-
-  connect(topBar_, &TopBarEditor::settingsChanged,
-        this, &EditorPage::settingsChanged);
 }
 
 
 void UI::EditorPage::onProjectAction(UI::projectMenuType p)
 {
     switch (p) {
-        case UI::projectMenuType::createFile: createFileSlot();        break;
+        case UI::projectMenuType::createFile: emit createFileFromMenuTriggered(); break;
         case UI::projectMenuType::openFile:   openFileSlot();          break;
         case UI::projectMenuType::exportFile: emit exportFileTriggered(); break;
         case UI::projectMenuType::scriptFile: onOpenScriptSlot();      break;
@@ -120,9 +91,6 @@ void UI::EditorPage::createTopBar() {
     mainLayout_->insertWidget(0, topBar_);
 }
 
-void UI::EditorPage::setSettings(SettingsSystem* settings) const{
-    if (topBar_) topBar_->setSettings(settings);
-}
 
 void UI::EditorPage::createSideColumns() {
     leftColumn_  = new SideMenu(mainArea_);
@@ -156,11 +124,6 @@ void UI::EditorPage::createWorkspace() {
 }
 
 
-void UI::EditorPage::createNavigation() {
-    navigationPage_ = new NavigationWidget(centerWidget_);
-    centerStack_->addWidget(navigationPage_);
-}
-
 
 void UI::EditorPage::createSideContainers() {
     infoContainer_ = new ContainerWidget(ContainerType::Side, Qt::Vertical);
@@ -183,16 +146,15 @@ void UI::EditorPage::assembleLayout() const {
 
     leftColumn_->hide();
     rightColumn_->hide();
-    //tabBar_->hide();
 }
 
 
 
-void UI::EditorPage::updatePageSlot() const {
+void UI::EditorPage::updatePageSlot() {
     if (tabBar_->isEmptyTab()) {
-        centerStack_->setCurrentWidget(navigationPage_);
         toolBar_->hideAllElements();
         topBar_->setConsoleButtonEnabled(false);
+        emit returnToStartPageTriggered();
         return;
     }
 
@@ -222,132 +184,51 @@ void UI::EditorPage::openMessengerPanel() const {
 
 
 void UI::EditorPage::onOpenScriptSlot() {
-    auto* prompt = new PathInputWidget(tr("Script Path:"), this, UI::PathMode::Txt);
-    prompt->setDefaultText(defaultScriptPath_);
-
-    prompt->setAttribute(Qt::WA_DeleteOnClose, true);
-
-    const QSize  size      = prompt->sizeHint();
-    const QPoint globalPos = QCursor::pos();
-
-    QScreen* screen = QGuiApplication::screenAt(globalPos);
-    if (!screen) screen = QGuiApplication::primaryScreen();
-    const QRect avail = screen->availableGeometry();
-
-    int x = globalPos.x();
-    int y = globalPos.y();
-    if (x + size.width()  > avail.right())  x = avail.right()  - size.width();
-    if (y + size.height() > avail.bottom()) y = avail.bottom() - size.height();
-    if (x < avail.left()) x = avail.left();
-    if (y < avail.top())  y = avail.top();
-
-    prompt->move(x, y);
-    prompt->show();
-    prompt->raise();
-    prompt->activateWindow();
-
-    connect(prompt, &InputWidget::inputEnteredTriggered, this,
-            [this, prompt](const QString& text) {
-                prompt->deleteLater();
-                if (text.isEmpty()) return;
-                emit scriptTriggered(text);
-            });
+    const QString base = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Open script"), base,
+        tr("Text files (*.txt);;All files (*)"));
+    if (!path.isEmpty()) {
+        qDebug() << "[UI] script selected:" << path;
+        emit scriptTriggered(path);
+    } else {
+        qDebug() << "[UI] script selection cancelled";
+    }
 }
-
 
 void UI::EditorPage::openFileSlot() {
-    auto* prompt = new PathInputWidget(tr("File Path:"), this, UI::PathMode::Ourp);
-    prompt->setDefaultText(defaultProjectPath_);
-    prompt->setCheckBoxQuestion(tr("Open in new window"));
-
-    prompt->setAttribute(Qt::WA_DeleteOnClose, true);
-
-    const QSize  size      = prompt->sizeHint();
-    const QPoint globalPos = QCursor::pos();
-
-    QScreen* screen = QGuiApplication::screenAt(globalPos);
-    if (!screen) screen = QGuiApplication::primaryScreen();
-    const QRect avail = screen->availableGeometry();
-
-    int x = globalPos.x();
-    int y = globalPos.y();
-    if (x + size.width()  > avail.right())  x = avail.right()  - size.width();
-    if (y + size.height() > avail.bottom()) y = avail.bottom() - size.height();
-    if (x < avail.left()) x = avail.left();
-    if (y < avail.top())  y = avail.top();
-
-    prompt->move(x, y);
-    prompt->show();
-    prompt->raise();
-    prompt->activateWindow();
-
-
-    connect(prompt, &InputWidget::inputEnteredTriggered, this,
-            [this, prompt](const QString& text) {
-                const bool newWindow = prompt->isCheckBoxChecked();
-                prompt->close();
-                if (text.isEmpty()) return;
-                emit openFileTriggered(text, newWindow);
-            });
+    const QString base = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Open file"), base,
+        tr("OurPaint files (*.ourp);;All files (*)"));
+    if (!path.isEmpty()) {
+        qDebug() << "[UI] project selected:" << path;
+        emit openFileTriggered(path);
+    } else {
+        qDebug() << "[UI] project selection cancelled";
+    }
 }
 
 
-
-void UI::EditorPage::createFileSlot() {
-    auto* prompt = new NameInputWidget(tr("Document name:"), this);
-    prompt->setDefaultText(QStringLiteral("Untitled"));
-    prompt->setCheckBoxQuestion(tr("Open in new window"));
-
-    prompt->setAttribute(Qt::WA_DeleteOnClose, true);
-
-    const QSize  size      = prompt->sizeHint();
-    const QPoint globalPos = QCursor::pos();
-
-    QScreen* screen = QGuiApplication::screenAt(globalPos);
-    if (!screen) screen = QGuiApplication::primaryScreen();
-    const QRect avail = screen->availableGeometry();
-
-    int x = globalPos.x();
-    int y = globalPos.y();
-    if (x + size.width()  > avail.right())  x = avail.right()  - size.width();
-    if (y + size.height() > avail.bottom()) y = avail.bottom() - size.height();
-    if (x < avail.left()) x = avail.left();
-    if (y < avail.top())  y = avail.top();
-
-    prompt->move(x, y);
-    prompt->show();
-    prompt->raise();
-    prompt->activateWindow();
-
-
-    connect(prompt, &InputWidget::inputEnteredTriggered, this,
-            [this, prompt](const QString& text) {
-                const bool newWindow = prompt->isCheckBoxChecked();
-                prompt->close();
-                if (text.isEmpty()) return;
-                emit createFileTriggered(text, newWindow);
-            });
-}
-
-void UI::EditorPage::onAddTabSlot(const FileData& data) const {
+void UI::EditorPage::onAddTabSlot(const ProjectData& data) {
     tabBar_->addTabSlot(data);
     updatePageSlot();
 }
 
 
-void UI::EditorPage::onCloseTabSlot(const qint64 id) const {
+void UI::EditorPage::onCloseTabSlot(const qint64 id) {
     tabBar_->closeTabSlot(id);
     updatePageSlot();
 }
 
 
-void UI::EditorPage::onDeleteTabSlot(const qint64 id) const {
+void UI::EditorPage::onDeleteTabSlot(const qint64 id) {
     tabBar_->deleteTabSlot(id);
     updatePageSlot();
 }
 
 
-void UI::EditorPage::onRenameTabSlot(FileData& data) const {
+void UI::EditorPage::onRenameTabSlot(ProjectData& data) const {
     tabBar_->renameTab(data);
 }
 

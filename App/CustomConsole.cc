@@ -69,8 +69,6 @@ namespace AppUI {
                 if (!text().isEmpty()) {
                     commandsArray_.push_back(text());
                     index_ = commandsArray_.size();
-                    // emit sentCommandTriggered(text());
-                    // clear();
                 }
                 QLineEdit::keyPressEvent(event);
                 return;

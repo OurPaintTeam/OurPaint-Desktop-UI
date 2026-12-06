@@ -2,14 +2,21 @@
 #define OURPAINT_DESKTOP_UI_MAINWINDOW_H
 
 #include "BaseEditorWindow.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
+#include "ToolTypes.h"
 #include <QStackedWidget>
+#include <QPointer>
 
 class QCloseEvent;
+
+class QLabel;
 
 namespace UI {
     class StartPage;
     class EditorPage;
+    class PainterWidget;
+    class CommandConsole;
+    class SettingsWidget;
 
     class MainWindow final : public BaseEditorWindow {
         Q_OBJECT
@@ -21,41 +28,49 @@ namespace UI {
         void initUI() override;
         void setNotificationsEnabled(bool enable);
         void setFilesList(const QVector<ProjectData>& files) const;
-        void setDefaultFilesPath(const QString& path) const;
-        void setDefaultProjectPath(const QString& path);
-        void setDefaultScriptPath(const QString& path);
-        void addTabSlot(const FileData& data) const;
+        void addTabSlot(const ProjectData& data) const;
         void closeTabSlot(qint64 id) const;
         void deleteTabSlot(qint64 id) const;
-        void renameTabSlot(FileData& data) const;
+        void renameTabSlot(qint64 id, const QString& newName) const;
         void showStartPage();
         void showEditorPage();
         qint64 getActiveTabId() const;
         void setActiveTabId(qint64 id);
+        void setActiveTool(ToolsType tool) const;
+        void setActiveTool(PrimitiveType tool) const;
+        void setActiveTool(ConstraintType tool) const;
+        void setHintTool(ToolsType tool) const;
+        void setHintTool(PrimitiveType tool) const;
+        void setHintTool(ConstraintType tool) const;
+    void setHintTools(const QVector<ToolsType>& tools) const;
+    void setHintTools(const QVector<PrimitiveType>& tools) const;
+    void setHintTools(const QVector<ConstraintType>& tools) const;
+        void setHintAllTools() const;
+        void clearToolHints() const;
+        PainterWidget* getPainterWidget() const;
+        CommandConsole* getConsole() const;
+        SettingsWidget* getSettingsWidget() const;
+        QWidget* getRenderWidget() const;
+        QLabel* getStatisticsField() const;
 
         void closeApplicationSlot();
 
-        QStackedWidget* stack() const;
-        StartPage* startPage() const;
-        EditorPage* editorPage() const;
+        QStackedWidget* getStack() const;
+        StartPage* getStartPage() const;
+        EditorPage* getEditorPage() const;
 
     signals:
         void closeApplicationTriggered();
-        void goToStartWindowTriggered();
-        void openFileByIDTriggered(qint64 id, bool newWindow);
-        void openFileTriggered(const QString& path, bool newWindow);
-        void createFileTriggered(const QString& path, bool newWindow);
-        void tabMovedToAnotherWindow(qint64 fileId, quintptr sourceWindowPtr, quintptr targetWindowPtr);
-        void renameFileTriggered(FileData& data);
-        void deleteFileTriggered(qint64 id);
-        void renameTabTriggered(FileData& data);
-        void removeTabTriggered(qint64 id);
-        void setActiveTabTriggered(qint64 id);
+        void createFileFromTabTriggered(const QString& name);
+        void createFileFromMenuTriggered();
+        void openFileTriggered(const QString& fullPath);
+        void activeTabTriggered(qint64 id);
         void closeTabTriggered(qint64 id);
-        void openLightEditorWindowTriggered(qint64 id);
-        void onOpenScriptTriggered(const QString& path);
-        void settingsChanged();
-        void saveTriggered();
+        void deleteTabTriggered(qint64 id);
+        void renameTabTriggered(qint64 id, const QString& newName);
+        void primitiveToolTriggered(qint64 id, PrimitiveType type);
+        void constraintToolTriggered(qint64 id, ConstraintType type);
+        void toolTriggered(qint64 id, ToolsType type);
 
     protected:
         void closeEvent(QCloseEvent* event) override;
@@ -64,6 +79,7 @@ namespace UI {
         QStackedWidget* stack_{nullptr};
         StartPage* startPage_{nullptr};
         EditorPage* editorPageWidget_{nullptr};
+        QPointer<SettingsWidget> settingsWidget_;
     };
 }
 

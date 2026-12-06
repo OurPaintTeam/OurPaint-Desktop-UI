@@ -4,7 +4,6 @@
 #include <QPushButton>
 
 #include "SettingsWidget.h"
-#include "SettingsSystem.h"
 #include "SideTool.h"
 
 UI::TopBarLightEditor::TopBarLightEditor(QWidget* parent)
@@ -37,10 +36,20 @@ void UI::TopBarLightEditor::setConsole(QWidget* console) {
     BaseEditorTopBar::setConsole(console);
 }
 
-void UI::TopBarLightEditor::setSettings(SettingsSystem *settings) {
-    if (settings) {
-        settingsSystem_ = settings;
-    }
+
+UI::SettingsWidget* UI::TopBarLightEditor::getSettingsWidget() const { return settingsWidget_.data(); }
+
+void UI::TopBarLightEditor::setSettingsWidget(SettingsWidget* widget) {
+    if (settingsWidget_ == widget) { return; }
+    if (settingsConnection_) { disconnect(settingsConnection_); }
+    settingsWidget_ = widget;
+    if (!settingsWidget_) { return; }
+    settingsConnection_ = connect(btnSettings_, &QPushButton::clicked, this, [this]() {
+        if (!settingsWidget_) { return; }
+        settingsWidget_->show();
+        settingsWidget_->raise();
+        settingsWidget_->activateWindow();
+    });
 }
 
 void UI::TopBarLightEditor::createLightEditorWidgets() {
@@ -55,43 +64,15 @@ void UI::TopBarLightEditor::createLightEditorWidgets() {
     addLeftWidget(title_);
     addLeftWidget(returnBtn_);
 
-    // Добавляем настройки
     setupSettings();
 }
 
 void UI::TopBarLightEditor::setupSettings() {
     btnSettings_ = new QPushButton(QStringLiteral("⚙"), this);
     btnSettings_->setObjectName(QStringLiteral("btnSettings"));
-    constexpr auto btnSize = QSize(32, 32);
-    btnSettings_->setFixedSize(btnSize);
+    btnSettings_->setFixedSize(QSize(32, 32));
     btnSettings_->setFocusPolicy(Qt::NoFocus);
-    btnSettings_->setVisible(true);
-
     addCenterWidget(btnSettings_);
-
-    connect(btnSettings_, &QPushButton::clicked, this, [this]() {
-        if (settingsWidget_ && settingsWidget_->isVisible()) {
-            settingsWidget_->raise();
-            settingsWidget_->activateWindow();
-            return;
-        }
-
-        if (!settingsWidget_) {
-            settingsWidget_ = new SettingsWidget(settingsSystem_, this);
-            settingsWidget_->setAttribute(Qt::WA_DeleteOnClose);
-
-            connect(settingsWidget_, &QObject::destroyed, this, [this]() {
-                settingsWidget_ = nullptr;
-            });
-
-            connect(settingsWidget_, &SettingsWidget::settingsChanged,
-                    this, &TopBarLightEditor::settingsChanged);
-        }
-
-        settingsWidget_->show();
-        settingsWidget_->raise();
-        settingsWidget_->activateWindow();
-    });
 }
 
 void UI::TopBarLightEditor::changeEvent(QEvent* e) {

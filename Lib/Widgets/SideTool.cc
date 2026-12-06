@@ -3,7 +3,7 @@
 #include <QVBoxLayout>
 
 #include "SlotWidget.h"
-#include "ToolsType.h"
+#include "ToolTypes.h"
 
 
 UI::SideTool::SideTool(QWidget* parent)

@@ -4,7 +4,7 @@ QPushButton {
     border-radius: 6px;
     color: #D8D8F6;
 }
-/* Сброс — сначала */
+/* Reset button defaults. */
 QPushButton#minApplication,
 QPushButton#MaxApplication,
 QPushButton#CloseApplication {
@@ -14,7 +14,7 @@ QPushButton#CloseApplication {
     padding: 0px;
 }
 
-/* Hover — Win11-стиль */
+/* Windows 11 hover states. */
 QPushButton#minApplication:hover,
 QPushButton#MaxApplication:hover {
     background-color: rgba(255, 255, 255, 0.10);
@@ -25,7 +25,7 @@ QPushButton#MaxApplication:pressed {
     background-color: rgba(255, 255, 255, 0.18);
 }
 
-/* Close — красный (Win11) */
+/* Windows 11 close button. */
 QPushButton#CloseApplication:hover {
     background-color: #c42b1c;
 }
@@ -43,7 +43,7 @@ QPushButton#MaxApplication[nativeHovered="true"] {
 }
 
 QPushButton#CloseApplication:hover {
-    background-color: #c42b1c;                     /* ← красный */
+    background-color: #c42b1c;                     /* Close button accent. */
     border-radius: 0px;
 }
 
@@ -125,10 +125,10 @@ QPushButton#CloseApplication:hover {
 }
 
 #NoActiveTool::menu-indicator {
-    image: none;              /* убираем стрелку меню */
+    image: none;              /* Hide the menu indicator. */
 }
 #ActiveTool::menu-indicator {
-    image: none;              /* убираем стрелку меню */
+    image: none;              /* Hide the menu indicator. */
 }
 
 #ActiveTool:hover, #NoActiveTool:hover {
@@ -268,7 +268,7 @@ QPushButton {
 
 
 
-/* === Специальные кнопки === */
+/* Special-purpose buttons. */
 
 /* Go to Start */
 #startButton_ {
@@ -300,38 +300,9 @@ QPushButton {
 
 
 
-/* === Общий стиль кнопок === */
-#buttonPlaneNavigationPage QPushButton {
-    background-color: #615760;           /* как TabWidgetInActive */
-    color: #D8D8F6;
-    border: none;
-    border-radius: 6px;
-
-    padding: 8px 16px;
-    min-width: 180px;
-    min-height: 32px;
-
-    font-size: 13px;
-    font-weight: bold;
-}
-
-/* === Hover === */
-#buttonPlaneNavigationPage QPushButton:hover {
-    background-color: #7a6f79;           /* как PlusButtonTab:hover */
-    color: #FFFFFF;
-}
-
-/* === Pressed === */
-#buttonPlaneNavigationPage QPushButton:pressed {
-    background-color: #4f4e57;
-}
-
-
-
-
-/* === Кнопка OK === */
+/* Confirmation button. */
 #InputWidgetOkButton {
-    background-color: #615760;  /* как у TabWidgetInActive */
+    background-color: #615760;  /* Match the inactive tab background. */
     color: #D8D8F6;
     border: none;
     border-radius: 4px;
@@ -342,17 +313,17 @@ QPushButton {
 }
 
 #InputWidgetOkButton:hover {
-    background-color: #7a6f79;  /* как у PlusButtonTab:hover */
+    background-color: #7a6f79;  /* Match the PlusButtonTab hover state. */
     color: #FFFFFF;
 }
 
 #InputWidgetOkButton:pressed {
-    background-color: #494850;  /* как у панелей */
+    background-color: #494850;  /* Match the panel background. */
 }
 
-/* === Дополнительно: если нужен placeholder text в QLineEdit === */
+/* Optional QLineEdit placeholder styling. */
 #InputWidgetLineEdit::placeholder {
-    color: #978897;  /* основной фон приложения, для контраста */
+    color: #978897;  /* Application background contrast. */
     font-style: italic;
 }
 /* === CheckBox === */
@@ -363,7 +334,7 @@ QPushButton {
     padding-left: 2px;
 }
 
-/* индикатор */
+/* Indicator. */
 #PathInputWidgetCheckBox::indicator {
     width: 14px;
     height: 14px;
@@ -399,7 +370,7 @@ QPushButton {
 
 
 
-/* === Кнопка закрытия === */
+/* Close button. */
 #InputWidgetCloseButton {
     background-color: transparent;
     color: #D8D8F6;
@@ -409,12 +380,12 @@ QPushButton {
 }
 
 #InputWidgetCloseButton:hover {
-    background-color: rgba(255, 255, 255, 0.12);  /* как у MenuButton:hover */
+    background-color: rgba(255, 255, 255, 0.12);  /* Match the menu button hover state. */
     color: #FFFFFF;
 }
 
 #InputWidgetCloseButton:pressed {
-    background-color: rgba(255, 255, 255, 0.16);  /* как у MenuButton:pressed */
+    background-color: rgba(255, 255, 255, 0.16);  /* Match the menu button pressed state. */
 }
 
 
@@ -422,13 +393,13 @@ QPushButton {
 
 
 
-/* === InputWidget (Popup окно ввода) === */
+/* Input widget popup. */
 #InputWidget {
     border: 1px solid #3e3d42;
     border-radius: 8px;
 }
 
-/* === Заголовок окна === */
+/* Window title. */
 #InputWidgetTitleBar {
     background-color: transparent;
     border-bottom: 2px solid #29293d;

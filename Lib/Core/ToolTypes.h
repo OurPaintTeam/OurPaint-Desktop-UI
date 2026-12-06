@@ -1,5 +1,5 @@
-#ifndef OURPAINT_DESKTOP_UI_TOOLSTYPE_H
-#define OURPAINT_DESKTOP_UI_TOOLSTYPE_H
+#ifndef OURPAINT_DESKTOP_UI_TOOL_TYPES_H
+#define OURPAINT_DESKTOP_UI_TOOL_TYPES_H
 
 #include <QMetaType>
 
@@ -54,7 +54,8 @@ namespace UI {
 
     enum class ToolsType {
         None,
-        Size
+        Size,
+        Construction
     };
 
     enum class SolverType {
@@ -67,4 +68,4 @@ namespace UI {
 
 Q_DECLARE_METATYPE(UI::PrimitiveType)
 
-#endif //OURPAINT_DESKTOP_UI_TOOLSTYPE_H
+#endif //OURPAINT_DESKTOP_UI_TOOL_TYPES_H

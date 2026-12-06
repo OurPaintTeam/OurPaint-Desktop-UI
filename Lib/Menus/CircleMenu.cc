@@ -1,6 +1,6 @@
 #include "CircleMenu.h"
 
-#include "ToolsType.h"
+#include "ToolTypes.h"
 
 #include <QEvent>
 
@@ -33,8 +33,6 @@ UI::CircleMenu::CircleMenu(QWidget *parent)
 
 
     addSeparator();
-    // circleSettings_ = addAction(QIcon(":/Assets/icons/tools/settings.svg"), "Circle settings...");
-    // circleSettings_->setData(QVariant::fromValue(PrimitiveType::CircleSettings));
 
     for (auto *a: actions()) {
         if (!a->isSeparator()) {

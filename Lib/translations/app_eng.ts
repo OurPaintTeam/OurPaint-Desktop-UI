@@ -2,9 +2,53 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_US">
 <context>
+    <name>AppUI::Controller</name>
+    <message>
+        <source>Save changes?</source>
+        <translation type="vanished">Save changes?</translation>
+    </message>
+    <message>
+        <location filename="../../App/Controller.cc" line="182"/>
+        <source>Do you want to save changes before continuing?</source>
+        <translation>Do you want to save changes before continuing?</translation>
+    </message>
+    <message>
+        <source>Create project</source>
+        <translation type="vanished">Create project</translation>
+    </message>
+    <message>
+        <source>Project name:</source>
+        <translation type="vanished">Project name:</translation>
+    </message>
+    <message>
+        <source>Rename project</source>
+        <translation type="vanished">Rename project</translation>
+    </message>
+    <message>
+        <location filename="../../App/Controller.cc" line="183"/>
+        <source>Yes</source>
+        <translation>Yes</translation>
+    </message>
+    <message>
+        <location filename="../../App/Controller.cc" line="183"/>
+        <source>No</source>
+        <translation>No</translation>
+    </message>
+    <message>
+        <location filename="../../App/Controller.cc" line="186"/>
+        <source>Enter the full path to save the project:</source>
+        <translation>Enter the full path to save the project:</translation>
+    </message>
+    <message>
+        <location filename="../../App/Controller.cc" line="188"/>
+        <source>Save project</source>
+        <translation>Save project</translation>
+    </message>
+</context>
+<context>
     <name>UI::AnimationWidget</name>
     <message>
-        <location filename="../Windows/StartWindow/AnimationWidget.cc" line="58"/>
+        <location filename="../Windows/StartWindow/AnimationWidget.cc" line="63"/>
         <source>In development...</source>
         <translation>In development...</translation>
     </message>
@@ -46,39 +90,39 @@
     </message>
     <message>
         <location filename="../Windows/BaseEditorTopBar.cc" line="121"/>
-        <source>Show/Hide concole</source>
+        <source>Show/Hide console</source>
         <translation>Show/Hide console</translation>
     </message>
 </context>
 <context>
     <name>UI::CircleMenu</name>
     <message>
-        <location filename="../Menus/CircleMenu.cc" line="87"/>
+        <location filename="../Menus/CircleMenu.cc" line="85"/>
         <source>Circle by radius</source>
         <translation>Circle by radius</translation>
     </message>
     <message>
-        <location filename="../Menus/CircleMenu.cc" line="90"/>
+        <location filename="../Menus/CircleMenu.cc" line="88"/>
         <source>Circle by diameter</source>
         <translation>Circle by diameter</translation>
     </message>
     <message>
-        <location filename="../Menus/CircleMenu.cc" line="93"/>
+        <location filename="../Menus/CircleMenu.cc" line="91"/>
         <source>Circle by two points</source>
         <translation>Circle by two points</translation>
     </message>
     <message>
-        <location filename="../Menus/CircleMenu.cc" line="97"/>
+        <location filename="../Menus/CircleMenu.cc" line="95"/>
         <source>Circle by three points</source>
         <translation>Circle by three points</translation>
     </message>
     <message>
-        <location filename="../Menus/CircleMenu.cc" line="101"/>
+        <location filename="../Menus/CircleMenu.cc" line="99"/>
         <source>Circle tangent two lines</source>
         <translation>Circle tangent to two lines</translation>
     </message>
     <message>
-        <location filename="../Menus/CircleMenu.cc" line="105"/>
+        <location filename="../Menus/CircleMenu.cc" line="103"/>
         <source>Circle tangent three lines</source>
         <translation>Circle tangent to three lines</translation>
     </message>
@@ -86,12 +130,12 @@
 <context>
     <name>UI::CollaborationMenu</name>
     <message>
-        <location filename="../Menus/CollaborationMenu.cc" line="26"/>
+        <location filename="../Menus/CollaborationMenu.cc" line="31"/>
         <source>Open</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="../Menus/CollaborationMenu.cc" line="29"/>
+        <location filename="../Menus/CollaborationMenu.cc" line="34"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -101,91 +145,149 @@
     <message>
         <location filename="../Widgets/CommandConsole.cc" line="80"/>
         <source>Enter command</source>
-        <translation type="unfinished"></translation>
+        <translation>Enter command</translation>
+    </message>
+</context>
+<context>
+    <name>UI::ConfirmDialog</name>
+    <message>
+        <location filename="../PopUp/ConfirmDialog.cc" line="38"/>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
     <name>UI::EditorPage</name>
     <message>
-        <location filename="../Windows/EditorWindow/EditorPage.cc" line="237"/>
         <source>Open File</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">Open File</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/EditorPage.cc" line="239"/>
         <source>Files (*.ourp);;All Files (*)</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">Files (*.ourp);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/EditorPage.cc" line="276"/>
+        <location filename="../Windows/EditorWindow/EditorPage.cc" line="244"/>
         <source>Information menu</source>
-        <translation type="unfinished">Information panel</translation>
+        <translation>Information panel</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/EditorPage.cc" line="279"/>
-        <source>Messanger</source>
-        <translation type="unfinished">Messanger</translation>
+        <source>Messenger</source>
+        <translation type="vanished">Messenger</translation>
+    </message>
+    <message>
+        <source>Script Path:</source>
+        <translation type="vanished">Script Path:</translation>
+    </message>
+    <message>
+        <source>File Path:</source>
+        <translation type="vanished">File Path:</translation>
+    </message>
+    <message>
+        <location filename="../Windows/EditorWindow/EditorPage.cc" line="189"/>
+        <source>Open script</source>
+        <translation>Open script</translation>
+    </message>
+    <message>
+        <location filename="../Windows/EditorWindow/EditorPage.cc" line="190"/>
+        <source>Text files (*.txt);;All files (*)</source>
+        <translation>Text files (*.txt);;All files (*)</translation>
+    </message>
+    <message>
+        <location filename="../Windows/EditorWindow/EditorPage.cc" line="202"/>
+        <source>Open file</source>
+        <translation>Open file</translation>
+    </message>
+    <message>
+        <location filename="../Windows/EditorWindow/EditorPage.cc" line="203"/>
+        <source>OurPaint files (*.ourp);;All files (*)</source>
+        <translation>OurPaint files (*.ourp);;All files (*)</translation>
     </message>
 </context>
 <context>
     <name>UI::FileButton</name>
     <message>
-        <location filename="../Windows/StartWindow/FileButton.cc" line="179"/>
-        <source>Rename file</source>
-        <translation type="unfinished"></translation>
+        <location filename="../Windows/StartWindow/FileButton.cc" line="98"/>
+        <source>Yes</source>
+        <translation>Yes</translation>
     </message>
     <message>
-        <location filename="../Windows/StartWindow/FileButton.cc" line="182"/>
+        <location filename="../Windows/StartWindow/FileButton.cc" line="98"/>
+        <source>No</source>
+        <translation>No</translation>
+    </message>
+    <message>
+        <location filename="../Windows/StartWindow/FileButton.cc" line="186"/>
+        <source>Rename file</source>
+        <translation>Rename file</translation>
+    </message>
+    <message>
+        <location filename="../Windows/StartWindow/FileButton.cc" line="189"/>
         <source>Delete file</source>
-        <translation type="unfinished">Delete file</translation>
+        <translation>Delete file</translation>
+    </message>
+    <message>
+        <location filename="../Windows/StartWindow/FileButton.cc" line="98"/>
+        <source>Delete file %1?</source>
+        <translation>Delete file %1?</translation>
     </message>
 </context>
 <context>
     <name>UI::FileMenu</name>
     <message>
-        <location filename="../Menus/FileMenu.cc" line="30"/>
+        <location filename="../Menus/FileMenu.cc" line="48"/>
         <source>Create new file</source>
-        <translation type="unfinished">Create new file</translation>
+        <translation>Create new file</translation>
     </message>
     <message>
-        <location filename="../Menus/FileMenu.cc" line="33"/>
+        <location filename="../Menus/FileMenu.cc" line="51"/>
         <source>Open file</source>
-        <translation type="unfinished">Open file</translation>
+        <translation>Open file</translation>
     </message>
     <message>
-        <location filename="../Menus/FileMenu.cc" line="36"/>
+        <location filename="../Menus/FileMenu.cc" line="54"/>
         <source>Export file to...</source>
-        <translation type="unfinished">Export file to...</translation>
+        <translation>Export file to...</translation>
     </message>
     <message>
-        <location filename="../Menus/FileMenu.cc" line="39"/>
+        <location filename="../Menus/FileMenu.cc" line="57"/>
         <source>Script</source>
-        <translation type="unfinished">Script</translation>
+        <translation>Script</translation>
+    </message>
+    <message>
+        <location filename="../Menus/FileMenu.cc" line="60"/>
+        <source>Save file</source>
+        <translation>Save file</translation>
+    </message>
+    <message>
+        <location filename="../Menus/FileMenu.cc" line="63"/>
+        <source>Save all</source>
+        <translation>Save all</translation>
     </message>
 </context>
 <context>
     <name>UI::FilesListWidget</name>
     <message>
-        <location filename="../Windows/StartWindow/FilesListWidget.cc" line="187"/>
+        <location filename="../Windows/StartWindow/FilesListWidget.cc" line="196"/>
         <source>Create new file</source>
-        <translation type="unfinished">Create new file</translation>
+        <translation>Create new file</translation>
     </message>
     <message>
-        <location filename="../Windows/StartWindow/FilesListWidget.cc" line="190"/>
+        <location filename="../Windows/StartWindow/FilesListWidget.cc" line="199"/>
         <source>Open file</source>
-        <translation type="unfinished">Open file</translation>
+        <translation>Open file</translation>
     </message>
     <message>
-        <location filename="../Windows/StartWindow/FilesListWidget.cc" line="193"/>
+        <location filename="../Windows/StartWindow/FilesListWidget.cc" line="202"/>
         <source>Enter the file name...</source>
-        <translation type="unfinished"></translation>
+        <translation>Enter the file name...</translation>
     </message>
 </context>
 <context>
     <name>UI::FramelessWindow</name>
     <message>
-        <location filename="../Windows/FramelessWindow.cc" line="103"/>
-        <location filename="../Windows/FramelessWindow.cc" line="326"/>
+        <location filename="../Windows/FramelessWindow.cc" line="130"/>
+        <location filename="../Windows/FramelessWindow.cc" line="369"/>
         <source>OurPaint</source>
         <translation>OurPaint</translation>
     </message>
@@ -216,97 +318,178 @@
 <context>
     <name>UI::PathInputWidget</name>
     <message>
-        <location filename="../PopUp/PathInputWidget.cc" line="74"/>
+        <location filename="../PopUp/PathInputWidget.cc" line="79"/>
         <source>Select Folder</source>
         <translation>Select Folder</translation>
     </message>
     <message>
-        <location filename="../PopUp/PathInputWidget.cc" line="91"/>
+        <location filename="../PopUp/PathInputWidget.cc" line="87"/>
         <source>Select TXT File</source>
         <translation>Select TXT File</translation>
     </message>
     <message>
-        <location filename="../PopUp/PathInputWidget.cc" line="93"/>
         <source>Text Files (*.txt);;All Files (*)</source>
-        <translation>Text Files (*.txt);;All Files (*)</translation>
+        <translation type="vanished">Text Files (*.txt);;All Files (*)</translation>
+    </message>
+    <message>
+        <location filename="../PopUp/PathInputWidget.cc" line="56"/>
+        <source>Select folder</source>
+        <translation>Select folder</translation>
+    </message>
+    <message>
+        <location filename="../PopUp/PathInputWidget.cc" line="64"/>
+        <source>Select file</source>
+        <translation>Select file</translation>
+    </message>
+    <message>
+        <location filename="../PopUp/PathInputWidget.cc" line="89"/>
+        <source>Text Files</source>
+        <translation>Text Files</translation>
+    </message>
+    <message>
+        <location filename="../PopUp/PathInputWidget.cc" line="89"/>
+        <location filename="../PopUp/PathInputWidget.cc" line="97"/>
+        <location filename="../PopUp/PathInputWidget.cc" line="112"/>
+        <source>All Files</source>
+        <translation>All Files</translation>
+    </message>
+    <message>
+        <location filename="../PopUp/PathInputWidget.cc" line="95"/>
+        <source>Select OurPaint File</source>
+        <translation>Select OurPaint File</translation>
+    </message>
+    <message>
+        <location filename="../PopUp/PathInputWidget.cc" line="97"/>
+        <location filename="../PopUp/PathInputWidget.cc" line="104"/>
+        <source>OurPaint Files</source>
+        <translation>OurPaint Files</translation>
+    </message>
+    <message>
+        <location filename="../PopUp/PathInputWidget.cc" line="110"/>
+        <source>Select File</source>
+        <translation>Select File</translation>
+    </message>
+    <message>
+        <location filename="../PopUp/PathInputWidget.cc" line="102"/>
+        <source>Choose save location</source>
+        <translation>Choose save location</translation>
     </message>
 </context>
 <context>
-    <name>UI::ProjectButton</name>
+    <name>UI::SettingsWidget</name>
     <message>
-        <source>Rename project</source>
-        <translation type="obsolete">Rename project</translation>
+        <location filename="../Widgets/SettingsWidget.cc" line="125"/>
+        <source>English</source>
+        <translation>English</translation>
     </message>
     <message>
-        <source>Delete project</source>
-        <translation type="obsolete">Delete project</translation>
-    </message>
-</context>
-<context>
-    <name>UI::ProjectMenu</name>
-    <message>
-        <source>Create new project</source>
-        <translation type="vanished">Create new project</translation>
+        <location filename="../Widgets/SettingsWidget.cc" line="125"/>
+        <source>Russian</source>
+        <translation>Russian</translation>
     </message>
     <message>
-        <source>Open project</source>
-        <translation type="vanished">Open project</translation>
+        <location filename="../Widgets/SettingsWidget.cc" line="125"/>
+        <source>Belarusian</source>
+        <translation>Belarusian</translation>
     </message>
     <message>
-        <source>Create new file</source>
-        <translation type="vanished">Create new file</translation>
+        <location filename="../Widgets/SettingsWidget.cc" line="140"/>
+        <source>ML</source>
+        <translation>ML</translation>
     </message>
     <message>
-        <source>Open file</source>
-        <translation type="vanished">Open file</translation>
+        <location filename="../Widgets/SettingsWidget.cc" line="140"/>
+        <source>LM</source>
+        <translation>LM</translation>
     </message>
     <message>
-        <source>Export file to...</source>
-        <translation type="vanished">Export file to...</translation>
+        <location filename="../Widgets/SettingsWidget.cc" line="140"/>
+        <source>DOGLEG</source>
+        <translation>DOGLEG</translation>
     </message>
     <message>
-        <source>Script</source>
-        <translation type="vanished">Script</translation>
-    </message>
-</context>
-<context>
-    <name>UI::ProjectPage</name>
-    <message>
-        <source>Open File or Project</source>
-        <translation type="vanished">Open File or Project</translation>
+        <location filename="../Widgets/SettingsWidget.cc" line="140"/>
+        <source>NG</source>
+        <translation>NG</translation>
     </message>
     <message>
-        <source>Project Files (*.ourp);;All Files (*)</source>
-        <translation type="vanished">Project Files (*.ourp);;All Files (*)</translation>
+        <source>Show grid</source>
+        <translation type="vanished">Show grid</translation>
     </message>
     <message>
-        <source>Information menu</source>
-        <translation type="obsolete">Information panel</translation>
+        <source>Grid step:</source>
+        <translation type="vanished">Grid step:</translation>
     </message>
     <message>
-        <source>Messanger</source>
-        <translation type="obsolete">Messanger</translation>
-    </message>
-</context>
-<context>
-    <name>UI::ProjectsListWidget</name>
-    <message>
-        <source>Create Project</source>
-        <translation type="vanished">Create Project</translation>
+        <source>Enable snapping</source>
+        <translation type="vanished">Enable snapping</translation>
     </message>
     <message>
-        <source>Open Project</source>
-        <translation type="vanished">Open Project</translation>
+        <source>Snap step:</source>
+        <translation type="vanished">Snap step:</translation>
     </message>
     <message>
-        <source>Enter the project name...</source>
-        <translation type="vanished">Enter the project name...</translation>
+        <source>Language:</source>
+        <translation type="vanished">Language:</translation>
+    </message>
+    <message>
+        <source>Show notifications</source>
+        <translation type="vanished">Show notifications</translation>
+    </message>
+    <message>
+        <source>Solver:</source>
+        <translation type="vanished">Solver:</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation type="vanished">General</translation>
+    </message>
+    <message>
+        <source>Snap</source>
+        <translation type="vanished">Snap</translation>
+    </message>
+    <message>
+        <source>Auto constraints</source>
+        <translation type="vanished">Auto constraints</translation>
+    </message>
+    <message>
+        <location filename="../Widgets/SettingsWidget.cc" line="213"/>
+        <source>Automatic constraints</source>
+        <translation>Automatic constraints</translation>
+    </message>
+    <message>
+        <source>Coincident</source>
+        <translation type="vanished">Coincident</translation>
+    </message>
+    <message>
+        <source>Parallel</source>
+        <translation type="vanished">Parallel</translation>
+    </message>
+    <message>
+        <source>Perpendicular</source>
+        <translation type="vanished">Perpendicular</translation>
+    </message>
+    <message>
+        <source>Tangent</source>
+        <translation type="vanished">Tangent</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation type="vanished">Horizontal</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation type="vanished">Vertical</translation>
+    </message>
+    <message>
+        <source>Rays</source>
+        <translation type="vanished">Rays</translation>
     </message>
 </context>
 <context>
     <name>UI::SlotWidget</name>
     <message>
-        <location filename="../DragDrop/SlotWidget.cc" line="227"/>
+        <location filename="../DragDrop/SlotWidget.cc" line="322"/>
         <source>Drop here</source>
         <translation>Drop here</translation>
     </message>
@@ -322,33 +505,41 @@
         <translation type="vanished">Project Path:</translation>
     </message>
     <message>
-        <location filename="../Windows/StartWindow/StartPage.cc" line="45"/>
         <source>Open File</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">Open File</translation>
     </message>
     <message>
-        <location filename="../Windows/StartWindow/StartPage.cc" line="59"/>
         <source>File path:</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">File path:</translation>
+    </message>
+    <message>
+        <location filename="../Windows/StartWindow/StartPage.cc" line="39"/>
+        <source>Open file</source>
+        <translation>Open file</translation>
+    </message>
+    <message>
+        <location filename="../Windows/StartWindow/StartPage.cc" line="41"/>
+        <source>OurPaint files (*.ourp);;All files (*)</source>
+        <translation>OurPaint files (*.ourp);;All files (*)</translation>
     </message>
 </context>
 <context>
     <name>UI::TabBar</name>
     <message>
-        <location filename="../Windows/EditorWindow/TabBar.cc" line="379"/>
+        <location filename="../Windows/EditorWindow/TabBar.cc" line="697"/>
         <source>Create new file</source>
-        <translation type="unfinished">Create new file</translation>
+        <translation>Create new file</translation>
     </message>
 </context>
 <context>
     <name>UI::TabMenu</name>
     <message>
-        <location filename="../Menus/TabMenu.cc" line="43"/>
+        <location filename="../Menus/TabMenu.cc" line="52"/>
         <source>Rename tab</source>
         <translation>Rename tab</translation>
     </message>
     <message>
-        <location filename="../Menus/TabMenu.cc" line="46"/>
+        <location filename="../Menus/TabMenu.cc" line="55"/>
         <source>Delete file</source>
         <translation>Delete file</translation>
     </message>
@@ -357,139 +548,158 @@
         <translation type="vanished">Close tab</translation>
     </message>
     <message>
-        <location filename="../Menus/TabMenu.cc" line="49"/>
+        <location filename="../Menus/TabMenu.cc" line="58"/>
         <source>Close file</source>
-        <translation type="unfinished"></translation>
+        <translation>Close file</translation>
     </message>
     <message>
-        <location filename="../Menus/TabMenu.cc" line="52"/>
+        <location filename="../Menus/TabMenu.cc" line="61"/>
         <source>Close all left tabs</source>
         <translation>Close all left tabs</translation>
     </message>
     <message>
-        <location filename="../Menus/TabMenu.cc" line="55"/>
+        <location filename="../Menus/TabMenu.cc" line="64"/>
         <source>Close all right tabs</source>
         <translation>Close all right tabs</translation>
     </message>
     <message>
-        <location filename="../Menus/TabMenu.cc" line="58"/>
+        <location filename="../Menus/TabMenu.cc" line="67"/>
         <source>Close all tabs</source>
         <translation>Close all tabs</translation>
+    </message>
+    <message>
+        <location filename="../Menus/TabMenu.cc" line="70"/>
+        <source>Close other tabs</source>
+        <translation>Close other tabs</translation>
     </message>
 </context>
 <context>
     <name>UI::TabWidget</name>
     <message>
         <source>Close tab</source>
-        <translation type="obsolete">Close tab</translation>
+        <translation type="vanished">Close tab</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/TabWidget.cc" line="217"/>
+        <location filename="../Windows/EditorWindow/TabWidget.cc" line="292"/>
         <source>Close file</source>
-        <translation type="unfinished"></translation>
+        <translation>Close file</translation>
     </message>
 </context>
 <context>
     <name>UI::ToolBar</name>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="392"/>
+        <location filename="../Widgets/ToolBar.cc" line="785"/>
         <source>Point</source>
         <translation>Point</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="395"/>
+        <location filename="../Widgets/ToolBar.cc" line="788"/>
         <source>CubicBezier</source>
         <translation>Cubic Bezier</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="398"/>
         <source>Cursor tool</source>
-        <translation>Cursor tool</translation>
+        <translation type="vanished">Cursor tool</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="406"/>
+        <source>DOF: 0</source>
+        <translation type="vanished">DOF: 0</translation>
+    </message>
+    <message>
+        <location filename="../Widgets/ToolBar.cc" line="133"/>
+        <location filename="../Widgets/ToolBar.cc" line="795"/>
+        <source>DOF: %1</source>
+        <translation >DOF: %1</translation>
+    </message>
+    <message>
+        <location filename="../Widgets/ToolBar.cc" line="798"/>
+        <source>More tools</source>
+        <translation>More tools</translation>
+    </message>
+    <message>
+        <location filename="../Widgets/ToolBar.cc" line="803"/>
         <source>Distance</source>
-        <translation type="unfinished"></translation>
+        <translation>Distance</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="407"/>
+        <location filename="../Widgets/ToolBar.cc" line="804"/>
         <source>Vertical Distance</source>
-        <translation type="unfinished"></translation>
+        <translation>Vertical Distance</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="408"/>
+        <location filename="../Widgets/ToolBar.cc" line="805"/>
         <source>Horizontal Distance</source>
-        <translation type="unfinished"></translation>
+        <translation>Horizontal Distance</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="409"/>
+        <location filename="../Widgets/ToolBar.cc" line="806"/>
         <source>Angle</source>
-        <translation type="unfinished"></translation>
+        <translation>Angle</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="410"/>
+        <location filename="../Widgets/ToolBar.cc" line="807"/>
         <source>Coincident</source>
-        <translation type="unfinished"></translation>
+        <translation>Coincident</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="411"/>
+        <location filename="../Widgets/ToolBar.cc" line="808"/>
         <source>Horizontal</source>
-        <translation type="unfinished"></translation>
+        <translation>Horizontal</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="412"/>
+        <location filename="../Widgets/ToolBar.cc" line="809"/>
         <source>Vertical</source>
-        <translation type="unfinished"></translation>
+        <translation>Vertical</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="413"/>
+        <location filename="../Widgets/ToolBar.cc" line="810"/>
         <source>Parallel</source>
-        <translation type="unfinished"></translation>
+        <translation>Parallel</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="414"/>
+        <location filename="../Widgets/ToolBar.cc" line="811"/>
         <source>Perpendicular</source>
-        <translation type="unfinished"></translation>
+        <translation>Perpendicular</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="415"/>
+        <location filename="../Widgets/ToolBar.cc" line="812"/>
         <source>Tangent</source>
-        <translation type="unfinished"></translation>
+        <translation>Tangent</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="416"/>
+        <location filename="../Widgets/ToolBar.cc" line="813"/>
         <source>Equal</source>
-        <translation type="unfinished"></translation>
+        <translation>Equal</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="417"/>
+        <location filename="../Widgets/ToolBar.cc" line="814"/>
         <source>FixUnfix</source>
-        <translation type="unfinished"></translation>
+        <translation>Fix/Unfix</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="418"/>
+        <location filename="../Widgets/ToolBar.cc" line="815"/>
         <source>Concentric</source>
-        <translation type="unfinished"></translation>
+        <translation>Concentric</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="419"/>
+        <location filename="../Widgets/ToolBar.cc" line="816"/>
         <source>Collinear</source>
-        <translation type="unfinished"></translation>
+        <translation>Collinear</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="420"/>
+        <location filename="../Widgets/ToolBar.cc" line="817"/>
         <source>Midpoint</source>
-        <translation type="unfinished"></translation>
+        <translation>Midpoint</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="421"/>
+        <location filename="../Widgets/ToolBar.cc" line="818"/>
         <source>Symmetric</source>
-        <translation type="unfinished"></translation>
+        <translation>Symmetric</translation>
     </message>
     <message>
-        <location filename="../Widgets/ToolBar.cc" line="422"/>
+        <location filename="../Widgets/ToolBar.cc" line="819"/>
         <source>Curvature</source>
-        <translation type="unfinished"></translation>
+        <translation>Curvature</translation>
     </message>
     <message>
         <source>Show size</source>
@@ -527,6 +737,20 @@
         <source>Angle Between Lines</source>
         <translation type="vanished">Angle Between Lines</translation>
     </message>
+    <message>
+        <location filename="../Widgets/ToolBar.cc" line="791"/>
+        <source>Construction</source>
+        <translation>Construction</translation>
+    </message>
+    <message>
+        <location filename="../Widgets/ToolBar.cc" line="794"/>
+        <source>Statistics</source>
+        <translation>Statistics</translation>
+    </message>
+    <message>
+        <source>df: 0</source>
+        <translation type="vanished">df: 0</translation>
+    </message>
 </context>
 <context>
     <name>UI::TopBar</name>
@@ -549,108 +773,74 @@
     <message>
         <location filename="../Widgets/TopBar.cc" line="216"/>
         <source>Restore window</source>
-        <translation type="unfinished"></translation>
+        <translation>Restore window</translation>
     </message>
 </context>
 <context>
     <name>UI::TopBarEditor</name>
     <message>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="193"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="169"/>
         <source>File menu</source>
-        <translation type="unfinished"></translation>
+        <translation>File menu</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="194"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="170"/>
         <source>File</source>
-        <translation type="unfinished"></translation>
+        <translation>File</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="197"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="173"/>
         <source>Version menu</source>
-        <translation type="unfinished">Version menu</translation>
+        <translation>Version menu</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="198"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="174"/>
         <source>Version control</source>
-        <translation type="unfinished">Version control</translation>
+        <translation>Version control</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="201"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="177"/>
         <source>Collaboration menu</source>
-        <translation type="unfinished">Collaboration menu</translation>
+        <translation>Collaboration menu</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="202"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="178"/>
         <source>Collaboration</source>
-        <translation type="unfinished">Collaboration</translation>
+        <translation>Collaboration</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="205"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="181"/>
         <source>Settings</source>
-        <translation type="unfinished">Settings</translation>
+        <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="208"/>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="209"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="184"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="185"/>
         <source>Help</source>
-        <translation type="unfinished">Help</translation>
+        <translation>Help</translation>
     </message>
     <message>
-        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="212"/>
+        <location filename="../Windows/EditorWindow/TopBarEditor.cc" line="188"/>
         <source>Show/Hide tab panel</source>
-        <translation type="unfinished">Show/Hide tab panel</translation>
+        <translation>Show/Hide tab panel</translation>
     </message>
 </context>
 <context>
     <name>UI::TopBarLightEditor</name>
     <message>
-        <location filename="../Windows/LightEditorWindow/TopBarLightEditor.cc" line="25"/>
+        <location filename="../Windows/LightEditorWindow/TopBarLightEditor.cc" line="23"/>
         <source>OurPaint</source>
-        <translation type="unfinished">OurPaint</translation>
+        <translation>OurPaint</translation>
     </message>
     <message>
-        <location filename="../Windows/LightEditorWindow/TopBarLightEditor.cc" line="68"/>
+        <location filename="../Windows/LightEditorWindow/TopBarLightEditor.cc" line="87"/>
         <source>Return</source>
-        <translation type="unfinished">Return</translation>
-    </message>
-</context>
-<context>
-    <name>UI::TopBarProject</name>
-    <message>
-        <source>Project menu</source>
-        <translation type="vanished">Project menu</translation>
+        <translation>Return</translation>
     </message>
     <message>
-        <source>Project</source>
-        <translation type="vanished">Project</translation>
-    </message>
-    <message>
-        <source>Version menu</source>
-        <translation type="vanished">Version menu</translation>
-    </message>
-    <message>
-        <source>Version control</source>
-        <translation type="vanished">Version control</translation>
-    </message>
-    <message>
-        <source>Collaboration menu</source>
-        <translation type="vanished">Collaboration menu</translation>
-    </message>
-    <message>
-        <source>Collaboration</source>
-        <translation type="vanished">Collaboration</translation>
-    </message>
-    <message>
+        <location filename="../Windows/LightEditorWindow/TopBarLightEditor.cc" line="90"/>
         <source>Settings</source>
-        <translation type="vanished">Settings</translation>
-    </message>
-    <message>
-        <source>Help</source>
-        <translation type="vanished">Help</translation>
-    </message>
-    <message>
-        <source>Show/Hide tab panel</source>
-        <translation type="vanished">Show/Hide tab panel</translation>
+        <translation>Settings</translation>
     </message>
 </context>
 <context>
@@ -662,42 +852,67 @@
     </message>
 </context>
 <context>
-    <name>UI::TopBarTab</name>
-    <message>
-        <source>OurPaint</source>
-        <translation type="vanished">OurPaint</translation>
-    </message>
-    <message>
-        <source>Return</source>
-        <translation type="vanished">Return</translation>
-    </message>
-</context>
-<context>
     <name>UI::VersionControlMenu</name>
     <message>
-        <location filename="../Menus/VersionControlMenu.cc" line="31"/>
+        <location filename="../Menus/VersionControlMenu.cc" line="42"/>
         <source>Init</source>
         <translation>Init</translation>
     </message>
     <message>
-        <location filename="../Menus/VersionControlMenu.cc" line="34"/>
+        <location filename="../Menus/VersionControlMenu.cc" line="45"/>
         <source>Create</source>
         <translation>Create</translation>
     </message>
     <message>
-        <location filename="../Menus/VersionControlMenu.cc" line="37"/>
+        <location filename="../Menus/VersionControlMenu.cc" line="48"/>
         <source>Push</source>
         <translation>Push</translation>
     </message>
     <message>
-        <location filename="../Menus/VersionControlMenu.cc" line="40"/>
+        <location filename="../Menus/VersionControlMenu.cc" line="51"/>
         <source>Pull</source>
         <translation>Pull</translation>
     </message>
     <message>
-        <location filename="../Menus/VersionControlMenu.cc" line="43"/>
+        <location filename="../Menus/VersionControlMenu.cc" line="54"/>
         <source>Commit</source>
         <translation>Commit</translation>
+    </message>
+</context>
+<context>
+    <name>main</name>
+    <message>
+        <location filename="../../App/main.cc" line="141"/>
+        <source>File association</source>
+        <translation>File association</translation>
+    </message>
+    <message>
+        <location filename="../../App/main.cc" line="137"/>
+        <source>Create the OurPaint file association in the Windows registry?</source>
+        <translation>Create the OurPaint file association in the Windows registry?</translation>
+    </message>
+    <message>
+        <location filename="../../App/main.cc" line="87"/>
+        <source>Paths to .ourp project files.</source>
+        <translation>Paths to .ourp project files.</translation>
+    </message>
+    <message>
+        <location filename="../../App/main.cc" line="138"/>
+        <source>Yes</source>
+        <translation>Yes</translation>
+    </message>
+    <message>
+        <location filename="../../App/main.cc" line="139"/>
+        <source>No</source>
+        <translation>No</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="vanished">Cancel</translation>
+    </message>
+    <message>
+        <source>Never ask again</source>
+        <translation type="vanished">Never ask again</translation>
     </message>
 </context>
 </TS>

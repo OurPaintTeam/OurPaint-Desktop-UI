@@ -26,6 +26,8 @@
         <file>Assets/icons/primitives/arc3points.svg</file>
 
         <file>Assets/icons/tools/settings.svg</file>
+        <file>Assets/icons/tools/construction.svg</file>
+        <file>Assets/icons/tools/overflow.svg</file>
 
         <file>Assets/icons/constraints/Coincident.svg</file>
         <file>Assets/icons/constraints/Horizontal.svg</file>
@@ -72,7 +74,6 @@
         <file>Styles/app.qss</file>
         <file>Styles/buttons.qss</file>
         <file>Styles/menu.qss</file>
-        <file>Styles/tooltip.qss</file>
         <file>Styles/window.qss</file>
         <file>Styles/text.qss</file>
         <file>Styles/scroll.qss</file>

@@ -3,10 +3,13 @@
 #include <QCloseEvent>
 
 #include "EditorPage.h"
+#include "TabBar.h"
+#include "NavigationWidget.h"
+#include "TopBarEditor.h"
+#include "SettingsWidget.h"
 
 
 namespace UI {
-    struct FileData;
 }
 
 
@@ -20,32 +23,31 @@ void UI::EditorWindow::initUI() {
     editorPage_ = new EditorPage(this);
     initEditor(editorPage_);
 
-    connect(editorPage_, &EditorPage::goToStartWindowTriggered,
-            this, &EditorWindow::goToStartWindowTriggered);
+    connect(editorPage_, &EditorPage::openFileTriggered, this, &EditorWindow::openFileTriggered);
+    connect(editorPage_, &EditorPage::createFileTriggered, this, &EditorWindow::createFileTriggered);
+    connect(editorPage_, &EditorPage::scriptTriggered, this, &EditorWindow::onOpenScriptTriggered);
 
-    connect(editorPage_, &EditorPage::openFileTriggered,
-            this, &EditorWindow::openFileTriggered);
-    connect(editorPage_, &EditorPage::createFileTriggered,
-            this, &EditorWindow::createFileTriggered);
+    if (auto* tabBar = editorPage_->getTabBar()) {
+        connect(tabBar, &TabBar::renameTabTriggered, this, &EditorWindow::renameTabTriggered);
+        connect(tabBar, &TabBar::setActiveTabTriggered, this, &EditorWindow::setActiveTabTriggered);
+        connect(tabBar, &TabBar::removeTabTriggered, this, &EditorWindow::removeTabTriggered);
+        connect(tabBar, &TabBar::closeTabTriggered, this, &EditorWindow::closeTabTriggered);
+        connect(tabBar, &TabBar::openLightEditorWindowTriggered, this, &EditorWindow::openLightEditorWindowTriggered);
+    }
+    if (auto* navigation = editorPage_->getNavigationWidget()) {
+        connect(navigation, &NavigationWidget::goToStartWindowTriggered,
+                this, &EditorWindow::goToStartWindowTriggered);
+        connect(navigation, &NavigationWidget::closeApplicationTriggered,
+                this, &EditorWindow::closeApplicationTriggered);
+    }
+    if (auto* topBar = editorPage_->getTopBar()) {
+        const auto connectSettingsWidget = [this](SettingsWidget* widget) {
+            if (widget) { connect(widget, &SettingsWidget::settingsChanged, this, &EditorWindow::settingsChanged); }
+        };
+        connectSettingsWidget(topBar->getSettingsWidget());
+        connect(topBar, &TopBarEditor::settingsWidgetCreated, this, connectSettingsWidget);
+    }
 
-    connect(editorPage_, &EditorPage::renameTabTriggered,
-            this, &EditorWindow::renameTabTriggered);
-    connect(editorPage_, &EditorPage::setActiveTabTriggered,
-           this, &EditorWindow::setActiveTabTriggered);
-    connect(editorPage_, &EditorPage::removeTabTriggered,
-            this, &EditorWindow::removeTabTriggered);
-    connect(editorPage_, &EditorPage::closeTabTriggered,
-this, &EditorWindow::closeTabTriggered);
-
-    connect(editorPage_, &EditorPage::openLightEditorWindowTriggered,
-        this, &EditorWindow::openLightEditorWindowTriggered);
-  connect(editorPage_, &EditorPage::settingsChanged,
-        this, &EditorWindow::settingsChanged);
-    connect(editorPage_, &EditorPage::scriptTriggered,
-      this, &EditorWindow::onOpenScriptTriggered);
-
-    connect(editorPage_, &EditorPage::closeApplicationTriggered,
-            this, &EditorWindow::closeApplicationTriggered);
 }
 
 
@@ -62,7 +64,7 @@ void UI::EditorWindow::setDefaultScriptPath(const QString& path) {
 }
 
 
-void UI::EditorWindow::addTabSlot(const FileData& data) const {
+void UI::EditorWindow::addTabSlot(const ProjectData& data) const {
     if (editorPage_) {
         editorPage_->onAddTabSlot(data);
     }
@@ -76,7 +78,7 @@ void UI::EditorWindow::deleteTabSlot( const qint64 id) const {
 }
 
 
-void UI::EditorWindow::renameTabSlot(FileData& data) const {
+void UI::EditorWindow::renameTabSlot(ProjectData& data) const {
     if (editorPage_) {
         editorPage_->onRenameTabSlot(data);
         editorPage_->setActiveID(data.id);
@@ -90,6 +92,3 @@ void UI::EditorWindow::closeEvent(QCloseEvent* event) {
 }
 
 
-void UI::EditorWindow::applyLanguage(UI::SettingsSystem::Language lang) {
-
-}

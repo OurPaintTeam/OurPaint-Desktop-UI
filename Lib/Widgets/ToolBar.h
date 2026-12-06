@@ -2,11 +2,19 @@
 #define OURPAINT_DESKTOP_UI_TOOLBAR_H
 
 #include <QWidget>
+#include <QHash>
+#include <QSet>
+#include <QPair>
 
 class QHBoxLayout;
 class QPushButton;
 class QStackedWidget;
 class QWheelEvent;
+class QLabel;
+class QFrame;
+class QPropertyAnimation;
+class QFrame;
+class QVBoxLayout;
 
 namespace UI {
     enum class ToolsType;
@@ -32,12 +40,22 @@ namespace UI {
         void showAllElements();
         void hideAllElements();
 
+        void setDOF(int value);
+
         void setActiveTool(ToolsType tool);
         void setActiveTool(PrimitiveType tool);
         void takeOffHint();
         void clearActiveTool();
         void setActiveTool(ConstraintType vecTools);
         void setHintConstraintTools(const QVector<ConstraintType>& vecTools);
+        void setHintTool(ToolsType tool);
+        void setHintTool(PrimitiveType tool);
+        void setHintTool(ConstraintType tool);
+        void setHintTools(const QVector<ToolsType>& tools);
+        void setHintTools(const QVector<PrimitiveType>& tools);
+        void setHintTools(const QVector<ConstraintType>& tools);
+        void setHintAllTools();
+        QLabel* getStatisticsField() const;
 
     signals:
         void primitiveTriggered(PrimitiveType type);
@@ -47,18 +65,24 @@ namespace UI {
     protected:
         void changeEvent(QEvent *e) override;
         void wheelEvent(QWheelEvent *event) override;
+        void resizeEvent(QResizeEvent *event) override;
 
     private slots:
         void handlePrimitiveActionSlot(const QAction *action);
 
     private:
         void translate() const;
+        void updateResponsiveVisibility();
+        void setButtonVisibleAnimated(QPushButton *button, bool visible);
+        void showOverflowMenu();
+        void restoreOverflowButtons();
 
-        void initLayout() const;
+        void initLayout();
         void initFiguresLane();
         void initConstraintsLane();
         void initSignals();
         void setActiveTool(QPushButton *tool);
+        void addHintButton(QPushButton* button);
 
     private:
         // MENUS
@@ -67,8 +91,8 @@ namespace UI {
         LineMenu *lineMenu_{nullptr};
 
         // TOOLS
-        //QPushButton *cursorTool_{nullptr};
-       // QPushButton *sizeTool_{nullptr};
+        ContainerWidget *constructionContainer_{nullptr};
+        QPushButton *constructionTool_{nullptr};
 
         // PRIMITIVES
         QPushButton *pointPrimitive_{nullptr};
@@ -76,6 +100,11 @@ namespace UI {
         MenuButton *circlePrimitive_{nullptr};
         MenuButton *arcPrimitive_{nullptr};
         QPushButton *cubicBezierPrimitive_{nullptr};
+
+        // STATISTICS
+        ContainerWidget *statisticsContainer_{nullptr};
+        QFrame *statisticsSeparator_{nullptr};
+        QLabel *statisticsField_{nullptr};
 
         QPushButton *activeTool_{nullptr};
         QVector<QPushButton*> hints_;
@@ -95,6 +124,11 @@ namespace UI {
         // LAYOUT
         QStackedWidget *stack_{nullptr};
         QHBoxLayout *mainLayout_{nullptr};
+        QPushButton *overflowButton_{nullptr};
+        QFrame *overflowPopup_{nullptr};
+        QHBoxLayout *overflowLayout_{nullptr};
+        QHash<QPushButton*, QPair<ContainerWidget*, int>> overflowOrigins_;
+        QSet<QPushButton*> responsiveHiddenButtons_;
 
         QWidget *firstLaneWidget_{nullptr};
         QHBoxLayout *firstLayout_{nullptr};
@@ -102,7 +136,6 @@ namespace UI {
         QWidget *secondLaneWidget_{nullptr};
         QHBoxLayout *secondLayout_{nullptr};
 
-      //  ContainerWidget *toolsContainer_{nullptr};
         SlotWidget *figuresSlot_{nullptr};
         ContainerWidget *figuresContainer_{nullptr};
 
@@ -110,6 +143,10 @@ namespace UI {
         ContainerWidget *reqsContainer_{nullptr};
 
         bool isFirstLaneVisible_{true};
+        int dofValue_{0};
+
+        QHash<QPushButton*, QPropertyAnimation*> visibilityAnimations_;
+        QHash<QPushButton*, bool> visibilityTargets_;
     };
 } // namespace UI
 

@@ -3,48 +3,50 @@
 #include <QCloseEvent>
 
 #include "LightEditorPage.h"
+#include "TopBarLightEditor.h"
 
 
-UI::LightEditorWindow::LightEditorWindow(const FileData& data, QWidget* parent)
-    : BaseEditorWindow(parent), fileData_(data){
+UI::LightEditorWindow::LightEditorWindow(const ProjectData& data, QWidget* parent)
+    : BaseEditorWindow(parent), projectData_(data){
+    setProperty("enableMagneticSnap", true);
     initUI();
 }
 
 
 void UI::LightEditorWindow::initUI() {
-    lightEditorPage_ = new LightEditorPage(this,fileData_);
+    lightEditorPage_ = new LightEditorPage(this,projectData_);
     initEditor(lightEditorPage_);
-    setWindowTitle(fileData_.name);
-    connect(lightEditorPage_, &LightEditorPage::returnLightEditorWindowTriggered, this, [this] {
-        emit returnTabTriggered(fileData_.id);
-    });
-    connect(lightEditorPage_, &LightEditorPage::settingsChanged, this, &LightEditorWindow::settingsChanged);
-
-    connect(this, &UI::FramelessWindow::saveRequested, this, [this]() {
-        emit saveTriggered();
-    });
+    setWindowTitle(projectData_.name);
 }
 
-void UI::LightEditorWindow::setSettings(SettingsSystem *settings) {
-    if (settings) {
-        lightEditorPage_->setSettings(settings);
-    }
-}
 
 void UI::LightEditorWindow::setNotificationsEnabled(const bool enable) {
     includeNotificationManager(enable);
 }
 
+void UI::LightEditorWindow::setSettingsWidget(SettingsWidget* widget) {
+    if (lightEditorPage_ && lightEditorPage_->getTopBar())
+        { lightEditorPage_->getTopBar()->setSettingsWidget(widget); }
+}
+
 void UI::LightEditorWindow::setName(const QString& name) {
     setWindowTitle(name);
-    fileData_.name=name;
+    projectData_.name=name;
     lightEditorPage_->setName(name);
 }
 
 
 qint64 UI::LightEditorWindow::id() const {
-    return fileData_.id;
+    return projectData_.id;
 }
+
+const UI::ProjectData& UI::LightEditorWindow::projectData() const { return projectData_; }
+
+void UI::LightEditorWindow::requestHighlights(const bool enabled) {
+    emit highlightStateRequested(projectData_.id, enabled);
+}
+
+UI::BaseEditorPage* UI::LightEditorWindow::getEditorPage() const { return lightEditorPage_; }
 
 void UI::LightEditorWindow::setActiveTool(ToolsType tool) const {
         lightEditorPage_->setActiveTool(tool);
@@ -67,6 +69,7 @@ void UI::LightEditorWindow::takeOffHintConstraintTools() const {
 }
 
 void UI::LightEditorWindow::closeEvent(QCloseEvent* event) {
+    emit closeRequested(projectData_.id);
     BaseEditorWindow::closeEvent(event);
-    if (event->isAccepted()) emit windowClosed();
+    if (event->isAccepted()) { emit windowClosed(); }
 }

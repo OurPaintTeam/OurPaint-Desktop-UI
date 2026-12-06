@@ -4,7 +4,7 @@
 #include <QList>
 #include <QWidget>
 
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 class QVBoxLayout;
 class QHBoxLayout;
@@ -15,7 +15,6 @@ class QFrame;
 
 
 namespace UI {
-    struct FileData;
     class FileButton;
 
 
@@ -27,8 +26,8 @@ namespace UI {
         void setFiles(const QVector<ProjectData>& files);
 
     signals:
-        void renameFileTriggered(FileData& data);
-        void deleteFileTriggered(const qint64 id);
+        void renameFileRequested(const ProjectData& data);
+        void deleteFileRequested(const ProjectData& data);
         void pressFileTriggered(qint64 fileId);
         void pressCreateButtonTriggered();
         void pressOpenButtonTriggered();

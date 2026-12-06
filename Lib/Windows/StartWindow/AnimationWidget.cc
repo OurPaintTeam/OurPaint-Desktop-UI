@@ -56,7 +56,9 @@ void UI::AnimationWidget::changeEvent(QEvent* e) {
 }
 
 void UI::AnimationWidget::translate() const {
-    if (!label_) return;
+    if (!label_) {
+        return;
+    }
 
     label_->setText(UI::AnimationWidget::tr("In development..."));
 

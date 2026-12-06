@@ -118,6 +118,6 @@ void UI::BaseEditorTopBar::translate() const {
         rightButton_->setToolTip(UI::BaseEditorTopBar::tr("Show/Hide right panel"));
     }
     if (consoleButton_) {
-        consoleButton_->setToolTip(UI::BaseEditorTopBar::tr("Show/Hide concole"));
+        consoleButton_->setToolTip(UI::BaseEditorTopBar::tr("Show/Hide console"));
     }
 }

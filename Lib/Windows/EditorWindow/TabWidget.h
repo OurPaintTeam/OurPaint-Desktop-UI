@@ -3,7 +3,7 @@
 
 #include <QWidget>
 
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 class QLineEdit;
 class QHBoxLayout;
@@ -11,7 +11,6 @@ class QPushButton;
 class QToolButton;
 
 namespace UI {
-    struct FileData;
     class RenameTabLineEdit;
 
 
@@ -20,7 +19,7 @@ namespace UI {
 
     public:
         bool eventFilter(QObject* obj, QEvent* event) override;
-        explicit TabWidget(QWidget* parent = nullptr, FileData  data = FileData());
+        explicit TabWidget(QWidget* parent = nullptr, ProjectData  data = ProjectData());
         void setActive(bool active);
         void startRename();
         void setName(const QString& name);
@@ -32,8 +31,10 @@ namespace UI {
         void draggedOutTriggered(UI::TabWidget* tab);
         void closeRequestedTriggered(UI::TabWidget* tab);
         void rightClickedTriggered(UI::TabWidget* tab, const QPoint& localPos);
-        void renameTriggered(UI::FileData& fileData);
+        void renameTriggered(UI::ProjectData& fileData);
         void cancelRenameTriggered();
+        void dragStarted(UI::TabWidget* tab);
+        void dragFinished(UI::TabWidget* tab, Qt::DropAction action);
 
     protected:
         void mousePressEvent(QMouseEvent* e) override;
@@ -46,7 +47,7 @@ namespace UI {
         QPoint dragStartPos_;
         QWidget* ownerWindow_{nullptr};
 
-        FileData fileData_;
+        ProjectData fileData_;
        RenameTabLineEdit* edit_{nullptr};
 
         void finishRename();

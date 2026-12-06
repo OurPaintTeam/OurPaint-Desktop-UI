@@ -1,6 +1,6 @@
 #include "ArcMenu.h"
 
-#include "ToolsType.h"
+#include "ToolTypes.h"
 
 #include <QAction>
 #include <QEvent>

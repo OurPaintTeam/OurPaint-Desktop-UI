@@ -11,10 +11,14 @@
 #include <QDropEvent>
 #include <QMimeData>
 #include <QFileInfo>
+#include <QLabel>
+#include <QGraphicsDropShadowEffect>
+#include <QColor>
 #include <QUrl>
 
 #include "TopBar.h"
 #include <QShortcut>
+#include <QKeySequence>
 
 namespace {
     constexpr qint16 START_WIDTH = 960;
@@ -75,14 +79,14 @@ bool UI::FramelessWindow::eventFilter(QObject *watched, QEvent *event) {
             Qt::Edges edges;
             if (pos.x() < borderWidth) {
                 edges |= Qt::LeftEdge;
-            } else if (pos.x() >= width() - borderWidth) {
+            } else { if (pos.x() >= width() - borderWidth) {
                 edges |= Qt::RightEdge;
-            }
+            } }
             if (pos.y() < borderWidth) {
                 edges |= Qt::TopEdge;
-            } else if (pos.y() >= width() - borderWidth) {
+            } else { if (pos.y() >= height() - borderWidth) {
                 edges |= Qt::BottomEdge;
-            }
+            } }
 
             if (edges && windowHandle()->startSystemResize(edges)) {
                 return true;
@@ -112,10 +116,6 @@ UI::FramelessWindow::FramelessWindow(QWidget *parent) : QMainWindow(parent) {
 #ifdef Q_OS_WIN
     setWindowFlags(Qt::Window);
     // | Qt::CustomizeWindowHint | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint
-    // if (auto* cw = centralWidget()) {
-    //     cw->setGeometry(0, 0, width(), height());
-    //     update();
-    // }
 #else
     setWindowFlags(Qt::Window | Qt::CustomizeWindowHint | Qt::FramelessWindowHint);
 
@@ -132,7 +132,7 @@ UI::FramelessWindow::FramelessWindow(QWidget *parent) : QMainWindow(parent) {
 
     const auto style = loadStyles({
         ":/Styles/app.qss", ":/Styles/buttons.qss",
-        ":/Styles/menu.qss", ":/Styles/tooltip.qss",
+        ":/Styles/menu.qss",
         ":/Styles/window.qss",
         ":/Styles/text.qss", ":/Styles/scroll.qss"
     });
@@ -149,6 +149,9 @@ UI::FramelessWindow::FramelessWindow(QWidget *parent) : QMainWindow(parent) {
 
     auto* saveShortcut = new QShortcut(QKeySequence::Save, this);
     connect(saveShortcut, &QShortcut::activated, this, &FramelessWindow::saveRequested);
+
+    auto* saveAllShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this);
+    connect(saveAllShortcut, &QShortcut::activated, this, &FramelessWindow::saveAllRequested);
 
     setMinimumSize(MIN_WIDTH, MIN_HEIGHT);
     resize(START_WIDTH, START_HEIGHT);
@@ -202,7 +205,6 @@ bool UI::FramelessWindow::nativeEvent(const QByteArray& eventType, void *message
 
     switch (msg->message) {
         case WM_SIZE: {
-            //  InvalidateRect(msg->hwnd, nullptr, FALSE);
             break;
         }
         case WM_NCCALCSIZE: {
@@ -447,8 +449,10 @@ void UI::FramelessWindow::resizeEvent(QResizeEvent *event) { QMainWindow::resize
 
 
 bool UI::FramelessWindow::event(QEvent *event) {
-    const bool result = QMainWindow::event(event);
-    return result;
+    if (event->type() == QEvent::DragLeave && fileDragPreview_) {
+        fileDragPreview_->hide();
+    }
+    return QMainWindow::event(event);
 }
 
 
@@ -462,32 +466,44 @@ namespace {
 }
 
 void UI::FramelessWindow::dragEnterEvent(QDragEnterEvent* event) {
-    if (!event->mimeData()->hasUrls())
-        return;
-
+    if (!event->mimeData()->hasUrls()) { return; }
     for (const QUrl& url : event->mimeData()->urls()) {
-        if (url.isLocalFile() && isOurpPath(url.toLocalFile())) {
-            event->acceptProposedAction();
-            return;
+        if (!url.isLocalFile() || !isOurpPath(url.toLocalFile())) { continue; }
+        if (!fileDragPreview_) {
+            fileDragPreview_ = new QLabel(this);
+            fileDragPreview_->setAttribute(Qt::WA_TransparentForMouseEvents);
+            fileDragPreview_->setStyleSheet("QLabel { background: #172b49; color: #eaf3ff; border: 1px solid #3989f5; border-radius: 10px; padding: 9px 14px; font-weight: 600; }");
+            auto* shadow = new QGraphicsDropShadowEffect(fileDragPreview_);
+            shadow->setBlurRadius(22);
+            shadow->setOffset(0, 5);
+            shadow->setColor(QColor(20, 105, 220, 100));
+            fileDragPreview_->setGraphicsEffect(shadow);
         }
+        fileDragPreview_->setText(QStringLiteral("  ◈  %1").arg(QFileInfo(url.toLocalFile()).fileName()));
+        fileDragPreview_->adjustSize();
+        fileDragPreview_->raise();
+        fileDragPreview_->show();
+        event->acceptProposedAction();
+        return;
     }
 }
 
 void UI::FramelessWindow::dragMoveEvent(QDragMoveEvent* event) {
-    if (!event->mimeData()->hasUrls())
-        return;
-
+    if (!event->mimeData()->hasUrls()) { return; }
     for (const QUrl& url : event->mimeData()->urls()) {
-        if (url.isLocalFile() && isOurpPath(url.toLocalFile())) {
-            event->acceptProposedAction();
-            return;
+        if (!url.isLocalFile() || !isOurpPath(url.toLocalFile())) { continue; }
+        if (fileDragPreview_) {
+            fileDragPreview_->move(event->position().toPoint() + QPoint(18, 18));
+            fileDragPreview_->raise();
         }
+        event->acceptProposedAction();
+        return;
     }
 }
 
 void UI::FramelessWindow::dropEvent(QDropEvent* event) {
-    if (!event->mimeData()->hasUrls())
-        return;
+    if (fileDragPreview_) { fileDragPreview_->hide(); }
+    if (!event->mimeData()->hasUrls()) { return; }
 
     event->acceptProposedAction();
 
@@ -496,15 +512,15 @@ void UI::FramelessWindow::dropEvent(QDropEvent* event) {
 
     for (const QUrl& url : event->mimeData()->urls()) {
         if (!url.isLocalFile())
-            continue;
+            { continue; }
         const QString path = url.toLocalFile();
         if (isOurpPath(path))
-            paths.append(path);
+            { paths.append(path); }
     }
 
     if (paths.isEmpty())
-        return;
+        { return; }
 
     for (const QString& path : paths)
-        emit ourpFileDropped(path);
+        { emit ourpFileDropped(path); }
 }

@@ -16,9 +16,11 @@ public:
     explicit PainterWidget(QWidget* parent = nullptr);
     void setQOpenGL(QOpenGLWindow* renderWindow);
     void setQWindowRender(QWindow* renderWindow);
+    QWidget* getRenderWidget() const;
 
 private:
     QVBoxLayout* layout_{nullptr};
+    QWidget* renderWidget_{nullptr};
 };
 } // namespace UI
 

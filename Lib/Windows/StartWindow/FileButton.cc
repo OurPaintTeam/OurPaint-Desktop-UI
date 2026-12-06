@@ -6,14 +6,14 @@
 
 #include "ConfirmDialog.h"
 #include "RenameTabLineEdit.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 
 UI::FileButton::FileButton( const ProjectData& file,
                             QWidget* parent)
     : QPushButton(parent),
       nameLabel_(new QLabel(file.name, this)),
-      pathLabel_(new QLabel(file.path, this)),
+      pathLabel_(new QLabel(file.fullPath, this)),
       layout_(new QVBoxLayout(this)) {
     setObjectName("ProjectButton");
 
@@ -78,7 +78,7 @@ UI::FileButton::FileButton( const ProjectData& file,
 
     nameLabel_->installEventFilter(this);
     nameLabel_->setToolTip(file.name);
-    pathLabel_->setToolTip(file.path);
+    pathLabel_->setToolTip(file.fullPath);
 
     edit_->setContentsMargins(0, 0, 0, 0);
     nameLabel_->setContentsMargins(0, 0, 0, 0);
@@ -95,9 +95,13 @@ UI::FileButton::FileButton( const ProjectData& file,
     connect(renameBtn_, &QPushButton::clicked, this, &FileButton::startRenameInline);
 
     connect(deleteBtn_, &QPushButton::clicked, this, [this]() {
-        auto* confirmDialog = new UI::ConfirmDialog("Delete file " + getName() + "?", "Yes", "No", this);
+        auto* confirmDialog = new UI::ConfirmDialog(tr("Delete file %1?").arg(getName()), tr("Yes"), tr("No"), this);
         connect(confirmDialog, &UI::ConfirmDialog::yesClicked, this, [this]() {
-            emit deleteFileTriggered(fileId_);
+            ProjectData file;
+            file.id = fileId_;
+            file.fullPath = getPath();
+            file.name = getName();
+            emit deleteFileRequested(file);
         });
 
         QPoint cursorPos = QCursor::pos();
@@ -145,8 +149,11 @@ void UI::FileButton::finishRenameInline()
     const QString newName = edit_->text().trimmed();
 
     if (!newName.isEmpty() && newName != getName()) {
-        FileData file = {fileId_, newName};
-        emit renameFileTriggered(file);
+        ProjectData file;
+        file.id = fileId_;
+        file.fullPath = getPath();
+        file.name = newName;
+        emit renameFileRequested(file);
     }
 
     nameStack_->setCurrentWidget(nameLabel_);

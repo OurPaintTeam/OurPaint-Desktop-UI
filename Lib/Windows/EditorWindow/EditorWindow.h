@@ -4,12 +4,11 @@
 #include <QString>
 
 #include "BaseEditorWindow.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 class QCloseEvent;
 
 namespace UI {
-    class SettingsSystem;
     class EditorPage;
 
 
@@ -23,9 +22,9 @@ namespace UI {
         void initUI() override;
         void setDefaultProjectPath(const QString& path);
         void setDefaultScriptPath(const QString& path);
-        void addTabSlot(const FileData& data) const;
+        void addTabSlot(const ProjectData& data) const;
         void deleteTabSlot(const qint64 id) const;
-        void renameTabSlot(FileData& data) const;
+        void renameTabSlot(ProjectData& data) const;
 
     signals:
         void closeApplicationTriggered();
@@ -35,7 +34,7 @@ namespace UI {
         void createFileTriggered(const QString& path,bool newWindow);
         void openFileTriggered(const QString& path,bool newWindow);
 
-        void renameTabTriggered(FileData& data);
+        void renameTabTriggered(ProjectData& data);
         void removeTabTriggered(const qint64 id);
         void setActiveTabTriggered(const qint64 id);
         void closeTabTriggered(const qint64 id);
@@ -47,11 +46,9 @@ namespace UI {
 
     protected:
         void closeEvent(QCloseEvent* event) override;
-        void applyLanguage(UI::SettingsSystem::Language lang);
 
     private:
         EditorPage* editorPage_{nullptr};
-        SettingsSystem* settings_{nullptr};
         qint64 id_{-1};
     };
 } // namespace UI

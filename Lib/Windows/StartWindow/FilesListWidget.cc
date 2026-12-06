@@ -5,7 +5,7 @@
 #include <QScrollArea>
 
 #include "FileButton.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 
 UI::FilesListWidget::FilesListWidget(QWidget *parent)
@@ -107,15 +107,14 @@ void UI::FilesListWidget::setFiles(const QVector<ProjectData>& files) {
         auto *project = new FileButton(file, scrollContent_);
 
         connect(project, &FileButton::pressFileTriggered, this, &FilesListWidget::pressFileTriggered);
-        connect(project, &FileButton::deleteFileTriggered, this, &FilesListWidget::deleteFileTriggered);
-        connect(project, &FileButton::renameFileTriggered, this, &FilesListWidget::renameFileTriggered);
+        connect(project, &FileButton::deleteFileRequested, this, &FilesListWidget::deleteFileRequested);
+        connect(project, &FileButton::renameFileRequested, this, &FilesListWidget::renameFileRequested);
 
         allFiles_.append(project);
         filesLayout_->insertWidget(filesLayout_->count() - 1, project);
     }
     update();
 }
-
 
 void UI::FilesListWidget::filterProjectsSlot(const QString& text) {
     for (auto* const project : allFiles_) {
@@ -127,36 +126,51 @@ void UI::FilesListWidget::filterProjectsSlot(const QString& text) {
             filesLayout_->insertWidget(filesLayout_->count() - 1, project);
             project->show();
         }
+
         return;
     }
 
-    auto lowerText = text.toLower();
-
+    const auto lowerText = text.toLower();
     auto sortedProjects = allFiles_;
-    std::sort(sortedProjects.begin(), sortedProjects.end(),
-              [lowerText](const FileButton* a, const FileButton* b) {
-                  const auto nameA = a->getName().toLower();
-                  const auto nameB = b->getName().toLower();
 
-                  const bool aStartsWith = nameA.startsWith(lowerText);
-                  const bool bStartsWith = nameB.startsWith(lowerText);
+    std::sort(
+        sortedProjects.begin(),
+        sortedProjects.end(),
+        [lowerText](const FileButton* a, const FileButton* b) {
+            const auto nameA = a->getName().toLower();
+            const auto nameB = b->getName().toLower();
 
-                  if (aStartsWith && !bStartsWith) return true;
-                  if (!aStartsWith && bStartsWith) return false;
+            const bool aStartsWith = nameA.startsWith(lowerText);
+            const bool bStartsWith = nameB.startsWith(lowerText);
 
-                  const qsizetype posA = nameA.indexOf(lowerText);
-                  const qsizetype posB = nameB.indexOf(lowerText);
+            if (aStartsWith && !bStartsWith) {
+                return true;
+            }
 
-                  if (posA != -1 && posB != -1) {
-                      if (posA != posB) return posA < posB;
-                  } else if (posA != -1) {
-                      return true;
-                  } else if (posB != -1) {
-                      return false;
-                  }
+            if (!aStartsWith && bStartsWith) {
+                return false;
+            }
 
-                  return nameA < nameB;
-              });
+            const qsizetype posA = nameA.indexOf(lowerText);
+            const qsizetype posB = nameB.indexOf(lowerText);
+
+            if (posA != -1 && posB != -1) {
+                if (posA != posB) {
+                    return posA < posB;
+                }
+            } else {
+                if (posA != -1) {
+                    return true;
+                } else {
+                    if (posB != -1) {
+                        return false;
+                    }
+                }
+            }
+
+            return nameA < nameB;
+        }
+    );
 
     for (auto* const project : sortedProjects) {
         filesLayout_->insertWidget(filesLayout_->count() - 1, project);
@@ -168,7 +182,6 @@ void UI::FilesListWidget::filterProjectsSlot(const QString& text) {
         }
     }
 }
-
 
 void UI::FilesListWidget::changeEvent(QEvent *e) {
     if (e && e->type() == QEvent::LanguageChange) {

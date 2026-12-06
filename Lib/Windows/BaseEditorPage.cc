@@ -9,10 +9,6 @@
 #include "../Widgets/PainterWidget.h"
 #include "ToolBar.h"
 
-namespace UI {
-    class SettingsSystem;
-}
-
 namespace {
     constexpr int LAYOUT_MARGIN = 0;
     constexpr int LAYOUT_SPACING = 0;
@@ -29,6 +25,12 @@ UI::BaseEditorPage::BaseEditorPage(QWidget *parent)
 qint64 UI::BaseEditorPage::activeID() const {
    return activeID_;
 }
+
+UI::ToolBar* UI::BaseEditorPage::getToolBar() const { return toolBar_; }
+UI::CommandConsole* UI::BaseEditorPage::getCommandConsole() const { return console_; }
+UI::PainterWidget* UI::BaseEditorPage::getPainterWidget() const { return painter_; }
+QWidget* UI::BaseEditorPage::getRenderWidget() const { return painter_ ? painter_->getRenderWidget() : nullptr; }
+QLabel* UI::BaseEditorPage::getStatisticsField() const { return toolBar_ ? toolBar_->getStatisticsField() : nullptr; }
 
 void UI::BaseEditorPage::setQOpenGLPainter(QOpenGLWindow *engine) const {
     if (painter_) {
@@ -50,32 +52,37 @@ void UI::BaseEditorPage::setCommandConsoleEngine(QLineEdit *engine) const {
     }
 }
 
-void UI::BaseEditorPage::setSettings(SettingsSystem *settings) const {
-
-}
 
 
 void UI::BaseEditorPage::setActiveTool(ToolsType tool) {
-    toolBar_->setActiveTool(tool);
+    if (toolBar_) { toolBar_->setActiveTool(tool); }
 }
 
 
 void UI::BaseEditorPage::setActiveTool(PrimitiveType tool) {
-    toolBar_->setActiveTool(tool);
+    if (toolBar_) { toolBar_->setActiveTool(tool); }
 }
 
 void UI::BaseEditorPage::setHintConstraintTools(const QVector<ConstraintType>& vecTools) {
-    toolBar_->setHintConstraintTools(vecTools);
+    if (toolBar_) { toolBar_->setHintConstraintTools(vecTools); }
 }
 
 
+void UI::BaseEditorPage::setHintTool(ToolsType tool) { if (toolBar_) { toolBar_->setHintTool(tool); } }
+void UI::BaseEditorPage::setHintTool(PrimitiveType tool) { if (toolBar_) { toolBar_->setHintTool(tool); } }
+void UI::BaseEditorPage::setHintTool(ConstraintType tool) { if (toolBar_) { toolBar_->setHintTool(tool); } }
+void UI::BaseEditorPage::setHintAllTools() { if (toolBar_) { toolBar_->setHintAllTools(); } }
+void UI::BaseEditorPage::setHintTools(const QVector<ToolsType>& tools) { if (toolBar_) { toolBar_->setHintTools(tools); } }
+void UI::BaseEditorPage::setHintTools(const QVector<PrimitiveType>& tools) { if (toolBar_) { toolBar_->setHintTools(tools); } }
+void UI::BaseEditorPage::setHintTools(const QVector<ConstraintType>& tools) { if (toolBar_) { toolBar_->setHintTools(tools); } }
+
 void UI::BaseEditorPage::takeOffHint() {
-    toolBar_->takeOffHint();
+    if (toolBar_) { toolBar_->takeOffHint(); }
 }
 
 
 void UI::BaseEditorPage::setActiveTool(const ConstraintType type) {
-    toolBar_->setActiveTool(type);
+    if (toolBar_) { toolBar_->setActiveTool(type); }
 }
 
 
@@ -129,43 +136,6 @@ QWidget* UI::BaseEditorPage::createWorkspacePage(QWidget *parent) {
     workspaceLayout_->setStretchFactor(painterWrapper_, 1);
     workspaceLayout_->setStretchFactor(consoleWrapper_, 0);
 
-    connect(console_, &CommandConsole::sentCommandTriggered,
-            this, [this](const QString command) {
-                if (activeID_==-1) {
-                    return;
-                }
-
-                emit sentCommandTriggered(activeID_, command);
-            });
-
-    connect(toolBar_, &ToolBar::primitiveTriggered,
-            this, [this](PrimitiveType type) {
-                if (activeID_==-1) {
-                    return;
-                }
-
-                emit primitiveTriggered(activeID_, type);
-            });
-
-
-    connect(toolBar_, &ToolBar::constraintTriggered,
-            this, [this](ConstraintType type) {
-                if (activeID_==-1) {
-                    return;
-                }
-
-                emit constraintTriggered(activeID_, type);
-            });
-
-
-    connect(toolBar_, &ToolBar::toolsTriggered,
-            this, [this](ToolsType type) {
-                if (activeID_==-1) {
-                    return;
-                }
-
-                emit toolsTriggered(activeID_, type);
-            });
 
     return workspacePage;
 }

@@ -24,10 +24,12 @@ namespace UI {
         signals:
             void yesClicked();
         void noClicked();
+        void cancelClicked();
 
     private slots:
         void onYesClicked();
         void onNoClicked();
+        void onCancelClicked();
 
     protected:
         void setupButtons(const QString& yesText, const QString& noText);
@@ -35,6 +37,7 @@ namespace UI {
     private:
         QPushButton* yesButton_{nullptr};
         QPushButton* noButton_{nullptr};
+        QPushButton* cancelButton_{nullptr};
     };
 } // namespace UI
 

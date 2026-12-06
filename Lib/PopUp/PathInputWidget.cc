@@ -6,6 +6,7 @@
 #include <QIcon>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QStandardPaths>
 
 
 UI::PathInputWidget::PathInputWidget(const QString& promptText,
@@ -40,7 +41,9 @@ UI::PathInputWidget::PathInputWidget(const QString& promptText,
 
 
 void UI::PathInputWidget::setMode(const PathMode mode) {
-    if (mode_ == mode) return;
+    if (mode_ == mode) {
+        return;
+    }
     mode_ = mode;
     updateBrowseButton();
 }
@@ -54,8 +57,9 @@ void UI::PathInputWidget::updateBrowseButton() {
         break;
     case PathMode::Txt:
     case PathMode::Ourp:
+    case PathMode::SaveOurp:
     case PathMode::All:
-        // подставьте иконку файла, которая есть в проекте
+        // Use an existing file icon from the project.
         browseButton_->setIcon(QIcon(":/Assets/icons/folder/openFileLight.svg"));
         browseButton_->setToolTip(tr("Select file"));
         break;
@@ -67,12 +71,13 @@ void UI::PathInputWidget::browseSlot() {
     hide();
 
     QString result;
+    const QString documentsPath = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     switch (mode_) {
     case PathMode::Folder:
         result = QFileDialog::getExistingDirectory(
             parentWidget_,
             tr("Select Folder"),
-            lineEdit()->text(),
+            documentsPath,
             QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
         break;
 
@@ -80,7 +85,7 @@ void UI::PathInputWidget::browseSlot() {
         result = QFileDialog::getOpenFileName(
             parentWidget_,
             tr("Select TXT File"),
-            lineEdit()->text(),
+            documentsPath,
             tr("Text Files") + " (*.txt);;" + tr("All Files") + " (*)");
         break;
 
@@ -88,15 +93,22 @@ void UI::PathInputWidget::browseSlot() {
         result = QFileDialog::getOpenFileName(
             parentWidget_,
             tr("Select OurPaint File"),
-            lineEdit()->text(),
+            documentsPath,
             tr("OurPaint Files") + " (*.ourp);;" + tr("All Files") + " (*)");
+        break;
+
+    case PathMode::SaveOurp:
+        result = QFileDialog::getSaveFileName(
+            parentWidget_, tr("Choose save location"),
+            documentsPath + QStringLiteral("/Untitled.ourp"),
+            tr("OurPaint Files") + " (*.ourp)");
         break;
 
     case PathMode::All:
         result = QFileDialog::getOpenFileName(
             parentWidget_,
             tr("Select File"),
-            lineEdit()->text(),
+            documentsPath,
             tr("All Files") + " (*)");
         break;
     }

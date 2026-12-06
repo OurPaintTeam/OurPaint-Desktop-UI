@@ -2,15 +2,16 @@
 #define OURPAINT_DESKTOP_UI_TOPBARPROJECT_H
 
 #include "MenuTypes.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
 #include "../BaseEditorTopBar.h"
+#include <QPointer>
+#include <QMetaObject>
 
 class QPushButton;
 class QToolButton;
 
 namespace UI {
     class SettingsWidget;
-    class SettingsSystem;
     class TabBar;
     class SideMenu;
     class CollaborationMenu;
@@ -31,7 +32,8 @@ namespace UI {
         void setLeftMenu(SideMenu* menu);
         void setRightMenu(SideMenu* menu);
         void setConsole(QWidget* console);
-        void setSettings(SettingsSystem* settings = nullptr);
+        void setSettingsWidget(SettingsWidget* widget);
+        SettingsWidget* getSettingsWidget() const;
 
         void setTabsButtonEnabled(bool enabled) const;
         void setLeftButtonEnabled(bool enabled) const;
@@ -40,10 +42,9 @@ namespace UI {
 
     signals:
         void projectTriggered(UI::projectMenuType p);
-        void collaborationTriggered(UI::collab с);
+        void collaborationTriggered(UI::collab c);
         void versionTriggered(UI::version v);
 
-        void settingsChanged();
     protected:
         void changeEvent(QEvent *e) override;
 
@@ -60,8 +61,8 @@ namespace UI {
         MenuButton* collabButton_{nullptr};
         MenuButton* verButton_{nullptr};
         QPushButton* helpButton_{nullptr};
-        SettingsSystem* settingsSystem_{nullptr};
-        SettingsWidget* settingsWidget_{nullptr};
+        QPointer<SettingsWidget> settingsWidget_;
+        QMetaObject::Connection settingsConnection_;
 
         void createProjectButtons();
         void setupSettings();

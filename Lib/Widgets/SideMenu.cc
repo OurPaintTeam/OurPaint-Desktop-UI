@@ -6,7 +6,7 @@
 #include "InformationPanel.h"
 #include "MessengerPanel.h"
 #include "SlotWidget.h"
-#include "ToolsType.h"
+#include "ToolTypes.h"
 
 
 UI::SideMenu::SideMenu(QWidget* parent)

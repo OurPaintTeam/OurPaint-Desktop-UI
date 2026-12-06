@@ -10,13 +10,19 @@
 #include <QStyle>
 #include <QToolButton>
 #include <QLineEdit>
+#include <QPainter>
+#include <QPropertyAnimation>
+#include <QSequentialAnimationGroup>
+#include <QEasingCurve>
+#include <QAbstractAnimation>
+#include <QGraphicsDropShadowEffect>
+#include <QPixmap>
 #include <utility>
 
 #include "RenameTabLineEdit.h"
 
 
 namespace UI {
-    struct FileData;
 }
 
 namespace {
@@ -28,7 +34,7 @@ namespace {
 } // namespace
 
 
-UI::TabWidget::TabWidget(QWidget *parent, FileData  data)
+UI::TabWidget::TabWidget(QWidget *parent, ProjectData  data)
     : QWidget(parent), fileData_(std::move(data))
       , nameButton_(new QPushButton(this)), closeButton_(new QToolButton(this)), layout_(new QHBoxLayout(this)),
        edit_(new RenameTabLineEdit(this)) {
@@ -133,8 +139,8 @@ void UI::TabWidget::mousePressEvent(QMouseEvent *e) {
 
 
 void UI::TabWidget::mouseMoveEvent(QMouseEvent *e) {
-    if (!(e->buttons() & Qt::LeftButton)) return;
-    if ((e->pos() - dragStartPos_).manhattanLength() < QApplication::startDragDistance()) return;
+    if (!(e->buttons() & Qt::LeftButton)) { return; }
+    if ((e->pos() - dragStartPos_).manhattanLength() < QApplication::startDragDistance()) { return; }
     startDrag();
 }
 
@@ -147,9 +153,58 @@ void UI::TabWidget::startDrag() {
 
     drag->setMimeData(mime.release());
 
-    if (const auto action = drag->exec(Qt::MoveAction); action == Qt::IgnoreAction
-        && QApplication::widgetAt(QCursor::pos()) == nullptr) {
+    // Keep a crisp, branded preview attached to the pointer while moving a tab.
+    QPixmap preview(size() * devicePixelRatioF());
+    preview.setDevicePixelRatio(devicePixelRatioF());
+    preview.fill(Qt::transparent);
+    render(&preview);
+    // Keep the dragged tab visible under the pointer.
+    QPixmap floating(preview.size() + QSize(18, 18));
+    floating.setDevicePixelRatio(devicePixelRatioF());
+    floating.fill(Qt::transparent);
+    {
+        QPainter painter(&floating);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setOpacity(0.38);
+        QRectF cardRect(9.0, 9.0, width(), height());
+        painter.setPen(QPen(QColor(75, 145, 235, 110), 1.0));
+        painter.setBrush(QColor(28, 38, 54, 238));
+        painter.drawRoundedRect(cardRect, 7.0, 7.0);
+        painter.drawPixmap(QPoint(9, 9), preview);
+    }
+    drag->setPixmap(floating);
+    drag->setHotSpot(QPoint(qMin(24, width() / 3) + 9, height() / 2 + 9));
+    drag->setDragCursor(floating, Qt::MoveAction);
+    drag->setDragCursor(floating, Qt::CopyAction);
+
+    emit dragStarted(this);
+    const Qt::DropAction action = drag->exec(Qt::MoveAction);
+    emit dragFinished(this, action);
+    // Detach only after an unaccepted drop outside the source window.
+    const QPoint globalPos = QCursor::pos();
+    if (action == Qt::IgnoreAction && ownerWindow_
+        && !ownerWindow_->frameGeometry().contains(globalPos)) {
         emit draggedOutTriggered(this);
+        return;
+    }
+
+    if (action == Qt::IgnoreAction) {
+        // Rejected drops spring back to their original slot with a tiny lift.
+        const QRect restingGeometry = geometry();
+        auto* spring = new QSequentialAnimationGroup(this);
+        auto* lift = new QPropertyAnimation(this, "geometry", spring);
+        lift->setDuration(90);
+        lift->setStartValue(restingGeometry);
+        lift->setEndValue(restingGeometry.translated(0, -4));
+        lift->setEasingCurve(QEasingCurve::OutCubic);
+        auto* settle = new QPropertyAnimation(this, "geometry", spring);
+        settle->setDuration(170);
+        settle->setStartValue(restingGeometry.translated(0, -4));
+        settle->setEndValue(restingGeometry);
+        settle->setEasingCurve(QEasingCurve::OutBack);
+        spring->addAnimation(lift);
+        spring->addAnimation(settle);
+        spring->start(QAbstractAnimation::DeleteWhenStopped);
     }
 }
 
@@ -200,7 +255,7 @@ void UI::TabWidget::finishRename() {
     const QString newName = edit_->text().trimmed();
 
     if (!newName.isEmpty()) {
-        FileData newData = {fileData_.id,newName};
+        ProjectData newData = {fileData_.id,newName};
         emit renameTriggered(newData);
     }
 

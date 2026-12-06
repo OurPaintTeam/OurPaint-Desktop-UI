@@ -4,7 +4,7 @@
 
 #include "CustomMenu.h"
 #include "MenuTypes.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 namespace UI {
     class FileMenu final : public CustomMenu {
@@ -24,6 +24,8 @@ namespace UI {
         QAction *exportFile_{nullptr};
         QAction *openFile_{nullptr};
         QAction *script_{nullptr};
+        QAction *saveFile_{nullptr};
+        QAction *saveAll_{nullptr};
     };
 } // namespace UI
 

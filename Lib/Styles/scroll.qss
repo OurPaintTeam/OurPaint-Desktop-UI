@@ -1,13 +1,13 @@
 
 QScrollBar:vertical
 {
-    background: #4a545c; /* чуть темнее панели */
+    background: #4a545c; /* Slightly darker than the panel. */
     width: 8px;
     margin: 0px;
     border-radius: 5px;
 }
 
-/* отключаем стрелки */
+/* Hide scrollbar arrows. */
 QScrollBar::add-line:vertical
 {
     height: 0px;
@@ -20,7 +20,7 @@ QScrollBar::sub-line:vertical
 
 
 
-/* области выше и ниже ползунка */
+/* Areas before and after the scrollbar handle. */
 QScrollBar::add-page:vertical,
 QScrollBar::sub-page:vertical
 {
@@ -28,7 +28,7 @@ QScrollBar::sub-page:vertical
 }
 
 
-/* ползунок */
+/* Scrollbar handle. */
 QScrollBar::handle:vertical
 {
     background: #D8D8F6;

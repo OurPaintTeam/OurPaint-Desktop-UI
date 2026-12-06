@@ -9,6 +9,7 @@ class QDragEnterEvent;
 class QDragMoveEvent;
 class QDropEvent;
 class QString;
+class QLabel;
 
 namespace UI {
 
@@ -20,6 +21,7 @@ namespace UI {
     signals:
         void ourpFileDropped(const QString& path);
         void saveRequested();
+        void saveAllRequested();
 
     protected:
         bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
@@ -49,6 +51,7 @@ private:
     QPoint dragOffset_{};
     bool isDragging_{false};
     bool isStart{true};
+    QLabel* fileDragPreview_{nullptr};
 
     static QString loadStyle(const QString& path);
     static QString loadStyles(const QStringList& files);

@@ -13,7 +13,7 @@ namespace UI {
         explicit CollaborationMenu(QWidget *parent = nullptr);
 
     signals:
-        void collabTriggered(UI::collab с);
+        void collabTriggered(UI::collab c);
 
     protected:
         void translate() const override;

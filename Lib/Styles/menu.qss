@@ -28,7 +28,7 @@ QMenu::icon {
 
 
 
-/* === Кастомное меню === */
+/* Custom menu. */
 #CustomMenu,
 #ArcMenu,
 #LineMenu,
@@ -77,14 +77,14 @@ QMenu::icon {
     margin: 6px 8px;
 }
 
-/* === Кнопки меню === */
+/* Menu buttons. */
 #MenuButton,#HelpButton {
     background: transparent;
     color: #D8D8F6;
     border: none;
     text-align: center;
     padding: 2px 20px 2px 10px;
-    border-radius: 6px;      /* закругление кнопки */
+    border-radius: 6px;      /* Button corner radius. */
     font: 12px "Segoe UI";
     font: bold;
 }
@@ -92,13 +92,13 @@ QMenu::icon {
 
 
 #MenuButton::menu-indicator {
-    image: none;              /* убираем стрелку меню */
+    image: none;              /* Hide the menu indicator. */
 }
 
 #HelpButton:hover,
 #MenuButton:hover {
     background: rgba(255, 255, 255, 0.08);
-    border-radius: 6px;       /* закругление при hover */
+    border-radius: 6px;       /* Corner radius in the hover state. */
 }
 
 #HelpButton:pressed,
@@ -106,5 +106,5 @@ QMenu::icon {
 #MenuButton:pressed,
 #MenuButton:checked {
     background: rgba(255, 255, 255, 0.16);
-    border-radius: 6px;       /* закругление при нажатии */
+    border-radius: 6px;       /* Corner radius in the pressed state. */
 }

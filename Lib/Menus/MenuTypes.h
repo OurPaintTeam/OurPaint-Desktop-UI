@@ -31,6 +31,8 @@ namespace UI {
         exportFile,
         openFile,
         scriptFile,
+        saveFile,
+        saveAll,
     };
 }
 #endif //OURPAINT_MENUTYPES_H

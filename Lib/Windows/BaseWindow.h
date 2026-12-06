@@ -3,6 +3,9 @@
 
 #include "FramelessWindow.h"
 
+class QShowEvent;
+class QMoveEvent;
+
 namespace UI {
     class NotificationManager;
 
@@ -16,9 +19,12 @@ namespace UI {
         void addNotification(const QString& text) const;
 
     protected:
+        void showEvent(QShowEvent* event) override;
+        void moveEvent(QMoveEvent* event) override;
         void includeNotificationManager(bool enabled);
 
         NotificationManager* notificationManager_{nullptr};
+        bool entranceAnimationPlayed_{false};
     };
 }
 #endif

@@ -4,13 +4,14 @@
 #include <QString>
 
 #include "BasePage.h"
-#include "SettingsSystem.h"
 
 class QHBoxLayout;
 class QLineEdit;
 class QOpenGLWindow;
 class QVBoxLayout;
 class QWindow;
+
+class QLabel;
 
 namespace UI {
     enum class ConstraintType;
@@ -27,6 +28,11 @@ namespace UI {
     public:
         explicit BaseEditorPage(QWidget* parent = nullptr);
         qint64 activeID() const;
+        ToolBar* getToolBar() const;
+        CommandConsole* getCommandConsole() const;
+        PainterWidget* getPainterWidget() const;
+        QWidget* getRenderWidget() const;
+        QLabel* getStatisticsField() const;
         ~BaseEditorPage() override = default;
 
         void setQOpenGLPainter(QOpenGLWindow* engine) const;
@@ -35,18 +41,17 @@ namespace UI {
         void setActiveTool(ToolsType tool);
         void setActiveTool(PrimitiveType tool);
         void setHintConstraintTools(const QVector<ConstraintType>& vecTools);
+        void setHintTool(ToolsType tool);
+        void setHintTool(PrimitiveType tool);
+        void setHintTool(ConstraintType tool);
+        void setHintTools(const QVector<ToolsType>& tools);
+        void setHintTools(const QVector<PrimitiveType>& tools);
+        void setHintTools(const QVector<ConstraintType>& tools);
+        void setHintAllTools();
         void takeOffHint();
         void setActiveTool(ConstraintType type);
         void setActiveID(const qint64 id);
 
-    public:
-        virtual void setSettings(UI::SettingsSystem* settings) const;
-
-    signals:
-        void sentCommandTriggered(const qint64 id, const QString command);
-        void primitiveTriggered(const qint64 id, PrimitiveType type);
-        void constraintTriggered(const qint64 id,ConstraintType type);
-        void toolsTriggered(const qint64 id, ToolsType type);
 
     protected:
         void initBaseEditorPage();

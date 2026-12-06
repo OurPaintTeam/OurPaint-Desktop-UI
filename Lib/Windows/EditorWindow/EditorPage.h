@@ -4,19 +4,19 @@
 #include <QString>
 
 #include "MenuTypes.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
 #include "../BaseEditorPage.h"
 
 class QPushButton;
 class QStackedWidget;
 
 namespace UI {
-    class SettingsSystem;
     class ContainerWidget;
-    class NavigationWidget;
     class SideMenu;
     class TabBar;
     class TopBarEditor;
+    class ToolBar;
+    class CommandConsole;
 
 
     class EditorPage final : public BaseEditorPage {
@@ -26,38 +26,23 @@ namespace UI {
         explicit EditorPage(QWidget* parent = nullptr);
         ~EditorPage() override = default;
 
-        void setDefaultProjectPath(const QString& path);
-        void setDefaultScriptPath(const QString& path);
         qint64 getActiveTabId() const;
         void setActiveTabId(qint64 id);
+        TabBar* getTabBar() const;
+        TopBarEditor* getTopBar() const;
 
     signals:
-        void createFileTriggered(const QString& path,bool newWindow);
-        void openFileTriggered(const QString& path,bool newWindow);
-
-        void setActiveTabTriggered(const qint64 id);
-        void removeTabTriggered(const qint64 id);
-        void renameTabTriggered(FileData& data);
-        void closeTabTriggered(const qint64 id);
-        void tabMovedToAnotherWindow(qint64 fileId, quintptr sourceWindowPtr, quintptr targetWindowPtr);
-
-        void openLightEditorWindowTriggered(const qint64 id);
-
-        void goToStartWindowTriggered();
-        void closeApplicationTriggered();
-
+        // Dialog results originate here; UIManager connects directly to these.
+        void createFileFromMenuTriggered();
+        void openFileTriggered(const QString& path);
         void exportFileTriggered();
         void scriptTriggered(const QString& path);
+        void returnToStartPageTriggered();
 
-        void collaborationTriggered(UI::collab с);
-        void versionTriggered(UI::version v);
-
-        void settingsChanged();
 
 
     protected:
         void changeEvent(QEvent *e) override;
-        void setSettings(SettingsSystem* settings) const override;
 
     private:
         void initUI() override;
@@ -68,30 +53,27 @@ namespace UI {
         void createSideColumns();
         void createCenterColumn();
         void createWorkspace();
-        void createNavigation();
         void createSideContainers();
         void assembleLayout() const;
 
     private slots:
-        void createFileSlot();
-        void updatePageSlot() const;
+        void updatePageSlot();
         void openInformationPanel() const;
         void openMessengerPanel() const;
         void openFileSlot();
         void onOpenScriptSlot();
 
     public slots:
-        void onAddTabSlot(const FileData& data) const;
-        void onCloseTabSlot(qint64 id) const;
-        void onDeleteTabSlot(const qint64 id) const;
-        void onRenameTabSlot(FileData& data) const;
+        void onAddTabSlot(const ProjectData& data);
+        void onCloseTabSlot(qint64 id);
+        void onDeleteTabSlot(const qint64 id);
+        void onRenameTabSlot(ProjectData& data) const;
 
     private:
         void translate() const;
         
         QStackedWidget* centerStack_{nullptr};
         QWidget* workspacePage_{nullptr};
-        NavigationWidget* navigationPage_{nullptr};
 
         TopBarEditor* topBar_{nullptr};
         TabBar* tabBar_{nullptr};
@@ -103,8 +85,6 @@ namespace UI {
         QPushButton* messengerButton_{nullptr};
         QPushButton* infoButton_{nullptr};
 
-        QString defaultProjectPath_;
-        QString defaultScriptPath_;
     };
 } // namespace UI
 

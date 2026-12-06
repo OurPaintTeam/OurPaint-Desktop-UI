@@ -4,12 +4,11 @@
 #include <QList>
 
 #include "BaseWindow.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 class QVBoxLayout;
 
 namespace UI {
-    struct FileData;
     class StartPage;
 
 
@@ -28,7 +27,7 @@ namespace UI {
         void openFileByIDTriggered(qint64 id, bool newWindow);
         void openFileTriggered(const QString& path, bool newWindow);
         void createFileTriggered(const QString& path, bool newWindow);
-        void renameFileTriggered(FileData& data);
+        void renameFileTriggered(ProjectData& data);
         void deleteFileTriggered(const qint64 id);
 
     private:

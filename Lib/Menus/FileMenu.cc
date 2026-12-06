@@ -13,6 +13,10 @@ UI::FileMenu::FileMenu(QWidget *parent)
 
     script_ = addAction("");
 
+    addSeparator();
+    saveFile_ = addAction("");
+    saveAll_ = addAction("");
+
     setObjectName(QStringLiteral("ProjectMenu"));
     setAttribute(Qt::WA_StyledBackground, true);
 
@@ -27,6 +31,12 @@ UI::FileMenu::FileMenu(QWidget *parent)
     });
     connect(script_, &QAction::triggered, this, [this] {
         emit projectTriggered(UI::projectMenuType::scriptFile);
+    });
+    connect(saveFile_, &QAction::triggered, this, [this] {
+        emit projectTriggered(UI::projectMenuType::saveFile);
+    });
+    connect(saveAll_, &QAction::triggered, this, [this] {
+        emit projectTriggered(UI::projectMenuType::saveAll);
     });
 
     translate();
@@ -45,5 +55,11 @@ void UI::FileMenu::translate() const {
     }
     if (script_) {
         script_->setText(UI::FileMenu::tr("Script"));
+    }
+    if (saveFile_) {
+        saveFile_->setText(UI::FileMenu::tr("Save file"));
+    }
+    if (saveAll_) {
+        saveAll_->setText(UI::FileMenu::tr("Save all"));
     }
 }

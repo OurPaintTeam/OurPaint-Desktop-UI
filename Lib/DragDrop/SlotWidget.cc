@@ -1,13 +1,21 @@
 #include "SlotWidget.h"
 
+#include <QApplication>
 #include <QDragEnterEvent>
+#include <QDragMoveEvent>
+#include <QDragLeaveEvent>
 #include <QHBoxLayout>
 #include <QMimeData>
 #include <QVBoxLayout>
+#include <QApplication>
+#include <QHash>
+#include <QEasingCurve>
+#include <QColor>
+#include <QStyle>
 
 #include "ContainerWidget.h"
 #include "RotatedLabel.h"
-#include "ToolsType.h"
+#include "ToolTypes.h"
 
 namespace {
     constexpr int K_SLOT_MARGINS_PX = 0;
@@ -35,12 +43,19 @@ UI::SlotWidget::SlotWidget(const QSet<ContainerType>& acceptedTypes,
     createPlaceholder();
     setAttribute(Qt::WA_StyledBackground, true);
     setObjectName(QStringLiteral("SlotWidget"));
+    dropIndicator_ = new QWidget(this);
+    dropIndicator_->setObjectName(QStringLiteral("DockDropIndicator"));
+    dropIndicator_->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    dropIndicator_->hide();
     translate();
 }
 
-
 void UI::SlotWidget::insert(ContainerWidget* c) {
-    bool wasEmpty = containers_.isEmpty();
+    if (!c) {
+        return;
+    }
+
+    const bool wasEmpty = containers_.isEmpty();
 
     removePlaceholder();
 
@@ -48,25 +63,40 @@ void UI::SlotWidget::insert(ContainerWidget* c) {
     c->setParent(this);
     c->setOrientation(orientation_);
 
-    const auto align =
-            (orientation_ == Qt::Horizontal)
-                ? (Qt::AlignLeft | Qt::AlignVCenter)
-                : (Qt::AlignHCenter | Qt::AlignTop);
+    const int insertAt = qBound(
+        0,
+        dropInsertIndex_ < 0 ? containers_.size() : dropInsertIndex_,
+        containers_.size()
+    );
+
+    int layoutIndex = layout_->count();
+
+    if (insertAt < containers_.size()) {
+        layoutIndex = layout_->indexOf(containers_[insertAt]);
+    } else {
+        if (stretchAdded_ && stretchWidget_) {
+            layoutIndex = layout_->indexOf(stretchWidget_);
+        }
+
+        if (layoutIndex < 0) {
+            layoutIndex = layout_->count();
+        }
+    }
+
+    const auto align = (orientation_ == Qt::Horizontal)
+        ? (Qt::AlignLeft | Qt::AlignVCenter)
+        : (Qt::AlignHCenter | Qt::AlignTop);
 
     if (wasEmpty) {
         addStretch();
-        layout_->insertWidget(0, c, 0, align);
-    } else {
-        int insertIndex = layout_->count();
-        if (stretchAdded_ && stretchWidget_) {
-            insertIndex = layout_->indexOf(stretchWidget_);
-        }
-        layout_->insertWidget(insertIndex, c, 0, align);
     }
 
-    containers_.append(c);
+    layout_->insertWidget(layoutIndex, c, 0, align);
+    containers_.insert(insertAt, c);
+
     updateStretchPosition();
     updateSeparators();
+    clearDropPreview();
 }
 
 void UI::SlotWidget::setSeparatorsVisible(bool visible) {
@@ -114,51 +144,113 @@ void UI::SlotWidget::updateSeparators() {
 
 
 void UI::SlotWidget::dragEnterEvent(QDragEnterEvent* e) {
-    const auto* mime = e->mimeData();
-    if (!mime){ return;}
-
-    if (!mime->hasFormat("application/x-container"))
-     {   return;}
-
-    if (!mime->hasFormat("application/x-window-id"))
-      {  return;}
-
-    const auto windowId =
-        mime->data("application/x-window-id").toULongLong();
-
-    if (windowId != reinterpret_cast<quintptr>(this->window()))
-      {  return;}
-
-    const auto ptr =
-        mime->data("application/x-container").toULongLong();
-
-    auto* c = reinterpret_cast<ContainerWidget*>(ptr);
-
-    if (!canAccept(c))
-        {return;}
-
+    if (!e->mimeData()->hasFormat("application/x-container") ||
+        !e->mimeData()->hasFormat("application/x-window-id")) { return; }
+    if (e->mimeData()->data("application/x-window-id").toULongLong() != reinterpret_cast<quintptr>(window())) { return; }
+    auto* c = containerFromEvent(e);
+    updateDropPreview(e->position().toPoint(), canAccept(c));
     e->acceptProposedAction();
 }
 
+void UI::SlotWidget::dragMoveEvent(QDragMoveEvent* e) {
+    if (!e->mimeData()->hasFormat("application/x-container")) { return; }
+    auto* c = containerFromEvent(e);
+    updateDropPreview(e->position().toPoint(), canAccept(c));
+    e->acceptProposedAction();
+}
+
+void UI::SlotWidget::dragLeaveEvent(QDragLeaveEvent* e) {
+    clearDropPreview();
+    QWidget::dragLeaveEvent(e);
+}
+
+void UI::SlotWidget::updateDropPreview(const QPoint& position, bool allowed) {
+    dropAllowed_ = allowed;
+    const bool horizontal = orientation_ == Qt::Horizontal;
+    const int axis = horizontal ? position.x() : position.y();
+    int bestIndex = containers_.size();
+    int marker = horizontal ? width() - 3 : height() - 3;
+    auto* previousTarget = highlightedContainer_;
+    highlightedContainer_ = nullptr;
+    for (int i = 0; i < containers_.size(); ++i) {
+        auto* item = containers_[i];
+        const QRect r = item->geometry();
+        const int center = horizontal ? r.center().x() : r.center().y();
+        if (axis < center) {
+            bestIndex = i;
+            marker = horizontal ? r.left() - 2 : r.top() - 2;
+            highlightedContainer_ = item;
+            break;
+        }
+        highlightedContainer_ = item;
+    }
+    if (bestIndex == containers_.size() && !containers_.isEmpty()) {
+        const QRect last = containers_.last()->geometry();
+        marker = horizontal ? last.right() + 1 : last.bottom() + 1;
+    }
+    if (previousTarget && previousTarget != highlightedContainer_) {
+        previousTarget->setProperty("dockDropTarget", false);
+        previousTarget->setStyleSheet(QString());
+        previousTarget->style()->unpolish(previousTarget);
+        previousTarget->style()->polish(previousTarget);
+    }
+    dropInsertIndex_ = bestIndex;
+    const QColor accent = allowed ? QColor(55, 139, 239) : QColor(231, 75, 75);
+    dropIndicator_->setStyleSheet(QStringLiteral("background: rgba(%1,%2,%3,65); border: 2px solid rgba(%1,%2,%3,240); border-radius: 4px;")
+        .arg(accent.red()).arg(accent.green()).arg(accent.blue()));
+    if (horizontal) { dropIndicator_->setGeometry(qBound(0, marker - 3, qMax(0, width() - 6)), 2, 6, qMax(8, height() - 4)); }
+    else { dropIndicator_->setGeometry(2, qBound(0, marker - 3, qMax(0, height() - 6)), qMax(8, width() - 4), 6); }
+    dropIndicator_->show();
+    dropIndicator_->raise();
+    if (highlightedContainer_) {
+        highlightedContainer_->setProperty("dockDropTarget", true);
+        highlightedContainer_->setStyleSheet(QStringLiteral(R"qss(ContainerWidget[dockDropTarget="true"] { border: 2px solid rgba(%1,%2,%3,210); border-radius: 5px; background: rgba(%1,%2,%3,28); })qss")
+            .arg(accent.red()).arg(accent.green()).arg(accent.blue()));
+    }
+}
+
+void UI::SlotWidget::clearDropPreview() {
+    if (highlightedContainer_) {
+        highlightedContainer_->setProperty("dockDropTarget", false);
+        highlightedContainer_->setStyleSheet(QString());
+        highlightedContainer_->style()->unpolish(highlightedContainer_);
+        highlightedContainer_->style()->polish(highlightedContainer_);
+    }
+    highlightedContainer_ = nullptr;
+    dropInsertIndex_ = -1;
+    if (dropIndicator_) { dropIndicator_->hide(); }
+}
 
 void UI::SlotWidget::dropEvent(QDropEvent* e) {
     auto* c = containerFromEvent(e);
 
     if (!canAccept(c)) {
+        clearDropPreview();
         return;
     }
 
-    if (auto* oldSlot =
-            qobject_cast<SlotWidget*>(c->parentWidget())) {
+    // Let the layout position containers after a drop.
+    const int requestedIndex = dropInsertIndex_;
+    auto *oldSlot = qobject_cast<SlotWidget*>(c->parentWidget());
+    if (oldSlot) {
+        const int oldIndex = oldSlot->containers_.indexOf(c);
         oldSlot->removeContainer(c);
+        if (oldSlot == this && requestedIndex > oldIndex) {
+            dropInsertIndex_ = requestedIndex - 1;
+        }
+        oldSlot->layout_->invalidate();
+        oldSlot->layout_->activate();
     }
 
     insert(c);
+    layout_->invalidate();
+    layout_->activate();
 
     if (c->type() == ContainerType::Side) {
         emit migrateContainer(c);
     }
 
+    clearDropPreview();
     e->acceptProposedAction();
 }
 
@@ -174,12 +266,15 @@ UI::ContainerWidget* UI::SlotWidget::containerFromEvent(const QDropEvent* e) {
         return nullptr;
     }
 
-    const quintptr ptr =
-            e->mimeData()
-            ->data(K_CONTAINER_MIME_TYPE)
-            .toULongLong();
+    const quintptr ptr = static_cast<quintptr>(
+        e->mimeData()->data(K_CONTAINER_MIME_TYPE).toULongLong());
 
-    return reinterpret_cast<ContainerWidget*>(ptr);
+    // Resolve only against live widgets. A forged/stale pointer is rejected.
+    for (QWidget* widget : QApplication::allWidgets()) {
+        if (reinterpret_cast<quintptr>(widget) == ptr)
+            { return qobject_cast<ContainerWidget*>(widget); }
+    }
+    return nullptr;
 }
 
 
@@ -258,7 +353,6 @@ void UI::SlotWidget::addStretch() {
     stretchWidget_->setAcceptDrops(true);
     stretchWidget_->installEventFilter(this);
 
-     //stretchWidget_->setStyleSheet("background: rgba(100, 100, 255, 0.1);");
 
     layout_->addWidget(stretchWidget_);
     stretchAdded_ = true;
@@ -286,25 +380,28 @@ void UI::SlotWidget::updateStretchPosition() {
 
 bool UI::SlotWidget::eventFilter(QObject* obj, QEvent* event) {
     if (obj == stretchWidget_) {
-        if (event->type() == QEvent::DragEnter) {
-            auto* dragEvent = static_cast<QDragEnterEvent*>(event);
+        if (event->type() == QEvent::DragEnter || event->type() == QEvent::DragMove) {
+            auto* dragEvent = static_cast<QDragMoveEvent*>(event);
             auto* c = containerFromEvent(dragEvent);
-            if (c && canAccept(c)) {
-                dragEvent->acceptProposedAction();
-                return true;
-            }
-        } else if (event->type() == QEvent::Drop) {
+            updateDropPreview(stretchWidget_->mapTo(this, dragEvent->position().toPoint()), canAccept(c));
+            dragEvent->acceptProposedAction();
+            return true;
+        } else { if (event->type() == QEvent::Drop) {
             auto* dropEvent = static_cast<QDropEvent*>(event);
             auto* c = containerFromEvent(dropEvent);
             if (c && canAccept(c)) {
+                dropInsertIndex_ = containers_.size();
                 if (auto* oldSlot = qobject_cast<SlotWidget*>(c->parentWidget())) {
                     oldSlot->removeContainer(c);
                 }
                 insert(c);
+                clearDropPreview();
                 dropEvent->acceptProposedAction();
                 return true;
             }
-        }
+            clearDropPreview();
+            return true;
+        } }
     }
 
     return QWidget::eventFilter(obj, event);

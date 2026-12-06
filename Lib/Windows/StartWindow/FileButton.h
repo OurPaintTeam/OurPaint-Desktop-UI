@@ -7,10 +7,9 @@
 #include <QHBoxLayout>
 #include <QStackedLayout>
 
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 namespace UI {
-    struct FileData;
 
     class RenameTabLineEdit;
 
@@ -34,8 +33,8 @@ namespace UI {
         QString getPath() const;
 
     signals:
-        void renameFileTriggered(FileData& fileData);
-        void deleteFileTriggered(qint64 fileId);
+        void renameFileRequested(const ProjectData& fileData);
+        void deleteFileRequested(const ProjectData& fileData);
         void pressFileTriggered(qint64 fileId);
     protected:
         void changeEvent(QEvent *e) override;

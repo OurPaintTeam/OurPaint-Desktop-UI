@@ -43,7 +43,7 @@ UI::CommandConsole::CommandConsole(QWidget* parent)
 
 
 void UI::CommandConsole::setLineEditEngine(QLineEdit* lineEdit) {
-    if (!lineEdit) {
+    if (!lineEdit || lineEdit == lineEdit_) {
         return;
     }
 

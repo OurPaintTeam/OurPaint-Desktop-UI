@@ -2,10 +2,9 @@
 #define OURPAINT_DESKTOP_UI_TABPAGE_H
 
 #include "BaseEditorPage.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 namespace UI {
-    struct FileData;
     class SideTool;
     class TopBarLightEditor;
 
@@ -14,21 +13,18 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit LightEditorPage(QWidget* parent = nullptr, FileData fileData=FileData{});
+        explicit LightEditorPage(QWidget* parent = nullptr, ProjectData projectData=ProjectData{});
         void setName(const QString& name);
-        void setSettings(SettingsSystem *settings);
+        TopBarLightEditor* getTopBar() const;
         ~LightEditorPage() override = default;
 
-        signals:
-            void returnLightEditorWindowTriggered();
-             void settingsChanged();
     private:
         void initUI() override;
 
         TopBarLightEditor* topBar_{nullptr};
         SideTool* leftTool_{nullptr};
         SideTool* rightTool_{nullptr};
-        FileData& fileData_;
+        ProjectData projectData_;
     };
 } // namespace UI
 

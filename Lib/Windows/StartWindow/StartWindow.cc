@@ -1,11 +1,11 @@
 #include "StartWindow.h"
 
 #include "StartPage.h"
+#include "FilesListWidget.h"
 
 #include <QVBoxLayout>
 
 namespace UI {
-    struct FileData;
 }
 
 namespace {
@@ -31,16 +31,14 @@ void UI::StartWindow::initUI() {
     startPage_ = new StartPage(contentWidget_);
     rootLayout_->addWidget(startPage_);
 
-    connect(startPage_, &StartPage::openFileByIDTriggered,
-        this, &StartWindow::openFileByIDTriggered);
-    connect(startPage_, &StartPage::openFileTriggered,
-            this, &StartWindow::openFileTriggered);
-    connect(startPage_, &StartPage::createFileTriggered,
-            this, &StartWindow::createFileTriggered);
-    connect(startPage_, &StartPage::renameFileTriggered,
-            this, &StartWindow::renameFileTriggered);
-    connect(startPage_, &StartPage::deleteFileTriggered,
-            this, &StartWindow::deleteFileTriggered);
+    connect(startPage_, &StartPage::openFileTriggered, this, &StartWindow::openFileTriggered);
+    connect(startPage_, &StartPage::createFileTriggered, this, &StartWindow::createFileTriggered);
+    if (auto* files = startPage_->getFilesListWidget()) {
+        connect(files, &FilesListWidget::pressFileTriggered, this,
+                [this](qint64 id) { emit openFileByIDTriggered(id, false); });
+        connect(files, &FilesListWidget::renameFileTriggered, this, &StartWindow::renameFileTriggered);
+        connect(files, &FilesListWidget::deleteFileTriggered, this, &StartWindow::deleteFileTriggered);
+    }
 
 }
 

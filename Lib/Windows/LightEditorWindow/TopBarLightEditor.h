@@ -6,10 +6,11 @@
 #include <QPushButton>
 
 #include "BaseEditorTopBar.h"
+#include <QPointer>
+#include <QMetaObject>
 
 namespace UI {
     class SideTool;
-    class SettingsSystem;
     class SettingsWidget;
 
     // Top bar for detached Tab
@@ -23,13 +24,13 @@ namespace UI {
         void setLeftTool(SideTool *tool);
         void setRightTool(SideTool *tool);
         void setConsole(QWidget *console);
+        void setSettingsWidget(SettingsWidget* widget);
         void setDisplayName(const QString& name);
-        void setSettings(SettingsSystem *settings);
+        SettingsWidget* getSettingsWidget() const;
 
         signals:
             void returnLightEditorWindowTriggered();
-            void settingsChanged();
-
+    
     protected:
         void changeEvent(QEvent *e) override;
 
@@ -37,8 +38,8 @@ namespace UI {
         QLabel *title_{nullptr};
         QPushButton *returnBtn_{nullptr};
         QPushButton *btnSettings_{nullptr};
-        SettingsWidget *settingsWidget_{nullptr};
-        SettingsSystem *settingsSystem_{nullptr};
+        QPointer<SettingsWidget> settingsWidget_;
+        QMetaObject::Connection settingsConnection_;
         QString displayName_;
 
         void createLightEditorWidgets();

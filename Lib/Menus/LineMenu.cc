@@ -1,6 +1,6 @@
 #include "LineMenu.h"
 
-#include "ToolsType.h"
+#include "ToolTypes.h"
 
 #include <QEvent>
 

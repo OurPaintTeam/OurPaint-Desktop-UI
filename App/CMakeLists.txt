@@ -1,13 +1,7 @@
-cmake_minimum_required(VERSION 3.16)
-project(OurPaintApp)
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Widgets Gui Network)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets Gui Network OpenGL Svg)
 
 include(GNUInstallDirs)
 
@@ -16,17 +10,16 @@ if (WIN32)
     set_source_files_properties(${APP_ICON_RC} PROPERTIES LANGUAGE RC)
 endif()
 
-set(OURPAINT_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Lib")
-
 add_executable(OurPaintApp WIN32
         main.cc
         CustomConsole.cc
+        CustomConsole.h
         RenderEngine.cc
-        UIManager.cc
+        RenderEngine.h
+        Controller.cc
+        Controller.h
         ${APP_ICON_RC}
 
-        ${OURPAINT_LIB_DIR}/resources.qrc
-        ${OURPAINT_LIB_DIR}/translations.qrc
 )
 
 target_link_libraries(OurPaintApp PRIVATE
@@ -34,8 +27,14 @@ target_link_libraries(OurPaintApp PRIVATE
         Qt6::Gui
         Qt6::Widgets
         Qt6::Network
-        ourpaint_ui
+        OurPaint::UI
 )
+
+if (MSVC)
+    target_compile_options(OurPaintApp PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(OurPaintApp PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
 install(TARGETS OurPaintApp
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

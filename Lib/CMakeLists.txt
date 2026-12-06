@@ -1,27 +1,24 @@
-cmake_minimum_required(VERSION 3.16)
-project(OurPaint-Desktop-UI)
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets OpenGL Svg Sql Network)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets OpenGL Svg Network)
 qt_standard_project_setup()
 
 set(CORE
-        Core/ProjectManager.cc
-        Core/ProjectManager.h
-        Core/ToolsType.h
-        Core/Utils.h
+        Core/UIManager.cc
+        Core/UIManagerConnections.cc
+        Core/UIManagerLightWindows.cc
+        Core/UIManager.h
+        Core/ToolTypes.h
+        Core/DocumentTypes.h
+        Core/DocumentRegistry.cc
+        Core/DocumentRegistry.h
+        Core/WindowManager.cc
+        Core/WindowManager.h
 )
 
 set(WIDGETS
-        Widgets/CentralWidget.cc
-        Widgets/CentralWidget.h
         Widgets/ToolBar.cc
         Widgets/ToolBar.h
         Widgets/SideMenu.cc
@@ -76,11 +73,12 @@ set(MENUS
 set(DRAG
         DragDrop/RotatedLabel.cc
         DragDrop/RotatedLabel.h
-        DragDrop/DraggleButton.cc
-        DragDrop/DraggleButton.h
+        DragDrop/DraggableButton.cc
+        DragDrop/DraggableButton.h
         DragDrop/SlotWidget.cc
         DragDrop/SlotWidget.h
         DragDrop/ContainerWidget.cc
+        DragDrop/ContainerWidget.h
 )
 
 set(WINDOWS
@@ -101,8 +99,6 @@ set(WINDOWS
 )
 
 set(UI_START
-        Windows/StartWindow/StartWindow.cc
-        Windows/StartWindow/StartWindow.h
         Windows/StartWindow/StartPage.cc
         Windows/StartWindow/StartPage.h
         Windows/StartWindow/TopBarStart.cc
@@ -118,8 +114,6 @@ set(UI_START
 )
 
 set(UI_EDITOR
-        Windows/EditorWindow/EditorWindow.cc
-        Windows/EditorWindow/EditorWindow.h
         Windows/EditorWindow/EditorPage.cc
         Windows/EditorWindow/EditorPage.h
         Windows/EditorWindow/TopBarEditor.cc
@@ -128,7 +122,6 @@ set(UI_EDITOR
         Windows/EditorWindow/TabWidget.h
         Windows/EditorWindow/TabBar.cc
         Windows/EditorWindow/TabBar.h
-        Windows/EditorWindow/NavigationWidget.cc
 )
 
 set(UI_LIGHT_EDITOR
@@ -153,13 +146,6 @@ set(POP_UP
         PopUp/ConfirmDialog.h
 )
 
-set(DOCUMENT_SYSTEMS
-        DocumentSystems/FileSystem.cc
-        DocumentSystems/FileSystem.h
-        DocumentSystems/SettingsSystem.cc
-        DocumentSystems/SettingsSystem.h
-)
-
 qt_add_library(ourpaint_ui STATIC
         resources.qrc
         translations.qrc
@@ -173,8 +159,9 @@ qt_add_library(ourpaint_ui STATIC
         ${UI_EDITOR}
         ${UI_LIGHT_EDITOR}
         ${POP_UP}
-        ${DOCUMENT_SYSTEMS}
 )
+
+add_library(OurPaint::UI ALIAS ourpaint_ui)
 
 target_include_directories(ourpaint_ui PUBLIC
         ..
@@ -184,7 +171,6 @@ target_include_directories(ourpaint_ui PUBLIC
         Menus
         DragDrop
         PopUp
-        DocumentSystems
         Windows
         Windows/StartWindow
         Windows/EditorWindow
@@ -194,14 +180,16 @@ target_include_directories(ourpaint_ui PUBLIC
 target_link_libraries(ourpaint_ui PUBLIC
         Qt6::Widgets
         Qt6::OpenGL
-        Qt6::Sql
         Qt6::Svg
         Qt6::Network
 )
 
-if (CMAKE_BUILD_TYPE STREQUAL "Release")
-    target_link_libraries(ourpaint_ui PUBLIC )
+if (MSVC)
+    target_compile_options(ourpaint_ui PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(ourpaint_ui PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
 
 if (WIN32)
     qt_import_plugins(ourpaint_ui
@@ -210,4 +198,5 @@ if (WIN32)
 
     target_link_libraries(ourpaint_ui PUBLIC dwmapi)
 endif()
+
 

@@ -30,7 +30,9 @@ UI::DraggleButton::DraggleButton(const QIcon& icon,
 
 void UI::DraggleButton::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::RightButton) {
+        e->accept();
         emit rightClicked();
+        return;
     }
 
     QPushButton::mousePressEvent(e);

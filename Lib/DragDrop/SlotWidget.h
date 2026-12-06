@@ -3,6 +3,10 @@
 
 #include <QWidget>
 class QBoxLayout;
+class QDragEnterEvent;
+class QDragMoveEvent;
+class QDragLeaveEvent;
+class QDropEvent;
 
 namespace UI {
     class ContainerWidget;
@@ -27,6 +31,8 @@ namespace UI {
 
     protected:
         void dragEnterEvent(QDragEnterEvent* e) override;
+        void dragMoveEvent(QDragMoveEvent* e) override;
+        void dragLeaveEvent(QDragLeaveEvent* e) override;
         void dropEvent(QDropEvent* e) override;
         bool eventFilter(QObject *obj, QEvent *event) override;
         void changeEvent(QEvent *e) override;
@@ -56,6 +62,13 @@ namespace UI {
         void updateSeparators();
         QWidget* stretchWidget_{nullptr};
         bool stretchAdded_{false};
+        QWidget* dropIndicator_{nullptr};
+        ContainerWidget* highlightedContainer_{nullptr};
+        int dropInsertIndex_{-1};
+        bool dropAllowed_{false};
+
+        void updateDropPreview(const QPoint& position, bool allowed);
+        void clearDropPreview();
     };
 } // namespace UI
 

@@ -1,29 +1,29 @@
-/* === Основное окно === */
+/* Main window. */
 #FramelessWindow,
 #MainContent,
 #ProjectPage,#TabPage {
-    background-color: #978897; /* основной фон приложения */
+    background-color: #978897; /* Application background. */
 }
 
-/* === Верхняя панель и боковое меню === */
+/* Top bar and side menu. */
 #TopBar,
 #TopBarProject,
 #TopBarStart,#TopBarTab{
-    background-color: #494850; /* темный фон панелей */
-    border-bottom: 1px solid #3e3d42; /* тонкая граница снизу #262222 */
+    background-color: #494850; /* Panel background. */
+    border-bottom: 1px solid #3e3d42; /* Subtle bottom border. */
 }
 
 #SideMenu {
  background-color: #494850;
 }
 
-/* === Панели информации и мессенджера === */
+/* Information and messenger panels. */
 #InformationPanel,
-#MessangerPanel,
+#MessengerPanel,
 #ProjectListWidget {
-    background-color: #494850; /* выравниваем цвет со слотами и меню */
+    background-color: #494850; /* Match the slot and menu background. */
     border: none;
-    border-right: 1px solid #3e3d42; /* разделение с соседними элементами */
+    border-right: 1px solid #3e3d42; /* Separate this panel from adjacent elements. */
     border-left: 1px solid #3e3d42;
 }
 
@@ -39,8 +39,8 @@
 
         font-size: 14px;
 
-        padding-top: 1px;     /* уменьшай если нужно выше */
-        padding-bottom: 1px;  /* минимальный отступ снизу */
+        padding-top: 1px;     /* Adjust to move the text upward. */
+        padding-bottom: 1px;  /* Minimal bottom padding. */
 }
 
 #CommandConsole{
@@ -165,24 +165,10 @@ background: transparent;
  background: #ffffff;
 }
 
-
-
-/* === Navigation Page === */
-#NavigationPage {
-    background: transparent;
+#OverflowPopup{
+   background-color: #5f5e69;
+    border-right: 1px solid #3e3d42;
 }
-
-/* === Плоскость кнопок === */
-#buttonPlaneNavigationPage {
-    background-color: #494850;           /* как панели */
-    border: 1px solid #3e3d42;
-    border-radius: 10px;
-    padding: 20px;
-}
-
-
-
-
 
 /* =========================
    LEFT PANEL
@@ -194,7 +180,7 @@ background: transparent;
     border-right: 1px solid #3e3d42;
 }
 
-/* линия */
+/* Project list separator. */
 #projectsLine
 {
     background-color: #D8D8F6;

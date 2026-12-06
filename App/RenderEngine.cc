@@ -10,7 +10,7 @@ namespace AppUI {
 
     void RenderEngine::renderNow() {
         if (!isExposed())
-            return;
+            { return; }
         render();
     }
 
@@ -37,13 +37,13 @@ namespace AppUI {
     void RenderEngine::resizeEvent(QResizeEvent*) {
         backingStore_.resize(size());
         if (isExposed())
-            renderNow();
+            { renderNow(); }
     }
 
 
     void RenderEngine::render() {
         if (size().isEmpty())
-            return;
+            { return; }
 
         backingStore_.beginPaint(QRect(QPoint(0, 0), size()));
 

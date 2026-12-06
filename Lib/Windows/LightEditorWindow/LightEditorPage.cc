@@ -5,11 +5,11 @@
 
 #include "SideTool.h"
 #include "TopBarLightEditor.h"
-#include "Utils.h"
+#include "DocumentTypes.h"
 
 
-UI::LightEditorPage::LightEditorPage(QWidget* parent, FileData data)
-    : BaseEditorPage(parent),fileData_(data) {
+UI::LightEditorPage::LightEditorPage(QWidget* parent, ProjectData data)
+    : BaseEditorPage(parent), projectData_(data) {
     setObjectName(QStringLiteral("TabPage"));
     initUI();
     setActiveID(data.id);
@@ -17,20 +17,17 @@ UI::LightEditorPage::LightEditorPage(QWidget* parent, FileData data)
 
 void UI::LightEditorPage::setName(const QString& name) {
     topBar_->setDisplayName(name);
-    fileData_.name=name;
+    projectData_.name=name;
 }
 
-void UI::LightEditorPage::setSettings(SettingsSystem *settings) {
-    if (settings) {
-        topBar_->setSettings(settings);
-    }
-}
+
+UI::TopBarLightEditor* UI::LightEditorPage::getTopBar() const { return topBar_; }
 
 void UI::LightEditorPage::initUI() {
     initBaseEditorPage();
 
     topBar_ = new TopBarLightEditor(this);
-    topBar_->setDisplayName(fileData_.name);
+    topBar_->setDisplayName(projectData_.name);
     mainLayout_->insertWidget(0, topBar_);
 
     leftTool_ = new SideTool(mainArea_);
@@ -46,10 +43,6 @@ void UI::LightEditorPage::initUI() {
     topBar_->setLeftTool(leftTool_);
     topBar_->setRightTool(rightTool_);
 
-    connect(topBar_,&TopBarLightEditor::returnLightEditorWindowTriggered,this,[this] {
-        emit returnLightEditorWindowTriggered();
-    });
-    connect(topBar_, &TopBarLightEditor::settingsChanged, this, &LightEditorPage::settingsChanged);
     leftTool_->hide();
     rightTool_->hide();
     topBar_->setConsoleButtonEnabled(false);

@@ -3,14 +3,13 @@
 
 #include <QList>
 
-#include "Utils.h"
+#include "DocumentTypes.h"
 #include "../BasePage.h"
 
 class QHBoxLayout;
 class QVBoxLayout;
 
 namespace UI {
-    struct FileData;
     class TopBarStart;
     class AnimationArea;
     class FilesListWidget;
@@ -23,17 +22,16 @@ namespace UI {
     public:
         explicit StartPage(QWidget *parent = nullptr);
         void setFilesList(const QVector<ProjectData>& files) const;
-        void setDefaultFilesPath(const QString& path);
+        FilesListWidget* getFilesListWidget() const;
 
     public slots:
         void onOpenFileSlot();
         void onCreateFileSlot();
     signals:
-        void openFileByIDTriggered(qint64 id, bool newWindow);
-        void openFileTriggered(const QString& path, bool newWindow);
-        void createFileTriggered(const QString& path, bool newWindow);
-        void renameFileTriggered(FileData& data);
-        void deleteFileTriggered(const qint64 id);
+        // Dialog results originate here; file-list events are exposed by FilesListWidget.
+        void openFileTriggered(const QString& fullPath);
+        void createFileRequested();
+
 
     protected:
         void changeEvent(QEvent *e) override;
@@ -48,7 +46,6 @@ namespace UI {
 
         QHBoxLayout *contentLayout_{nullptr};
 
-        QString defaultFilesPath_;
     };
 } // namespace UI
 
