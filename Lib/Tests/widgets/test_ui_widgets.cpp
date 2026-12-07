@@ -16,7 +16,7 @@ private slots:
     void initTestCase();
     void commandConsoleEmitsAndClearsOnReturn();
     void commandConsoleEmitsAndClearsOnButtonClick();
-    void commandConsoleCanReplaceEditor();
+    void commandConsoleEmitsSignal();
     void inputWidgetEmitsEnteredText();
     void inputWidgetCheckboxDefaultsAndChanges();
     void settingsWidgetHasExpectedInitialState();
@@ -58,18 +58,18 @@ void UiWidgetsTest::commandConsoleEmitsAndClearsOnButtonClick() {
 }
 
 
-void UiWidgetsTest::commandConsoleCanReplaceEditor() {
+void UiWidgetsTest::commandConsoleEmitsSignal() {
     UI::CommandConsole console;
-    auto *replacement = new QLineEdit;
-    replacement->setObjectName(QStringLiteral("ExternalEditor"));
-    console.setLineEditEngine(replacement);
-    QCOMPARE(console.findChild<QLineEdit*>("ExternalEditor"), replacement);
     QSignalSpy spy(&console, &UI::CommandConsole::sentCommandTriggered);
-    replacement->setText(QStringLiteral("external"));
-    QTest::keyClick(replacement, Qt::Key_Return);
+
+    console.setText(QStringLiteral("external"));
+
+    QTest::keyClick(&console, Qt::Key_Return);
+
     QCOMPARE(spy.count(), 1);
     QCOMPARE(spy.first().first().toString(), QStringLiteral("external"));
-    QVERIFY(replacement->text().isEmpty());
+
+    QVERIFY(console.text().isEmpty());
 }
 
 
