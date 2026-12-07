@@ -50,12 +50,6 @@ void UI::BaseEditorWindow::setQWindowRender(QWindow *engine) const {
 }
 
 
-void UI::BaseEditorWindow::setCommandConsoleEngine(QLineEdit *engine) const {
-    if (editorPage_) {
-        editorPage_->setCommandConsoleEngine(engine);
-    }
-}
-
 
 
 void UI::BaseEditorWindow::initEditor(BaseEditorPage *editorPage) {

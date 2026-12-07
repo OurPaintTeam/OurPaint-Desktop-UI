@@ -18,7 +18,7 @@ private slots:
     void inputWidgetEmitsEnteredText();
     void inputWidgetCheckboxDefaultsAndChanges();
     void settingsWidgetHasExpectedInitialState();
-    void settingsWidgetApplyValuesEmitsSignalAndClampsSolver();
+    void settingsWidgetLoadsClampsAndQueries();
     void settingsWidgetConstraintLookupIsCaseInsensitive();
     void confirmDialogExposesExpectedButtonsAndSignals();
 };
@@ -99,13 +99,35 @@ void UiWidgetsTest::settingsWidgetHasExpectedInitialState() {
     QVERIFY(!widget.constraintEnabled(QStringLiteral("not-a-constraint")));
 }
 
-void UiWidgetsTest::settingsWidgetApplyValuesEmitsSignalAndClampsSolver() {
+void UiWidgetsTest::settingsWidgetLoadsClampsAndQueries() {
     UI::SettingsWidget widget;
+
+    UI::Settings s;
+    s.snap.gridStep               = 2.345;
+    s.snap.snapStep               = 0.125;
+    s.general.solver              = static_cast<UI::SolverType>(999); \
+    s.snap.gridEnabled            = false;
+    s.snap.snapEnabled            = true;
+    s.general.notificationsEnabled = false;
+
     QSignalSpy spy(&widget, &UI::SettingsWidget::settingsChanged);
-    widget.applyTestValues(2.345, 0.125, 999, false, true, false);
-    QCOMPARE(spy.count(), 1);
+
+    widget.setSettings(s);
+
+    QCOMPARE(spy.count(), 0);
+
+    const UI::Settings out = widget.settings();
+
+    QVERIFY(qAbs(out.snap.gridStep - 2.35) < 0.005);   // 234.5 → 235
+    QVERIFY(qAbs(out.snap.snapStep - 0.13) < 0.005);   // 12.5  → 13
+
+    QCOMPARE(out.snap.gridEnabled,             false);
+    QCOMPARE(out.snap.snapEnabled,             true);
+    QCOMPARE(out.general.notificationsEnabled, false);
+
+    QCOMPARE(out.general.solver, UI::SolverType::NG);
+
     QVERIFY(widget.autoConstraintsEnabled());
-    // The public query API should remain safe for known and unknown keys.
     QVERIFY(widget.constraintEnabled(QStringLiteral("Coincident")));
     QVERIFY(!widget.constraintEnabled(QStringLiteral("unknown")));
 }

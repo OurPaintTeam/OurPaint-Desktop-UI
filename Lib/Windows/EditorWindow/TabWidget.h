@@ -31,7 +31,7 @@ namespace UI {
         void draggedOutTriggered(UI::TabWidget* tab);
         void closeRequestedTriggered(UI::TabWidget* tab);
         void rightClickedTriggered(UI::TabWidget* tab, const QPoint& localPos);
-        void renameTriggered(UI::ProjectData& fileData);
+        void renameTriggered(DocumentId id, QString newName);
         void cancelRenameTriggered();
         void dragStarted(UI::TabWidget* tab);
         void dragFinished(UI::TabWidget* tab, Qt::DropAction action);

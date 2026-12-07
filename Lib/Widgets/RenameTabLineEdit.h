@@ -13,9 +13,11 @@ namespace UI {
 
         signals:
             void focusLost();
+            void escapePressed();
 
     protected:
         void focusOutEvent(QFocusEvent* e) override;
+        void keyPressEvent(QKeyEvent *e);
     };
 } // namespace UI
 

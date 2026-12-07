@@ -2,6 +2,10 @@
 #define OURPAINT_DESKTOP_UI_SETTINGSWIDGET_H
 
 #include <QWidget>
+#include <QVector>
+#include <functional>
+
+#include "SettingsTypes.h"
 
 class QCheckBox;
 class QComboBox;
@@ -17,13 +21,16 @@ class SettingsWidget final : public QWidget {
     Q_OBJECT
 public:
     explicit SettingsWidget(QWidget* parent = nullptr);
-    void applyTestValues(double gridStep, double snapStep, int solverIndex, bool gridEnabled, bool snapEnabled, bool notificationsEnabled);
+    void setSettings(const UI::Settings& settings);
+    UI::Settings settings() const;
+    void emitChange(UI::SettingsField field);
+    void updateConstraintAvailability(bool enabled);
 
     bool autoConstraintsEnabled() const;
     bool constraintEnabled(const QString& name) const;
 
 signals:
-    void settingsChanged();
+    void settingsChanged(UI::SettingsField field, const UI::Settings& settings);
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -32,10 +39,16 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
 
 private:
+    struct FieldBinding {
+        UI::SettingsField field;
+        std::function<void(const UI::Settings&)> write; // settings -> widgets
+        std::function<void(UI::Settings&)>       read;  // widgets  -> settings
+        std::function<void()>                    wire;  // connect change-signals
+    };
+
+    void buildBindings();
     void wireSignals();
     void translate() const;
-    void commitGridStep(double value);
-    void commitSnapStep(double value);
     void showPage(int index);
 
     QVBoxLayout* layout_{nullptr};
@@ -68,8 +81,11 @@ private:
     QCheckBox* verticalCheck_{nullptr};
     QCheckBox* raysCheck_{nullptr};
 
-    QPoint dragOffset_;
+    QPoint dragOffset_{0,0};
     bool   dragging_{false};
+
+    QVector<FieldBinding> bindings_;
+    bool applyingSettings_{false};
 };
 }
 #endif

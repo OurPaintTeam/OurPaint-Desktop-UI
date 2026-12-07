@@ -29,7 +29,7 @@ qint64 UI::BaseEditorPage::activeID() const {
 UI::ToolBar* UI::BaseEditorPage::getToolBar() const { return toolBar_; }
 UI::CommandConsole* UI::BaseEditorPage::getCommandConsole() const { return console_; }
 UI::PainterWidget* UI::BaseEditorPage::getPainterWidget() const { return painter_; }
-QWidget* UI::BaseEditorPage::getRenderWidget() const { return painter_ ? painter_->getRenderWidget() : nullptr; }
+UI::PainterWidget* UI::BaseEditorPage::getRenderWidget() const { return painter_ ? painter_ : nullptr; }
 QLabel* UI::BaseEditorPage::getStatisticsField() const { return toolBar_ ? toolBar_->getStatisticsField() : nullptr; }
 
 void UI::BaseEditorPage::setQOpenGLPainter(QOpenGLWindow *engine) const {
@@ -42,13 +42,6 @@ void UI::BaseEditorPage::setQOpenGLPainter(QOpenGLWindow *engine) const {
 void UI::BaseEditorPage::setQWindowRender(QWindow *engine) const {
     if (painter_) {
         painter_->setQWindowRender(engine);
-    }
-}
-
-
-void UI::BaseEditorPage::setCommandConsoleEngine(QLineEdit *engine) const {
-    if (console_) {
-        console_->setLineEditEngine(engine);
     }
 }
 

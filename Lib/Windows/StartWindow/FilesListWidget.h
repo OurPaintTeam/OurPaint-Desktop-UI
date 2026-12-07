@@ -26,8 +26,8 @@ namespace UI {
         void setFiles(const QVector<ProjectData>& files);
 
     signals:
-        void renameFileRequested(const ProjectData& data);
-        void deleteFileRequested(const ProjectData& data);
+        void renameFileRequested(DocumentId id, const QString& newName);
+        void deleteFileRequested(DocumentId id);
         void pressFileTriggered(qint64 fileId);
         void pressCreateButtonTriggered();
         void pressOpenButtonTriggered();

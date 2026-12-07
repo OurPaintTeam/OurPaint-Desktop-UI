@@ -56,7 +56,7 @@ void UI::MainWindow::initUI() {
             connect(tabs, &TabBar::setActiveTabTriggered, this, &MainWindow::activeTabTriggered);
             connect(tabs, &TabBar::closeTabTriggered, this, &MainWindow::closeTabTriggered);
             connect(tabs, &TabBar::removeTabTriggered, this, &MainWindow::deleteTabTriggered);
-            connect(tabs, &TabBar::renameTabTriggered, this, [this](ProjectData& data) { emit renameTabTriggered(data.id, data.name); });
+            connect(tabs, &TabBar::renameTabTriggered, this, &MainWindow::renameTabTriggered);
         }
         if (auto* toolbar = editorPageWidget_->getToolBar()) {
             connect(toolbar, &ToolBar::primitiveTriggered, this, [this](PrimitiveType t) { emit primitiveToolTriggered(getActiveTabId(), t); });
@@ -70,7 +70,7 @@ void UI::MainWindow::initUI() {
 }
 
 void UI::MainWindow::setNotificationsEnabled(const bool enable) {
-   includeNotificationManager(enable);
+    includeNotificationManager(enable);
 }
 
 void UI::MainWindow::setFilesList(const QVector<ProjectData>& files) const {
@@ -124,34 +124,43 @@ void UI::MainWindow::setActiveTabId(qint64 id) {
     if (editorPageWidget_) { editorPageWidget_->setActiveTabId(id); }
 }
 
-QStackedWidget* UI::MainWindow::getStack() const { return stack_; }
-UI::StartPage* UI::MainWindow::getStartPage() const { return startPage_; }
-UI::EditorPage* UI::MainWindow::getEditorPage() const { return editorPageWidget_; }
-
-
 void UI::MainWindow::setActiveTool(ToolsType t) const { if (editorPageWidget_) { editorPageWidget_->setActiveTool(t); } }
 void UI::MainWindow::setActiveTool(PrimitiveType t) const { if (editorPageWidget_) { editorPageWidget_->setActiveTool(t); } }
 void UI::MainWindow::setActiveTool(ConstraintType t) const { if (editorPageWidget_) { editorPageWidget_->setActiveTool(t); } }
+
+
 void UI::MainWindow::setHintTool(ToolsType t) const { if (editorPageWidget_) { editorPageWidget_->setHintTool(t); } }
 void UI::MainWindow::setHintTool(PrimitiveType t) const { if (editorPageWidget_) { editorPageWidget_->setHintTool(t); } }
 void UI::MainWindow::setHintTool(ConstraintType t) const { if (editorPageWidget_) { editorPageWidget_->setHintTool(t); } }
-void UI::MainWindow::setHintAllTools() const { if (editorPageWidget_) { editorPageWidget_->setHintAllTools(); } }
 void UI::MainWindow::setHintTools(const QVector<ToolsType>& tools) const { if (editorPageWidget_) { editorPageWidget_->setHintTools(tools); } }
 void UI::MainWindow::setHintTools(const QVector<PrimitiveType>& tools) const { if (editorPageWidget_) { editorPageWidget_->setHintTools(tools); } }
 void UI::MainWindow::setHintTools(const QVector<ConstraintType>& tools) const { if (editorPageWidget_) { editorPageWidget_->setHintTools(tools); } }
+void UI::MainWindow::setHintAllTools() const { if (editorPageWidget_) { editorPageWidget_->setHintAllTools(); } }
 void UI::MainWindow::clearToolHints() const { if (editorPageWidget_) { editorPageWidget_->takeOffHint(); } }
 UI::PainterWidget* UI::MainWindow::getPainterWidget() const { return editorPageWidget_ ? editorPageWidget_->getPainterWidget() : nullptr; }
 UI::CommandConsole* UI::MainWindow::getConsole() const { return editorPageWidget_ ? editorPageWidget_->getCommandConsole() : nullptr; }
 UI::SettingsWidget* UI::MainWindow::getSettingsWidget() const { return settingsWidget_.data(); }
 QWidget* UI::MainWindow::getRenderWidget() const { return editorPageWidget_ ? editorPageWidget_->getRenderWidget() : nullptr; }
 QLabel* UI::MainWindow::getStatisticsField() const { return editorPageWidget_ ? editorPageWidget_->getStatisticsField() : nullptr; }
+void UI::MainWindow::closeApplicationSlot() {
+    close();
+}
+bool UI::MainWindow::isStartPageVisible() const {
+    return stack_ && startPage_ && stack_->currentWidget() == startPage_;
+}
+bool UI::MainWindow::isEditorPageVisible() const {
+    return stack_ && editorPageWidget_ && stack_->currentWidget() == editorPageWidget_;
+}
+
+QStackedWidget* UI::MainWindow::getStack() const { return stack_; }
+
+
+UI::StartPage* UI::MainWindow::getStartPage() const { return startPage_; }
+
+
+UI::EditorPage* UI::MainWindow::getEditorPage() const { return editorPageWidget_; }
 
 void UI::MainWindow::closeEvent(QCloseEvent *event) {
     emit closeApplicationTriggered();
     if (event) { event->accept(); }
-}
-
-
-void UI::MainWindow::closeApplicationSlot() {
-    close();
 }

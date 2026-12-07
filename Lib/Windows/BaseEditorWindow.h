@@ -33,7 +33,6 @@ namespace UI {
 
         void setQOpenGLPainter(QOpenGLWindow *engine) const;
         void setQWindowRender(QWindow *engine) const;
-        void setCommandConsoleEngine(QLineEdit *engine) const;
 
 
     protected:

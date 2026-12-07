@@ -14,7 +14,7 @@
 #include <QCursor>
 #include <QLabel>
 
-void UI::UIManager::createLightEditorWindow(const ProjectData& data) {
+void UI::UIManager::createLightEditorWindow(const ProjectData& data, QWindow* windowRender) {
     bool created = false;
     auto* window = windows_->create(data, &created);
     if (!window) { return; }
@@ -25,19 +25,25 @@ void UI::UIManager::createLightEditorWindow(const ProjectData& data) {
         return;
     }
 
-    connect(window, &FramelessWindow::saveRequested, this, [this, id = data.id]() { emit lightEditorSaveRequested(id); });
-    connect(window, &FramelessWindow::saveAllRequested, this, [this, id = data.id]() { emit lightEditorSaveAllRequested(id); });
+    if (windowRender != nullptr) {
+        window->getEditorPage()->setQWindowRender(windowRender);
+    }
+
+    connect(window, &FramelessWindow::saveRequested, this, [this, id = data.id]() { emit saveDocumentTriggered(id); });
+    connect(window, &FramelessWindow::saveAllRequested, this, [this]() { emit saveAllDocumentsTriggered(); });
     connect(window, &LightEditorWindow::closeRequested, this, &UIManager::lightEditorCloseRequested);
-    connect(window, &LightEditorWindow::highlightStateRequested, this, &UIManager::lightEditorHighlightStateRequested);
     // Closing a floating editor is equivalent to moving its document back
     // into the main tab bar. Explicit deletion still goes through deleteTabSlot().
     connect(window, &LightEditorWindow::windowClosed, this, [this, id = data.id]() {
-        if (!shuttingDown_) { returnTabFromLight(id); }
-        else { removeLightEditorWindow(id); }
+        if (!shuttingDown_) {
+            returnTabFromLight(id);
+        }
+        else {
+            removeLightEditorWindow(id);
+        }
     });
-    installEditorIntegrations(window->getEditorPage());
-    if (auto* page = qobject_cast<LightEditorPage*>(window->getEditorPage())) {
-        if (auto* top = page->getTopBar()) {
+    if (const auto* page = qobject_cast<LightEditorPage*>(window->getEditorPage())) {
+        if (const auto* top = page->getTopBar()) {
             if (mainWindow_) { window->setSettingsWidget(mainWindow_->getSettingsWidget()); }
             connect(top, &TopBarLightEditor::returnLightEditorWindowTriggered,
                     this, [this, id = data.id]() { returnTabFromLight(id); });
@@ -57,10 +63,6 @@ void UI::UIManager::createLightEditorWindow(const ProjectData& data) {
     window->show();
     window->raise();
     window->activateWindow();
-}
-
-void UI::UIManager::requestLightEditorHighlights(DocumentId id, const bool enabled) {
-    if (auto* window = windows_->find(id)) { window->requestHighlights(enabled); }
 }
 
 

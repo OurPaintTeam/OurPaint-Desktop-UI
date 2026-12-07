@@ -67,7 +67,7 @@ UI::TabWidget::TabWidget(QWidget *parent, ProjectData  data)
     edit_->setText(fileData_.name);
     edit_->setFrame(false);
     edit_->setObjectName("TabLineEdit");
-
+    connect(edit_, &RenameTabLineEdit::escapePressed, this, &TabWidget::cancelRename);
 
     layout_->insertWidget(0, edit_);
 
@@ -255,8 +255,7 @@ void UI::TabWidget::finishRename() {
     const QString newName = edit_->text().trimmed();
 
     if (!newName.isEmpty()) {
-        ProjectData newData = {fileData_.id,newName};
-        emit renameTriggered(newData);
+        emit renameTriggered(fileData_.id, newName);
     }
 
     edit_->hide();

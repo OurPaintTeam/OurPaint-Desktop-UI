@@ -42,9 +42,9 @@ namespace UI {
         void setHintTool(ToolsType tool) const;
         void setHintTool(PrimitiveType tool) const;
         void setHintTool(ConstraintType tool) const;
-    void setHintTools(const QVector<ToolsType>& tools) const;
-    void setHintTools(const QVector<PrimitiveType>& tools) const;
-    void setHintTools(const QVector<ConstraintType>& tools) const;
+        void setHintTools(const QVector<ToolsType>& tools) const;
+        void setHintTools(const QVector<PrimitiveType>& tools) const;
+        void setHintTools(const QVector<ConstraintType>& tools) const;
         void setHintAllTools() const;
         void clearToolHints() const;
         PainterWidget* getPainterWidget() const;
@@ -54,6 +54,8 @@ namespace UI {
         QLabel* getStatisticsField() const;
 
         void closeApplicationSlot();
+        bool isStartPageVisible() const;
+        bool isEditorPageVisible() const;
 
         QStackedWidget* getStack() const;
         StartPage* getStartPage() const;

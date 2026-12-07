@@ -190,29 +190,44 @@ void UI::SlotWidget::updateDropPreview(const QPoint& position, bool allowed) {
     }
     if (previousTarget && previousTarget != highlightedContainer_) {
         previousTarget->setProperty("dockDropTarget", false);
-        previousTarget->setStyleSheet(QString());
         previousTarget->style()->unpolish(previousTarget);
         previousTarget->style()->polish(previousTarget);
     }
     dropInsertIndex_ = bestIndex;
-    const QColor accent = allowed ? QColor(55, 139, 239) : QColor(231, 75, 75);
-    dropIndicator_->setStyleSheet(QStringLiteral("background: rgba(%1,%2,%3,65); border: 2px solid rgba(%1,%2,%3,240); border-radius: 4px;")
-        .arg(accent.red()).arg(accent.green()).arg(accent.blue()));
-    if (horizontal) { dropIndicator_->setGeometry(qBound(0, marker - 3, qMax(0, width() - 6)), 2, 6, qMax(8, height() - 4)); }
-    else { dropIndicator_->setGeometry(2, qBound(0, marker - 3, qMax(0, height() - 6)), qMax(8, width() - 4), 6); }
+    //  dropIndicator_
+    if (dropIndicator_->property("dropAllowed").toBool() != allowed
+        || !dropIndicator_->property("dropAllowed").isValid()) {
+        dropIndicator_->setProperty("dropAllowed", allowed);
+        dropIndicator_->style()->unpolish(dropIndicator_);
+        dropIndicator_->style()->polish(dropIndicator_);
+        }
+
+    if (horizontal) {
+        dropIndicator_->setGeometry(
+            qBound(0, marker - 3, qMax(0, width() - 6)), 2, 6, qMax(8, height() - 4));
+    } else {
+        dropIndicator_->setGeometry(
+            2, qBound(0, marker - 3, qMax(0, height() - 6)), qMax(8, width() - 4), 6);
+    }
     dropIndicator_->show();
     dropIndicator_->raise();
+
+    //  highlightedContainer_
     if (highlightedContainer_) {
         highlightedContainer_->setProperty("dockDropTarget", true);
-        highlightedContainer_->setStyleSheet(QStringLiteral(R"qss(ContainerWidget[dockDropTarget="true"] { border: 2px solid rgba(%1,%2,%3,210); border-radius: 5px; background: rgba(%1,%2,%3,28); })qss")
-            .arg(accent.red()).arg(accent.green()).arg(accent.blue()));
+
+        if (highlightedContainer_->property("dockDropAllowed").toBool() != allowed
+            || !highlightedContainer_->property("dockDropAllowed").isValid()) {
+            highlightedContainer_->setProperty("dockDropAllowed", allowed);
+            highlightedContainer_->style()->unpolish(highlightedContainer_);
+            highlightedContainer_->style()->polish(highlightedContainer_);
+            }
     }
 }
 
 void UI::SlotWidget::clearDropPreview() {
     if (highlightedContainer_) {
         highlightedContainer_->setProperty("dockDropTarget", false);
-        highlightedContainer_->setStyleSheet(QString());
         highlightedContainer_->style()->unpolish(highlightedContainer_);
         highlightedContainer_->style()->polish(highlightedContainer_);
     }

@@ -6,6 +6,11 @@
 #include "TopBarLightEditor.h"
 
 
+namespace UI {
+    class EditorPage;
+}
+
+
 UI::LightEditorWindow::LightEditorWindow(const ProjectData& data, QWidget* parent)
     : BaseEditorWindow(parent), projectData_(data){
     setProperty("enableMagneticSnap", true);

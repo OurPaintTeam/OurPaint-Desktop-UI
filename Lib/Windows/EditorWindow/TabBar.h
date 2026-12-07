@@ -31,21 +31,20 @@ namespace UI {
         [[nodiscard]] bool isEmptyTab() const;
 
     signals:
-        void renameTabTriggered(UI::ProjectData& data);
-        void removeTabTriggered(const qint64 id);
+        void renameTabTriggered(DocumentId id, QString newName);
+        void removeTabTriggered(const DocumentId id);
         void createTabTriggered(const QString& name);
-        void setActiveTabTriggered(const qint64 id);
-        void openLightEditorWindowTriggered(const qint64 id);
-        void closeTabTriggered(const qint64 id);
+        void setActiveTabTriggered(const DocumentId id);
+        void openLightEditorWindowTriggered(const DocumentId id);
+        void closeTabTriggered(const DocumentId id);
         void allTabsCloseTriggered();
-        void tabMovedToAnotherWindow(qint64 fileId, quintptr sourceWindowPtr, quintptr targetWindowPtr);
 
     public slots:
         void renameTab(UI::ProjectData& data);
-        qint64 getActiveTabId() const;
-        void setActiveTabId(qint64 id);
-        void deleteTabSlot(const qint64 id);
-        UI::TabWidget* closeTabSlot(const qint64 id);
+        DocumentId getActiveTabId() const;
+        void setActiveTabId(DocumentId id);
+        void deleteTabSlot(const DocumentId id);
+        UI::TabWidget* closeTabSlot(const DocumentId id);
         void addTabSlot(const ProjectData& data);
         void createTabSlot();
 

@@ -33,9 +33,9 @@ namespace UI {
         QString getPath() const;
 
     signals:
-        void renameFileRequested(const ProjectData& fileData);
-        void deleteFileRequested(const ProjectData& fileData);
-        void pressFileTriggered(qint64 fileId);
+        void renameFileRequested(DocumentId id, const QString& newName);
+        void deleteFileRequested(DocumentId id);
+        void pressFileTriggered(DocumentId fileId);
     protected:
         void changeEvent(QEvent *e) override;
 

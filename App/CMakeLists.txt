@@ -12,8 +12,6 @@ endif()
 
 add_executable(OurPaintApp WIN32
         main.cc
-        CustomConsole.cc
-        CustomConsole.h
         RenderEngine.cc
         RenderEngine.h
         Controller.cc

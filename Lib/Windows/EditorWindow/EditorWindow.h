@@ -29,8 +29,6 @@ namespace UI {
     signals:
         void closeApplicationTriggered();
 
-        void goToStartWindowTriggered();
-
         void createFileTriggered(const QString& path,bool newWindow);
         void openFileTriggered(const QString& path,bool newWindow);
 

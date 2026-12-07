@@ -53,4 +53,3 @@ void UI::PainterWidget::setQWindowRender(QWindow* renderWindow) {
     layout_->addWidget(renderWidget_);
     renderWidget_->setObjectName("RenderWidget");
 }
-QWidget* UI::PainterWidget::getRenderWidget() const { return renderWidget_; }

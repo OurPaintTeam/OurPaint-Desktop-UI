@@ -208,3 +208,42 @@ background: transparent;
 
 
 
+#FileDragPreview {
+    background: #172b49;
+    color: #eaf3ff;
+    border: 1px solid #3989f5;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-weight: 600;
+}
+
+
+/* ---- drag drop indicator ---- */
+#DropIndicator[dropAllowed="true"] {
+    background: rgba(55, 139, 239, 65);
+    border: 2px solid rgba(55, 139, 239, 240);
+    border-radius: 4px;
+}
+#DropIndicator[dropAllowed="false"] {
+    background: rgba(231, 75, 75, 65);
+    border: 2px solid rgba(231, 75, 75, 240);
+    border-radius: 4px;
+}
+
+/* ---- container highlight ---- */
+ContainerWidget[dockDropTarget="true"][dockDropAllowed="true"] {
+    border: 2px solid rgba(55, 139, 239, 210);
+    border-radius: 5px;
+    background: rgba(55, 139, 239, 28);
+}
+ContainerWidget[dockDropTarget="true"][dockDropAllowed="false"] {
+    border: 2px solid rgba(231, 75, 75, 210);
+    border-radius: 5px;
+    background: rgba(231, 75, 75, 28);
+}
+
+QFrame#TabDragPlaceholder {
+    background: rgba(85, 145, 220, 28);
+    border: 1px dashed rgba(100, 165, 245, 190);
+    border-radius: 5px;
+}

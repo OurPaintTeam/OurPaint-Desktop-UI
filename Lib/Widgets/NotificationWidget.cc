@@ -74,13 +74,6 @@ UI::NotificationWidget::NotificationWidget(const QString& text, QWidget *anchorW
     setAttribute(Qt::WA_ShowWithoutActivating);
     setFrameShape(QFrame::NoFrame);
 
-    QFile styleFile(":/Styles/notif.qss");
-    if (styleFile.open(QFile::ReadOnly | QFile::Text)) {
-        setStyleSheet(QString::fromUtf8(styleFile.readAll()));
-    } else {
-        qWarning() << "Failed to load style for NotificationWidget!";
-    }
-
     setFixedWidth(320);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
 

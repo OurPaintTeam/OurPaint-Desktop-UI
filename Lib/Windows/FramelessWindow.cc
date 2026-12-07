@@ -134,6 +134,7 @@ UI::FramelessWindow::FramelessWindow(QWidget *parent) : QMainWindow(parent) {
         ":/Styles/app.qss", ":/Styles/buttons.qss",
         ":/Styles/menu.qss",
         ":/Styles/window.qss",
+        ":/Styles/settings.qss",
         ":/Styles/text.qss", ":/Styles/scroll.qss"
     });
 
@@ -322,7 +323,7 @@ bool UI::FramelessWindow::nativeEvent(const QByteArray& eventType, void *message
             }
 
             if (msg->wParam == HTMAXBUTTON) {
-                TRACKMOUSEEVENT tme{sizeof(tme)};
+                TRACKMOUSEEVENT tme{.cbSize = sizeof(tme)};
                 tme.dwFlags = TME_LEAVE | TME_NONCLIENT;
                 tme.hwndTrack = msg->hwnd;
                 TrackMouseEvent(&tme);
@@ -472,7 +473,7 @@ void UI::FramelessWindow::dragEnterEvent(QDragEnterEvent* event) {
         if (!fileDragPreview_) {
             fileDragPreview_ = new QLabel(this);
             fileDragPreview_->setAttribute(Qt::WA_TransparentForMouseEvents);
-            fileDragPreview_->setStyleSheet("QLabel { background: #172b49; color: #eaf3ff; border: 1px solid #3989f5; border-radius: 10px; padding: 9px 14px; font-weight: 600; }");
+            fileDragPreview_->setObjectName(QStringLiteral("FileDragPreview"));
             auto* shadow = new QGraphicsDropShadowEffect(fileDragPreview_);
             shadow->setBlurRadius(22);
             shadow->setOffset(0, 5);

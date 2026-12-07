@@ -1,0 +1,25 @@
+#SettingsWidget { background: #494850; color: #D8D8F6; border: 1px solid #5A5963; border-radius: 9px; }
+#SettingsTitle { color: #E1E1F5; font-size: 15px; font-weight: 600; }
+#SettingsPage, #SettingsPageContent, #SettingsPages { background: transparent; color: #D8D8F6; }
+#SettingsNavigationButton { background: transparent; color: #BFC0D8; border: 1px solid transparent; border-radius: 6px; padding: 8px 12px; text-align: left; }
+#SettingsNavigationButton:hover { background: #55545E; color: #E4E5FA; }
+#SettingsNavigationButton:checked { background: #3F526B; color: #E5EDFF; border: 1px solid #587BA8; }
+#SettingsCloseButton { background: transparent; border: none; border-radius: 6px; }
+#SettingsCloseButton:hover { background: #62545A; color: #FFFFFF; }
+QLabel { color: #D0D0E7; }
+#SettingsSectionTitle { color: #E1E1F5; font-weight: 600; padding-top: 5px; }
+#SettingsCombo, #SettingsLineEdit { background: #3F3E46; color: #D8D8F6; border: 1px solid #62616D; border-radius: 5px; padding: 5px 8px; selection-background-color: #477DB8; min-height: 22px; }
+#SettingsCombo:hover, #SettingsLineEdit:hover { border-color: #779BC8; }
+#SettingsCombo:focus, #SettingsLineEdit:focus { border: 1px solid #5597E5; }
+#SettingsCombo QAbstractItemView { background: #3F3E46; color: #D8D8F6; selection-background-color: #466B91; border: 1px solid #62616D; }
+#SettingsCheckBox { color: #D0D0E7; spacing: 8px; }
+#SettingsCheckBox::indicator { width: 14px; height: 14px; border: 1px solid #777786; border-radius: 3px; background: #3F3E46; }
+#SettingsCheckBox::indicator:checked { background: #4F8FD8; border-color: #70A9E8; }
+#SettingsSeparator { color: #62616D; }
+#SettingsScrollArea, #SettingsScrollArea > QWidget > QWidget { background: transparent; }
+QSlider::groove:horizontal { height: 4px; background: #666570; border-radius: 2px; }
+QSlider::sub-page:horizontal { background: #5597E5; border-radius: 2px; }
+QSlider::handle:horizontal { width: 13px; margin: -5px 0; border-radius: 6px; background: #D8D8F6; border: 1px solid #5597E5; }
+QScrollBar:vertical { width: 7px; background: transparent; margin: 0; }
+QScrollBar::handle:vertical { background: #777682; border-radius: 3px; min-height: 22px; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }

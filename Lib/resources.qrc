@@ -73,6 +73,7 @@
     <qresource prefix="/">
         <file>Styles/app.qss</file>
         <file>Styles/buttons.qss</file>
+        <file>Styles/settings.qss</file>
         <file>Styles/menu.qss</file>
         <file>Styles/window.qss</file>
         <file>Styles/text.qss</file>

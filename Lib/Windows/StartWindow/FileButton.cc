@@ -97,11 +97,7 @@ UI::FileButton::FileButton( const ProjectData& file,
     connect(deleteBtn_, &QPushButton::clicked, this, [this]() {
         auto* confirmDialog = new UI::ConfirmDialog(tr("Delete file %1?").arg(getName()), tr("Yes"), tr("No"), this);
         connect(confirmDialog, &UI::ConfirmDialog::yesClicked, this, [this]() {
-            ProjectData file;
-            file.id = fileId_;
-            file.fullPath = getPath();
-            file.name = getName();
-            emit deleteFileRequested(file);
+            emit deleteFileRequested(fileId_);
         });
 
         QPoint cursorPos = QCursor::pos();
@@ -149,11 +145,7 @@ void UI::FileButton::finishRenameInline()
     const QString newName = edit_->text().trimmed();
 
     if (!newName.isEmpty() && newName != getName()) {
-        ProjectData file;
-        file.id = fileId_;
-        file.fullPath = getPath();
-        file.name = newName;
-        emit renameFileRequested(file);
+        emit renameFileRequested(fileId_,newName);
     }
 
     nameStack_->setCurrentWidget(nameLabel_);

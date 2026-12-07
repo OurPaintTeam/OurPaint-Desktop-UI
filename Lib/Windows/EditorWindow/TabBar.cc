@@ -461,7 +461,6 @@ void UI::TabBar::handleDrop(QDropEvent *event, const QPoint& position) {
     const quintptr targetWindowPtr = reinterpret_cast<quintptr>(window());
 
     if (sourceWindowPtr != targetWindowPtr) {
-        emit tabMovedToAnotherWindow(fileId, sourceWindowPtr, targetWindowPtr);
         event->acceptProposedAction();
         return;
     }
@@ -564,9 +563,7 @@ void UI::TabBar::beginTabDrag(TabWidget* tab) {
     dragPlaceholder_ = new QFrame(tabBar_);
     dragPlaceholder_->setObjectName(QStringLiteral("TabDragPlaceholder"));
     dragPlaceholder_->setFixedSize(tab->size());
-    dragPlaceholder_->setStyleSheet(QStringLiteral(
-        "QFrame#TabDragPlaceholder { background: rgba(85, 145, 220, 28); "
-        "border: 1px dashed rgba(100, 165, 245, 190); border-radius: 5px; }"));
+    dragPlaceholder_->setObjectName(QStringLiteral("TabDragPlaceholder"));
 
     const int layoutIndex = tabLayout_->indexOf(tab);
     tabLayout_->removeWidget(tab);
@@ -670,8 +667,8 @@ void UI::TabBar::createTabSlot() {
     tab->startRename();
 
     connect(tab, &TabWidget::renameTriggered, this,
-            [this, tab](ProjectData& data) {
-                emit createTabTriggered(data.name);
+            [this, tab](DocumentId id, QString newName) {
+                emit createTabTriggered(newName);
                 tabLayout_->removeWidget(tab);
                 tab->deleteLater();
             });

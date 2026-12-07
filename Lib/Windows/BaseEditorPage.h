@@ -31,13 +31,12 @@ namespace UI {
         ToolBar* getToolBar() const;
         CommandConsole* getCommandConsole() const;
         PainterWidget* getPainterWidget() const;
-        QWidget* getRenderWidget() const;
+        UI::PainterWidget* getRenderWidget() const;
         QLabel* getStatisticsField() const;
         ~BaseEditorPage() override = default;
 
         void setQOpenGLPainter(QOpenGLWindow* engine) const;
         void setQWindowRender(QWindow* engine) const;
-        void setCommandConsoleEngine(QLineEdit* engine) const;
         void setActiveTool(ToolsType tool);
         void setActiveTool(PrimitiveType tool);
         void setHintConstraintTools(const QVector<ConstraintType>& vecTools);

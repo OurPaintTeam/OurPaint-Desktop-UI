@@ -34,12 +34,7 @@ void UI::EditorWindow::initUI() {
         connect(tabBar, &TabBar::closeTabTriggered, this, &EditorWindow::closeTabTriggered);
         connect(tabBar, &TabBar::openLightEditorWindowTriggered, this, &EditorWindow::openLightEditorWindowTriggered);
     }
-    if (auto* navigation = editorPage_->getNavigationWidget()) {
-        connect(navigation, &NavigationWidget::goToStartWindowTriggered,
-                this, &EditorWindow::goToStartWindowTriggered);
-        connect(navigation, &NavigationWidget::closeApplicationTriggered,
-                this, &EditorWindow::closeApplicationTriggered);
-    }
+
     if (auto* topBar = editorPage_->getTopBar()) {
         const auto connectSettingsWidget = [this](SettingsWidget* widget) {
             if (widget) { connect(widget, &SettingsWidget::settingsChanged, this, &EditorWindow::settingsChanged); }

@@ -13,12 +13,17 @@
 #include "CommandConsole.h"
 #include <QFileInfo>
 
+#include "App/RenderEngine.h"
+
+
 void UI::UIManager::connectMainWindowSignals() {
     connect(mainWindow_, &FramelessWindow::saveRequested,
-            this, &UIManager::saveTriggered);
+          this, [this]() {
+              emit saveDocumentTriggered(mainWindow_->getActiveTabId());
+          });
 
     connect(mainWindow_, &FramelessWindow::saveAllRequested,
-            this, &UIManager::saveAllTriggered);
+            this, &UIManager::saveAllDocumentsTriggered);
 
     connect(mainWindow_, &MainWindow::closeApplicationTriggered,
             this, [this]() {
@@ -42,16 +47,16 @@ void UI::UIManager::connectMainWindowSignals() {
             this, &UIManager::openFileTriggered);
 
     connect(mainWindow_, &MainWindow::activeTabTriggered,
-            this, &UIManager::activeTabTriggered);
+            this, &UIManager::activeDocumentTriggered);
 
     connect(mainWindow_, &MainWindow::closeTabTriggered,
-            this, &UIManager::closeTabRequested);
+            this, &UIManager::closeDocumentRequested);
 
     connect(mainWindow_, &MainWindow::deleteTabTriggered,
-            this, &UIManager::deleteTabRequested);
+            this, &UIManager::deleteDocumentRequested);
 
     connect(mainWindow_, &MainWindow::renameTabTriggered,
-            this, &UIManager::renameTabRequested);
+            this, &UIManager::renameDocumentRequested);
 
     connect(mainWindow_, &MainWindow::primitiveToolTriggered,
             this, &UIManager::primitiveTriggered);
@@ -78,10 +83,10 @@ void UI::UIManager::connectMainWindowSignals() {
                     });
 
             connect(files, &FilesListWidget::renameFileRequested,
-                    this, &UIManager::renameStartPageFileRequested);
+                    this, &UIManager::renameDocumentRequested);
 
             connect(files, &FilesListWidget::deleteFileRequested,
-                    this, &UIManager::deleteStartPageFileRequested);
+                    this, &UIManager::deleteDocumentRequested);
         }
 
         connect(startPage, &StartPage::createFileRequested,
@@ -100,15 +105,8 @@ void UI::UIManager::connectMainWindowSignals() {
     if (auto* tabs = editorPage->getTabBar()) {
         connect(tabs, &TabBar::openLightEditorWindowTriggered,
                 this, [this](DocumentId id) {
-                    if (documents_->contains(id)) {
-                        createLightEditorWindow(documents_->project(id));
-                    }
-
                     emit lightEditorRequested(id);
                 });
-
-        connect(tabs, &TabBar::tabMovedToAnotherWindow,
-                this, &UIManager::tabMovedToAnotherWindow);
     }
 
     connect(editorPage, &EditorPage::returnToStartPageTriggered,
@@ -118,9 +116,9 @@ void UI::UIManager::connectMainWindowSignals() {
         connect(top, &TopBarEditor::projectTriggered,
                 this, [this](projectMenuType action) {
                     if (action == projectMenuType::saveFile) {
-                        emit saveTriggered();
+                        emit saveDocumentTriggered(mainWindow_->getActiveTabId());
                     } else if (action == projectMenuType::saveAll) {
-                        emit saveAllTriggered();
+                        emit saveAllDocumentsTriggered();
                     }
                 });
 
