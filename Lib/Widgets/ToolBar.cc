@@ -135,6 +135,40 @@ void UI::ToolBar::setDOF(const int value) {
 }
 
 
+void UI::ToolBar::setMode(const WorkspaceMode mode) {
+    if (!stack_) {
+        return;
+    }
+
+    const bool sketch     = (mode == WorkspaceMode::Sketching);
+    const int  targetPage = sketch ? 0 : 1;
+
+    if (stack_->currentIndex() != targetPage) {
+        stack_->setCurrentIndex(targetPage);
+    }
+
+    if (statisticsSeparator_) {statisticsSeparator_->setVisible(sketch);}
+    if (statisticsContainer_) {statisticsContainer_->setVisible(sketch);}
+
+    if (overflowButton_) {
+        const bool overflowHasHidden =
+            sketch && !responsiveHiddenButtons_.isEmpty();
+        overflowButton_->setVisible(overflowHasHidden);
+
+        if (!sketch && overflowPopup_ && overflowPopup_->isVisible()) {
+            overflowPopup_->hide();
+        }
+    }
+}
+
+UI::WorkspaceMode UI::ToolBar::mode() const {
+    if (stack_ && stack_->currentIndex() == 1) {
+        return WorkspaceMode::Appearance;
+    }
+    return WorkspaceMode::Sketching;
+}
+
+
 // EVENTS
 void UI::ToolBar::wheelEvent(QWheelEvent *event) {
     event->accept();

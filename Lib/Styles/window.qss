@@ -247,3 +247,51 @@ QFrame#TabDragPlaceholder {
     border: 1px dashed rgba(100, 165, 245, 190);
     border-radius: 5px;
 }
+
+
+
+
+/* ============ ToolbarNavigation ============ */
+
+
+QWidget#ToolbarNavigation {
+    background: transparent;
+    border-bottom: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+}
+
+
+#ActiveButtonNavigationTools,
+#NotActiveButtonNavigationTools {
+    padding: 0 10px;
+    font-size: 9pt;
+    font-weight: 500;
+    border: 1px solid #706e78;
+    border-radius: 5px;
+}
+
+#NotActiveButtonNavigationTools {
+    background: #615760;
+    color: #D8D8F6;
+}
+#NotActiveButtonNavigationTools:hover {
+    background: #6d626b;
+    color: #FFFFFF;
+}
+#NotActiveButtonNavigationTools:pressed {
+    background: #554a52;
+}
+
+#ActiveButtonNavigationTools {
+    background: #978897;
+    color: #FFFFFF;
+    font-weight: 600;
+}
+#ActiveButtonNavigationTools:hover {
+    background: #a195a0;
+}
+#ActiveButtonNavigationTools:pressed {
+    background: #8a7a89;
+}

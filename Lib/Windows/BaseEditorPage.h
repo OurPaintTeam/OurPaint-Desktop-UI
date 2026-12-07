@@ -4,6 +4,7 @@
 #include <QString>
 
 #include "BasePage.h"
+#include "ToolbarNavigationWidget.h"
 
 class QHBoxLayout;
 class QLineEdit;
@@ -14,6 +15,7 @@ class QWindow;
 class QLabel;
 
 namespace UI {
+    class ToolbarNavigationWidget;
     enum class ConstraintType;
     enum class PrimitiveType;
     enum class ToolsType;
@@ -54,6 +56,7 @@ namespace UI {
 
     protected:
         void initBaseEditorPage();
+        void onWorkspaceModeChanged(WorkspaceMode mode);
         QWidget* createWorkspacePage(QWidget* parent);
         virtual void initUI() = 0;
 
@@ -71,6 +74,8 @@ namespace UI {
         PainterWidget* painter_{nullptr};
         CommandConsole* console_{nullptr};
         qint64 activeID_{-1};
+
+        ToolbarNavigationWidget* navigationStrip_{nullptr};
     };
 } // namespace UI
 

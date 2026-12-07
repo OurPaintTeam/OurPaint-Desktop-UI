@@ -39,6 +39,8 @@ set(WIDGETS
         Widgets/CommandConsole.h
         Widgets/RenameTabLineEdit.cc
         Widgets/RenameTabLineEdit.h
+        Widgets/ToolbarNavigationWidget.cc
+        Widgets/ToolbarNavigationWidget.h
 )
 
 set(PANELS

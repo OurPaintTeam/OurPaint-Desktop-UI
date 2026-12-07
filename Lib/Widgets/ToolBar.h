@@ -17,6 +17,7 @@ class QFrame;
 class QVBoxLayout;
 
 namespace UI {
+    enum class WorkspaceMode;
     enum class ToolsType;
     enum class ConstraintType;
     enum class PrimitiveType;
@@ -41,6 +42,9 @@ namespace UI {
         void hideAllElements();
 
         void setDOF(int value);
+
+        void setMode(UI::WorkspaceMode mode);
+        UI::WorkspaceMode mode() const;
 
         void setActiveTool(ToolsType tool);
         void setActiveTool(PrimitiveType tool);

@@ -4,6 +4,11 @@
 #include <QMetaType>
 
 namespace UI {
+    enum class WorkspaceMode {
+        Sketching,
+        Appearance
+    };
+
     enum class ContainerType {
         Tools,
         Side
@@ -60,5 +65,6 @@ namespace UI {
 } // namespace UI
 
 Q_DECLARE_METATYPE(UI::PrimitiveType)
+Q_DECLARE_METATYPE(UI::WorkspaceMode)
 
 #endif //OURPAINT_DESKTOP_UI_TOOL_TYPES_H

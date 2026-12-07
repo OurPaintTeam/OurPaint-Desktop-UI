@@ -667,7 +667,7 @@ void UI::TabBar::createTabSlot() {
     tab->startRename();
 
     connect(tab, &TabWidget::renameTriggered, this,
-            [this, tab](DocumentId id, QString newName) {
+            [this, tab](DocumentId id, const QString& newName) {
                 emit createTabTriggered(newName);
                 tabLayout_->removeWidget(tab);
                 tab->deleteLater();

@@ -8,6 +8,7 @@
 #include "CommandConsole.h"
 #include "../Widgets/PainterWidget.h"
 #include "ToolBar.h"
+#include "ToolbarNavigationWidget.h"
 
 namespace {
     constexpr int LAYOUT_MARGIN = 0;
@@ -93,6 +94,22 @@ void UI::BaseEditorPage::initBaseEditorPage() {
 }
 
 
+void UI::BaseEditorPage::onWorkspaceModeChanged(const WorkspaceMode mode) {
+    if (!toolBar_) {
+        return;
+    }
+
+    switch (mode) {
+        case WorkspaceMode::Sketching:
+            toolBar_->setMode(mode);
+            break;
+
+        case WorkspaceMode::Appearance:
+            toolBar_->setMode(mode);
+            break;
+    }
+}
+
 QWidget* UI::BaseEditorPage::createWorkspacePage(QWidget *parent) {
     auto *workspacePage = new QWidget(parent);
     workspacePage->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -100,6 +117,11 @@ QWidget* UI::BaseEditorPage::createWorkspacePage(QWidget *parent) {
     workspaceLayout_ = new QVBoxLayout(workspacePage);
     workspaceLayout_->setContentsMargins(LAYOUT_MARGIN, LAYOUT_MARGIN, LAYOUT_MARGIN, LAYOUT_MARGIN);
     workspaceLayout_->setSpacing(LAYOUT_SPACING);
+
+    navigationStrip_ = new ToolbarNavigationWidget(workspacePage);
+    workspaceLayout_->addWidget(navigationStrip_);
+    connect(navigationStrip_, &ToolbarNavigationWidget::modeChanged,
+          this, &BaseEditorPage::onWorkspaceModeChanged);
 
     toolBar_ = new ToolBar(workspacePage);
     toolBar_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
