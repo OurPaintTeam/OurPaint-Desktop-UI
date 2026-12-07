@@ -17,10 +17,6 @@ UI::ArcMenu::ArcMenu(QWidget *parent)
     arcRadius_ = addAction(QIcon(":/Assets/icons/primitives/arc3points.svg"), "");
     arcRadius_->setData(QVariant::fromValue(PrimitiveType::ArcThreePoints));
 
-    addSeparator();
-    arcSettings_ = addAction(QIcon(":/Assets/icons/tools/settings.svg"), "");
-    arcSettings_->setData(QVariant::fromValue(PrimitiveType::ArcSettings));
-
     for (auto *a: actions()) {
         if (!a->isSeparator()) {
             connect(a, &QAction::triggered, this, [this, a]() {
@@ -51,11 +47,6 @@ QAction* UI::ArcMenu::arcRadius() const {
 }
 
 
-QAction* UI::ArcMenu::arcSettings() const {
-    return arcSettings_;
-}
-
-
 void UI::ArcMenu::translate() const {
     if (arcCenter_) {
         arcCenter_->setText(UI::ArcMenu::tr("Arc by radius"));
@@ -65,8 +56,5 @@ void UI::ArcMenu::translate() const {
     }
     if (arcRadius_) {
         arcRadius_->setText(UI::ArcMenu::tr("Arc by 3 point"));
-    }
-    if (arcSettings_) {
-        arcSettings_->setText(UI::ArcMenu::tr("Arc settings..."));
     }
 }

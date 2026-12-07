@@ -8,7 +8,7 @@ namespace {
 
 
 UI::DraggleButton::DraggleButton(const QString& text,
-                                 QWidget* parent)
+                                 QWidget *parent)
     : QPushButton(text, parent) {
     setFixedSize(K_BUTTON_SIZE_PX, K_BUTTON_SIZE_PX);
     setCursor(Qt::PointingHandCursor);
@@ -18,7 +18,7 @@ UI::DraggleButton::DraggleButton(const QString& text,
 
 
 UI::DraggleButton::DraggleButton(const QIcon& icon,
-                                 QWidget* parent)
+                                 QWidget *parent)
     : QPushButton(parent) {
     setIcon(icon);
     setFixedSize(K_BUTTON_SIZE_PX, K_BUTTON_SIZE_PX);
@@ -28,7 +28,7 @@ UI::DraggleButton::DraggleButton(const QIcon& icon,
 }
 
 
-void UI::DraggleButton::mousePressEvent(QMouseEvent* e) {
+void UI::DraggleButton::mousePressEvent(QMouseEvent *e) {
     if (e->button() == Qt::RightButton) {
         e->accept();
         emit rightClicked();

@@ -141,10 +141,6 @@ background: transparent;
             font-weight: bold;
 }
 
-#SettingsWidget {
-    background: #3f3e46;
-    border-radius: 10px;
-}
 
 
 #ToolBar,#ToolBarStack, #FirstLaneWidgetTabBar,#ContainerWidget,#SlotWidget,#SecondLaneWidgetTabBar {

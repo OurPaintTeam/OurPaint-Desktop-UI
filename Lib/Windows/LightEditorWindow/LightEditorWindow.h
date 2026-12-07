@@ -18,7 +18,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit LightEditorWindow(const ProjectData& data, QWidget* parent = nullptr);
+        explicit LightEditorWindow(const ProjectData& data, QWidget *parent = nullptr);
         ~LightEditorWindow() override = default;
 
         void initUI() override;
@@ -31,20 +31,21 @@ namespace UI {
         void setHintConstraintTools(const QVector<ConstraintType>& vecTools) const;
         void takeOffHintConstraintTools() const;
         void setName(const QString& name);
-        void setSettingsWidget(SettingsWidget* widget);
+        void setSettingsWidget(SettingsWidget *widget) const;
         const ProjectData& projectData() const;
         void requestHighlights(bool enabled);
-        signals:
+    signals:
         void closeRequested(qint64 id);
         void saveRequested(qint64 id);
         void highlightStateRequested(qint64 id, bool enabled);
         void windowClosed();
+
     protected:
-        void closeEvent(QCloseEvent* event) override;
+        void closeEvent(QCloseEvent *event) override;
 
     private:
         ProjectData projectData_;
-        LightEditorPage* lightEditorPage_{nullptr};
+        LightEditorPage *lightEditorPage_{nullptr};
     };
 } // namespace UI
 

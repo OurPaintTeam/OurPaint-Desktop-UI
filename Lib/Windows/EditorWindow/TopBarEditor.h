@@ -25,14 +25,14 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit TopBarEditor(QWidget* parent = nullptr);
+        explicit TopBarEditor(QWidget *parent = nullptr);
         ~TopBarEditor() override = default;
 
-        void setTabBar(TabBar* bar);
-        void setLeftMenu(SideMenu* menu);
-        void setRightMenu(SideMenu* menu);
-        void setConsole(QWidget* console);
-        void setSettingsWidget(SettingsWidget* widget);
+        void setTabBar(TabBar *bar);
+        void setLeftMenu(SideMenu *menu);
+        void setRightMenu(SideMenu *menu);
+        void setConsole(QWidget *console);
+        void setSettingsWidget(SettingsWidget *widget);
         SettingsWidget* getSettingsWidget() const;
 
         void setTabsButtonEnabled(bool enabled) const;
@@ -50,17 +50,17 @@ namespace UI {
 
     private:
         // Pointers to linked UI components
-        TabBar* tabBar_{nullptr};
+        TabBar *tabBar_{nullptr};
         // Buttons
-        QPushButton* btnTabs_{nullptr};
-        QPushButton* btnSettings_{nullptr};
-        FileMenu* projectMenu_{nullptr};
-        CollaborationMenu* collaborationMenu_{nullptr};
-        VersionControlMenu* versionControlMenu_{nullptr};
-        MenuButton* projectButton_{nullptr};
-        MenuButton* collabButton_{nullptr};
-        MenuButton* verButton_{nullptr};
-        QPushButton* helpButton_{nullptr};
+        QPushButton *btnTabs_{nullptr};
+        QPushButton *btnSettings_{nullptr};
+        FileMenu *projectMenu_{nullptr};
+        CollaborationMenu *collaborationMenu_{nullptr};
+        VersionControlMenu *versionControlMenu_{nullptr};
+        MenuButton *projectButton_{nullptr};
+        MenuButton *collabButton_{nullptr};
+        MenuButton *verButton_{nullptr};
+        QPushButton *helpButton_{nullptr};
         QPointer<SettingsWidget> settingsWidget_;
         QMetaObject::Connection settingsConnection_;
 

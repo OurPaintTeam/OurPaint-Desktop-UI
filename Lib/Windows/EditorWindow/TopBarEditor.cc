@@ -54,10 +54,10 @@ void UI::TopBarEditor::setRightMenu(SideMenu *menu) {
 }
 
 
-
 UI::SettingsWidget* UI::TopBarEditor::getSettingsWidget() const { return settingsWidget_.data(); }
 
-void UI::TopBarEditor::setSettingsWidget(SettingsWidget* widget) {
+
+void UI::TopBarEditor::setSettingsWidget(SettingsWidget *widget) {
     if (settingsWidget_ == widget) { return; }
     if (settingsConnection_) { disconnect(settingsConnection_); }
     settingsWidget_ = widget;
@@ -144,7 +144,6 @@ void UI::TopBarEditor::createProjectButtons() {
     addLeftWidget(helpButton_);
     helpButton_->setVisible(false);
     setupSettings();
-
 }
 
 
@@ -155,6 +154,7 @@ void UI::TopBarEditor::setupSettings() {
     btnSettings_->setFocusPolicy(Qt::NoFocus);
     addCenterWidget(btnSettings_);
 }
+
 
 void UI::TopBarEditor::changeEvent(QEvent *e) {
     if (e && e->type() == QEvent::LanguageChange) {

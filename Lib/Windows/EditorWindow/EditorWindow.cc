@@ -13,8 +13,8 @@ namespace UI {
 }
 
 
-UI::EditorWindow::EditorWindow(QWidget* parent)
-    : BaseEditorWindow(parent){
+UI::EditorWindow::EditorWindow(QWidget *parent)
+    : BaseEditorWindow(parent) {
     initUI();
 }
 
@@ -27,7 +27,7 @@ void UI::EditorWindow::initUI() {
     connect(editorPage_, &EditorPage::createFileTriggered, this, &EditorWindow::createFileTriggered);
     connect(editorPage_, &EditorPage::scriptTriggered, this, &EditorWindow::onOpenScriptTriggered);
 
-    if (auto* tabBar = editorPage_->getTabBar()) {
+    if (auto *tabBar = editorPage_->getTabBar()) {
         connect(tabBar, &TabBar::renameTabTriggered, this, &EditorWindow::renameTabTriggered);
         connect(tabBar, &TabBar::setActiveTabTriggered, this, &EditorWindow::setActiveTabTriggered);
         connect(tabBar, &TabBar::removeTabTriggered, this, &EditorWindow::removeTabTriggered);
@@ -35,14 +35,13 @@ void UI::EditorWindow::initUI() {
         connect(tabBar, &TabBar::openLightEditorWindowTriggered, this, &EditorWindow::openLightEditorWindowTriggered);
     }
 
-    if (auto* topBar = editorPage_->getTopBar()) {
-        const auto connectSettingsWidget = [this](SettingsWidget* widget) {
+    if (auto *topBar = editorPage_->getTopBar()) {
+        const auto connectSettingsWidget = [this](SettingsWidget *widget) {
             if (widget) { connect(widget, &SettingsWidget::settingsChanged, this, &EditorWindow::settingsChanged); }
         };
         connectSettingsWidget(topBar->getSettingsWidget());
         connect(topBar, &TopBarEditor::settingsWidgetCreated, this, connectSettingsWidget);
     }
-
 }
 
 
@@ -51,6 +50,7 @@ void UI::EditorWindow::setDefaultProjectPath(const QString& path) {
         editorPage_->setDefaultProjectPath(path);
     }
 }
+
 
 void UI::EditorWindow::setDefaultScriptPath(const QString& path) {
     if (editorPage_) {
@@ -66,7 +66,7 @@ void UI::EditorWindow::addTabSlot(const ProjectData& data) const {
 }
 
 
-void UI::EditorWindow::deleteTabSlot( const qint64 id) const {
+void UI::EditorWindow::deleteTabSlot(const qint64 id) const {
     if (editorPage_) {
         editorPage_->onDeleteTabSlot(id);
     }
@@ -81,9 +81,7 @@ void UI::EditorWindow::renameTabSlot(ProjectData& data) const {
 }
 
 
-void UI::EditorWindow::closeEvent(QCloseEvent* event) {
+void UI::EditorWindow::closeEvent(QCloseEvent *event) {
     emit closeApplicationTriggered();
     BaseEditorWindow::closeEvent(event);
 }
-
-

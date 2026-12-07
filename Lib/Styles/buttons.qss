@@ -417,17 +417,6 @@ QPushButton {
 
 
 
-#SettingsWidget QPushButton {
-    background: transparent;
-    color: #D8D8F6;
-    border: none;
-    font-size: 16px;
-}
-
-#SettingsWidget QPushButton:hover {
-    background: rgba(255,255,255,0.12);
-    border-radius: 6px;
-}
 
 #ButtonSettings{
  background: transparent;

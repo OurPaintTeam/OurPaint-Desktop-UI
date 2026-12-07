@@ -9,7 +9,7 @@
 #include <QPushButton>
 
 
-UI::InputWidget::InputWidget(const QString& promptText, QWidget* parent)
+UI::InputWidget::InputWidget(const QString& promptText, QWidget *parent)
     : QWidget(parent),
       label_(new QLabel(promptText, this)),
       lineEdit_(new QLineEdit(this)),
@@ -94,6 +94,7 @@ void UI::InputWidget::setCheckBoxQuestion(const QString& text) {
     adjustSize();
 }
 
+
 bool UI::InputWidget::isCheckBoxChecked() const {
     return checkBox_ && checkBox_->isChecked();
 }
@@ -110,7 +111,7 @@ void UI::InputWidget::onOkClickedSlot() {
 }
 
 
-void UI::InputWidget::mousePressEvent(QMouseEvent* event) {
+void UI::InputWidget::mousePressEvent(QMouseEvent *event) {
     if (constexpr auto x = 35; event->button() == Qt::LeftButton && event->pos().y() < x) {
         dragging_ = true;
         dragPosition_ = event->globalPosition().toPoint() - frameGeometry().topLeft();
@@ -118,21 +119,21 @@ void UI::InputWidget::mousePressEvent(QMouseEvent* event) {
 }
 
 
-void UI::InputWidget::mouseMoveEvent(QMouseEvent* event) {
+void UI::InputWidget::mouseMoveEvent(QMouseEvent *event) {
     if (dragging_ && (event->buttons() & Qt::LeftButton)) {
         move(event->globalPosition().toPoint() - dragPosition_);
     }
 }
 
 
-void UI::InputWidget::mouseReleaseEvent(QMouseEvent* event) {
+void UI::InputWidget::mouseReleaseEvent(QMouseEvent *event) {
     if (event->button() == Qt::LeftButton) {
         dragging_ = false;
     }
 }
 
 
-void UI::InputWidget::paintEvent(QPaintEvent*) {
+void UI::InputWidget::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
 

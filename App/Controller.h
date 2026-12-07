@@ -8,13 +8,16 @@
 #include <QMap>
 #include "../Lib/Core/DocumentTypes.h"
 
-namespace UI { class UIManager; }
+namespace UI {
+    class UIManager;
+}
 
 namespace AppUI {
     class Controller final : public QObject {
         Q_OBJECT
+
     public:
-        explicit Controller(QObject* parent = nullptr);
+        explicit Controller(QObject *parent = nullptr);
         ~Controller() override;
 
         void initProjects();
@@ -30,10 +33,10 @@ namespace AppUI {
         void loadSettings();
         void showSaveQuestion();
 
-        UI::UIManager* ui_{nullptr};
+        UI::UIManager *ui_{nullptr};
         QMap<UI::DocumentId, UI::ProjectData> projects_;
         qint64 nextId_{1};
-        int    nextProjectNumber_{11};
+        int nextProjectNumber_{11};
     };
 }
 #endif

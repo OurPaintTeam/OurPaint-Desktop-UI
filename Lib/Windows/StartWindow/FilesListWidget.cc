@@ -116,13 +116,14 @@ void UI::FilesListWidget::setFiles(const QVector<ProjectData>& files) {
     update();
 }
 
+
 void UI::FilesListWidget::filterProjectsSlot(const QString& text) {
-    for (auto* const project : allFiles_) {
+    for (auto *const project: allFiles_) {
         filesLayout_->removeWidget(project);
     }
 
     if (text.isEmpty()) {
-        for (auto* const project : allFiles_) {
+        for (auto *const project: allFiles_) {
             filesLayout_->insertWidget(filesLayout_->count() - 1, project);
             project->show();
         }
@@ -136,7 +137,7 @@ void UI::FilesListWidget::filterProjectsSlot(const QString& text) {
     std::sort(
         sortedProjects.begin(),
         sortedProjects.end(),
-        [lowerText](const FileButton* a, const FileButton* b) {
+        [lowerText](const FileButton *a, const FileButton *b) {
             const auto nameA = a->getName().toLower();
             const auto nameB = b->getName().toLower();
 
@@ -172,7 +173,7 @@ void UI::FilesListWidget::filterProjectsSlot(const QString& text) {
         }
     );
 
-    for (auto* const project : sortedProjects) {
+    for (auto *const project: sortedProjects) {
         filesLayout_->insertWidget(filesLayout_->count() - 1, project);
 
         if (project->getName().toLower().contains(lowerText)) {
@@ -182,6 +183,7 @@ void UI::FilesListWidget::filterProjectsSlot(const QString& text) {
         }
     }
 }
+
 
 void UI::FilesListWidget::changeEvent(QEvent *e) {
     if (e && e->type() == QEvent::LanguageChange) {

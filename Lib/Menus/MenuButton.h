@@ -8,28 +8,28 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit MenuButton(const QString& text, QMenu* menu, QWidget* parent = nullptr);
+        explicit MenuButton(const QString& text, QMenu *menu, QWidget *parent = nullptr);
 
         void setInitialFromMenu();
-        void bindMenu(QMenu* menu);
+        void bindMenu(QMenu *menu);
         void setDraw(bool draw);
         void setOpenLeftClick(bool acceptLeftClick);
         void setChange(bool acceptChange);
-        void applyAction(const QAction* action);
+        void applyAction(const QAction *action);
     signals:
-        void leftClickedTriggered(const QAction* action);
+        void leftClickedTriggered(const QAction *action);
 
     protected:
-        void paintEvent(QPaintEvent* event) override;
-        void mousePressEvent(QMouseEvent* e) override;
-        void wheelEvent(QWheelEvent* event) override;
+        void paintEvent(QPaintEvent *event) override;
+        void mousePressEvent(QMouseEvent *e) override;
+        void wheelEvent(QWheelEvent *event) override;
 
     private:
-        QMenu* menu_{nullptr};
+        QMenu *menu_{nullptr};
         bool draw_{true};
         bool openLeftClick_{true};
         bool acceptChange_{false};
-        const QAction* activeAction_{nullptr};
+        const QAction *activeAction_{nullptr};
     };
 } // namespace UI
 

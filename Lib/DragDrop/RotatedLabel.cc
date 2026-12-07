@@ -3,7 +3,7 @@
 #include <QPainter>
 
 
-UI::RotatedLabel::RotatedLabel(const QString& text, QWidget* parent)
+UI::RotatedLabel::RotatedLabel(const QString& text, QWidget *parent)
     : QLabel(parent), angle_(0) {
     setText(text);
     setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
@@ -19,7 +19,7 @@ void UI::RotatedLabel::setAngle(const int angle) {
 }
 
 
-void UI::RotatedLabel::paintEvent(QPaintEvent*) {
+void UI::RotatedLabel::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
 

@@ -34,7 +34,6 @@ namespace UI {
         void setQOpenGLPainter(QOpenGLWindow *engine) const;
         void setQWindowRender(QWindow *engine) const;
 
-
     protected:
         void initEditor(BaseEditorPage *editorPage);
 

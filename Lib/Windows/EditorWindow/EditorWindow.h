@@ -16,7 +16,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit EditorWindow(QWidget* parent = nullptr);
+        explicit EditorWindow(QWidget *parent = nullptr);
         ~EditorWindow() override = default;
 
         void initUI() override;
@@ -29,8 +29,8 @@ namespace UI {
     signals:
         void closeApplicationTriggered();
 
-        void createFileTriggered(const QString& path,bool newWindow);
-        void openFileTriggered(const QString& path,bool newWindow);
+        void createFileTriggered(const QString& path, bool newWindow);
+        void openFileTriggered(const QString& path, bool newWindow);
 
         void renameTabTriggered(ProjectData& data);
         void removeTabTriggered(const qint64 id);
@@ -40,13 +40,13 @@ namespace UI {
         void openLightEditorWindowTriggered(const qint64 id);
         void onOpenScriptTriggered(const QString& path);
 
-         void settingsChanged();
+        void settingsChanged();
 
     protected:
-        void closeEvent(QCloseEvent* event) override;
+        void closeEvent(QCloseEvent *event) override;
 
     private:
-        EditorPage* editorPage_{nullptr};
+        EditorPage *editorPage_{nullptr};
         qint64 id_{-1};
     };
 } // namespace UI

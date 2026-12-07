@@ -65,9 +65,9 @@ namespace UI {
         void translate() const;
         void handleDrop(QDropEvent *event, const QPoint& position);
         void reorderTab(TabWidget *tab, int targetIndex);
-        void beginTabDrag(TabWidget* tab);
+        void beginTabDrag(TabWidget *tab);
         void updateDragPlaceholder(int x);
-        void finishTabDrag(TabWidget* tab, Qt::DropAction action);
+        void finishTabDrag(TabWidget *tab, Qt::DropAction action);
         int placeholderIndex() const;
 
         QWidget *tabBar_{nullptr};
@@ -81,10 +81,10 @@ namespace UI {
         TabWidget *activeTab_{nullptr};
         TabMenu *tabMenu_{nullptr};
         QPointer<TabWidget> contextTab_;
-        QWidget* ownerWindow_{nullptr};
+        QWidget *ownerWindow_{nullptr};
         int dropIndicatorX_{-1};
         bool showingDropIndicator_{false};
-        QFrame* dragPlaceholder_{nullptr};
+        QFrame *dragPlaceholder_{nullptr};
         QPointer<TabWidget> draggedTab_;
         int dragSourceIndex_{-1};
 

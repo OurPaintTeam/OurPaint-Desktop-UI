@@ -4,7 +4,7 @@
 #include <QGraphicsDropShadowEffect>
 
 
-void UI::CustomMenu::showEvent(QShowEvent* event) {
+void UI::CustomMenu::showEvent(QShowEvent *event) {
     QMenu::showEvent(event);
     if (graphicsEffect()) {
         delete graphicsEffect();
@@ -13,7 +13,7 @@ void UI::CustomMenu::showEvent(QShowEvent* event) {
 }
 
 
-UI::CustomMenu::CustomMenu(QWidget* parent)
+UI::CustomMenu::CustomMenu(QWidget *parent)
     : QMenu(parent) {
     setupWindow();
     setObjectName(QStringLiteral("CustomMenu"));
@@ -29,8 +29,7 @@ void UI::CustomMenu::setupWindow() {
 }
 
 
-void UI::CustomMenu::changeEvent(QEvent* e)
-{
+void UI::CustomMenu::changeEvent(QEvent *e) {
     if (e->type() == QEvent::LanguageChange) {
         translate();
     }

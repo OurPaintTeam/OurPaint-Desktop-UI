@@ -13,6 +13,7 @@ namespace UI {
     class SideTool;
     class SettingsWidget;
 
+
     // Top bar for detached Tab
     class TopBarLightEditor final : public BaseEditorTopBar {
         Q_OBJECT
@@ -24,13 +25,13 @@ namespace UI {
         void setLeftTool(SideTool *tool);
         void setRightTool(SideTool *tool);
         void setConsole(QWidget *console);
-        void setSettingsWidget(SettingsWidget* widget);
+        void setSettingsWidget(SettingsWidget *widget);
         void setDisplayName(const QString& name);
         SettingsWidget* getSettingsWidget() const;
 
-        signals:
-            void returnLightEditorWindowTriggered();
-    
+    signals:
+        void returnLightEditorWindowTriggered();
+
     protected:
         void changeEvent(QEvent *e) override;
 

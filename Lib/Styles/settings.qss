@@ -8,18 +8,70 @@
 #SettingsCloseButton:hover { background: #62545A; color: #FFFFFF; }
 QLabel { color: #D0D0E7; }
 #SettingsSectionTitle { color: #E1E1F5; font-weight: 600; padding-top: 5px; }
-#SettingsCombo, #SettingsLineEdit { background: #3F3E46; color: #D8D8F6; border: 1px solid #62616D; border-radius: 5px; padding: 5px 8px; selection-background-color: #477DB8; min-height: 22px; }
-#SettingsCombo:hover, #SettingsLineEdit:hover { border-color: #779BC8; }
-#SettingsCombo:focus, #SettingsLineEdit:focus { border: 1px solid #5597E5; }
-#SettingsCombo QAbstractItemView { background: #3F3E46; color: #D8D8F6; selection-background-color: #466B91; border: 1px solid #62616D; }
-#SettingsCheckBox { color: #D0D0E7; spacing: 8px; }
-#SettingsCheckBox::indicator { width: 14px; height: 14px; border: 1px solid #777786; border-radius: 3px; background: #3F3E46; }
-#SettingsCheckBox::indicator:checked { background: #4F8FD8; border-color: #70A9E8; }
 #SettingsSeparator { color: #62616D; }
 #SettingsScrollArea, #SettingsScrollArea > QWidget > QWidget { background: transparent; }
+
+#SettingsCombo, #SettingsLineEdit {
+    background: #3F3E46;
+    color: #D8D8F6;
+    border: 1px solid #62616D;
+    border-radius: 5px;
+    padding: 5px 8px;
+    min-height: 22px;
+    selection-background-color: #477DB8;
+}
+
+#SettingsCombo:hover, #SettingsLineEdit:hover { border-color: #779BC8; }
+#SettingsCombo:focus, #SettingsCombo:on, #SettingsLineEdit:focus { border: 1px solid #5597E5; }
+
+#SettingsCheckBox { color: #D0D0E7; spacing: 8px; }
+#SettingsCheckBox::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #777786;
+    border-radius: 3px;
+    background: #3F3E46;
+}
+#SettingsCheckBox::indicator:hover { border-color: #779BC8; }
+#SettingsCheckBox::indicator:checked {
+    background: #4F8FD8;
+    border-color: #70A9E8;
+    image: url(:/Assets/icons/showHidePanels/check.svg);
+}
+
 QSlider::groove:horizontal { height: 4px; background: #666570; border-radius: 2px; }
 QSlider::sub-page:horizontal { background: #5597E5; border-radius: 2px; }
 QSlider::handle:horizontal { width: 13px; margin: -5px 0; border-radius: 6px; background: #D8D8F6; border: 1px solid #5597E5; }
+
 QScrollBar:vertical { width: 7px; background: transparent; margin: 0; }
 QScrollBar::handle:vertical { background: #777682; border-radius: 3px; min-height: 22px; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+
+QComboBox#SettingsCombo QAbstractItemView {
+    background: #3F3E46;
+    color: #D8D8F6;
+    border: 1px solid #62616D;
+    border-radius: 6px;
+    selection-background-color: #615760;
+    selection-color: #FFFFFF;
+    outline: none;
+    padding: 4px;
+}
+
+QComboBox#SettingsCombo QAbstractItemView::item {
+    min-height: 24px;
+    padding-left: 6px;
+}
+
+QComboBox#SettingsCombo::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 24px;
+    border: none;
+}
+
+QComboBox#SettingsCombo::down-arrow {
+    image: url(:/Assets/icons/showHidePanels/downUp.svg);
+    width: 10px;
+    height: 10px;
+}

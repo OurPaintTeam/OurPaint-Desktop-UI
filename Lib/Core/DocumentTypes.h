@@ -7,6 +7,7 @@ namespace UI {
     // Stable identifier shared by all document-facing UI APIs.
     using DocumentId = qint64;
 
+
     // File metadata supplied and owned by the application layer.
     struct ProjectData {
         DocumentId id = -1;

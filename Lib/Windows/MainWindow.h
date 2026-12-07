@@ -18,11 +18,12 @@ namespace UI {
     class CommandConsole;
     class SettingsWidget;
 
+
     class MainWindow final : public BaseEditorWindow {
         Q_OBJECT
 
     public:
-        explicit MainWindow(QWidget* parent = nullptr);
+        explicit MainWindow(QWidget *parent = nullptr);
         ~MainWindow() override = default;
 
         void initUI() override;
@@ -75,12 +76,12 @@ namespace UI {
         void toolTriggered(qint64 id, ToolsType type);
 
     protected:
-        void closeEvent(QCloseEvent* event) override;
+        void closeEvent(QCloseEvent *event) override;
 
     private:
-        QStackedWidget* stack_{nullptr};
-        StartPage* startPage_{nullptr};
-        EditorPage* editorPageWidget_{nullptr};
+        QStackedWidget *stack_{nullptr};
+        StartPage *startPage_{nullptr};
+        EditorPage *editorPageWidget_{nullptr};
         QPointer<SettingsWidget> settingsWidget_;
     };
 }

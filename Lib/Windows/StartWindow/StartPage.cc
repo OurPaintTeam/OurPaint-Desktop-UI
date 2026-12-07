@@ -12,8 +12,7 @@
 #include <QStandardPaths>
 
 
-
-UI::StartPage::StartPage(QWidget* parent)
+UI::StartPage::StartPage(QWidget *parent)
     : BasePage(parent) {
     setObjectName("StartPage");
     initUI();
@@ -26,6 +25,7 @@ UI::StartPage::StartPage(QWidget* parent)
 
 
 UI::FilesListWidget* UI::StartPage::getFilesListWidget() const { return filesListWidget_; }
+
 
 void UI::StartPage::setFilesList(const QVector<ProjectData>& files) const {
     filesListWidget_->setFiles(files);
@@ -45,10 +45,12 @@ void UI::StartPage::onOpenFileSlot() {
     }
 }
 
+
 void UI::StartPage::onCreateFileSlot() {
     // The application decides how and where a new document is created.
     emit createFileRequested();
 }
+
 
 void UI::StartPage::initUI() {
     initBasePage();
@@ -68,12 +70,14 @@ void UI::StartPage::initUI() {
     contentLayout_->addWidget(animationArea_, 1);
 }
 
-void UI::StartPage::changeEvent(QEvent* e) {
+
+void UI::StartPage::changeEvent(QEvent *e) {
     if (e && e->type() == QEvent::LanguageChange) {
         translate();
     }
     QWidget::changeEvent(e);
 }
+
 
 void UI::StartPage::translate() const {
 }

@@ -9,6 +9,7 @@ namespace UI {
         Appearance
     };
 
+
     enum class ContainerType {
         Tools,
         Side
@@ -21,8 +22,6 @@ namespace UI {
 
         Line,
         Polyline,
-        InfiniteLine,
-        LineSettings,
 
         CircleByRadius,
         CircleByDiameter,
@@ -34,8 +33,8 @@ namespace UI {
         ArcByRadius,
         ArcByDiameter,
         ArcThreePoints,
-        ArcSettings
     };
+
 
     enum class ConstraintType {
         Coincident,
@@ -57,6 +56,7 @@ namespace UI {
         Curvature
     };
 
+
     enum class ToolsType {
         None,
         Size,
@@ -65,6 +65,8 @@ namespace UI {
 } // namespace UI
 
 Q_DECLARE_METATYPE(UI::PrimitiveType)
+
+
 Q_DECLARE_METATYPE(UI::WorkspaceMode)
 
 #endif //OURPAINT_DESKTOP_UI_TOOL_TYPES_H

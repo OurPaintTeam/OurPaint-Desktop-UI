@@ -5,7 +5,7 @@
 #include <QVBoxLayout>
 
 
-UI::PainterWidget::PainterWidget(QWidget* parent) : QWidget(parent), layout_(new QVBoxLayout(this)) {
+UI::PainterWidget::PainterWidget(QWidget *parent) : QWidget(parent), layout_(new QVBoxLayout(this)) {
     setAttribute(Qt::WA_StyledBackground, true);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setObjectName(QStringLiteral("PainterWidget"));
@@ -15,7 +15,7 @@ UI::PainterWidget::PainterWidget(QWidget* parent) : QWidget(parent), layout_(new
 }
 
 
-void UI::PainterWidget::setQOpenGL(QOpenGLWindow* renderWindow) {
+void UI::PainterWidget::setQOpenGL(QOpenGLWindow *renderWindow) {
     if (!renderWindow) { return; }
     if (renderWidget_) {
         layout_->removeWidget(renderWidget_);
@@ -41,7 +41,7 @@ void UI::PainterWidget::setQOpenGL(QOpenGLWindow* renderWindow) {
 }
 
 
-void UI::PainterWidget::setQWindowRender(QWindow* renderWindow) {
+void UI::PainterWidget::setQWindowRender(QWindow *renderWindow) {
     if (!renderWindow) { return; }
     if (renderWidget_) {
         layout_->removeWidget(renderWidget_);

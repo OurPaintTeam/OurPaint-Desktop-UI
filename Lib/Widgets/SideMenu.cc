@@ -9,7 +9,7 @@
 #include "ToolTypes.h"
 
 
-UI::SideMenu::SideMenu(QWidget* parent)
+UI::SideMenu::SideMenu(QWidget *parent)
     : QWidget(parent), stack_(new QStackedLayout(this)),
       infoPanel_(new UI::InformationPanel(this)),
       msgPanel_(new UI::MessengerPanel(this)) {
@@ -50,7 +50,7 @@ void UI::SideMenu::setExpanded(const bool expanded) {
 }
 
 
-void UI::SideMenu::addContainer(ContainerWidget* c) const {
+void UI::SideMenu::addContainer(ContainerWidget *c) const {
     slot_->insert(c);
 }
 
@@ -74,7 +74,7 @@ UI::SlotWidget* UI::SideMenu::slotWidget() const {
 }
 
 
-void UI::SideMenu::resizeEvent(QResizeEvent* e) {
+void UI::SideMenu::resizeEvent(QResizeEvent *e) {
     QWidget::resizeEvent(e);
 }
 

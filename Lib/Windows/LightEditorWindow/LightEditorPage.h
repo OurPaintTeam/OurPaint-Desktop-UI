@@ -13,7 +13,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit LightEditorPage(QWidget* parent = nullptr, ProjectData projectData=ProjectData{});
+        explicit LightEditorPage(QWidget *parent = nullptr, ProjectData projectData = ProjectData{});
         void setName(const QString& name);
         TopBarLightEditor* getTopBar() const;
         ~LightEditorPage() override = default;
@@ -21,9 +21,9 @@ namespace UI {
     private:
         void initUI() override;
 
-        TopBarLightEditor* topBar_{nullptr};
-        SideTool* leftTool_{nullptr};
-        SideTool* rightTool_{nullptr};
+        TopBarLightEditor *topBar_{nullptr};
+        SideTool *leftTool_{nullptr};
+        SideTool *rightTool_{nullptr};
         ProjectData projectData_;
     };
 } // namespace UI

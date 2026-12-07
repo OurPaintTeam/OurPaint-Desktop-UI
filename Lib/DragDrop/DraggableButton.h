@@ -8,14 +8,14 @@ namespace UI {
 
     public:
         explicit DraggableButton(const QString& text,
-                               QWidget* parent = nullptr);
-        DraggableButton(const QIcon& icon, QWidget* parent);
+                                 QWidget *parent = nullptr);
+        DraggableButton(const QIcon& icon, QWidget *parent);
 
     signals:
         void rightClicked();
 
     protected:
-        void mousePressEvent(QMouseEvent* e) override;
+        void mousePressEvent(QMouseEvent *e) override;
     };
 } // namespace UI
 

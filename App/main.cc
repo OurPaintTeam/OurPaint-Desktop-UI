@@ -21,18 +21,19 @@
 #include "Controller.h"
 
 namespace {
-    constexpr const char* kServerName = "OurPaintSingleInstance";
+    constexpr const char *kServerName = "OurPaintSingleInstance";
     constexpr qsizetype kMaxIpcPayloadBytes = 1024 * 1024;
     constexpr int kMaxIpcPaths = 64;
     constexpr qsizetype kMaxIpcPathLength = 32768;
     constexpr int kMaxIpcClients = 8;
     constexpr int kIpcClientTimeoutMs = 5000;
 
+
     bool trySendToRunningInstance(const QStringList& paths, int timeoutMs = 500) {
         if (paths.size() > kMaxIpcPaths) {
             return false;
         }
-        for (const QString& path : paths) {
+        for (const QString& path: paths) {
             if (path.isEmpty() || path.size() > kMaxIpcPathLength) {
                 return false;
             }
@@ -45,7 +46,7 @@ namespace {
         }
 
         QJsonArray pathArray;
-        for (const QString& path : paths) { pathArray.append(path); }
+        for (const QString& path: paths) { pathArray.append(path); }
         const QByteArray payload = QJsonDocument(pathArray).toJson(QJsonDocument::Compact);
         if (payload.size() > kMaxIpcPayloadBytes) {
             return false;
@@ -58,7 +59,8 @@ namespace {
     }
 }
 
-int main(int argc, char* argv[]) {
+
+int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
 
     Q_INIT_RESOURCE(resources);
@@ -89,7 +91,7 @@ int main(int argc, char* argv[]) {
     parser.process(app);
 
     QStringList filePaths;
-    for (const QString& f : parser.positionalArguments()) {
+    for (const QString& f: parser.positionalArguments()) {
         if (QFileInfo(f).suffix().compare("ourp", Qt::CaseInsensitive) == 0) {
             if (filePaths.size() == kMaxIpcPaths) {
                 qWarning() << "[main] Ignoring project paths beyond the IPC limit";
@@ -133,7 +135,7 @@ int main(int argc, char* argv[]) {
 
 #ifdef Q_OS_WIN
     if (needsFileAssociationRegistration) {
-        auto* prompt = new UI::ConfirmDialog(
+        auto *prompt = new UI::ConfirmDialog(
             QCoreApplication::translate("main", "Create the OurPaint file association in the Windows registry?"),
             QCoreApplication::translate("main", "Yes"),
             QCoreApplication::translate("main", "No"));
@@ -157,60 +159,64 @@ int main(int argc, char* argv[]) {
     if (isServer) {
         QObject::connect(&server, &QLocalServer::newConnection,
                          [&server, &controller, &activeIpcClients]() {
-            while (QLocalSocket* client = server.nextPendingConnection()) {
-                if (activeIpcClients >= kMaxIpcClients) {
-                    client->abort();
-                    client->deleteLater();
-                    continue;
-                }
-                ++activeIpcClients;
-                client->setReadBufferSize(kMaxIpcPayloadBytes);
-                QTimer::singleShot(kIpcClientTimeoutMs, client, [client]() {
-                    if (client->state() != QLocalSocket::UnconnectedState) {
-                        client->abort();
-                    }
-                });
-                QObject::connect(client, &QLocalSocket::readyRead, client, [client]() {
-                    QByteArray payload = client->property("ipcPayload").toByteArray();
-                    payload += client->readAll();
-                    if (payload.size() > kMaxIpcPayloadBytes) {
-                        client->setProperty("ipcRejected", true);
-                        client->abort();
-                        return;
-                    }
-                    client->setProperty("ipcPayload", payload);
-                });
-                QObject::connect(client, &QLocalSocket::disconnected, &controller,
-                                 [client, &controller, &activeIpcClients]() {
-                    --activeIpcClients;
-                    QByteArray payload = client->property("ipcPayload").toByteArray();
-                    payload += client->readAll();
-                    if (!client->property("ipcRejected").toBool() && payload.size() <= kMaxIpcPayloadBytes && !payload.isEmpty()) {
-                        QJsonParseError parseError;
-                        const QJsonDocument document = QJsonDocument::fromJson(payload, &parseError);
-                        if (parseError.error == QJsonParseError::NoError && document.isArray() && document.array().size() <= kMaxIpcPaths) {
-                            QStringList received;
-                            for (const QJsonValue& value : document.array()) {
-                                if (!value.isString()) {
-                                    received.clear();
-                                    break;
-                                }
-                                const QString path = value.toString();
-                                if (path.isEmpty() || path.size() > kMaxIpcPathLength) {
-                                    received.clear();
-                                    break;
-                                }
-                                received.append(path);
-                            }
-                            if (!received.isEmpty()) {
-                                controller.openFilesFromCommandLine(received);
-                            }
-                        }
-                    }
-                    client->deleteLater();
-                });
-            }
-        });
+                             while (QLocalSocket *client = server.nextPendingConnection()) {
+                                 if (activeIpcClients >= kMaxIpcClients) {
+                                     client->abort();
+                                     client->deleteLater();
+                                     continue;
+                                 }
+                                 ++activeIpcClients;
+                                 client->setReadBufferSize(kMaxIpcPayloadBytes);
+                                 QTimer::singleShot(kIpcClientTimeoutMs, client, [client]() {
+                                     if (client->state() != QLocalSocket::UnconnectedState) {
+                                         client->abort();
+                                     }
+                                 });
+                                 QObject::connect(client, &QLocalSocket::readyRead, client, [client]() {
+                                     QByteArray payload = client->property("ipcPayload").toByteArray();
+                                     payload += client->readAll();
+                                     if (payload.size() > kMaxIpcPayloadBytes) {
+                                         client->setProperty("ipcRejected", true);
+                                         client->abort();
+                                         return;
+                                     }
+                                     client->setProperty("ipcPayload", payload);
+                                 });
+                                 QObject::connect(client, &QLocalSocket::disconnected, &controller,
+                                                  [client, &controller, &activeIpcClients]() {
+                                                      --activeIpcClients;
+                                                      QByteArray payload = client->property("ipcPayload").toByteArray();
+                                                      payload += client->readAll();
+                                                      if (!client->property("ipcRejected").toBool() && payload.size() <=
+                                                          kMaxIpcPayloadBytes && !payload.isEmpty()) {
+                                                          QJsonParseError parseError;
+                                                          const QJsonDocument document = QJsonDocument::fromJson(
+                                                              payload, &parseError);
+                                                          if (parseError.error == QJsonParseError::NoError && document.
+                                                              isArray() && document.array().size() <= kMaxIpcPaths) {
+                                                              QStringList received;
+                                                              for (const QJsonValue& value: document.array()) {
+                                                                  if (!value.isString()) {
+                                                                      received.clear();
+                                                                      break;
+                                                                  }
+                                                                  const QString path = value.toString();
+                                                                  if (path.isEmpty() || path.size() >
+                                                                      kMaxIpcPathLength) {
+                                                                      received.clear();
+                                                                      break;
+                                                                  }
+                                                                  received.append(path);
+                                                              }
+                                                              if (!received.isEmpty()) {
+                                                                  controller.openFilesFromCommandLine(received);
+                                                              }
+                                                          }
+                                                      }
+                                                      client->deleteLater();
+                                                  });
+                             }
+                         });
     }
 
     if (!filePaths.isEmpty()) {

@@ -16,9 +16,10 @@ namespace UI {
         Q_OBJECT
 
     private:
-        QCheckBox* checkBox_{nullptr};
+        QCheckBox *checkBox_{nullptr};
+
     public:
-        explicit InputWidget(const QString& promptText, QWidget* parent = nullptr);
+        explicit InputWidget(const QString& promptText, QWidget *parent = nullptr);
 
         void setDefaultText(const QString& text) const;
         virtual void setCheckBoxQuestion(const QString& text);
@@ -31,21 +32,21 @@ namespace UI {
         void onOkClickedSlot();
 
     protected:
-        void mousePressEvent(QMouseEvent* event) override;
-        void mouseMoveEvent(QMouseEvent* event) override;
-        void mouseReleaseEvent(QMouseEvent* event) override;
-        void paintEvent(QPaintEvent* event) override;
+        void mousePressEvent(QMouseEvent *event) override;
+        void mouseMoveEvent(QMouseEvent *event) override;
+        void mouseReleaseEvent(QMouseEvent *event) override;
+        void paintEvent(QPaintEvent *event) override;
 
         QVBoxLayout* mainLayout() const;
         QLineEdit* lineEdit() const;
-        QLabel* label_{nullptr};
-        QLineEdit* lineEdit_{nullptr};
-        QPushButton* okButton_{nullptr};
-        QPushButton* closeButton_{nullptr};
-        QHBoxLayout* buttonLayout_{nullptr};
+        QLabel *label_{nullptr};
+        QLineEdit *lineEdit_{nullptr};
+        QPushButton *okButton_{nullptr};
+        QPushButton *closeButton_{nullptr};
+        QHBoxLayout *buttonLayout_{nullptr};
 
-        QVBoxLayout* mainLayout_{nullptr};
-        QHBoxLayout* headerLayout_{nullptr};
+        QVBoxLayout *mainLayout_{nullptr};
+        QHBoxLayout *headerLayout_{nullptr};
 
         bool dragging_{false};
         QPoint dragPosition_{};

@@ -13,8 +13,8 @@ namespace UI {
     public:
         explicit FileMenu(QWidget *parent = nullptr);
 
-        signals:
-            void projectTriggered(UI::projectMenuType p);
+    signals:
+        void projectTriggered(UI::projectMenuType p);
 
     protected:
         void translate() const override;

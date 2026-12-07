@@ -6,17 +6,20 @@
 #include "SettingsWidget.h"
 #include "SideTool.h"
 
-UI::TopBarLightEditor::TopBarLightEditor(QWidget* parent)
+
+UI::TopBarLightEditor::TopBarLightEditor(QWidget *parent)
     : BaseEditorTopBar(parent) {
     createLightEditorWidgets();
     setObjectName(QStringLiteral("TopBarTab"));
     translate();
 }
 
+
 void UI::TopBarLightEditor::setDisplayName(const QString& name) {
     displayName_ = name;
     updateTitle();
 }
+
 
 void UI::TopBarLightEditor::updateTitle() const {
     if (title_) {
@@ -24,22 +27,26 @@ void UI::TopBarLightEditor::updateTitle() const {
     }
 }
 
-void UI::TopBarLightEditor::setLeftTool(SideTool* tool) {
+
+void UI::TopBarLightEditor::setLeftTool(SideTool *tool) {
     setLeftPanel(tool);
 }
 
-void UI::TopBarLightEditor::setRightTool(SideTool* tool) {
+
+void UI::TopBarLightEditor::setRightTool(SideTool *tool) {
     setRightPanel(tool);
 }
 
-void UI::TopBarLightEditor::setConsole(QWidget* console) {
+
+void UI::TopBarLightEditor::setConsole(QWidget *console) {
     BaseEditorTopBar::setConsole(console);
 }
 
 
 UI::SettingsWidget* UI::TopBarLightEditor::getSettingsWidget() const { return settingsWidget_.data(); }
 
-void UI::TopBarLightEditor::setSettingsWidget(SettingsWidget* widget) {
+
+void UI::TopBarLightEditor::setSettingsWidget(SettingsWidget *widget) {
     if (settingsWidget_ == widget) { return; }
     if (settingsConnection_) { disconnect(settingsConnection_); }
     settingsWidget_ = widget;
@@ -51,6 +58,7 @@ void UI::TopBarLightEditor::setSettingsWidget(SettingsWidget* widget) {
         settingsWidget_->activateWindow();
     });
 }
+
 
 void UI::TopBarLightEditor::createLightEditorWidgets() {
     title_ = new QLabel((""), this);
@@ -67,6 +75,7 @@ void UI::TopBarLightEditor::createLightEditorWidgets() {
     setupSettings();
 }
 
+
 void UI::TopBarLightEditor::setupSettings() {
     btnSettings_ = new QPushButton(QStringLiteral("⚙"), this);
     btnSettings_->setObjectName(QStringLiteral("btnSettings"));
@@ -75,12 +84,14 @@ void UI::TopBarLightEditor::setupSettings() {
     addCenterWidget(btnSettings_);
 }
 
-void UI::TopBarLightEditor::changeEvent(QEvent* e) {
+
+void UI::TopBarLightEditor::changeEvent(QEvent *e) {
     if (e && e->type() == QEvent::LanguageChange) {
         translate();
     }
     QWidget::changeEvent(e);
 }
+
 
 void UI::TopBarLightEditor::translate() const {
     if (returnBtn_) {

@@ -14,13 +14,13 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit SideTool(QWidget* parent = nullptr);
-        void addContainer(ContainerWidget* c) const;
+        explicit SideTool(QWidget *parent = nullptr);
+        void addContainer(ContainerWidget *c) const;
         [[nodiscard]] UI::SlotWidget* slotWidget() const;
 
     private:
-        SlotWidget* slot_{nullptr};
-        QVBoxLayout* layout_{nullptr};
+        SlotWidget *slot_{nullptr};
+        QVBoxLayout *layout_{nullptr};
     };
 } // namespace UI
 

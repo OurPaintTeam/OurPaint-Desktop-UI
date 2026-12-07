@@ -22,8 +22,8 @@ UI::TabMenu::TabMenu(QWidget *parent)
     closeAllTabs_ = addAction("");
 
     connect(deleteTab_, &QAction::triggered, this, [this] {
-    emit tabMenuTriggered(UI::tabMenuType::deleteTab);
-});
+        emit tabMenuTriggered(UI::tabMenuType::deleteTab);
+    });
     connect(renameTab_, &QAction::triggered, this, [this] {
         emit tabMenuTriggered(UI::tabMenuType::renameTab);
     });

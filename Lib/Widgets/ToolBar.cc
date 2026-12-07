@@ -33,26 +33,30 @@
 namespace {
     class OverflowPopup final : public QFrame {
     public:
-        explicit OverflowPopup(QWidget* parent = nullptr) : QFrame(parent) {
+        explicit OverflowPopup(QWidget *parent = nullptr) : QFrame(parent) {
             setWindowFlags(Qt::Popup | Qt::FramelessWindowHint);
             setFrameShape(QFrame::StyledPanel);
             setAttribute(Qt::WA_StyledBackground, true);
             setObjectName("OverflowPopup");
         }
+
+
         std::function<void()> onHide;
+
     protected:
-        void hideEvent(QHideEvent* event) override {
+        void hideEvent(QHideEvent *event) override {
             QFrame::hideEvent(event);
             if (onHide) { onHide(); }
         }
     };
+
 
     constexpr int K_TOOLBAR_HEIGHT_DIP = 48;
     constexpr int K_TOOL_BUTTON_SIZE_DIP = 40;
     constexpr int K_TOOL_ICON_SIZE_DIP = 32;
 
 
-    void configureToolButton(QPushButton* button) {
+    void configureToolButton(QPushButton *button) {
         button->setFixedSize(K_TOOL_BUTTON_SIZE_DIP, K_TOOL_BUTTON_SIZE_DIP);
         button->setIconSize(QSize(K_TOOL_ICON_SIZE_DIP, K_TOOL_ICON_SIZE_DIP));
     }
@@ -85,7 +89,7 @@ UI::ToolBar::ToolBar(QWidget *parent)
     overflowButton_->setCursor(Qt::PointingHandCursor);
     overflowButton_->hide();
 
-    auto* popup = new OverflowPopup(this);
+    auto *popup = new OverflowPopup(this);
     overflowPopup_ = popup;
     overflowLayout_ = new QHBoxLayout(overflowPopup_);
     overflowLayout_->setContentsMargins(6, 6, 6, 6);
@@ -140,19 +144,19 @@ void UI::ToolBar::setMode(const WorkspaceMode mode) {
         return;
     }
 
-    const bool sketch     = (mode == WorkspaceMode::Sketching);
-    const int  targetPage = sketch ? 0 : 1;
+    const bool sketch = (mode == WorkspaceMode::Sketching);
+    const int targetPage = sketch ? 0 : 1;
 
     if (stack_->currentIndex() != targetPage) {
         stack_->setCurrentIndex(targetPage);
     }
 
-    if (statisticsSeparator_) {statisticsSeparator_->setVisible(sketch);}
-    if (statisticsContainer_) {statisticsContainer_->setVisible(sketch);}
+    if (statisticsSeparator_) { statisticsSeparator_->setVisible(sketch); }
+    if (statisticsContainer_) { statisticsContainer_->setVisible(sketch); }
 
     if (overflowButton_) {
         const bool overflowHasHidden =
-            sketch && !responsiveHiddenButtons_.isEmpty();
+                sketch && !responsiveHiddenButtons_.isEmpty();
         overflowButton_->setVisible(overflowHasHidden);
 
         if (!sketch && overflowPopup_ && overflowPopup_->isVisible()) {
@@ -160,6 +164,7 @@ void UI::ToolBar::setMode(const WorkspaceMode mode) {
         }
     }
 }
+
 
 UI::WorkspaceMode UI::ToolBar::mode() const {
     if (stack_ && stack_->currentIndex() == 1) {
@@ -173,6 +178,7 @@ UI::WorkspaceMode UI::ToolBar::mode() const {
 void UI::ToolBar::wheelEvent(QWheelEvent *event) {
     event->accept();
 }
+
 
 void UI::ToolBar::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
@@ -279,23 +285,23 @@ void UI::ToolBar::initConstraintsLane() {
 void UI::ToolBar::initSignals() {
     // CONSTRAINTS
     constraints_ = {
-        { ":/Assets/icons/constraints/Distance.svg", new QAction("", this), nullptr, ConstraintType::Distance},
-        { ":/Assets/icons/constraints/VDistance.svg", new QAction("", this), nullptr, ConstraintType::VDistance},
-        { ":/Assets/icons/constraints/HDistance.svg", new QAction("", this), nullptr, ConstraintType::HDistance},
-        { ":/Assets/icons/constraints/Angle.svg", new QAction("", this), nullptr, ConstraintType::Angle},
-        { ":/Assets/icons/constraints/Coincident.svg", new QAction("", this), nullptr, ConstraintType::Coincident},
-        { ":/Assets/icons/constraints/Horizontal.svg", new QAction("", this), nullptr, ConstraintType::Horizontal},
-        { ":/Assets/icons/constraints/Vertical.svg", new QAction("", this), nullptr, ConstraintType::Vertical},
-        { ":/Assets/icons/constraints/Parallel.svg", new QAction("", this), nullptr, ConstraintType::Parallel},
-        { ":/Assets/icons/constraints/Perpendicular.svg", new QAction("", this), nullptr, ConstraintType::Perpendicular},
-        { ":/Assets/icons/constraints/Tangent.svg", new QAction("", this), nullptr, ConstraintType::Tangent},
-        { ":/Assets/icons/constraints/Equal.svg", new QAction("", this), nullptr, ConstraintType::Equal},
-        { ":/Assets/icons/constraints/FixUnfix.svg", new QAction("", this), nullptr, ConstraintType::Fix},
-        { ":/Assets/icons/constraints/Concentric.svg", new QAction("", this), nullptr, ConstraintType::Concentric},
-        { ":/Assets/icons/constraints/Collinear.svg", new QAction("", this), nullptr, ConstraintType::Collinear},
-        { ":/Assets/icons/constraints/Midpoint.svg", new QAction("", this), nullptr, ConstraintType::Midpoint},
-        { ":/Assets/icons/constraints/Symmetric.svg", new QAction("", this), nullptr, ConstraintType::Symmetric},
-        { ":/Assets/icons/constraints/Curvature.svg", new QAction("", this), nullptr, ConstraintType::Curvature},
+        {.icon = ":/Assets/icons/constraints/Distance.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Distance},
+        {.icon = ":/Assets/icons/constraints/VDistance.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::VDistance},
+        {.icon = ":/Assets/icons/constraints/HDistance.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::HDistance},
+        {.icon = ":/Assets/icons/constraints/Angle.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Angle},
+        {.icon = ":/Assets/icons/constraints/Coincident.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Coincident},
+        {.icon = ":/Assets/icons/constraints/Horizontal.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Horizontal},
+        {.icon = ":/Assets/icons/constraints/Vertical.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Vertical},
+        {.icon = ":/Assets/icons/constraints/Parallel.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Parallel},
+        {.icon = ":/Assets/icons/constraints/Perpendicular.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Perpendicular},
+        {.icon = ":/Assets/icons/constraints/Tangent.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Tangent},
+        {.icon = ":/Assets/icons/constraints/Equal.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Equal},
+        {.icon = ":/Assets/icons/constraints/FixUnfix.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Fix},
+        {.icon = ":/Assets/icons/constraints/Concentric.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Concentric},
+        {.icon = ":/Assets/icons/constraints/Collinear.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Collinear},
+        {.icon = ":/Assets/icons/constraints/Midpoint.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Midpoint},
+        {.icon = ":/Assets/icons/constraints/Symmetric.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Symmetric},
+        {.icon = ":/Assets/icons/constraints/Curvature.svg", .action = new QAction("", this), .button = nullptr, .type = ConstraintType::Curvature},
     };
 
     for (auto& item: constraints_) {
@@ -358,13 +364,11 @@ void UI::ToolBar::initSignals() {
     connect(lineMenu_, &CustomMenu::actionSelected, overflowPopup_, &QWidget::hide);
     connect(circleMenu_, &CustomMenu::actionSelected, overflowPopup_, &QWidget::hide);
     connect(arcMenu_, &CustomMenu::actionSelected, overflowPopup_, &QWidget::hide);
-
 }
 
 
-void UI::ToolBar::setActiveTool(const ConstraintType type)
-{
-    for (const auto &item : constraints_) {
+void UI::ToolBar::setActiveTool(const ConstraintType type) {
+    for (const auto& item: constraints_) {
         if (!item.button) {
             continue;
         }
@@ -417,8 +421,8 @@ void UI::ToolBar::setActiveTool(const PrimitiveType tool) {
         {circleMenu_, circlePrimitive_},
         {arcMenu_, arcPrimitive_},
     };
-    for (const auto& [menu, button] : menus) {
-        for (const auto* action : menu->actions()) {
+    for (const auto& [menu, button]: menus) {
+        for (const auto *action: menu->actions()) {
             if (!action->isSeparator() && action->data().value<PrimitiveType>() == tool) {
                 button->applyAction(action);
                 setActiveTool(button);
@@ -429,9 +433,8 @@ void UI::ToolBar::setActiveTool(const PrimitiveType tool) {
 }
 
 
-void UI::ToolBar::takeOffHint()
-{
-    for (auto *btn : hints_) {
+void UI::ToolBar::takeOffHint() {
+    for (auto *btn: hints_) {
         if (!btn) {
             continue;
         }
@@ -447,6 +450,7 @@ void UI::ToolBar::takeOffHint()
     hints_.clear();
 }
 
+
 void UI::ToolBar::clearActiveTool() {
     if (!activeTool_) {
         return;
@@ -461,7 +465,8 @@ void UI::ToolBar::clearActiveTool() {
     update();
 }
 
-void UI::ToolBar::addHintButton(QPushButton* button) {
+
+void UI::ToolBar::addHintButton(QPushButton *button) {
     if (!button || hints_.contains(button)) {
         return;
     }
@@ -472,42 +477,60 @@ void UI::ToolBar::addHintButton(QPushButton* button) {
     button->update();
 }
 
+
 void UI::ToolBar::setHintTool(const ToolsType tool) { setHintTools(QVector<ToolsType>{tool}); }
 void UI::ToolBar::setHintTool(const PrimitiveType tool) { setHintTools(QVector<PrimitiveType>{tool}); }
 void UI::ToolBar::setHintTool(const ConstraintType tool) { setHintTools(QVector<ConstraintType>{tool}); }
 
+
 void UI::ToolBar::setHintTools(const QVector<ToolsType>& tools) {
     takeOffHint();
-    for (const auto tool : tools) {
+    for (const auto tool: tools) {
         if (tool == ToolsType::Construction) {
             addHintButton(constructionTool_);
         }
     }
 }
 
+
 void UI::ToolBar::setHintTools(const QVector<PrimitiveType>& tools) {
     takeOffHint();
-    for (const auto tool : tools) {
+    for (const auto tool: tools) {
         switch (tool) {
-            case PrimitiveType::Point: addHintButton(pointPrimitive_); break;
-            case PrimitiveType::CubicBezier: addHintButton(cubicBezierPrimitive_); break;
-            case PrimitiveType::Line: case PrimitiveType::Polyline: case PrimitiveType::InfiniteLine:
-            case PrimitiveType::LineSettings: addHintButton(linePrimitive_); break;
-            case PrimitiveType::CircleByRadius: case PrimitiveType::CircleByDiameter:
-            case PrimitiveType::CircleByTwoPoints: case PrimitiveType::CircleByThreePoints:
-            case PrimitiveType::CircleTangentTwoLines: case PrimitiveType::CircleTangentThreeLines:
-                addHintButton(circlePrimitive_); break;
-            case PrimitiveType::ArcByRadius: case PrimitiveType::ArcByDiameter:
-            case PrimitiveType::ArcThreePoints: case PrimitiveType::ArcSettings:
-                addHintButton(arcPrimitive_); break;
+            case PrimitiveType::Point:
+                addHintButton(pointPrimitive_);
+                break;
+            case PrimitiveType::CubicBezier:
+                addHintButton(cubicBezierPrimitive_);
+                break;
+            case PrimitiveType::Line:
+                addHintButton(linePrimitive_);
+                break;
+            case PrimitiveType::CircleByRadius:
+            case PrimitiveType::CircleByDiameter:
+            case PrimitiveType::CircleByTwoPoints:
+            case PrimitiveType::CircleByThreePoints:
+            case PrimitiveType::CircleTangentTwoLines:
+            case PrimitiveType::CircleTangentThreeLines:
+                addHintButton(circlePrimitive_);
+                break;
+            case PrimitiveType::ArcByRadius:
+            case PrimitiveType::ArcByDiameter:
+                addHintButton(arcPrimitive_);
+                break;
+            case PrimitiveType::Polyline:
+                break;
+            case PrimitiveType::ArcThreePoints:
+                break;
         }
     }
 }
 
+
 void UI::ToolBar::setHintTools(const QVector<ConstraintType>& tools) {
     takeOffHint();
-    for (const auto tool : tools) {
-        for (const auto& item : constraints_) {
+    for (const auto tool: tools) {
+        for (const auto& item: constraints_) {
             if (item.type == tool) {
                 addHintButton(item.button);
                 break;
@@ -515,6 +538,7 @@ void UI::ToolBar::setHintTools(const QVector<ConstraintType>& tools) {
         }
     }
 }
+
 
 void UI::ToolBar::setHintAllTools() {
     takeOffHint();
@@ -524,10 +548,11 @@ void UI::ToolBar::setHintAllTools() {
     addHintButton(arcPrimitive_);
     addHintButton(cubicBezierPrimitive_);
     addHintButton(constructionTool_);
-    for (const auto& item : constraints_) {
+    for (const auto& item: constraints_) {
         addHintButton(item.button);
     }
 }
+
 
 void UI::ToolBar::setHintConstraintTools(const QVector<ConstraintType>& vecTools) {
     setHintTools(vecTools);
@@ -616,12 +641,12 @@ void UI::ToolBar::restoreOverflowButtons() {
     const auto origins = overflowOrigins_;
     overflowOrigins_.clear();
     while (overflowLayout_ && overflowLayout_->count()) {
-        QLayoutItem* item = overflowLayout_->takeAt(0);
+        QLayoutItem *item = overflowLayout_->takeAt(0);
         delete item;
     }
 
     QList<QPushButton*> buttons = origins.keys();
-    std::sort(buttons.begin(), buttons.end(), [&origins](const QPushButton* lhs, const QPushButton* rhs) {
+    std::sort(buttons.begin(), buttons.end(), [&origins](const QPushButton *lhs, const QPushButton *rhs) {
         const auto leftOrigin = origins.value(const_cast<QPushButton*>(lhs));
         const auto rightOrigin = origins.value(const_cast<QPushButton*>(rhs));
         if (leftOrigin.first != rightOrigin.first) {
@@ -630,15 +655,15 @@ void UI::ToolBar::restoreOverflowButtons() {
         return leftOrigin.second < rightOrigin.second;
     });
 
-    for (auto* button : buttons) {
+    for (auto *button: buttons) {
         const auto origin = origins.value(button);
-        auto* container = origin.first;
+        auto *container = origin.first;
         const int index = origin.second;
         if (!button || !container || !container->layout()) {
             continue;
         }
         button->setParent(container);
-        auto* boxLayout = qobject_cast<QBoxLayout*>(container->layout());
+        auto *boxLayout = qobject_cast<QBoxLayout*>(container->layout());
         if (boxLayout) {
             boxLayout->insertWidget(qBound(0, index, boxLayout->count()), button, 0, Qt::AlignCenter);
         }
@@ -660,16 +685,16 @@ void UI::ToolBar::showOverflowMenu() {
         cubicBezierPrimitive_, constructionTool_
     };
     auto orderedButtons = displayOrder;
-    for (const auto& item : constraints_) {
+    for (const auto& item: constraints_) {
         orderedButtons.push_back(item.button);
     }
 
     // Capture every original index before removing anything from the layouts.
-    for (auto* button : orderedButtons) {
+    for (auto *button: orderedButtons) {
         if (!button || !responsiveHiddenButtons_.contains(button)) {
             continue;
         }
-        auto* container = qobject_cast<ContainerWidget*>(button->parentWidget());
+        auto *container = qobject_cast<ContainerWidget*>(button->parentWidget());
         if (!container || !container->layout()) {
             continue;
         }
@@ -678,18 +703,18 @@ void UI::ToolBar::showOverflowMenu() {
         }
     }
 
-    for (auto* button : orderedButtons) {
+    for (auto *button: orderedButtons) {
         if (!button || !overflowOrigins_.contains(button)) {
             continue;
         }
-        const auto* container = overflowOrigins_.value(button).first;
+        const auto *container = overflowOrigins_.value(button).first;
         container->layout()->removeWidget(button);
         button->setParent(overflowPopup_);
         overflowLayout_->addWidget(button, 0, Qt::AlignCenter);
         button->show();
 
         connect(button, &QPushButton::clicked, overflowPopup_, &QWidget::hide, Qt::UniqueConnection);
-        if (auto* menuButton = qobject_cast<MenuButton*>(button)) {
+        if (auto *menuButton = qobject_cast<MenuButton*>(button)) {
             connect(menuButton, &MenuButton::leftClickedTriggered,
                     overflowPopup_, &QWidget::hide, Qt::UniqueConnection);
         }
@@ -760,12 +785,12 @@ void UI::ToolBar::updateResponsiveVisibility() {
             pointPrimitive_, linePrimitive_, circlePrimitive_, arcPrimitive_,
             cubicBezierPrimitive_, constructionTool_
         };
-        for (auto *button : allButtons) {
+        for (auto *button: allButtons) {
             if (button && !hiddenButtons.contains(button)) {
                 ++visibleButtons;
             }
         }
-        for (const auto& item : constraints_) {
+        for (const auto& item: constraints_) {
             if (item.button && !hiddenButtons.contains(item.button)) {
                 ++visibleButtons;
             }
@@ -779,7 +804,7 @@ void UI::ToolBar::updateResponsiveVisibility() {
     };
 
     int targetWidth = totalRequiredWidth();
-    for (auto *button : hideOrder) {
+    for (auto *button: hideOrder) {
         if (targetWidth <= availableApplicationsWidth) {
             break;
         }
@@ -806,12 +831,13 @@ void UI::ToolBar::updateResponsiveVisibility() {
     responsiveHiddenButtons_ = hiddenButtons;
     overflowButton_->setVisible(!hiddenButtons.isEmpty());
 
-    for (auto *button : hideOrder) {
+    for (auto *button: hideOrder) {
         if (button) {
             setButtonVisibleAnimated(button, !hiddenButtons.contains(button));
         }
     }
 }
+
 
 // TRANSLATE
 void UI::ToolBar::translate() const {
@@ -853,5 +879,6 @@ void UI::ToolBar::translate() const {
         constraints_[16].button->setToolTip(UI::ToolBar::tr("Curvature"));
     }
 }
+
 
 QLabel* UI::ToolBar::getStatisticsField() const { return statisticsField_; }

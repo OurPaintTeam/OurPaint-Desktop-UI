@@ -8,7 +8,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit NameInputWidget(const QString& promptText, QWidget* parent = nullptr);
+        explicit NameInputWidget(const QString& promptText, QWidget *parent = nullptr);
     };
 } // namespace UI
 

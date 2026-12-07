@@ -38,7 +38,6 @@ namespace {
     constexpr DWORD kDwmCaptionColor = 35;
 
 
-
     enum class WindowCornerPreference : DWORD { Default = 0, DoNotRound = 1, Round = 2, RoundSmall = 3 };
 
 
@@ -79,14 +78,18 @@ bool UI::FramelessWindow::eventFilter(QObject *watched, QEvent *event) {
             Qt::Edges edges;
             if (pos.x() < borderWidth) {
                 edges |= Qt::LeftEdge;
-            } else { if (pos.x() >= width() - borderWidth) {
-                edges |= Qt::RightEdge;
-            } }
+            } else {
+                if (pos.x() >= width() - borderWidth) {
+                    edges |= Qt::RightEdge;
+                }
+            }
             if (pos.y() < borderWidth) {
                 edges |= Qt::TopEdge;
-            } else { if (pos.y() >= height() - borderWidth) {
-                edges |= Qt::BottomEdge;
-            } }
+            } else {
+                if (pos.y() >= height() - borderWidth) {
+                    edges |= Qt::BottomEdge;
+                }
+            }
 
             if (edges && windowHandle()->startSystemResize(edges)) {
                 return true;
@@ -148,10 +151,10 @@ UI::FramelessWindow::FramelessWindow(QWidget *parent) : QMainWindow(parent) {
 
     setAcceptDrops(true);
 
-    auto* saveShortcut = new QShortcut(QKeySequence::Save, this);
+    auto *saveShortcut = new QShortcut(QKeySequence::Save, this);
     connect(saveShortcut, &QShortcut::activated, this, &FramelessWindow::saveRequested);
 
-    auto* saveAllShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this);
+    auto *saveAllShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this);
     connect(saveAllShortcut, &QShortcut::activated, this, &FramelessWindow::saveAllRequested);
 
     setMinimumSize(MIN_WIDTH, MIN_HEIGHT);
@@ -323,7 +326,8 @@ bool UI::FramelessWindow::nativeEvent(const QByteArray& eventType, void *message
             }
 
             if (msg->wParam == HTMAXBUTTON) {
-                TRACKMOUSEEVENT tme{.cbSize = sizeof(tme)};
+                TRACKMOUSEEVENT tme{};
+                tme.cbSize = sizeof(tme);
                 tme.dwFlags = TME_LEAVE | TME_NONCLIENT;
                 tme.hwndTrack = msg->hwnd;
                 TrackMouseEvent(&tme);
@@ -373,7 +377,7 @@ void UI::FramelessWindow::changeEvent(QEvent *event) {
 
     if (event->type() == QEvent::WindowStateChange) {
 #ifdef Q_OS_WIN
-        if (auto *tb = findVisibleTopBar(this)) {
+        if (const auto *tb = findVisibleTopBar(this)) {
             tb->updateMaximizeIcon(isMaximized());
         }
 #endif
@@ -420,7 +424,6 @@ void UI::FramelessWindow::showEvent(QShowEvent *event) {
 
 
 void UI::FramelessWindow::initFonts() {
-
     int id1 = QFontDatabase::addApplicationFont(":/Styles/font/static/Inter-Regular.ttf");
     int id2 = QFontDatabase::addApplicationFont(":/Styles/font/static/Inter-Medium.ttf");
     int id3 = QFontDatabase::addApplicationFont(":/Styles/font/static/Inter-SemiBold.ttf");
@@ -466,15 +469,16 @@ namespace {
     }
 }
 
-void UI::FramelessWindow::dragEnterEvent(QDragEnterEvent* event) {
+
+void UI::FramelessWindow::dragEnterEvent(QDragEnterEvent *event) {
     if (!event->mimeData()->hasUrls()) { return; }
-    for (const QUrl& url : event->mimeData()->urls()) {
+    for (const QUrl& url: event->mimeData()->urls()) {
         if (!url.isLocalFile() || !isOurpPath(url.toLocalFile())) { continue; }
         if (!fileDragPreview_) {
             fileDragPreview_ = new QLabel(this);
             fileDragPreview_->setAttribute(Qt::WA_TransparentForMouseEvents);
             fileDragPreview_->setObjectName(QStringLiteral("FileDragPreview"));
-            auto* shadow = new QGraphicsDropShadowEffect(fileDragPreview_);
+            auto *shadow = new QGraphicsDropShadowEffect(fileDragPreview_);
             shadow->setBlurRadius(22);
             shadow->setOffset(0, 5);
             shadow->setColor(QColor(20, 105, 220, 100));
@@ -489,9 +493,10 @@ void UI::FramelessWindow::dragEnterEvent(QDragEnterEvent* event) {
     }
 }
 
-void UI::FramelessWindow::dragMoveEvent(QDragMoveEvent* event) {
+
+void UI::FramelessWindow::dragMoveEvent(QDragMoveEvent *event) {
     if (!event->mimeData()->hasUrls()) { return; }
-    for (const QUrl& url : event->mimeData()->urls()) {
+    for (const QUrl& url: event->mimeData()->urls()) {
         if (!url.isLocalFile() || !isOurpPath(url.toLocalFile())) { continue; }
         if (fileDragPreview_) {
             fileDragPreview_->move(event->position().toPoint() + QPoint(18, 18));
@@ -502,7 +507,8 @@ void UI::FramelessWindow::dragMoveEvent(QDragMoveEvent* event) {
     }
 }
 
-void UI::FramelessWindow::dropEvent(QDropEvent* event) {
+
+void UI::FramelessWindow::dropEvent(QDropEvent *event) {
     if (fileDragPreview_) { fileDragPreview_->hide(); }
     if (!event->mimeData()->hasUrls()) { return; }
 
@@ -511,17 +517,13 @@ void UI::FramelessWindow::dropEvent(QDropEvent* event) {
     QStringList paths;
     paths.reserve(event->mimeData()->urls().size());
 
-    for (const QUrl& url : event->mimeData()->urls()) {
-        if (!url.isLocalFile())
-            { continue; }
+    for (const QUrl& url: event->mimeData()->urls()) {
+        if (!url.isLocalFile()) { continue; }
         const QString path = url.toLocalFile();
-        if (isOurpPath(path))
-            { paths.append(path); }
+        if (isOurpPath(path)) { paths.append(path); }
     }
 
-    if (paths.isEmpty())
-        { return; }
+    if (paths.isEmpty()) { return; }
 
-    for (const QString& path : paths)
-        { emit ourpFileDropped(path); }
+    for (const QString& path: paths) { emit ourpFileDropped(path); }
 }

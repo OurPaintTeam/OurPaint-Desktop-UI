@@ -25,45 +25,54 @@
 #include "TabWidget.h"
 
 
-
 namespace UI {
-class TabDropOverlay final : public QWidget {
-public:
-    explicit TabDropOverlay(QWidget* parent) : QWidget(parent) {
-        setAttribute(Qt::WA_TransparentForMouseEvents, true);
-        setAttribute(Qt::WA_NoSystemBackground, true);
-        setAttribute(Qt::WA_TranslucentBackground, true);
-        hide();
-    }
-    void setPreview(int x, const QRect& target) {
-        x_ = x;
-        target_ = target;
-        show();
-        raise();
-        update();
-    }
-    void clear() { hide(); x_ = -1; target_ = {}; }
-protected:
-    void paintEvent(QPaintEvent*) override {
-        if (x_ < 0) { return; }
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        const QColor blue(55, 139, 239);
-        if (target_.isValid()) {
-            painter.setPen(QPen(blue, 1.5));
-            painter.setBrush(QColor(55, 139, 239, 42));
-            painter.drawRoundedRect(QRectF(target_).adjusted(1, 2, -1, -2), 5, 5);
+    class TabDropOverlay final : public QWidget {
+    public:
+        explicit TabDropOverlay(QWidget *parent) : QWidget(parent) {
+            setAttribute(Qt::WA_TransparentForMouseEvents, true);
+            setAttribute(Qt::WA_NoSystemBackground, true);
+            setAttribute(Qt::WA_TranslucentBackground, true);
+            hide();
         }
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(blue);
-        painter.drawRoundedRect(QRectF(x_ - 1.5, 2, 3, height() - 4), 1.5, 1.5);
-        painter.setBrush(QColor(55, 139, 239, 42));
-        painter.drawRoundedRect(QRectF(x_ - 5, 2, 10, height() - 4), 5, 5);
-    }
-private:
-    int x_{-1};
-    QRect target_;
-};
+
+
+        void setPreview(int x, const QRect& target) {
+            x_ = x;
+            target_ = target;
+            show();
+            raise();
+            update();
+        }
+
+
+        void clear() {
+            hide();
+            x_ = -1;
+            target_ = {};
+        }
+
+    protected:
+        void paintEvent(QPaintEvent *) override {
+            if (x_ < 0) { return; }
+            QPainter painter(this);
+            painter.setRenderHint(QPainter::Antialiasing);
+            const QColor blue(55, 139, 239);
+            if (target_.isValid()) {
+                painter.setPen(QPen(blue, 1.5));
+                painter.setBrush(QColor(55, 139, 239, 42));
+                painter.drawRoundedRect(QRectF(target_).adjusted(1, 2, -1, -2), 5, 5);
+            }
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(blue);
+            painter.drawRoundedRect(QRectF(x_ - 1.5, 2, 3, height() - 4), 1.5, 1.5);
+            painter.setBrush(QColor(55, 139, 239, 42));
+            painter.drawRoundedRect(QRectF(x_ - 5, 2, 10, height() - 4), 5, 5);
+        }
+
+    private:
+        int x_{-1};
+        QRect target_;
+    };
 }
 
 namespace UI {
@@ -74,7 +83,7 @@ UI::TabBar::TabBar(QWidget *parent)
     : QWidget(parent), tabBar_(new QWidget(this)),
       tabLayout_(new QHBoxLayout(tabBar_)), mainLayout_(new QHBoxLayout(this)),
       scrollArea_(new QScrollArea(this)),
-    ownerWindow_(window()){
+      ownerWindow_(window()) {
     setObjectName(QStringLiteral("TabBar"));
 
     setAcceptDrops(true);
@@ -229,11 +238,11 @@ void UI::TabBar::addTabSlot(const ProjectData& data) {
     setActiveTabSlot(tab);
 
     // Fade and rise newly opened tabs into the strip rather than popping in.
-    auto* opacity = new QGraphicsOpacityEffect(tab);
+    auto *opacity = new QGraphicsOpacityEffect(tab);
     opacity->setOpacity(0.0);
     tab->setGraphicsEffect(opacity);
     // Animate opacity; QHBoxLayout owns tab geometry.
-    auto* fade = new QPropertyAnimation(opacity, "opacity", tab);
+    auto *fade = new QPropertyAnimation(opacity, "opacity", tab);
     fade->setDuration(180);
     fade->setStartValue(0.0);
     fade->setEndValue(1.0);
@@ -256,21 +265,24 @@ void UI::TabBar::renameTab(ProjectData& data) {
     }
 }
 
+
 qint64 UI::TabBar::getActiveTabId() const {
     return activeTab_ ? activeTab_->getFileId() : -1;
 }
+
 
 void UI::TabBar::setActiveTabId(qint64 id) {
     if (activeTab_ && activeTab_->getFileId() == id) {
         return;
     }
-    for (auto* tab : tabs_) {
+    for (auto *tab: tabs_) {
         if (tab->getFileId() == id) {
             setActiveTabSlot(tab);
             return;
         }
     }
 }
+
 
 void UI::TabBar::deleteTabSlot(const qint64 id) {
     for (auto *tab: tabs_) {
@@ -299,10 +311,10 @@ bool UI::TabBar::removeTab(TabWidget *tab) {
     }
 
     // Let the closing tab fade away before releasing its widget.
-    auto* opacity = new QGraphicsOpacityEffect(tab);
+    auto *opacity = new QGraphicsOpacityEffect(tab);
     opacity->setOpacity(1.0);
     tab->setGraphicsEffect(opacity);
-    auto* fadeOut = new QPropertyAnimation(opacity, "opacity", tab);
+    auto *fadeOut = new QPropertyAnimation(opacity, "opacity", tab);
     fadeOut->setDuration(130);
     fadeOut->setStartValue(1.0);
     fadeOut->setEndValue(0.0);
@@ -377,6 +389,7 @@ void UI::TabBar::dragEnterEvent(QDragEnterEvent *event) {
     }
 }
 
+
 void UI::TabBar::dragMoveEvent(QDragMoveEvent *event) {
     if (event->mimeData()->hasFormat("application/x-tab-id")) {
         const QPoint pos = tabBar_->mapFrom(this, event->position().toPoint());
@@ -387,12 +400,14 @@ void UI::TabBar::dragMoveEvent(QDragMoveEvent *event) {
     }
 }
 
+
 void UI::TabBar::dragLeaveEvent(QDragLeaveEvent *event) {
     showingDropIndicator_ = false;
     dropIndicatorX_ = -1;
     if (dropOverlay_) { dropOverlay_->clear(); }
     QWidget::dragLeaveEvent(event);
 }
+
 
 void UI::TabBar::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
@@ -409,12 +424,14 @@ void UI::TabBar::paintEvent(QPaintEvent *event) {
     painter.drawRoundedRect(QRectF(marker.x() - 5.0, 5.0, 10.0, height() - 10.0), 5.0, 5.0);
 }
 
+
 void UI::TabBar::dropEvent(QDropEvent *event) {
     showingDropIndicator_ = false;
     dropIndicatorX_ = -1;
     if (dropOverlay_) { dropOverlay_->clear(); }
     handleDrop(event, tabBar_->mapFrom(this, event->position().toPoint()));
 }
+
 
 bool UI::TabBar::eventFilter(QObject *obj, QEvent *event) {
     if (obj == tabBar_ && event->type() == QEvent::Resize && dropOverlay_) {
@@ -453,6 +470,7 @@ bool UI::TabBar::eventFilter(QObject *obj, QEvent *event) {
     return QWidget::eventFilter(obj, event);
 }
 
+
 void UI::TabBar::handleDrop(QDropEvent *event, const QPoint& position) {
     if (!event->mimeData()->hasFormat("application/x-tab-id")) { return; }
 
@@ -466,7 +484,7 @@ void UI::TabBar::handleDrop(QDropEvent *event, const QPoint& position) {
     }
 
     TabWidget *tab = nullptr;
-    for (auto *candidate : tabs_) {
+    for (auto *candidate: tabs_) {
         if (candidate->getFileId() == fileId) {
             tab = candidate;
             break;
@@ -496,7 +514,7 @@ void UI::TabBar::handleDrop(QDropEvent *event, const QPoint& position) {
     }
 
     int targetIndex = 0;
-    for (auto *candidate : tabs_) {
+    for (auto *candidate: tabs_) {
         if (candidate == tab) { continue; }
         if (position.x() >= candidate->geometry().center().x()) {
             ++targetIndex;
@@ -507,6 +525,7 @@ void UI::TabBar::handleDrop(QDropEvent *event, const QPoint& position) {
     event->acceptProposedAction();
 }
 
+
 void UI::TabBar::reorderTab(TabWidget *tab, int targetIndex) {
     const int sourceIndex = tabs_.indexOf(tab);
     if (sourceIndex < 0) { return; }
@@ -516,7 +535,7 @@ void UI::TabBar::reorderTab(TabWidget *tab, int targetIndex) {
 
     // Animate tabs from their previous positions after reordering.
     QHash<TabWidget*, QRect> oldGeometries;
-    for (auto *item : tabs_) {
+    for (auto *item: tabs_) {
         if (item) { oldGeometries.insert(item, item->geometry()); }
     }
 
@@ -527,7 +546,7 @@ void UI::TabBar::reorderTab(TabWidget *tab, int targetIndex) {
     tabLayout_->activate();
 
     auto *group = new QParallelAnimationGroup(this);
-    for (auto *item : tabs_) {
+    for (auto *item: tabs_) {
         if (!item || !oldGeometries.contains(item)) { continue; }
         const QRect targetGeometry = item->geometry();
         const QRect oldGeometry = oldGeometries.value(item);
@@ -553,7 +572,7 @@ void UI::TabBar::reorderTab(TabWidget *tab, int targetIndex) {
 }
 
 
-void UI::TabBar::beginTabDrag(TabWidget* tab) {
+void UI::TabBar::beginTabDrag(TabWidget *tab) {
     if (!tab || dragPlaceholder_) { return; }
     const int index = tabs_.indexOf(tab);
     if (index < 0) { return; }
@@ -573,22 +592,24 @@ void UI::TabBar::beginTabDrag(TabWidget* tab) {
     tabLayout_->activate();
 }
 
+
 int UI::TabBar::placeholderIndex() const {
     if (!dragPlaceholder_) { return dragSourceIndex_; }
     int index = 0;
     for (int i = 0; i < tabLayout_->count(); ++i) {
-        QWidget* widget = tabLayout_->itemAt(i)->widget();
+        QWidget *widget = tabLayout_->itemAt(i)->widget();
         if (widget == dragPlaceholder_) { return index; }
         if (qobject_cast<TabWidget*>(widget)) { ++index; }
     }
     return index;
 }
 
+
 void UI::TabBar::updateDragPlaceholder(int x) {
     if (!dragPlaceholder_) { return; }
     int targetLayoutIndex = 0;
     for (int i = 0; i < tabLayout_->count(); ++i) {
-        QWidget* widget = tabLayout_->itemAt(i)->widget();
+        QWidget *widget = tabLayout_->itemAt(i)->widget();
         if (!widget || widget == dragPlaceholder_ || widget == plusButton_) { continue; }
         if (x < widget->geometry().center().x()) { break; }
         ++targetLayoutIndex;
@@ -599,7 +620,7 @@ void UI::TabBar::updateDragPlaceholder(int x) {
 
     QHash<QWidget*, QRect> oldGeometries;
     for (int i = 0; i < tabLayout_->count(); ++i) {
-        QWidget* widget = tabLayout_->itemAt(i)->widget();
+        QWidget *widget = tabLayout_->itemAt(i)->widget();
         if (widget && widget != dragPlaceholder_) { oldGeometries.insert(widget, widget->geometry()); }
     }
     tabLayout_->removeWidget(dragPlaceholder_);
@@ -608,25 +629,25 @@ void UI::TabBar::updateDragPlaceholder(int x) {
     tabLayout_->invalidate();
     tabLayout_->activate();
 
-    auto* group = new QParallelAnimationGroup(this);
+    auto *group = new QParallelAnimationGroup(this);
     for (auto it = oldGeometries.cbegin(); it != oldGeometries.cend(); ++it) {
-        QWidget* widget = it.key();
+        QWidget *widget = it.key();
         if (!widget || !widget->isVisible()) { continue; }
         const QRect target = widget->geometry();
         if (target == it.value()) { continue; }
         widget->setGeometry(it.value());
-        auto* animation = new QPropertyAnimation(widget, "geometry", group);
+        auto *animation = new QPropertyAnimation(widget, "geometry", group);
         animation->setDuration(150);
         animation->setStartValue(it.value());
         animation->setEndValue(target);
         animation->setEasingCurve(QEasingCurve::OutCubic);
         group->addAnimation(animation);
     }
-    if (group->animationCount()) { group->start(QAbstractAnimation::DeleteWhenStopped); }
-    else { group->deleteLater(); }
+    if (group->animationCount()) { group->start(QAbstractAnimation::DeleteWhenStopped); } else { group->deleteLater(); }
 }
 
-void UI::TabBar::finishTabDrag(TabWidget* tab, Qt::DropAction action) {
+
+void UI::TabBar::finishTabDrag(TabWidget *tab, Qt::DropAction action) {
     if (!tab || draggedTab_ != tab || !dragPlaceholder_) { return; }
     // Restore the source tab when this bar rejects the drop.
     if (dragPlaceholder_) {
@@ -644,6 +665,7 @@ void UI::TabBar::finishTabDrag(TabWidget* tab, Qt::DropAction action) {
     dragSourceIndex_ = -1;
     Q_UNUSED(action);
 }
+
 
 void UI::TabBar::createPlusButton() {
     plusButton_ = new QPushButton("+", tabBar_);
@@ -667,7 +689,7 @@ void UI::TabBar::createTabSlot() {
     tab->startRename();
 
     connect(tab, &TabWidget::renameTriggered, this,
-            [this, tab](DocumentId id, const QString& newName) {
+            [this, tab](DocumentId, const QString& newName) {
                 emit createTabTriggered(newName);
                 tabLayout_->removeWidget(tab);
                 tab->deleteLater();

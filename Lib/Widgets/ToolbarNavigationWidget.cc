@@ -8,13 +8,14 @@
 #include <QStyle>
 
 namespace {
-    constexpr int kStripHeight   = 28;
-    constexpr int kButtonHeight  = 20;
+    constexpr int kStripHeight = 28;
+    constexpr int kButtonHeight = 20;
     constexpr int kHorizontalPad = 10;
     constexpr int kButtonSpacing = 6;
 }
 
-UI::ToolbarNavigationWidget::ToolbarNavigationWidget(QWidget* parent)
+
+UI::ToolbarNavigationWidget::ToolbarNavigationWidget(QWidget *parent)
     : QWidget(parent) {
     setObjectName(QStringLiteral("ToolbarNavigation"));
     setAttribute(Qt::WA_StyledBackground, true);
@@ -26,6 +27,7 @@ UI::ToolbarNavigationWidget::ToolbarNavigationWidget(QWidget* parent)
     translate();
 }
 
+
 UI::WorkspaceMode UI::ToolbarNavigationWidget::currentMode() const {
     if (appearanceButton_ && appearanceButton_->isChecked()) {
         return WorkspaceMode::Appearance;
@@ -33,9 +35,10 @@ UI::WorkspaceMode UI::ToolbarNavigationWidget::currentMode() const {
     return WorkspaceMode::Sketching;
 }
 
+
 void UI::ToolbarNavigationWidget::setCurrentMode(const WorkspaceMode mode) {
-    QPushButton* target =
-        (mode == WorkspaceMode::Appearance) ? appearanceButton_ : sketchingButton_;
+    QPushButton *target =
+            (mode == WorkspaceMode::Appearance) ? appearanceButton_ : sketchingButton_;
     if (target && !target->isChecked()) {
         target->setChecked(true);
         applyButtonStyles();
@@ -43,12 +46,14 @@ void UI::ToolbarNavigationWidget::setCurrentMode(const WorkspaceMode mode) {
     }
 }
 
-void UI::ToolbarNavigationWidget::changeEvent(QEvent* e) {
+
+void UI::ToolbarNavigationWidget::changeEvent(QEvent *e) {
     if (e && e->type() == QEvent::LanguageChange) {
         translate();
     }
     QWidget::changeEvent(e);
 }
+
 
 void UI::ToolbarNavigationWidget::setupLayout() {
     layout_ = new QHBoxLayout(this);
@@ -56,12 +61,13 @@ void UI::ToolbarNavigationWidget::setupLayout() {
     layout_->setSpacing(kButtonSpacing);
 }
 
+
 void UI::ToolbarNavigationWidget::setupButtons() {
     group_ = new QButtonGroup(this);
     group_->setExclusive(true);
 
     auto makeButton = [this]() {
-        auto* btn = new QPushButton(this);
+        auto *btn = new QPushButton(this);
         btn->setCheckable(true);
         btn->setFlat(true);
         btn->setFocusPolicy(Qt::NoFocus);
@@ -72,10 +78,10 @@ void UI::ToolbarNavigationWidget::setupButtons() {
         return btn;
     };
 
-    sketchingButton_  = makeButton();
+    sketchingButton_ = makeButton();
     appearanceButton_ = makeButton();
 
-    group_->addButton(sketchingButton_,  static_cast<int>(WorkspaceMode::Sketching));
+    group_->addButton(sketchingButton_, static_cast<int>(WorkspaceMode::Sketching));
     group_->addButton(appearanceButton_, static_cast<int>(WorkspaceMode::Appearance));
     sketchingButton_->setChecked(true);
 
@@ -88,6 +94,7 @@ void UI::ToolbarNavigationWidget::setupButtons() {
     applyButtonStyles();
 }
 
+
 void UI::ToolbarNavigationWidget::translate() const {
     if (sketchingButton_) {
         sketchingButton_->setText(tr("Sketching"));
@@ -99,18 +106,19 @@ void UI::ToolbarNavigationWidget::translate() const {
     }
 }
 
+
 void UI::ToolbarNavigationWidget::applyButtonStyles() const {
-    auto stylize = [](QPushButton* btn, const bool active) {
-        if (!btn) {return;}
+    auto stylize = [](QPushButton *btn, const bool active) {
+        if (!btn) { return; }
         btn->setObjectName(active
-            ? QStringLiteral("ActiveButtonNavigationTools")
-            : QStringLiteral("NotActiveButtonNavigationTools"));
+                               ? QStringLiteral("ActiveButtonNavigationTools")
+                               : QStringLiteral("NotActiveButtonNavigationTools"));
         btn->style()->unpolish(btn);
         btn->style()->polish(btn);
         btn->update();
     };
 
     const WorkspaceMode mode = currentMode();
-    stylize(sketchingButton_,  mode == WorkspaceMode::Sketching);
+    stylize(sketchingButton_, mode == WorkspaceMode::Sketching);
     stylize(appearanceButton_, mode == WorkspaceMode::Appearance);
 }

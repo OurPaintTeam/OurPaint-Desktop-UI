@@ -18,9 +18,9 @@
 
 void UI::UIManager::connectMainWindowSignals() {
     connect(mainWindow_, &FramelessWindow::saveRequested,
-          this, [this]() {
-              emit saveDocumentTriggered(mainWindow_->getActiveTabId());
-          });
+            this, [this]() {
+                emit saveDocumentTriggered(mainWindow_->getActiveTabId());
+            });
 
     connect(mainWindow_, &FramelessWindow::saveAllRequested,
             this, &UIManager::saveAllDocumentsTriggered);
@@ -72,11 +72,11 @@ void UI::UIManager::connectMainWindowSignals() {
                 emit openFileTriggered(QFileInfo(path).absoluteFilePath());
             });
 
-    auto* startPage = mainWindow_->getStartPage();
-    auto* editorPage = mainWindow_->getEditorPage();
+    auto *startPage = mainWindow_->getStartPage();
+    auto *editorPage = mainWindow_->getEditorPage();
 
     if (startPage) {
-        if (auto* files = startPage->getFilesListWidget()) {
+        if (auto *files = startPage->getFilesListWidget()) {
             connect(files, &FilesListWidget::pressFileTriggered,
                     this, [this](DocumentId id) {
                         emit openFileByIDTriggered(id);
@@ -102,7 +102,7 @@ void UI::UIManager::connectMainWindowSignals() {
     connect(editorPage, &EditorPage::scriptTriggered,
             this, &UIManager::scriptTriggered);
 
-    if (auto* tabs = editorPage->getTabBar()) {
+    if (auto *tabs = editorPage->getTabBar()) {
         connect(tabs, &TabBar::openLightEditorWindowTriggered,
                 this, [this](DocumentId id) {
                     emit lightEditorRequested(id);
@@ -112,7 +112,7 @@ void UI::UIManager::connectMainWindowSignals() {
     connect(editorPage, &EditorPage::returnToStartPageTriggered,
             this, &UIManager::showStartWindow);
 
-    if (auto* top = editorPage->getTopBar()) {
+    if (auto *top = editorPage->getTopBar()) {
         connect(top, &TopBarEditor::projectTriggered,
                 this, [this](projectMenuType action) {
                     if (action == projectMenuType::saveFile) {
@@ -127,13 +127,13 @@ void UI::UIManager::connectMainWindowSignals() {
         }
     }
 
-    auto* page = qobject_cast<BaseEditorPage*>(editorPage);
+    auto *page = qobject_cast<BaseEditorPage*>(editorPage);
 
     if (!page) {
         return;
     }
 
-    if (auto* console = page->getCommandConsole()) {
+    if (auto *console = page->getCommandConsole()) {
         connect(console, &CommandConsole::sentCommandTriggered,
                 this, [this, page](const QString& command) {
                     const qint64 id = page->activeID();
@@ -145,7 +145,8 @@ void UI::UIManager::connectMainWindowSignals() {
     }
 }
 
-void UI::UIManager::connectSettingsWidget(const SettingsWidget* widget) const {
+
+void UI::UIManager::connectSettingsWidget(const SettingsWidget *widget) const {
     if (!widget) {
         return;
     }
@@ -153,4 +154,3 @@ void UI::UIManager::connectSettingsWidget(const SettingsWidget* widget) const {
     connect(widget, &SettingsWidget::settingsChanged,
             this, &UIManager::settingsChanged, Qt::UniqueConnection);
 }
-

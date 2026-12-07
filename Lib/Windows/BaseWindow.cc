@@ -13,18 +13,21 @@
 #include <QGuiApplication>
 #include <QScreen>
 
-UI::BaseWindow::BaseWindow(QWidget* parent)
+
+UI::BaseWindow::BaseWindow(QWidget *parent)
     : FramelessWindow(parent) {
     if (!notificationManager_) {
         notificationManager_ = new NotificationManager(this, this);
     }
 }
 
+
 void UI::BaseWindow::addNotification(const QString& text) const {
     if (notificationManager_) {
         notificationManager_->addNotification(text);
     }
 }
+
 
 void UI::BaseWindow::includeNotificationManager(const bool enabled) {
     if (notificationManager_) {
@@ -33,7 +36,7 @@ void UI::BaseWindow::includeNotificationManager(const bool enabled) {
 }
 
 
-void UI::BaseWindow::showEvent(QShowEvent* event) {
+void UI::BaseWindow::showEvent(QShowEvent *event) {
     FramelessWindow::showEvent(event);
 
     // A restrained fade-and-rise entrance gives detached editor windows
@@ -48,15 +51,15 @@ void UI::BaseWindow::showEvent(QShowEvent* event) {
     setWindowOpacity(0.0);
     setGeometry(finalGeometry.translated(0, 10));
 
-    auto* entrance = new QParallelAnimationGroup(this);
+    auto *entrance = new QParallelAnimationGroup(this);
 
-    auto* fade = new QPropertyAnimation(this, "windowOpacity", entrance);
+    auto *fade = new QPropertyAnimation(this, "windowOpacity", entrance);
     fade->setDuration(190);
     fade->setStartValue(0.0);
     fade->setEndValue(finalOpacity);
     fade->setEasingCurve(QEasingCurve::OutCubic);
 
-    auto* rise = new QPropertyAnimation(this, "geometry", entrance);
+    auto *rise = new QPropertyAnimation(this, "geometry", entrance);
     rise->setDuration(240);
     rise->setStartValue(geometry());
     rise->setEndValue(finalGeometry);
@@ -68,7 +71,7 @@ void UI::BaseWindow::showEvent(QShowEvent* event) {
 }
 
 
-void UI::BaseWindow::moveEvent(QMoveEvent* event) {
+void UI::BaseWindow::moveEvent(QMoveEvent *event) {
     FramelessWindow::moveEvent(event);
 
     // Magnetic docking is enabled only for detached editor windows.
@@ -89,7 +92,7 @@ void UI::BaseWindow::moveEvent(QMoveEvent* event) {
         }
     };
 
-    for (QWidget* other : QApplication::topLevelWidgets()) {
+    for (QWidget *other: QApplication::topLevelWidgets()) {
         if (!other || other == this || !other->isVisible()
             || other->isMinimized() || other->isHidden()) {
             continue;

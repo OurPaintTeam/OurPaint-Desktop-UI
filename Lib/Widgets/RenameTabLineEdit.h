@@ -4,19 +4,19 @@
 
 
 namespace UI {
-    class RenameTabLineEdit final : public QLineEdit
-    {
+    class RenameTabLineEdit final : public QLineEdit {
         Q_OBJECT
+
     public:
-        explicit RenameTabLineEdit(QWidget* parent);
+        explicit RenameTabLineEdit(QWidget *parent);
         using QLineEdit::QLineEdit;
 
-        signals:
-            void focusLost();
-            void escapePressed();
+    signals:
+        void focusLost();
+        void escapePressed();
 
     protected:
-        void focusOutEvent(QFocusEvent* e) override;
+        void focusOutEvent(QFocusEvent *e) override;
         void keyPressEvent(QKeyEvent *e);
     };
 } // namespace UI

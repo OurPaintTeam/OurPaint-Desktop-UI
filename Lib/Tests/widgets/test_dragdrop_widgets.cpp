@@ -5,8 +5,10 @@
 #include "../DragDrop/RotatedLabel.h"
 #include "../DragDrop/SlotWidget.h"
 
+
 class DragDropWidgetsTest final : public QObject {
     Q_OBJECT
+
 private slots:
     void containerPreservesTypeAndOrientation();
     void containerChangesOrientation();
@@ -16,11 +18,13 @@ private slots:
     void rotatedLabelStoresTextAndRendersAtAngles();
 };
 
+
 void DragDropWidgetsTest::containerPreservesTypeAndOrientation() {
     UI::ContainerWidget container(UI::ContainerType::Tools, Qt::Horizontal);
     QCOMPARE(container.type(), UI::ContainerType::Tools);
     QCOMPARE(container.orientation(), Qt::Horizontal);
 }
+
 
 void DragDropWidgetsTest::containerChangesOrientation() {
     UI::ContainerWidget container(UI::ContainerType::Side, Qt::Horizontal);
@@ -29,6 +33,7 @@ void DragDropWidgetsTest::containerChangesOrientation() {
     container.setOrientation(Qt::Vertical); // Idempotent update.
     QCOMPARE(container.orientation(), Qt::Vertical);
 }
+
 
 void DragDropWidgetsTest::containerAddsTextAndIconButtons() {
     UI::ContainerWidget container(UI::ContainerType::Tools, Qt::Horizontal);
@@ -39,6 +44,7 @@ void DragDropWidgetsTest::containerAddsTextAndIconButtons() {
     QVERIFY(iconButton);
     QCOMPARE(container.findChildren<QPushButton*>().size(), 2);
 }
+
 
 void DragDropWidgetsTest::containerTracksCurrentSlot() {
     UI::ContainerWidget container(UI::ContainerType::Tools, Qt::Horizontal);
@@ -51,6 +57,7 @@ void DragDropWidgetsTest::containerTracksCurrentSlot() {
     QVERIFY(container.currentSlot() == nullptr);
 }
 
+
 void DragDropWidgetsTest::slotCanToggleSeparatorsAndAcceptsConfiguredTypes() {
     QSet<UI::ContainerType> accepted{UI::ContainerType::Tools, UI::ContainerType::Side};
     UI::SlotWidget slot(accepted, Qt::Horizontal);
@@ -59,6 +66,7 @@ void DragDropWidgetsTest::slotCanToggleSeparatorsAndAcceptsConfiguredTypes() {
     slot.setSeparatorsVisible(true);
     QVERIFY(true); // No crash while repeatedly changing separator state.
 }
+
 
 void DragDropWidgetsTest::rotatedLabelStoresTextAndRendersAtAngles() {
     UI::RotatedLabel label(QStringLiteral("Vertical label"));
@@ -74,6 +82,7 @@ void DragDropWidgetsTest::rotatedLabelStoresTextAndRendersAtAngles() {
     label.repaint();
     QVERIFY(label.isVisible());
 }
+
 
 QTEST_MAIN(DragDropWidgetsTest)
 #include "test_dragdrop_widgets.moc"

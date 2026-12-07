@@ -17,15 +17,18 @@ namespace {
     public:
         using QLabel::QLabel;
 
+
         QSize sizeHint() const override {
             return {240, heightForWidth(240)};
         }
+
 
         QSize minimumSizeHint() const override {
             ensurePolished();
             const auto margins = contentsMargins();
             return {0, fontMetrics().height() + margins.top() + margins.bottom()};
         }
+
 
         int heightForWidth(int width) const override {
             ensurePolished();
@@ -65,9 +68,9 @@ namespace {
     };
 }
 
+
 UI::NotificationWidget::NotificationWidget(const QString& text, QWidget *anchorWidget, QWidget *parent)
     : QFrame(parent), anchorWidget_(anchorWidget) {
-
     setAttribute(Qt::WA_DeleteOnClose, true);
 
     setWindowFlags(Qt::FramelessWindowHint | Qt::Tool | Qt::WindowStaysOnTopHint);
@@ -111,11 +114,13 @@ UI::NotificationWidget::NotificationWidget(const QString& text, QWidget *anchorW
     }
 }
 
+
 void UI::NotificationWidget::showFor(int milliseconds) {
     show();
     updatePosition();
     hideTimer_->start(milliseconds);
 }
+
 
 void UI::NotificationWidget::updatePosition() {
     if (!anchorWidget_ || !anchorWidget_->isVisible()) {
@@ -127,6 +132,7 @@ void UI::NotificationWidget::updatePosition() {
     const auto bottomRight = anchorWidget_->mapToGlobal(anchorWidget_->rect().bottomRight());
     move(bottomRight.x() - width() - margin, bottomRight.y() - height() - margin);
 }
+
 
 bool UI::NotificationWidget::eventFilter(QObject *obj, QEvent *event) {
     if (obj == anchorWidget_) {
@@ -148,15 +154,18 @@ bool UI::NotificationWidget::eventFilter(QObject *obj, QEvent *event) {
     return QFrame::eventFilter(obj, event);
 }
 
+
 void UI::NotificationWidget::enterEvent(QEnterEvent *event) {
     QWidget::enterEvent(event);
     hideTimer_->stop();
 }
 
+
 void UI::NotificationWidget::leaveEvent(QEvent *event) {
     QWidget::leaveEvent(event);
     hideTimer_->start(3000);
 }
+
 
 void UI::NotificationWidget::onCloseClicked() {
     hideTimer_->stop();

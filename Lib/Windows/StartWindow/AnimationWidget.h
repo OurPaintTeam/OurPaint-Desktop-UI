@@ -11,16 +11,16 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit AnimationWidget(QWidget* parent = nullptr);
+        explicit AnimationWidget(QWidget *parent = nullptr);
 
     protected:
-        void resizeEvent(QResizeEvent* event) override;
-        void paintEvent(QPaintEvent* event) override;
+        void resizeEvent(QResizeEvent *event) override;
+        void paintEvent(QPaintEvent *event) override;
         void changeEvent(QEvent *e) override;
 
     private:
         void translate() const;
-        QLabel* label_{nullptr};
+        QLabel *label_{nullptr};
     };
 } // namespace UI
 

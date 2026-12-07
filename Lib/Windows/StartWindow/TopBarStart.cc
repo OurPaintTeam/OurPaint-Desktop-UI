@@ -26,6 +26,6 @@ void UI::TopBarStart::changeEvent(QEvent *e) {
 
 void UI::TopBarStart::translate() const {
     if (title_) {
-    title_->setText(UI::TopBarStart::tr("OurPaint"));
+        title_->setText(UI::TopBarStart::tr("OurPaint"));
     }
 }

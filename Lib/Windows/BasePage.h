@@ -8,14 +8,14 @@ class QVBoxLayout;
 namespace UI {
     class BasePage : public QWidget {
     public:
-        explicit BasePage(QWidget* parent = nullptr);
+        explicit BasePage(QWidget *parent = nullptr);
         ~BasePage() override = default;
 
     protected:
         void initBasePage();
 
-        QVBoxLayout* mainLayout_{nullptr};
-        QWidget* mainArea_{nullptr};
+        QVBoxLayout *mainLayout_{nullptr};
+        QWidget *mainArea_{nullptr};
     };
 } // namespace UI
 

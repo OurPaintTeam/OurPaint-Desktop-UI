@@ -7,7 +7,6 @@ class QPushButton;
 class QHBoxLayout;
 
 namespace UI {
-
     enum class PathMode {
         Folder,
         Txt,
@@ -16,12 +15,13 @@ namespace UI {
         All,
     };
 
+
     class PathInputWidget final : public InputWidget {
         Q_OBJECT
 
     public:
         explicit PathInputWidget(const QString& promptText,
-                                 QWidget* parent = nullptr,
+                                 QWidget *parent = nullptr,
                                  PathMode mode = PathMode::Folder);
 
         void setMode(PathMode mode);
@@ -30,11 +30,11 @@ namespace UI {
         void updateBrowseButton();
         void browseSlot();
 
-        QWidget*      parentWidget_{nullptr};
-        QCheckBox*    checkBox_{nullptr};
-        QPushButton*  browseButton_{nullptr};
-        QHBoxLayout*  layout_{nullptr};
-        PathMode      mode_{PathMode::Folder};
+        QWidget *parentWidget_{nullptr};
+        QCheckBox *checkBox_{nullptr};
+        QPushButton *browseButton_{nullptr};
+        QHBoxLayout *layout_{nullptr};
+        PathMode mode_{PathMode::Folder};
     };
 } // namespace UI
 

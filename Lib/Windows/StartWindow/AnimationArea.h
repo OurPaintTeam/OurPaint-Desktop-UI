@@ -13,11 +13,11 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit AnimationArea(QWidget* parent = nullptr);
+        explicit AnimationArea(QWidget *parent = nullptr);
 
     private:
-        QHBoxLayout* layout_{nullptr};
-        AnimationWidget* animationWidget_{nullptr};
+        QHBoxLayout *layout_{nullptr};
+        AnimationWidget *animationWidget_{nullptr};
     };
 } // namespace UI
 

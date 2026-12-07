@@ -2,8 +2,6 @@
 #define OURPAINT_CONFIRMDIALOG_H
 
 
-
-
 #include "InputWidget.h"
 
 #include <QPushButton>
@@ -14,15 +12,15 @@ namespace UI {
 
     public:
         explicit ConfirmDialog(const QString& questionText,
-                              const QString& yesText = "Yes",
-                              const QString& noText = "No",
-                              QWidget* parent = nullptr);
+                               const QString& yesText = "Yes",
+                               const QString& noText = "No",
+                               QWidget *parent = nullptr);
 
         void setYesButtonText(const QString& text);
         void setNoButtonText(const QString& text);
 
-        signals:
-            void yesClicked();
+    signals:
+        void yesClicked();
         void noClicked();
         void cancelClicked();
 
@@ -35,9 +33,9 @@ namespace UI {
         void setupButtons(const QString& yesText, const QString& noText);
 
     private:
-        QPushButton* yesButton_{nullptr};
-        QPushButton* noButton_{nullptr};
-        QPushButton* cancelButton_{nullptr};
+        QPushButton *yesButton_{nullptr};
+        QPushButton *noButton_{nullptr};
+        QPushButton *cancelButton_{nullptr};
     };
 } // namespace UI
 

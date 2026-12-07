@@ -22,6 +22,7 @@ namespace UI {
 
     private slots:
         void showNext();
+
     private:
         QWidget *anchorWidget_{nullptr};
         QQueue<QString> queue_;

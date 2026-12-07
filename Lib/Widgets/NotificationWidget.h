@@ -18,8 +18,8 @@ namespace UI {
         void showFor(int milliseconds);
         void updatePosition();
 
-        signals:
-            void finished();
+    signals:
+        void finished();
 
     protected:
         void enterEvent(QEnterEvent *event) override;

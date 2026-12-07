@@ -5,7 +5,7 @@
 #include "AnimationWidget.h"
 
 
-UI::AnimationArea::AnimationArea(QWidget* parent)
+UI::AnimationArea::AnimationArea(QWidget *parent)
     : QWidget(parent),
       layout_(new QHBoxLayout(this)),
       animationWidget_(new AnimationWidget(this)) {

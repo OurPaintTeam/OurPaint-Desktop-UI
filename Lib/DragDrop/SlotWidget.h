@@ -20,20 +20,20 @@ namespace UI {
     public:
         explicit SlotWidget(const QSet<ContainerType>& acceptedTypes,
                             Qt::Orientation orientation,
-                            QWidget* parent = nullptr);
+                            QWidget *parent = nullptr);
 
-        void insert(ContainerWidget* c);
+        void insert(ContainerWidget *c);
         // Separators replace layout spacing and follow container insertions and removals.
         void setSeparatorsVisible(bool visible);
 
-        signals:
-            void migrateContainer(UI::ContainerWidget* container);
+    signals:
+        void migrateContainer(UI::ContainerWidget *container);
 
     protected:
-        void dragEnterEvent(QDragEnterEvent* e) override;
-        void dragMoveEvent(QDragMoveEvent* e) override;
-        void dragLeaveEvent(QDragLeaveEvent* e) override;
-        void dropEvent(QDropEvent* e) override;
+        void dragEnterEvent(QDragEnterEvent *e) override;
+        void dragMoveEvent(QDragMoveEvent *e) override;
+        void dragLeaveEvent(QDragLeaveEvent *e) override;
+        void dropEvent(QDropEvent *e) override;
         bool eventFilter(QObject *obj, QEvent *event) override;
         void changeEvent(QEvent *e) override;
 
@@ -41,17 +41,17 @@ namespace UI {
         QSet<ContainerType> acceptedTypes_;
         Qt::Orientation orientation_;
 
-        QBoxLayout* layout_{nullptr};
+        QBoxLayout *layout_{nullptr};
 
         QList<ContainerWidget*> containers_;
         QList<QWidget*> separators_;
         bool separatorsVisible_{false};
-        RotatedLabel* placeholder_{nullptr};
+        RotatedLabel *placeholder_{nullptr};
 
-        bool canAccept(const ContainerWidget* c) const;
-        static ContainerWidget* containerFromEvent(const QDropEvent* e);
+        bool canAccept(const ContainerWidget *c) const;
+        static ContainerWidget* containerFromEvent(const QDropEvent *e);
 
-        void removeContainer(ContainerWidget* c);
+        void removeContainer(ContainerWidget *c);
         void createPlaceholder();
         void translate() const;
         void removePlaceholder();
@@ -60,10 +60,10 @@ namespace UI {
         void removeStretch();
         void updateStretchPosition();
         void updateSeparators();
-        QWidget* stretchWidget_{nullptr};
+        QWidget *stretchWidget_{nullptr};
         bool stretchAdded_{false};
-        QWidget* dropIndicator_{nullptr};
-        ContainerWidget* highlightedContainer_{nullptr};
+        QWidget *dropIndicator_{nullptr};
+        ContainerWidget *highlightedContainer_{nullptr};
         int dropInsertIndex_{-1};
         bool dropAllowed_{false};
 

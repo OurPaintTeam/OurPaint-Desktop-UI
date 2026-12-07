@@ -3,21 +3,19 @@
 #include <QBackingStore>
 
 namespace AppUI {
-
-
     class RenderEngine : public QWindow {
         Q_OBJECT
 
     public:
-        explicit RenderEngine(QWindow* parent = nullptr);
+        explicit RenderEngine(QWindow *parent = nullptr);
 
         void renderNow();
         void renderLater();
 
     protected:
-        bool event(QEvent* event) override;
-        void resizeEvent(QResizeEvent* event) override;
-        void exposeEvent(QExposeEvent* event) override;
+        bool event(QEvent *event) override;
+        void resizeEvent(QResizeEvent *event) override;
+        void exposeEvent(QExposeEvent *event) override;
 
     private:
         void render();

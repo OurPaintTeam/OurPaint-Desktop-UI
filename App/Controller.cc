@@ -79,7 +79,7 @@ namespace AppUI {
 
         for (int i = 0; i < 10; ++i) {
             UI::ProjectData p;
-            p.id =  i;
+            p.id = i;
             p.name = QStringLiteral("Project%1").arg(i + 1); // Project1 .. Project10
             p.fullPath = defaultProjectPath(p.name);
             projects_.insert(p.id, p);

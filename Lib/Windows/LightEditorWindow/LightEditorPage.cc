@@ -8,20 +8,22 @@
 #include "DocumentTypes.h"
 
 
-UI::LightEditorPage::LightEditorPage(QWidget* parent, ProjectData data)
+UI::LightEditorPage::LightEditorPage(QWidget *parent, ProjectData data)
     : BaseEditorPage(parent), projectData_(data) {
     setObjectName(QStringLiteral("TabPage"));
     initUI();
     setActiveID(data.id);
 }
 
+
 void UI::LightEditorPage::setName(const QString& name) {
     topBar_->setDisplayName(name);
-    projectData_.name=name;
+    projectData_.name = name;
 }
 
 
 UI::TopBarLightEditor* UI::LightEditorPage::getTopBar() const { return topBar_; }
+
 
 void UI::LightEditorPage::initUI() {
     initBaseEditorPage();

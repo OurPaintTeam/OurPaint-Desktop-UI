@@ -8,8 +8,10 @@
 #include "../PopUp/InputWidget.h"
 #include "../PopUp/ConfirmDialog.h"
 
+
 class UiWidgetsTest final : public QObject {
     Q_OBJECT
+
 private slots:
     void initTestCase();
     void commandConsoleEmitsAndClearsOnReturn();
@@ -23,9 +25,11 @@ private slots:
     void confirmDialogExposesExpectedButtonsAndSignals();
 };
 
+
 void UiWidgetsTest::initTestCase() {
     Q_INIT_RESOURCE(resources);
 }
+
 
 void UiWidgetsTest::commandConsoleEmitsAndClearsOnReturn() {
     UI::CommandConsole console;
@@ -39,6 +43,7 @@ void UiWidgetsTest::commandConsoleEmitsAndClearsOnReturn() {
     QVERIFY(edit->text().isEmpty());
 }
 
+
 void UiWidgetsTest::commandConsoleEmitsAndClearsOnButtonClick() {
     UI::CommandConsole console;
     auto *edit = console.findChild<QLineEdit*>("CommandLineEdit");
@@ -51,6 +56,7 @@ void UiWidgetsTest::commandConsoleEmitsAndClearsOnButtonClick() {
     QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral("circle"));
     QVERIFY(edit->text().isEmpty());
 }
+
 
 void UiWidgetsTest::commandConsoleCanReplaceEditor() {
     UI::CommandConsole console;
@@ -66,6 +72,7 @@ void UiWidgetsTest::commandConsoleCanReplaceEditor() {
     QVERIFY(replacement->text().isEmpty());
 }
 
+
 void UiWidgetsTest::inputWidgetEmitsEnteredText() {
     UI::InputWidget widget(QStringLiteral("Enter a name"));
     auto *edit = widget.findChild<QLineEdit*>("InputWidgetLineEdit");
@@ -77,6 +84,7 @@ void UiWidgetsTest::inputWidgetEmitsEnteredText() {
     QCOMPARE(spy.count(), 1);
     QCOMPARE(spy.first().first().toString(), QStringLiteral("Project A"));
 }
+
 
 void UiWidgetsTest::inputWidgetCheckboxDefaultsAndChanges() {
     UI::InputWidget widget(QStringLiteral("Question"));
@@ -91,6 +99,7 @@ void UiWidgetsTest::inputWidgetCheckboxDefaultsAndChanges() {
     QVERIFY(!widget.isCheckBoxChecked());
 }
 
+
 void UiWidgetsTest::settingsWidgetHasExpectedInitialState() {
     UI::SettingsWidget widget;
     QVERIFY(widget.autoConstraintsEnabled());
@@ -99,15 +108,16 @@ void UiWidgetsTest::settingsWidgetHasExpectedInitialState() {
     QVERIFY(!widget.constraintEnabled(QStringLiteral("not-a-constraint")));
 }
 
+
 void UiWidgetsTest::settingsWidgetLoadsClampsAndQueries() {
     UI::SettingsWidget widget;
 
     UI::Settings s;
-    s.snap.gridStep               = 2.345;
-    s.snap.snapStep               = 0.125;
-    s.general.solver              = static_cast<UI::SolverType>(999); \
-    s.snap.gridEnabled            = false;
-    s.snap.snapEnabled            = true;
+    s.snap.gridStep = 2.345;
+    s.snap.snapStep = 0.125;
+    s.general.solver = static_cast<UI::SolverType>(999);
+    s.snap.gridEnabled = false;
+    s.snap.snapEnabled = true;
     s.general.notificationsEnabled = false;
 
     QSignalSpy spy(&widget, &UI::SettingsWidget::settingsChanged);
@@ -118,11 +128,11 @@ void UiWidgetsTest::settingsWidgetLoadsClampsAndQueries() {
 
     const UI::Settings out = widget.settings();
 
-    QVERIFY(qAbs(out.snap.gridStep - 2.35) < 0.005);   // 234.5 → 235
-    QVERIFY(qAbs(out.snap.snapStep - 0.13) < 0.005);   // 12.5  → 13
+    QVERIFY(qAbs(out.snap.gridStep - 2.35) < 0.005); // 234.5 → 235
+    QVERIFY(qAbs(out.snap.snapStep - 0.13) < 0.005); // 12.5  → 13
 
-    QCOMPARE(out.snap.gridEnabled,             false);
-    QCOMPARE(out.snap.snapEnabled,             true);
+    QCOMPARE(out.snap.gridEnabled, false);
+    QCOMPARE(out.snap.snapEnabled, true);
     QCOMPARE(out.general.notificationsEnabled, false);
 
     QCOMPARE(out.general.solver, UI::SolverType::NG);
@@ -131,6 +141,7 @@ void UiWidgetsTest::settingsWidgetLoadsClampsAndQueries() {
     QVERIFY(widget.constraintEnabled(QStringLiteral("Coincident")));
     QVERIFY(!widget.constraintEnabled(QStringLiteral("unknown")));
 }
+
 
 void UiWidgetsTest::settingsWidgetConstraintLookupIsCaseInsensitive() {
     UI::SettingsWidget widget;
@@ -146,6 +157,7 @@ void UiWidgetsTest::settingsWidgetConstraintLookupIsCaseInsensitive() {
     QVERIFY(!widget.constraintEnabled(QStringLiteral("not-a-constraint")));
     QVERIFY(!widget.constraintEnabled(QStringLiteral("NOT-A-CONSTRAINT")));
 }
+
 
 void UiWidgetsTest::confirmDialogExposesExpectedButtonsAndSignals() {
     UI::ConfirmDialog dialog(QStringLiteral("Continue?"), QStringLiteral("Yes"), QStringLiteral("No"));
@@ -164,6 +176,7 @@ void UiWidgetsTest::confirmDialogExposesExpectedButtonsAndSignals() {
     QTest::mouseClick(buttons.at(0), Qt::LeftButton);
     QCOMPARE(noSpy.count() + cancelSpy.count(), 1);
 }
+
 
 QTEST_MAIN(UiWidgetsTest)
 #include "test_ui_widgets.moc"

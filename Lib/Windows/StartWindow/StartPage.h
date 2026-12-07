@@ -32,7 +32,6 @@ namespace UI {
         void openFileTriggered(const QString& fullPath);
         void createFileRequested();
 
-
     protected:
         void changeEvent(QEvent *e) override;
 
@@ -45,7 +44,6 @@ namespace UI {
         AnimationArea *animationArea_{nullptr};
 
         QHBoxLayout *contentLayout_{nullptr};
-
     };
 } // namespace UI
 

@@ -10,16 +10,16 @@
 #include <QStyle>
 
 namespace {
-    constexpr int kHeight       = 32;
-    constexpr int kButtonSide   = 25;
+    constexpr int kHeight = 32;
+    constexpr int kButtonSide = 25;
     constexpr int kButtonMargin = 4;
-    constexpr int kLeftPadding  = 10;
+    constexpr int kLeftPadding = 10;
 }
 
-UI::CommandConsole::CommandConsole(QWidget* parent)
+
+UI::CommandConsole::CommandConsole(QWidget *parent)
     : QLineEdit(parent),
       button_(new QPushButton(this)) {
-
     setObjectName(QStringLiteral("CommandConsole"));
     setFixedHeight(kHeight);
     setFocusPolicy(Qt::StrongFocus);
@@ -36,22 +36,26 @@ UI::CommandConsole::CommandConsole(QWidget* parent)
     button_->setCursor(Qt::PointingHandCursor);
     button_->setFocusPolicy(Qt::NoFocus);
 
-    connect(button_, &QPushButton::clicked,         this, &CommandConsole::submit);
-    connect(this,    &QLineEdit::returnPressed,     this, &CommandConsole::submit);
-    connect(this,    &QLineEdit::textChanged,       this, &CommandConsole::updateAutocomplete);
+    connect(button_, &QPushButton::clicked, this, &CommandConsole::submit);
+    connect(this, &QLineEdit::returnPressed, this, &CommandConsole::submit);
+    connect(this, &QLineEdit::textChanged, this, &CommandConsole::updateAutocomplete);
 
-    setCommands({QStringLiteral("help"), QStringLiteral("exit"),
-                 QStringLiteral("open"), QStringLiteral("save"),
-                 QStringLiteral("undo"), QStringLiteral("redo")});
+    setCommands({
+        QStringLiteral("help"), QStringLiteral("exit"),
+        QStringLiteral("open"), QStringLiteral("save"),
+        QStringLiteral("undo"), QStringLiteral("redo")
+    });
 
     translate();
     positionButton();
 }
 
+
 void UI::CommandConsole::setCommands(const QStringList& commands) {
     commands_ = commands;
     updateAutocomplete(text());
 }
+
 
 void UI::CommandConsole::submit() {
     const QString command = text();
@@ -62,7 +66,8 @@ void UI::CommandConsole::submit() {
     clear();
 }
 
-void UI::CommandConsole::paintEvent(QPaintEvent* event) {
+
+void UI::CommandConsole::paintEvent(QPaintEvent *event) {
     QLineEdit::paintEvent(event);
 
     if (currentCommands_.isEmpty() || text().isEmpty()) {
@@ -88,7 +93,8 @@ void UI::CommandConsole::paintEvent(QPaintEvent* event) {
     painter.restore();
 }
 
-void UI::CommandConsole::keyPressEvent(QKeyEvent* event) {
+
+void UI::CommandConsole::keyPressEvent(QKeyEvent *event) {
     switch (event->key()) {
         case Qt::Key_Return:
         case Qt::Key_Enter:
@@ -115,6 +121,7 @@ void UI::CommandConsole::keyPressEvent(QKeyEvent* event) {
     QLineEdit::keyPressEvent(event);
 }
 
+
 bool UI::CommandConsole::focusNextPrevChild(const bool next) {
     if (next && !currentCommands_.isEmpty()) {
         setText(currentCommands_);
@@ -124,17 +131,20 @@ bool UI::CommandConsole::focusNextPrevChild(const bool next) {
     return QLineEdit::focusNextPrevChild(next);
 }
 
-void UI::CommandConsole::resizeEvent(QResizeEvent* event) {
+
+void UI::CommandConsole::resizeEvent(QResizeEvent *event) {
     QLineEdit::resizeEvent(event);
     positionButton();
 }
 
-void UI::CommandConsole::changeEvent(QEvent* event) {
+
+void UI::CommandConsole::changeEvent(QEvent *event) {
     if (event && event->type() == QEvent::LanguageChange) {
         translate();
     }
     QLineEdit::changeEvent(event);
 }
+
 
 void UI::CommandConsole::updateAutocomplete(const QString& text) {
     if (text.isEmpty()) {
@@ -142,7 +152,7 @@ void UI::CommandConsole::updateAutocomplete(const QString& text) {
         update();
         return;
     }
-    for (const auto& cmd : commands_) {
+    for (const auto& cmd: commands_) {
         if (cmd.startsWith(text, Qt::CaseInsensitive)) {
             currentCommands_ = cmd;
             update();
@@ -153,6 +163,7 @@ void UI::CommandConsole::updateAutocomplete(const QString& text) {
     update();
 }
 
+
 void UI::CommandConsole::navigateHistory(const int delta) {
     if (history_.isEmpty()) {
         return;
@@ -160,11 +171,11 @@ void UI::CommandConsole::navigateHistory(const int delta) {
 
     const qsizetype n = history_.size();
 
-    if (delta < 0) {                    // Up
+    if (delta < 0) { // Up
         if (historyIndex_ <= 0) historyIndex_ = n - 1;
-        else                    --historyIndex_;
+        else --historyIndex_;
         setText(history_[historyIndex_]);
-    } else {                            // Down
+    } else { // Down
         if (historyIndex_ >= n - 1) {
             historyIndex_ = n;
             clear();
@@ -175,6 +186,7 @@ void UI::CommandConsole::navigateHistory(const int delta) {
     }
 }
 
+
 void UI::CommandConsole::positionButton() const {
     if (!button_) {
         return;
@@ -184,6 +196,7 @@ void UI::CommandConsole::positionButton() const {
     button_->move(x, y);
     button_->raise();
 }
+
 
 void UI::CommandConsole::translate() const {
     if (button_) {

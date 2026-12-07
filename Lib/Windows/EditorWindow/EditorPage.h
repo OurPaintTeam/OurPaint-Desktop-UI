@@ -23,7 +23,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit EditorPage(QWidget* parent = nullptr);
+        explicit EditorPage(QWidget *parent = nullptr);
         ~EditorPage() override = default;
 
         qint64 getActiveTabId() const;
@@ -38,8 +38,6 @@ namespace UI {
         void exportFileTriggered();
         void scriptTriggered(const QString& path);
         void returnToStartPageTriggered();
-
-
 
     protected:
         void changeEvent(QEvent *e) override;
@@ -71,20 +69,19 @@ namespace UI {
 
     private:
         void translate() const;
-        
-        QStackedWidget* centerStack_{nullptr};
-        QWidget* workspacePage_{nullptr};
 
-        TopBarEditor* topBar_{nullptr};
-        TabBar* tabBar_{nullptr};
-        SideMenu* leftColumn_{nullptr};
-        SideMenu* rightColumn_{nullptr};
+        QStackedWidget *centerStack_{nullptr};
+        QWidget *workspacePage_{nullptr};
 
-        ContainerWidget* messengerContainer_{nullptr};
-        ContainerWidget* infoContainer_{nullptr};
-        QPushButton* messengerButton_{nullptr};
-        QPushButton* infoButton_{nullptr};
+        TopBarEditor *topBar_{nullptr};
+        TabBar *tabBar_{nullptr};
+        SideMenu *leftColumn_{nullptr};
+        SideMenu *rightColumn_{nullptr};
 
+        ContainerWidget *messengerContainer_{nullptr};
+        ContainerWidget *infoContainer_{nullptr};
+        QPushButton *messengerButton_{nullptr};
+        QPushButton *infoButton_{nullptr};
     };
 } // namespace UI
 

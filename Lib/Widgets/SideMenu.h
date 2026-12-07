@@ -16,24 +16,24 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit SideMenu(QWidget* parent = nullptr);
+        explicit SideMenu(QWidget *parent = nullptr);
         void setExpanded(bool expanded);
-        void addContainer(ContainerWidget* c) const;
+        void addContainer(ContainerWidget *c) const;
         void openInfPanel();
         void openMesPanel();
 
         [[nodiscard]] SlotWidget* slotWidget() const;
 
     protected:
-        void resizeEvent(QResizeEvent* e) override;
+        void resizeEvent(QResizeEvent *e) override;
         void showMenu();
 
     private:
-        QStackedLayout* stack_{nullptr};
-        SlotWidget* slot_{nullptr};
+        QStackedLayout *stack_{nullptr};
+        SlotWidget *slot_{nullptr};
 
-        InformationPanel* infoPanel_{nullptr};
-        MessengerPanel* msgPanel_{nullptr};
+        InformationPanel *infoPanel_{nullptr};
+        MessengerPanel *msgPanel_{nullptr};
     };
 } // namespace UI
 

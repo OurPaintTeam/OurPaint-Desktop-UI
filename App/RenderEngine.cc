@@ -2,15 +2,14 @@
 #include <QPainter>
 
 namespace AppUI {
-    RenderEngine::RenderEngine(QWindow* parent)
+    RenderEngine::RenderEngine(QWindow *parent)
         : QWindow(parent), backingStore_(this) {
         setSurfaceType(QSurface::RasterSurface);
     }
 
 
     void RenderEngine::renderNow() {
-        if (!isExposed())
-            { return; }
+        if (!isExposed()) { return; }
         render();
     }
 
@@ -20,7 +19,7 @@ namespace AppUI {
     }
 
 
-    bool RenderEngine::event(QEvent* event) {
+    bool RenderEngine::event(QEvent *event) {
         if (event->type() == QEvent::UpdateRequest) {
             renderNow();
             return true;
@@ -29,25 +28,23 @@ namespace AppUI {
     }
 
 
-    void RenderEngine::exposeEvent(QExposeEvent*) {
+    void RenderEngine::exposeEvent(QExposeEvent *) {
         renderNow();
     }
 
 
-    void RenderEngine::resizeEvent(QResizeEvent*) {
+    void RenderEngine::resizeEvent(QResizeEvent *) {
         backingStore_.resize(size());
-        if (isExposed())
-            { renderNow(); }
+        if (isExposed()) { renderNow(); }
     }
 
 
     void RenderEngine::render() {
-        if (size().isEmpty())
-            { return; }
+        if (size().isEmpty()) { return; }
 
         backingStore_.beginPaint(QRect(QPoint(0, 0), size()));
 
-        QPaintDevice* device = backingStore_.paintDevice();
+        QPaintDevice *device = backingStore_.paintDevice();
         QPainter painter(device);
 
         painter.fillRect(QRect(QPoint(0, 0), size()), Qt::white);

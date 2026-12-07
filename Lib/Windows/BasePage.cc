@@ -8,7 +8,7 @@ namespace {
 } // namespace UI
 
 
-UI::BasePage::BasePage(QWidget* parent)
+UI::BasePage::BasePage(QWidget *parent)
     : QWidget(parent) {
     setAttribute(Qt::WA_StyledBackground, true);
 }

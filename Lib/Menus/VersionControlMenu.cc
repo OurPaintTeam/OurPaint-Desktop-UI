@@ -17,16 +17,16 @@ UI::VersionControlMenu::VersionControlMenu(QWidget *parent)
     pull_ = addAction("");
     commit_ = addAction("");
 
-    connect(init_,   &QAction::triggered, this, [this] {
+    connect(init_, &QAction::triggered, this, [this] {
         emit versionTriggered(UI::version::init);
     });
     connect(create_, &QAction::triggered, this, [this] {
         emit versionTriggered(UI::version::create);
     });
-    connect(push_,   &QAction::triggered, this, [this] {
+    connect(push_, &QAction::triggered, this, [this] {
         emit versionTriggered(UI::version::push);
     });
-    connect(pull_,   &QAction::triggered, this, [this] {
+    connect(pull_, &QAction::triggered, this, [this] {
         emit versionTriggered(UI::version::pull);
     });
     connect(commit_, &QAction::triggered, this, [this] {

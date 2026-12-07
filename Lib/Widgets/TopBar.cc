@@ -7,7 +7,8 @@
 #include <QStyle>
 #include <QWindow>
 
-UI::TopBar::TopBar(QWidget* parent) : QWidget(parent), mainLayout_(new QHBoxLayout(this)) {
+
+UI::TopBar::TopBar(QWidget *parent) : QWidget(parent), mainLayout_(new QHBoxLayout(this)) {
     constexpr auto size = 32;
     setFixedHeight(size);
     setAttribute(Qt::WA_StyledBackground, true);
@@ -20,18 +21,21 @@ UI::TopBar::TopBar(QWidget* parent) : QWidget(parent), mainLayout_(new QHBoxLayo
     translate();
 }
 
-void UI::TopBar::addLeftWidget(QWidget* widget) const {
+
+void UI::TopBar::addLeftWidget(QWidget *widget) const {
     leftLayout_->addWidget(widget);
     widget->setCursor(Qt::PointingHandCursor);
 }
 
-void UI::TopBar::addCenterWidget(QWidget* widget) const {
+
+void UI::TopBar::addCenterWidget(QWidget *widget) const {
     centerLayout_->addWidget(widget);
     widget->setCursor(Qt::PointingHandCursor);
 }
 
+
 QPushButton* UI::TopBar::createWindowButton() {
-    auto* button = new QPushButton(this);
+    auto *button = new QPushButton(this);
     button->setCursor(Qt::PointingHandCursor);
     constexpr auto buttonSize = QSize(32, 32);
     button->setFixedSize(buttonSize);
@@ -39,8 +43,9 @@ QPushButton* UI::TopBar::createWindowButton() {
     return button;
 }
 
+
 QPushButton* UI::TopBar::createWindowButton(const QString& text) {
-    auto* button = new QPushButton(this);
+    auto *button = new QPushButton(this);
     button->setCursor(Qt::PointingHandCursor);
     button->setToolTip(text);
     button->setObjectName(text);
@@ -51,8 +56,9 @@ QPushButton* UI::TopBar::createWindowButton(const QString& text) {
     return button;
 }
 
+
 QPushButton* UI::TopBar::createWindowButton(const QIcon& icon) {
-    auto* button = new QPushButton(this);
+    auto *button = new QPushButton(this);
     button->setCursor(Qt::PointingHandCursor);
     button->setIcon(icon);
     constexpr auto buttonSize = QSize(32, 32);
@@ -61,7 +67,8 @@ QPushButton* UI::TopBar::createWindowButton(const QIcon& icon) {
     return button;
 }
 
-void UI::TopBar::mousePressEvent(QMouseEvent* event) {
+
+void UI::TopBar::mousePressEvent(QMouseEvent *event) {
     if (event->button() == Qt::LeftButton) {
         setCursor(Qt::ClosedHandCursor);
         window()->windowHandle()->startSystemMove();
@@ -72,10 +79,12 @@ void UI::TopBar::mousePressEvent(QMouseEvent* event) {
     QWidget::mousePressEvent(event);
 }
 
-void UI::TopBar::mouseReleaseEvent(QMouseEvent* event) {
+
+void UI::TopBar::mouseReleaseEvent(QMouseEvent *event) {
     setCursor(Qt::OpenHandCursor);
     QWidget::mouseReleaseEvent(event);
 }
+
 
 void UI::TopBar::setupLayouts() {
     mainLayout_->setContentsMargins(0, 0, 0, 0);
@@ -112,6 +121,7 @@ void UI::TopBar::setupLayouts() {
     mainLayout_->addWidget(combinedWidget_, 0, Qt::AlignRight);
 }
 
+
 void UI::TopBar::setupWindowButtons() {
     minButton_ = createWindowButton();
     minButton_->setToolTip("Minimize window");
@@ -133,29 +143,31 @@ void UI::TopBar::setupWindowButtons() {
     rightLayout_->addWidget(closeButton_);
 
     connect(minButton_, &QPushButton::clicked, this, [this]() {
-        if (QWidget* w = window()) {
+        if (QWidget *w = window()) {
             w->showMinimized();
         }
     });
     connect(maxButton_, &QPushButton::clicked, this, [this]() {
-        if (QWidget* w = window()) {
+        if (QWidget *w = window()) {
             w->isMaximized() ? w->showNormal() : w->showMaximized();
         }
     });
     connect(closeButton_, &QPushButton::clicked, this, [this]() {
-        if (QWidget* w = window()) {
+        if (QWidget *w = window()) {
             w->close();
         }
     });
 }
 
-void UI::TopBar::changeEvent(QEvent* e) {
+
+void UI::TopBar::changeEvent(QEvent *e) {
     if (e->type() == QEvent::LanguageChange) {
         translate();
     }
 
     QWidget::changeEvent(e);
 }
+
 
 void UI::TopBar::translate() const {
     if (minButton_) {
@@ -169,13 +181,14 @@ void UI::TopBar::translate() const {
     }
 }
 
+
 UI::TopBar::TopBarHit UI::TopBar::hitTestTopBar(const QPoint& posInWindow) const {
     const QPoint local = mapFrom(window(), posInWindow);
     if (!rect().contains(local)) {
         return TopBarHit::None;
     }
 
-    auto pointIn = [this, &local](const QWidget* w) -> bool {
+    auto pointIn = [this, &local](const QWidget *w) -> bool {
         if (!w || !w->isVisible()) {
             return false;
         }
@@ -192,7 +205,7 @@ UI::TopBar::TopBarHit UI::TopBar::hitTestTopBar(const QPoint& posInWindow) const
     }
 
     const auto buttons = findChildren<QPushButton*>();
-    for (auto* btn : buttons) {
+    for (auto *btn: buttons) {
         if (btn == maxButton_ || btn == minButton_ || btn == closeButton_) {
             continue;
         }
@@ -204,19 +217,24 @@ UI::TopBar::TopBarHit UI::TopBar::hitTestTopBar(const QPoint& posInWindow) const
     return TopBarHit::Caption;
 }
 
+
 void UI::TopBar::setMaximizeButtonHovered(bool hovered) { applyButtonState(maxButton_, "nativeHovered", hovered); }
+
 
 void UI::TopBar::updateMaximizeIcon(const bool isMaximized) const {
     if (!maxButton_) {
         return;
     }
 
-    maxButton_->setIcon(QIcon(isMaximized ? QStringLiteral(":/Assets/icons/window/restore.svg") : QStringLiteral(":/Assets/icons/window/maximize.svg")));
+    maxButton_->setIcon(QIcon(isMaximized
+                                  ? QStringLiteral(":/Assets/icons/window/restore.svg")
+                                  : QStringLiteral(":/Assets/icons/window/maximize.svg")));
 
     maxButton_->setToolTip(isMaximized ? tr("Restore window") : tr("Maximize window"));
 }
 
-void UI::TopBar::applyButtonState(QPushButton* btn, const char* state, bool value) {
+
+void UI::TopBar::applyButtonState(QPushButton *btn, const char *state, bool value) {
     if (!btn) {
         return;
     }

@@ -1,15 +1,17 @@
 #ifndef OURPAINT_MENUTYPES_H
 #define OURPAINT_MENUTYPES_H
+
 namespace UI {
     enum class tabMenuType {
-    deleteTab,
-    renameTab,
-    closeTab,
-    closeAllTabs,
-    closeAllRightTabs,
-    closeAllLeftTabs,
-    closeOtherTabs,
-};
+        deleteTab,
+        renameTab,
+        closeTab,
+        closeAllTabs,
+        closeAllRightTabs,
+        closeAllLeftTabs,
+        closeOtherTabs,
+    };
+
 
     enum class version {
         init,

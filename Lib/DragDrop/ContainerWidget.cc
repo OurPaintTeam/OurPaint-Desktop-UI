@@ -19,7 +19,7 @@ namespace {
 
 UI::ContainerWidget::ContainerWidget(const ContainerType type,
                                      const Qt::Orientation orientation,
-                                     QWidget* parent)
+                                     QWidget *parent)
     : QWidget(parent)
       , type_(type)
       , orientation_(orientation) {
@@ -56,7 +56,7 @@ QPushButton* UI::ContainerWidget::addButton(const QIcon& icon) {
         return nullptr;
     }
 
-    auto* btn = new DraggableButton(icon, this);
+    auto *btn = new DraggableButton(icon, this);
 
     connect(btn,
             &DraggableButton::rightClicked,
@@ -74,7 +74,7 @@ QPushButton* UI::ContainerWidget::addButton(const QString& text) {
         return nullptr;
     }
 
-    auto* btn = new DraggableButton(text, this);
+    auto *btn = new DraggableButton(text, this);
 
     connect(btn,
             &DraggableButton::rightClicked,
@@ -88,12 +88,12 @@ QPushButton* UI::ContainerWidget::addButton(const QString& text) {
 
 
 UI::MenuButton* UI::ContainerWidget::addMenuButton(const QString& text,
-                                                   QMenu* menu) {
+                                                   QMenu *menu) {
     if (!layout_) {
         return nullptr;
     }
 
-    auto* btn = new MenuButton(text, menu, this);
+    auto *btn = new MenuButton(text, menu, this);
 
     btn->setFixedSize(K_BUTTON_SIZE_PX, K_BUTTON_SIZE_PX);
     btn->setCursor(Qt::PointingHandCursor);
@@ -139,7 +139,7 @@ void UI::ContainerWidget::startDrag() {
 }
 
 
-void UI::ContainerWidget::setCurrentSlot(SlotWidget* slot) {
+void UI::ContainerWidget::setCurrentSlot(SlotWidget *slot) {
     currentSlot_ = slot;
 }
 
@@ -149,7 +149,7 @@ UI::SlotWidget* UI::ContainerWidget::currentSlot() const {
 }
 
 
-void UI::ContainerWidget::mousePressEvent(QMouseEvent* e) {
+void UI::ContainerWidget::mousePressEvent(QMouseEvent *e) {
     if (e->button() == Qt::RightButton) {
         e->accept();
         startDrag();
@@ -165,7 +165,7 @@ void UI::ContainerWidget::rebuildLayout() {
 
     if (layout_) {
         while (layout_->count()) {
-            const auto* item = layout_->takeAt(0);
+            const auto *item = layout_->takeAt(0);
 
             if (item->widget()) {
                 widgets << item->widget();
@@ -184,7 +184,7 @@ void UI::ContainerWidget::rebuildLayout() {
     layout_->setContentsMargins(0, 0, 0, 0);
     layout_->setSpacing(K_CONTAINER_LAYOUT_SPACING_PX);
 
-    for (auto* w: widgets) {
+    for (auto *w: widgets) {
         layout_->addWidget(w);
     }
 }

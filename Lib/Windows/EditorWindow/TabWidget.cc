@@ -34,10 +34,36 @@ namespace {
 } // namespace
 
 
-UI::TabWidget::TabWidget(QWidget *parent, ProjectData  data)
-    : QWidget(parent), fileData_(std::move(data))
-      , nameButton_(new QPushButton(this)), closeButton_(new QToolButton(this)), layout_(new QHBoxLayout(this)),
-       edit_(new RenameTabLineEdit(this)) {
+bool UI::TabWidget::eventFilter(QObject *obj, QEvent *event) {
+    if (obj == nameButton_) {
+        if (event->type() == QEvent::MouseButtonDblClick) {
+            startRename();
+            return true;
+        }
+
+        if (event->type() == QEvent::MouseButtonPress) {
+            if (const auto *mouseEvent = dynamic_cast<QMouseEvent*>(event); mouseEvent->button() == Qt::LeftButton) {
+                dragStartPos_ = mouseEvent->pos();
+            }
+        }
+
+        if (event->type() == QEvent::MouseMove) {
+            if (const auto *mouseEvent = dynamic_cast<QMouseEvent*>(event); (mouseEvent->buttons() & Qt::LeftButton)
+                                                                      && (mouseEvent->pos() - dragStartPos_).manhattanLength() >= QApplication::startDragDistance()) {
+                startDrag();
+                return true;
+            }
+        }
+    }
+
+    return QWidget::eventFilter(obj, event);
+}
+
+
+UI::TabWidget::TabWidget(QWidget *parent, ProjectData data)
+    : QWidget(parent), nameButton_(new QPushButton(this))
+      , closeButton_(new QToolButton(this)), layout_(new QHBoxLayout(this)), fileData_(std::move(data)),
+      edit_(new RenameTabLineEdit(this)) {
     setAttribute(Qt::WA_StyledBackground, true);
     setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Expanding);
     setMaximumWidth(140);
@@ -82,31 +108,18 @@ UI::TabWidget::TabWidget(QWidget *parent, ProjectData  data)
 }
 
 
-bool UI::TabWidget::eventFilter(QObject *obj, QEvent *event) {
-    if (obj == nameButton_) {
-        if (event->type() == QEvent::MouseButtonDblClick) {
-            startRename();
-            return true;
-        }
+void UI::TabWidget::setActive(const bool active) {
+    active ? applyActiveStyle() : applyInactiveStyle();
+}
 
-        if (event->type() == QEvent::MouseButtonPress) {
-            auto *mouseEvent = static_cast<QMouseEvent*>(event);
-            if (mouseEvent->button() == Qt::LeftButton) {
-                dragStartPos_ = mouseEvent->pos();
-            }
-        }
 
-        if (event->type() == QEvent::MouseMove) {
-            auto *mouseEvent = static_cast<QMouseEvent*>(event);
-            if ((mouseEvent->buttons() & Qt::LeftButton)
-                && (mouseEvent->pos() - dragStartPos_).manhattanLength() >= QApplication::startDragDistance()) {
-                startDrag();
-                return true;
-            }
-        }
-    }
+void UI::TabWidget::startRename() {
+    edit_->setText(fileData_.name);
+    nameButton_->hide();
+    edit_->show();
 
-    return QWidget::eventFilter(obj, event);
+    edit_->setFocus();
+    edit_->selectAll();
 }
 
 
@@ -119,8 +132,13 @@ void UI::TabWidget::setName(const QString& name) {
 }
 
 
-void UI::TabWidget::setActive(const bool active) {
-    active ? applyActiveStyle() : applyInactiveStyle();
+qint64 UI::TabWidget::getFileId() const {
+    return fileData_.id;
+}
+
+
+void UI::TabWidget::setOwnerWindow(QWidget *win) {
+    ownerWindow_ = win;
 }
 
 
@@ -143,6 +161,19 @@ void UI::TabWidget::mouseMoveEvent(QMouseEvent *e) {
     if ((e->pos() - dragStartPos_).manhattanLength() < QApplication::startDragDistance()) { return; }
     startDrag();
 }
+
+
+void UI::TabWidget::finishRename() {
+    const QString newName = edit_->text().trimmed();
+
+    if (!newName.isEmpty()) {
+        emit renameTriggered(fileData_.id, newName);
+    }
+
+    edit_->hide();
+    nameButton_->show();
+}
+
 
 void UI::TabWidget::startDrag() {
     auto drag = std::make_unique<QDrag>(this);
@@ -191,13 +222,13 @@ void UI::TabWidget::startDrag() {
     if (action == Qt::IgnoreAction) {
         // Rejected drops spring back to their original slot with a tiny lift.
         const QRect restingGeometry = geometry();
-        auto* spring = new QSequentialAnimationGroup(this);
-        auto* lift = new QPropertyAnimation(this, "geometry", spring);
+        auto *spring = new QSequentialAnimationGroup(this);
+        auto *lift = new QPropertyAnimation(this, "geometry", spring);
         lift->setDuration(90);
         lift->setStartValue(restingGeometry);
         lift->setEndValue(restingGeometry.translated(0, -4));
         lift->setEasingCurve(QEasingCurve::OutCubic);
-        auto* settle = new QPropertyAnimation(this, "geometry", spring);
+        auto *settle = new QPropertyAnimation(this, "geometry", spring);
         settle->setDuration(170);
         settle->setStartValue(restingGeometry.translated(0, -4));
         settle->setEndValue(restingGeometry);
@@ -206,60 +237,6 @@ void UI::TabWidget::startDrag() {
         spring->addAnimation(settle);
         spring->start(QAbstractAnimation::DeleteWhenStopped);
     }
-}
-
-
-void UI::TabWidget::applyInactiveStyle() {
-    nameButton_->setObjectName("NameButtonTabInActive");
-    closeButton_->setObjectName("CloseButtonTabInActive");
-    setObjectName(QStringLiteral("TabWidgetInActive"));
-    cancelRename();
-
-    style()->unpolish(this);
-    style()->polish(this);
-    update();
-}
-
-
-void UI::TabWidget::applyActiveStyle() {
-    nameButton_->setObjectName("NameButtonTabActive");
-    closeButton_->setObjectName("CloseButtonTabActive");
-    setObjectName(QStringLiteral("TabWidgetActive"));
-
-    style()->unpolish(this);
-    style()->polish(this);
-    update();
-}
-
-qint64 UI::TabWidget::getFileId() const {
-    return fileData_.id;
-}
-
-
-void UI::TabWidget::setOwnerWindow(QWidget *win) {
-    ownerWindow_ = win;
-}
-
-
-void UI::TabWidget::startRename() {
-    edit_->setText(fileData_.name);
-    nameButton_->hide();
-    edit_->show();
-
-    edit_->setFocus();
-    edit_->selectAll();
-}
-
-
-void UI::TabWidget::finishRename() {
-    const QString newName = edit_->text().trimmed();
-
-    if (!newName.isEmpty()) {
-        emit renameTriggered(fileData_.id, newName);
-    }
-
-    edit_->hide();
-    nameButton_->show();
 }
 
 
@@ -290,4 +267,27 @@ void UI::TabWidget::translate() const {
     if (closeButton_) {
         closeButton_->setToolTip(UI::TabWidget::tr("Close file"));
     }
+}
+
+
+void UI::TabWidget::applyInactiveStyle() {
+    nameButton_->setObjectName("NameButtonTabInActive");
+    closeButton_->setObjectName("CloseButtonTabInActive");
+    setObjectName(QStringLiteral("TabWidgetInActive"));
+    cancelRename();
+
+    style()->unpolish(this);
+    style()->polish(this);
+    update();
+}
+
+
+void UI::TabWidget::applyActiveStyle() {
+    nameButton_->setObjectName("NameButtonTabActive");
+    closeButton_->setObjectName("CloseButtonTabActive");
+    setObjectName(QStringLiteral("TabWidgetActive"));
+
+    style()->unpolish(this);
+    style()->polish(this);
+    update();
 }

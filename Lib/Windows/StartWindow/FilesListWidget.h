@@ -32,8 +32,9 @@ namespace UI {
         void pressCreateButtonTriggered();
         void pressOpenButtonTriggered();
 
-        protected:
+    protected:
         void changeEvent(QEvent *e) override;
+
     private slots:
         void filterProjectsSlot(const QString& text);
 

@@ -24,14 +24,16 @@ UI::BaseEditorPage::BaseEditorPage(QWidget *parent)
 
 
 qint64 UI::BaseEditorPage::activeID() const {
-   return activeID_;
+    return activeID_;
 }
+
 
 UI::ToolBar* UI::BaseEditorPage::getToolBar() const { return toolBar_; }
 UI::CommandConsole* UI::BaseEditorPage::getCommandConsole() const { return console_; }
 UI::PainterWidget* UI::BaseEditorPage::getPainterWidget() const { return painter_; }
 UI::PainterWidget* UI::BaseEditorPage::getRenderWidget() const { return painter_ ? painter_ : nullptr; }
 QLabel* UI::BaseEditorPage::getStatisticsField() const { return toolBar_ ? toolBar_->getStatisticsField() : nullptr; }
+
 
 void UI::BaseEditorPage::setQOpenGLPainter(QOpenGLWindow *engine) const {
     if (painter_) {
@@ -47,7 +49,6 @@ void UI::BaseEditorPage::setQWindowRender(QWindow *engine) const {
 }
 
 
-
 void UI::BaseEditorPage::setActiveTool(ToolsType tool) {
     if (toolBar_) { toolBar_->setActiveTool(tool); }
 }
@@ -56,6 +57,7 @@ void UI::BaseEditorPage::setActiveTool(ToolsType tool) {
 void UI::BaseEditorPage::setActiveTool(PrimitiveType tool) {
     if (toolBar_) { toolBar_->setActiveTool(tool); }
 }
+
 
 void UI::BaseEditorPage::setHintConstraintTools(const QVector<ConstraintType>& vecTools) {
     if (toolBar_) { toolBar_->setHintConstraintTools(vecTools); }
@@ -66,9 +68,22 @@ void UI::BaseEditorPage::setHintTool(ToolsType tool) { if (toolBar_) { toolBar_-
 void UI::BaseEditorPage::setHintTool(PrimitiveType tool) { if (toolBar_) { toolBar_->setHintTool(tool); } }
 void UI::BaseEditorPage::setHintTool(ConstraintType tool) { if (toolBar_) { toolBar_->setHintTool(tool); } }
 void UI::BaseEditorPage::setHintAllTools() { if (toolBar_) { toolBar_->setHintAllTools(); } }
-void UI::BaseEditorPage::setHintTools(const QVector<ToolsType>& tools) { if (toolBar_) { toolBar_->setHintTools(tools); } }
-void UI::BaseEditorPage::setHintTools(const QVector<PrimitiveType>& tools) { if (toolBar_) { toolBar_->setHintTools(tools); } }
-void UI::BaseEditorPage::setHintTools(const QVector<ConstraintType>& tools) { if (toolBar_) { toolBar_->setHintTools(tools); } }
+
+
+void UI::BaseEditorPage::setHintTools(const QVector<ToolsType>& tools) {
+    if (toolBar_) { toolBar_->setHintTools(tools); }
+}
+
+
+void UI::BaseEditorPage::setHintTools(const QVector<PrimitiveType>& tools) {
+    if (toolBar_) { toolBar_->setHintTools(tools); }
+}
+
+
+void UI::BaseEditorPage::setHintTools(const QVector<ConstraintType>& tools) {
+    if (toolBar_) { toolBar_->setHintTools(tools); }
+}
+
 
 void UI::BaseEditorPage::takeOffHint() {
     if (toolBar_) { toolBar_->takeOffHint(); }
@@ -110,6 +125,7 @@ void UI::BaseEditorPage::onWorkspaceModeChanged(const WorkspaceMode mode) {
     }
 }
 
+
 QWidget* UI::BaseEditorPage::createWorkspacePage(QWidget *parent) {
     auto *workspacePage = new QWidget(parent);
     workspacePage->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -121,7 +137,7 @@ QWidget* UI::BaseEditorPage::createWorkspacePage(QWidget *parent) {
     navigationStrip_ = new ToolbarNavigationWidget(workspacePage);
     workspaceLayout_->addWidget(navigationStrip_);
     connect(navigationStrip_, &ToolbarNavigationWidget::modeChanged,
-          this, &BaseEditorPage::onWorkspaceModeChanged);
+            this, &BaseEditorPage::onWorkspaceModeChanged);
 
     toolBar_ = new ToolBar(workspacePage);
     toolBar_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);

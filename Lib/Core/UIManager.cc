@@ -50,9 +50,11 @@ bool UI::UIManager::isActiveStartWindow() const {
     return mainWindow_ && mainWindow_->isStartPageVisible();
 }
 
+
 bool UI::UIManager::isActiveEditorWindow() const {
     return mainWindow_ && mainWindow_->isEditorPageVisible();
 }
+
 
 void UI::UIManager::setDOF(const int value) const {
     if (!mainWindow_ || !mainWindow_->getEditorPage()) {
@@ -89,6 +91,7 @@ void UI::UIManager::ensureMainWindow() {
     connectMainWindowSignals();
 }
 
+
 void UI::UIManager::showStartWindow() {
     ensureMainWindow();
     mainWindow_->showStartPage();
@@ -114,7 +117,7 @@ void UI::UIManager::addTabSlot(const ProjectData& data) {
 }
 
 
-void UI::UIManager::showEditorWindow(const ProjectData& data, QWindow* window) {
+void UI::UIManager::showEditorWindow(const ProjectData& data, QWindow *window) {
     if (window != nullptr) {
         mainWindow_->getEditorPage()->getRenderWidget()->setQWindowRender(window);
     }
@@ -122,7 +125,7 @@ void UI::UIManager::showEditorWindow(const ProjectData& data, QWindow* window) {
 }
 
 
-void UI::UIManager::showLightEditorWindow(const ProjectData& data, QWindow* window) {
+void UI::UIManager::showLightEditorWindow(const ProjectData& data, QWindow *window) {
     // Floating editors share the main window's single SettingsWidget.
     // Ensure its owner exists before constructing a floating editor.
     ensureMainWindow();
@@ -186,7 +189,7 @@ void UI::UIManager::addNotification(const QString& text) const {
 }
 
 
-void UI::UIManager::setRenderWindow(QWindow* window, const DocumentId id) const {
+void UI::UIManager::setRenderWindow(QWindow *window, const DocumentId id) const {
     if (id < 0) {
         if (mainWindow_) {
             if (windows_) {

@@ -28,7 +28,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit BaseEditorPage(QWidget* parent = nullptr);
+        explicit BaseEditorPage(QWidget *parent = nullptr);
         qint64 activeID() const;
         ToolBar* getToolBar() const;
         CommandConsole* getCommandConsole() const;
@@ -37,8 +37,8 @@ namespace UI {
         QLabel* getStatisticsField() const;
         ~BaseEditorPage() override = default;
 
-        void setQOpenGLPainter(QOpenGLWindow* engine) const;
-        void setQWindowRender(QWindow* engine) const;
+        void setQOpenGLPainter(QOpenGLWindow *engine) const;
+        void setQWindowRender(QWindow *engine) const;
         void setActiveTool(ToolsType tool);
         void setActiveTool(PrimitiveType tool);
         void setHintConstraintTools(const QVector<ConstraintType>& vecTools);
@@ -53,29 +53,28 @@ namespace UI {
         void setActiveTool(ConstraintType type);
         void setActiveID(const qint64 id);
 
-
     protected:
         void initBaseEditorPage();
         void onWorkspaceModeChanged(WorkspaceMode mode);
-        QWidget* createWorkspacePage(QWidget* parent);
+        QWidget* createWorkspacePage(QWidget *parent);
         virtual void initUI() = 0;
 
-        QHBoxLayout* rootLayout_{nullptr};
-        QVBoxLayout* centerLayout_{nullptr};
-        QVBoxLayout* workspaceLayout_{nullptr};
-        QVBoxLayout* painterLayout_{nullptr};
-        QHBoxLayout* consoleLayout_{nullptr};
+        QHBoxLayout *rootLayout_{nullptr};
+        QVBoxLayout *centerLayout_{nullptr};
+        QVBoxLayout *workspaceLayout_{nullptr};
+        QVBoxLayout *painterLayout_{nullptr};
+        QHBoxLayout *consoleLayout_{nullptr};
 
-        QWidget* centerWidget_{nullptr};
-        QWidget* painterWrapper_{nullptr};
-        QWidget* consoleWrapper_{nullptr};
+        QWidget *centerWidget_{nullptr};
+        QWidget *painterWrapper_{nullptr};
+        QWidget *consoleWrapper_{nullptr};
 
-        ToolBar* toolBar_{nullptr};
-        PainterWidget* painter_{nullptr};
-        CommandConsole* console_{nullptr};
+        ToolBar *toolBar_{nullptr};
+        PainterWidget *painter_{nullptr};
+        CommandConsole *console_{nullptr};
         qint64 activeID_{-1};
 
-        ToolbarNavigationWidget* navigationStrip_{nullptr};
+        ToolbarNavigationWidget *navigationStrip_{nullptr};
     };
 } // namespace UI
 

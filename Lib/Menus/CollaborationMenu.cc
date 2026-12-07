@@ -3,7 +3,6 @@
 #include <QEvent>
 
 
-
 UI::CollaborationMenu::CollaborationMenu(QWidget *parent)
     : UI::CustomMenu(parent) {
     setObjectName("collaborationMenu");

@@ -28,7 +28,7 @@ namespace {
 } // namespace
 
 
-UI::EditorPage::EditorPage(QWidget* parent)
+UI::EditorPage::EditorPage(QWidget *parent)
     : BaseEditorPage(parent) {
     setObjectName("ProjectPage");
 
@@ -37,13 +37,15 @@ UI::EditorPage::EditorPage(QWidget* parent)
 }
 
 
-qint64  UI::EditorPage::getActiveTabId() const {
+qint64 UI::EditorPage::getActiveTabId() const {
     return tabBar_->getActiveTabId();
 }
+
 
 void UI::EditorPage::setActiveTabId(qint64 id) {
     tabBar_->setActiveTabId(id);
 }
+
 
 UI::TabBar* UI::EditorPage::getTabBar() const { return tabBar_; }
 UI::TopBarEditor* UI::EditorPage::getTopBar() const { return topBar_; }
@@ -71,20 +73,23 @@ void UI::EditorPage::setupConnections() {
     connect(messengerButton_, &QPushButton::clicked, this, &EditorPage::openMessengerPanel);
 
     connect(topBar_, &TopBarEditor::projectTriggered,
-            this,    &EditorPage::onProjectAction);
-
+            this, &EditorPage::onProjectAction);
 }
 
 
-void UI::EditorPage::onProjectAction(UI::projectMenuType p)
-{
+void UI::EditorPage::onProjectAction(UI::projectMenuType p) {
     switch (p) {
-        case UI::projectMenuType::createFile: emit createFileFromMenuTriggered(); break;
-        case UI::projectMenuType::openFile:   openFileSlot();          break;
-        case UI::projectMenuType::exportFile: emit exportFileTriggered(); break;
-        case UI::projectMenuType::scriptFile: onOpenScriptSlot();      break;
+        case UI::projectMenuType::createFile: emit createFileFromMenuTriggered();
+            break;
+        case UI::projectMenuType::openFile: openFileSlot();
+            break;
+        case UI::projectMenuType::exportFile: emit exportFileTriggered();
+            break;
+        case UI::projectMenuType::scriptFile: onOpenScriptSlot();
+            break;
     }
 }
+
 
 void UI::EditorPage::createTopBar() {
     topBar_ = new TopBarEditor(this);
@@ -93,7 +98,7 @@ void UI::EditorPage::createTopBar() {
 
 
 void UI::EditorPage::createSideColumns() {
-    leftColumn_  = new SideMenu(mainArea_);
+    leftColumn_ = new SideMenu(mainArea_);
     rightColumn_ = new SideMenu(mainArea_);
 }
 
@@ -124,7 +129,6 @@ void UI::EditorPage::createWorkspace() {
 }
 
 
-
 void UI::EditorPage::createSideContainers() {
     infoContainer_ = new ContainerWidget(ContainerType::Side, Qt::Vertical);
     infoButton_ = infoContainer_->addButton(QIcon(":/Assets/icons/panel/info.png"));
@@ -147,7 +151,6 @@ void UI::EditorPage::assembleLayout() const {
     leftColumn_->hide();
     rightColumn_->hide();
 }
-
 
 
 void UI::EditorPage::updatePageSlot() {
@@ -182,7 +185,6 @@ void UI::EditorPage::openMessengerPanel() const {
 }
 
 
-
 void UI::EditorPage::onOpenScriptSlot() {
     const QString base = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     const QString path = QFileDialog::getOpenFileName(
@@ -195,6 +197,7 @@ void UI::EditorPage::onOpenScriptSlot() {
         qDebug() << "[UI] script selection cancelled";
     }
 }
+
 
 void UI::EditorPage::openFileSlot() {
     const QString base = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
@@ -232,12 +235,14 @@ void UI::EditorPage::onRenameTabSlot(ProjectData& data) const {
     tabBar_->renameTab(data);
 }
 
-void UI::EditorPage::changeEvent(QEvent* e) {
+
+void UI::EditorPage::changeEvent(QEvent *e) {
     if (e && e->type() == QEvent::LanguageChange) {
         translate();
     }
     BaseEditorPage::changeEvent(e);
 }
+
 
 void UI::EditorPage::translate() const {
     if (infoButton_) {
@@ -247,4 +252,3 @@ void UI::EditorPage::translate() const {
         messengerButton_->setToolTip(tr("Messenger"));
     }
 }
-

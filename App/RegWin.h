@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QCoreApplication>
 #include <QDebug>
+
 namespace AppUI {
     void registerFileAssociation() {
         const QString appPath = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());

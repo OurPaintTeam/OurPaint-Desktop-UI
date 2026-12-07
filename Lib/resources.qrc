@@ -11,7 +11,6 @@
 
         <file>Assets/icons/primitives/line.svg</file>
         <file>Assets/icons/primitives/polyline.svg</file>
-        <file>Assets/icons/primitives/infiniteLine.svg</file>
 
         <file>Assets/icons/primitives/circleByDiameter.svg</file>
         <file>Assets/icons/primitives/circleByRadius.svg</file>
@@ -53,6 +52,7 @@
         <file>Assets/icons/showHidePanels/left.svg</file>
         <file>Assets/icons/showHidePanels/tab.svg</file>
         <file>Assets/icons/showHidePanels/check.svg</file>
+        <file>Assets/icons/showHidePanels/downUp.svg</file>
         <file>Assets/icons/showHidePanels/home.svg</file>
 
         <file>Assets/icons/panel/info.png</file>

@@ -86,7 +86,7 @@ namespace UI {
         void initConstraintsLane();
         void initSignals();
         void setActiveTool(QPushButton *tool);
-        void addHintButton(QPushButton* button);
+        void addHintButton(QPushButton *button);
 
     private:
         // MENUS
@@ -118,7 +118,7 @@ namespace UI {
         struct ConstraintConfig {
             QString icon;
             QAction *action;
-            QPushButton* button;
+            QPushButton *button;
             ConstraintType type;
         };
 
@@ -131,7 +131,7 @@ namespace UI {
         QPushButton *overflowButton_{nullptr};
         QFrame *overflowPopup_{nullptr};
         QHBoxLayout *overflowLayout_{nullptr};
-        QHash<QPushButton*, QPair<ContainerWidget*, int>> overflowOrigins_;
+        QHash<QPushButton*, QPair<ContainerWidget*, int> > overflowOrigins_;
         QSet<QPushButton*> responsiveHiddenButtons_;
 
         QWidget *firstLaneWidget_{nullptr};

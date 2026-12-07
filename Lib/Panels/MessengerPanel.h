@@ -11,13 +11,13 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit MessengerPanel(QWidget* parent = nullptr);
+        explicit MessengerPanel(QWidget *parent = nullptr);
         void createButtonBack();
         QPushButton* getButtonBack() const;
 
     private:
-        QHBoxLayout* layout_{nullptr};
-        QPushButton* btnBack_{nullptr};
+        QHBoxLayout *layout_{nullptr};
+        QPushButton *btnBack_{nullptr};
     };
 } // namespace UI
 

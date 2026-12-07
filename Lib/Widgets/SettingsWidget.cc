@@ -232,7 +232,7 @@ UI::SettingsWidget::SettingsWidget(QWidget *parent)
 
 void UI::SettingsWidget::setSettings(const UI::Settings& settings) {
     applyingSettings_ = true;
-    for (const auto& b : bindings_){ b.write(settings);}
+    for (const auto& b: bindings_) { b.write(settings); }
     applyingSettings_ = false;
 
     updateConstraintAvailability(autoConstraintsCheck_->isChecked());
@@ -241,14 +241,13 @@ void UI::SettingsWidget::setSettings(const UI::Settings& settings) {
 
 UI::Settings UI::SettingsWidget::settings() const {
     Settings s;
-    for (const auto& b : bindings_) {b.read(s);}
+    for (const auto& b: bindings_) { b.read(s); }
     return s;
 }
 
 
-
 void UI::SettingsWidget::emitChange(const UI::SettingsField field) {
-    if (applyingSettings_){ return; }
+    if (applyingSettings_) { return; }
     emit settingsChanged(field, settings());
 }
 
@@ -349,41 +348,41 @@ void UI::SettingsWidget::buildBindings() {
     bindings_.clear();
 
     //  helper: bool checkbox в SnapSettings
-    auto addSnapBool = [this](QCheckBox* box, SettingsField field,
-                              bool SnapSettings::* member,
+    auto addSnapBool = [this](QCheckBox *box, SettingsField field,
+                              bool SnapSettings::*member,
                               std::function<void(bool)> extra = {}) {
         bindings_.push_back({
             field,
             [box, member](const Settings& s) { box->setChecked(s.snap.*member); },
-            [box, member](Settings& s)       { s.snap.*member = box->isChecked(); },
+            [box, member](Settings& s) { s.snap.*member = box->isChecked(); },
             [this, box, field, extra] {
                 connect(box, &QCheckBox::toggled, this,
-                    [this, field, extra](bool checked) {
-                        if (extra) extra(checked);
-                        emitChange(field);
-                    });
+                        [this, field, extra](bool checked) {
+                            if (extra) extra(checked);
+                            emitChange(field);
+                        });
             }
         });
     };
 
     // helper: bool checkbox в GeneralSettings
-    auto addGeneralBool = [this](QCheckBox* box, SettingsField field,
-                                 bool GeneralSettings::* member) {
+    auto addGeneralBool = [this](QCheckBox *box, SettingsField field,
+                                 bool GeneralSettings::*member) {
         bindings_.push_back({
             field,
             [box, member](const Settings& s) { box->setChecked(s.general.*member); },
-            [box, member](Settings& s)       { s.general.*member = box->isChecked(); },
+            [box, member](Settings& s) { s.general.*member = box->isChecked(); },
             [this, box, field] {
                 connect(box, &QCheckBox::toggled, this,
-                    [this, field](bool) { emitChange(field); });
+                        [this, field](bool) { emitChange(field); });
             }
         });
     };
 
     // helper: enum combo в GeneralSettings
-    auto addGeneralEnum = [this](QComboBox* combo, SettingsField field,
-                                     std::function<int(const GeneralSettings&)> getter,
-                                     std::function<void(GeneralSettings&, int)> setter) {
+    auto addGeneralEnum = [this](QComboBox *combo, SettingsField field,
+                                 std::function<int(const GeneralSettings&)> getter,
+                                 std::function<void(GeneralSettings&, int)> setter) {
         bindings_.push_back({
             field,
             [combo, getter](const Settings& s) {
@@ -394,14 +393,14 @@ void UI::SettingsWidget::buildBindings() {
             },
             [this, combo, field] {
                 connect(combo, &QComboBox::currentIndexChanged, this,
-                    [this, field](int) { emitChange(field); });
+                        [this, field](int) { emitChange(field); });
             }
         });
     };
 
     // helper: double + QSlider + QLineEdit
-    auto addDouble = [this](QSlider* slider, QLineEdit* edit, SettingsField field,
-                            double SnapSettings::* member) {
+    auto addDouble = [this](QSlider *slider, QLineEdit *edit, SettingsField field,
+                            double SnapSettings::*member) {
         bindings_.push_back({
             field,
             [slider, edit, member](const Settings& s) {
@@ -414,59 +413,58 @@ void UI::SettingsWidget::buildBindings() {
             },
             [this, slider, edit, field] {
                 connect(slider, &QSlider::valueChanged, this,
-                    [this, edit, field](int value) {
-                        const QSignalBlocker blocker(edit);
-                        edit->setText(formatStep(value / double(kSliderScale)));
-                        emitChange(field);
-                    });
+                        [this, edit, field](int value) {
+                            const QSignalBlocker blocker(edit);
+                            edit->setText(formatStep(value / double(kSliderScale)));
+                            emitChange(field);
+                        });
                 connect(edit, &QLineEdit::textEdited, this,
-                    [this, slider, field](const QString& text) {
-                        bool ok = false;
-                        const double v = text.toDouble(&ok);
-                        if (!ok || v < 0.0) return;
-                        const QSignalBlocker blocker(slider);
-                        slider->setValue(qBound(0, int(v * kSliderScale), kSliderMax));
-                        emitChange(field);
-                    });
+                        [this, slider, field](const QString& text) {
+                            bool ok = false;
+                            const double v = text.toDouble(&ok);
+                            if (!ok || v < 0.0) return;
+                            const QSignalBlocker blocker(slider);
+                            slider->setValue(qBound(0, int(v * kSliderScale), kSliderMax));
+                            emitChange(field);
+                        });
             }
         });
     };
 
     // SNAP: bools
-    addSnapBool(gridCheck_,            SettingsField::SnapGridEnabled,            &SnapSettings::gridEnabled);
-    addSnapBool(snapCheck_,            SettingsField::SnapEnabled,                &SnapSettings::snapEnabled);
+    addSnapBool(gridCheck_, SettingsField::SnapGridEnabled, &SnapSettings::gridEnabled);
+    addSnapBool(snapCheck_, SettingsField::SnapEnabled, &SnapSettings::snapEnabled);
     addSnapBool(autoConstraintsCheck_, SettingsField::SnapAutoConstraintsEnabled, &SnapSettings::autoConstraintsEnabled,
-        [this](bool checked) { updateConstraintAvailability(checked); });
-    addSnapBool(coincidentCheck_,      SettingsField::SnapCoincidentEnabled,      &SnapSettings::coincidentEnabled);
-    addSnapBool(parallelCheck_,        SettingsField::SnapParallelEnabled,        &SnapSettings::parallelEnabled);
-    addSnapBool(perpendicularCheck_,   SettingsField::SnapPerpendicularEnabled,   &SnapSettings::perpendicularEnabled);
-    addSnapBool(tangentCheck_,         SettingsField::SnapTangentEnabled,         &SnapSettings::tangentEnabled);
-    addSnapBool(horizontalCheck_,      SettingsField::SnapHorizontalEnabled,      &SnapSettings::horizontalEnabled);
-    addSnapBool(verticalCheck_,        SettingsField::SnapVerticalEnabled,        &SnapSettings::verticalEnabled);
-    addSnapBool(raysCheck_,            SettingsField::SnapRaysEnabled,            &SnapSettings::raysEnabled);
+                [this](bool checked) { updateConstraintAvailability(checked); });
+    addSnapBool(coincidentCheck_, SettingsField::SnapCoincidentEnabled, &SnapSettings::coincidentEnabled);
+    addSnapBool(parallelCheck_, SettingsField::SnapParallelEnabled, &SnapSettings::parallelEnabled);
+    addSnapBool(perpendicularCheck_, SettingsField::SnapPerpendicularEnabled, &SnapSettings::perpendicularEnabled);
+    addSnapBool(tangentCheck_, SettingsField::SnapTangentEnabled, &SnapSettings::tangentEnabled);
+    addSnapBool(horizontalCheck_, SettingsField::SnapHorizontalEnabled, &SnapSettings::horizontalEnabled);
+    addSnapBool(verticalCheck_, SettingsField::SnapVerticalEnabled, &SnapSettings::verticalEnabled);
+    addSnapBool(raysCheck_, SettingsField::SnapRaysEnabled, &SnapSettings::raysEnabled);
 
     //  GENERAL
     addGeneralBool(notificationsCheck_, SettingsField::GeneralNotificationsEnabled,
                    &GeneralSettings::notificationsEnabled);
 
     addGeneralEnum(languageCombo_, SettingsField::GeneralLanguage,
-        [](const GeneralSettings& g) { return static_cast<int>(g.language); },
-        [](GeneralSettings& g, int i) { g.language = static_cast<LanguageType>(i); });
+                   [](const GeneralSettings& g) { return static_cast<int>(g.language); },
+                   [](GeneralSettings& g, int i) { g.language = static_cast<LanguageType>(i); });
 
     addGeneralEnum(solverCombo_, SettingsField::GeneralSolver,
-        [](const GeneralSettings& g) { return static_cast<int>(g.solver); },
-        [](GeneralSettings& g, int i) { g.solver = static_cast<SolverType>(i); });
+                   [](const GeneralSettings& g) { return static_cast<int>(g.solver); },
+                   [](GeneralSettings& g, int i) { g.solver = static_cast<SolverType>(i); });
 
     //SNAP: doubles
     addDouble(gridStepSlider_, gridStepEdit_, SettingsField::SnapGridStep, &SnapSettings::gridStep);
-    addDouble(snapStepSlider_, snapStepEdit_, SettingsField::SnapStep,     &SnapSettings::snapStep);
+    addDouble(snapStepSlider_, snapStepEdit_, SettingsField::SnapStep, &SnapSettings::snapStep);
 }
-
 
 
 void UI::SettingsWidget::wireSignals() {
     buildBindings();
-    for (const auto& b : bindings_) {b.wire();}
+    for (const auto& b: bindings_) { b.wire(); }
     updateConstraintAvailability(autoConstraintsCheck_->isChecked());
 }
 
@@ -501,7 +499,7 @@ void UI::SettingsWidget::translate() const {
 }
 
 
-void UI::SettingsWidget::showPage(int index) {
+void UI::SettingsWidget::showPage(int index) const {
     pages_->setCurrentIndex(index);
     generalButton_->setChecked(index == 0);
     snapButton_->setChecked(index == 1);

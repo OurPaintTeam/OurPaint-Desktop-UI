@@ -27,9 +27,11 @@ void UI::BaseEditorWindow::setHintConstraintTools(const QVector<ConstraintType>&
     if (editorPage_) { editorPage_->setHintConstraintTools(vecTools); }
 }
 
+
 void UI::BaseEditorWindow::takeOffHint() {
     if (editorPage_) { editorPage_->takeOffHint(); }
 }
+
 
 void UI::BaseEditorWindow::setActiveID(const qint64& id) {
     if (editorPage_) { editorPage_->setActiveID(id); }
@@ -50,11 +52,7 @@ void UI::BaseEditorWindow::setQWindowRender(QWindow *engine) const {
 }
 
 
-
-
 void UI::BaseEditorWindow::initEditor(BaseEditorPage *editorPage) {
     editorPage_ = editorPage;
     setCentralWidget(editorPage_);
-
-
 }

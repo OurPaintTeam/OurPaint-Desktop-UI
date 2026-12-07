@@ -1,6 +1,7 @@
 #ifndef OURPAINT_SETTINGSTYPES_H
 #define OURPAINT_SETTINGSTYPES_H
 #include <QMetaType>
+
 namespace UI {
     enum class SolverType {
         ML,
@@ -69,9 +70,10 @@ namespace UI {
         GeneralSettings general;
         SnapSettings snap;
     };
-
 }
 
 Q_DECLARE_METATYPE(UI::Settings)
+
+
 Q_DECLARE_METATYPE(UI::SettingsField);
 #endif //OURPAINT_SETTINGSTYPES_H

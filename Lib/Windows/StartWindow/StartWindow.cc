@@ -14,7 +14,7 @@ namespace {
 } // namespace
 
 
-UI::StartWindow::StartWindow(QWidget* parent)
+UI::StartWindow::StartWindow(QWidget *parent)
     : BaseWindow(parent) {
     initUI();
 }
@@ -33,13 +33,12 @@ void UI::StartWindow::initUI() {
 
     connect(startPage_, &StartPage::openFileTriggered, this, &StartWindow::openFileTriggered);
     connect(startPage_, &StartPage::createFileTriggered, this, &StartWindow::createFileTriggered);
-    if (auto* files = startPage_->getFilesListWidget()) {
+    if (auto *files = startPage_->getFilesListWidget()) {
         connect(files, &FilesListWidget::pressFileTriggered, this,
                 [this](qint64 id) { emit openFileByIDTriggered(id, false); });
         connect(files, &FilesListWidget::renameFileTriggered, this, &StartWindow::renameFileTriggered);
         connect(files, &FilesListWidget::deleteFileTriggered, this, &StartWindow::deleteFileTriggered);
     }
-
 }
 
 

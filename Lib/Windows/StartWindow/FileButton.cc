@@ -9,8 +9,8 @@
 #include "DocumentTypes.h"
 
 
-UI::FileButton::FileButton( const ProjectData& file,
-                            QWidget* parent)
+UI::FileButton::FileButton(const ProjectData& file,
+                           QWidget *parent)
     : QPushButton(parent),
       nameLabel_(new QLabel(file.name, this)),
       pathLabel_(new QLabel(file.fullPath, this)),
@@ -58,13 +58,13 @@ UI::FileButton::FileButton( const ProjectData& file,
 
     nameStack_->addWidget(edit_);
 
-    QHBoxLayout* topSectionLayout = new QHBoxLayout();
+    QHBoxLayout *topSectionLayout = new QHBoxLayout();
     topSectionLayout->setContentsMargins(0, 0, 0, 0);
     topSectionLayout->setSpacing(5);
 
     topSectionLayout->addWidget(nameContainer_, 1);
 
-    QHBoxLayout* buttonsLayout = new QHBoxLayout();
+    QHBoxLayout *buttonsLayout = new QHBoxLayout();
     buttonsLayout->setContentsMargins(0, 0, 0, 0);
     buttonsLayout->setSpacing(2);
     buttonsLayout->addStretch();
@@ -95,7 +95,7 @@ UI::FileButton::FileButton( const ProjectData& file,
     connect(renameBtn_, &QPushButton::clicked, this, &FileButton::startRenameInline);
 
     connect(deleteBtn_, &QPushButton::clicked, this, [this]() {
-        auto* confirmDialog = new UI::ConfirmDialog(tr("Delete file %1?").arg(getName()), tr("Yes"), tr("No"), this);
+        auto *confirmDialog = new UI::ConfirmDialog(tr("Delete file %1?").arg(getName()), tr("Yes"), tr("No"), this);
         connect(confirmDialog, &UI::ConfirmDialog::yesClicked, this, [this]() {
             emit deleteFileRequested(fileId_);
         });
@@ -113,8 +113,8 @@ UI::FileButton::FileButton( const ProjectData& file,
     translate();
 }
 
-bool UI::FileButton::eventFilter(QObject* obj, QEvent* event)
-{
+
+bool UI::FileButton::eventFilter(QObject *obj, QEvent *event) {
     if (obj == nameLabel_) {
         if (event->type() == QEvent::MouseButtonDblClick) {
             startRenameInline();
@@ -125,8 +125,8 @@ bool UI::FileButton::eventFilter(QObject* obj, QEvent* event)
     return QPushButton::eventFilter(obj, event);
 }
 
-void UI::FileButton::startRenameInline()
-{
+
+void UI::FileButton::startRenameInline() {
     editing_ = true;
     edit_->setText(getName());
     nameStack_->setCurrentWidget(edit_);
@@ -134,8 +134,8 @@ void UI::FileButton::startRenameInline()
     edit_->selectAll();
 }
 
-void UI::FileButton::finishRenameInline()
-{
+
+void UI::FileButton::finishRenameInline() {
     if (!editing_) {
         return;
     }
@@ -145,33 +145,36 @@ void UI::FileButton::finishRenameInline()
     const QString newName = edit_->text().trimmed();
 
     if (!newName.isEmpty() && newName != getName()) {
-        emit renameFileRequested(fileId_,newName);
+        emit renameFileRequested(fileId_, newName);
     }
 
     nameStack_->setCurrentWidget(nameLabel_);
 }
 
 
-void UI::FileButton::cancelRenameInline()
-{
+void UI::FileButton::cancelRenameInline() {
     editing_ = false;
     nameStack_->setCurrentWidget(nameLabel_);
 }
+
 
 QString UI::FileButton::getName() const {
     return nameLabel_->text();
 }
 
+
 QString UI::FileButton::getPath() const {
     return pathLabel_->text();
 }
 
-void UI::FileButton::changeEvent(QEvent* e) {
+
+void UI::FileButton::changeEvent(QEvent *e) {
     if (e && e->type() == QEvent::LanguageChange) {
         translate();
     }
     QWidget::changeEvent(e);
 }
+
 
 void UI::FileButton::translate() const {
     if (renameBtn_) {

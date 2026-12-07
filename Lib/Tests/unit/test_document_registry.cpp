@@ -1,8 +1,10 @@
 #include <QtTest>
 #include "../Core/DocumentRegistry.h"
 
+
 class DocumentRegistryTest final : public QObject {
     Q_OBJECT
+
 private slots:
     void initiallyEmpty();
     void insertsAndReadsDocument();
@@ -16,11 +18,13 @@ private slots:
     void supportsLargeDocumentIds();
 };
 
+
 void DocumentRegistryTest::initiallyEmpty() {
     UI::DocumentRegistry registry;
     QVERIFY(!registry.contains(1));
     QCOMPARE(registry.project(1).id, UI::DocumentId(-1));
 }
+
 
 void DocumentRegistryTest::insertsAndReadsDocument() {
     UI::DocumentRegistry registry;
@@ -33,6 +37,7 @@ void DocumentRegistryTest::insertsAndReadsDocument() {
     QCOMPARE(actual.name, input.name);
 }
 
+
 void DocumentRegistryTest::upsertUpdatesNameAndPath() {
     UI::DocumentRegistry registry;
     registry.upsert({7, QStringLiteral("/old/file.op"), QStringLiteral("Old")});
@@ -40,6 +45,7 @@ void DocumentRegistryTest::upsertUpdatesNameAndPath() {
     QCOMPARE(registry.project(7).fullPath, QStringLiteral("/new/file.op"));
     QCOMPARE(registry.project(7).name, QStringLiteral("New"));
 }
+
 
 void DocumentRegistryTest::emptyPathPreservesExistingPath() {
     UI::DocumentRegistry registry;
@@ -50,6 +56,7 @@ void DocumentRegistryTest::emptyPathPreservesExistingPath() {
     QCOMPARE(result.name, QStringLiteral("Renamed"));
 }
 
+
 void DocumentRegistryTest::rejectsNegativeId() {
     UI::DocumentRegistry registry;
     registry.upsert({-1, QStringLiteral("/bad"), QStringLiteral("Bad")});
@@ -57,6 +64,7 @@ void DocumentRegistryTest::rejectsNegativeId() {
     QVERIFY(!registry.contains(-1));
     QVERIFY(!registry.contains(-99));
 }
+
 
 void DocumentRegistryTest::removeExistingAndUnknownDocument() {
     UI::DocumentRegistry registry;
@@ -69,6 +77,7 @@ void DocumentRegistryTest::removeExistingAndUnknownDocument() {
     QCOMPARE(registry.project(2).name, QStringLiteral("Two"));
 }
 
+
 void DocumentRegistryTest::clearRemovesAllDocuments() {
     UI::DocumentRegistry registry;
     registry.upsert({1, {}, QStringLiteral("One")});
@@ -77,6 +86,7 @@ void DocumentRegistryTest::clearRemovesAllDocuments() {
     QVERIFY(!registry.contains(1));
     QVERIFY(!registry.contains(2));
 }
+
 
 void DocumentRegistryTest::replaceReplacesAndDeduplicates() {
     UI::DocumentRegistry registry;
@@ -95,6 +105,7 @@ void DocumentRegistryTest::replaceReplacesAndDeduplicates() {
     QVERIFY(!registry.contains(-1));
 }
 
+
 void DocumentRegistryTest::missingProjectReturnsDefaultValue() {
     UI::DocumentRegistry registry;
     const auto result = registry.project(1234);
@@ -103,6 +114,7 @@ void DocumentRegistryTest::missingProjectReturnsDefaultValue() {
     QVERIFY(result.name.isEmpty());
 }
 
+
 void DocumentRegistryTest::supportsLargeDocumentIds() {
     UI::DocumentRegistry registry;
     constexpr UI::DocumentId id = 900000000000LL;
@@ -110,6 +122,7 @@ void DocumentRegistryTest::supportsLargeDocumentIds() {
     QVERIFY(registry.contains(id));
     QCOMPARE(registry.project(id).id, id);
 }
+
 
 QTEST_APPLESS_MAIN(DocumentRegistryTest)
 #include "test_document_registry.moc"

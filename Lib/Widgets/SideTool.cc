@@ -6,7 +6,7 @@
 #include "ToolTypes.h"
 
 
-UI::SideTool::SideTool(QWidget* parent)
+UI::SideTool::SideTool(QWidget *parent)
     : QWidget(parent),
       layout_(new QVBoxLayout(this)) {
     constexpr auto sizeW = 32;
@@ -27,7 +27,7 @@ UI::SideTool::SideTool(QWidget* parent)
 }
 
 
-void UI::SideTool::addContainer(ContainerWidget* c) const {
+void UI::SideTool::addContainer(ContainerWidget *c) const {
     if (c != nullptr && slot_ != nullptr) {
         slot_->insert(c);
     }

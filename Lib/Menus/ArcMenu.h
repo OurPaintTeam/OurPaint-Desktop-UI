@@ -14,7 +14,6 @@ namespace UI {
         QAction* arcCenter() const;
         QAction* arc3Points() const;
         QAction* arcRadius() const;
-        QAction* arcSettings() const;
 
     protected:
         void translate() const override;
@@ -23,7 +22,6 @@ namespace UI {
         QAction *arcCenter_{nullptr};
         QAction *arc3Points_{nullptr};
         QAction *arcRadius_{nullptr};
-        QAction *arcSettings_{nullptr};
     };
 } // namespace UI
 

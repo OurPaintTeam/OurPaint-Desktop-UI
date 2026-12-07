@@ -2,9 +2,11 @@
 #include "NotificationWidget.h"
 #include <QTimer>
 
-UI::NotificationManager::NotificationManager(QWidget* anchorWidget, QObject* parent)
+
+UI::NotificationManager::NotificationManager(QWidget *anchorWidget, QObject *parent)
     : QObject(parent), anchorWidget_(anchorWidget) {
 }
+
 
 void UI::NotificationManager::addNotification(const QString& text) {
     if (!enabled_) {

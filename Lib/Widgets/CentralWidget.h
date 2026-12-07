@@ -9,7 +9,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit CentralWidget(QWidget* parent = nullptr);
+        explicit CentralWidget(QWidget *parent = nullptr);
     };
 } // namespace UI
 

@@ -11,7 +11,7 @@ namespace {
     constexpr int K_CHECK_MARK_RIGHT_MARGIN_PX = 10;
 } // namespace
 
-UI::MenuButton::MenuButton(const QString& text, QMenu* menu, QWidget* parent)
+UI::MenuButton::MenuButton(const QString& text, QMenu *menu, QWidget *parent)
     : QPushButton(text, parent), menu_(menu) {
     setCheckable(true);
     setFocusPolicy(Qt::NoFocus);
@@ -24,7 +24,6 @@ UI::MenuButton::MenuButton(const QString& text, QMenu* menu, QWidget* parent)
     setFont(f);
 
     if (menu) {
-
         connect(menu, &QMenu::aboutToShow, this, [this]() {
             setChecked(true);
         });
@@ -50,14 +49,14 @@ void UI::MenuButton::setInitialFromMenu() {
 }
 
 
-void UI::MenuButton::bindMenu(QMenu* menu) {
+void UI::MenuButton::bindMenu(QMenu *menu) {
     menu_ = menu;
     if (!menu_) {
         return;
     }
 
 
-    for (auto* action: menu_->actions()) {
+    for (auto *action: menu_->actions()) {
         connect(action, &QAction::triggered, this, [this, action]() {
             if (acceptChange_) {
                 applyAction(action);
@@ -82,7 +81,7 @@ void UI::MenuButton::setChange(const bool acceptChange) {
 }
 
 
-void UI::MenuButton::paintEvent(QPaintEvent* event) {
+void UI::MenuButton::paintEvent(QPaintEvent *event) {
     QPushButton::paintEvent(event);
 
     if (menu_ && draw_) {
@@ -105,7 +104,7 @@ void UI::MenuButton::paintEvent(QPaintEvent* event) {
 }
 
 
-void UI::MenuButton::mousePressEvent(QMouseEvent* e) {
+void UI::MenuButton::mousePressEvent(QMouseEvent *e) {
     if (e->button() == Qt::LeftButton) {
         if (!openLeftClick_) {
             emit leftClickedTriggered(activeAction_);
@@ -143,7 +142,7 @@ void UI::MenuButton::mousePressEvent(QMouseEvent* e) {
 }
 
 
-void UI::MenuButton::wheelEvent(QWheelEvent* event) {
+void UI::MenuButton::wheelEvent(QWheelEvent *event) {
     if (!acceptChange_) {
         event->ignore();
         return;
@@ -196,19 +195,19 @@ void UI::MenuButton::wheelEvent(QWheelEvent* event) {
 }
 
 
-void UI::MenuButton::applyAction(const QAction* action) {
-  if (!action) {
-    return;
-  }
+void UI::MenuButton::applyAction(const QAction *action) {
+    if (!action) {
+        return;
+    }
 
-  if (!action->icon().isNull()) {
-    setIcon(action->icon());
-    setText(QString());
-  } else {
-    setIcon(QIcon());
-    setText(action->text());
-  }
+    if (!action->icon().isNull()) {
+        setIcon(action->icon());
+        setText(QString());
+    } else {
+        setIcon(QIcon());
+        setText(action->text());
+    }
 
-  setToolTip(action->text());
-  activeAction_ = action;
+    setToolTip(action->text());
+    activeAction_ = action;
 }

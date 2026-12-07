@@ -16,7 +16,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit StartWindow(QWidget* parent = nullptr);
+        explicit StartWindow(QWidget *parent = nullptr);
         ~StartWindow() override = default;
 
         void initUI() override;
@@ -31,9 +31,9 @@ namespace UI {
         void deleteFileTriggered(const qint64 id);
 
     private:
-        QWidget* contentWidget_{nullptr};
-        QVBoxLayout* rootLayout_{nullptr};
-        StartPage* startPage_{nullptr};
+        QWidget *contentWidget_{nullptr};
+        QVBoxLayout *rootLayout_{nullptr};
+        StartPage *startPage_{nullptr};
     };
 } // namespace UI
 
