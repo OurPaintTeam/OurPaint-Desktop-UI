@@ -4,7 +4,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Widgets Gui Network OpenGL Svg)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets Gui Network OpenGLWidgets Svg)
 
 include(GNUInstallDirs)
 
@@ -15,8 +15,10 @@ endif()
 
 add_executable(OurPaintApp WIN32
         main.cc
-        RenderEngine.cc
-        RenderEngine.h
+        Render.cc
+        Render.h
+        RenderWidget.cc
+        RenderWidget.h
         Controller.cc
         Controller.h
         ${APP_ICON_RC}
@@ -26,6 +28,7 @@ add_executable(OurPaintApp WIN32
 target_link_libraries(OurPaintApp PRIVATE
         Qt6::Core
         Qt6::Gui
+        Qt6::OpenGLWidgets
         Qt6::Widgets
         Qt6::Network
         OurPaint::UI

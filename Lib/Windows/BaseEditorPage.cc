@@ -35,13 +35,6 @@ UI::PainterWidget* UI::BaseEditorPage::getRenderWidget() const { return painter_
 QLabel* UI::BaseEditorPage::getStatisticsField() const { return toolBar_ ? toolBar_->getStatisticsField() : nullptr; }
 
 
-void UI::BaseEditorPage::setQOpenGLPainter(QOpenGLWindow *engine) const {
-    if (painter_) {
-        painter_->setQOpenGL(engine);
-    }
-}
-
-
 void UI::BaseEditorPage::setQWindowRender(QWindow *engine) const {
     if (painter_) {
         painter_->setQWindowRender(engine);

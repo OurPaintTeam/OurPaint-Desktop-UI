@@ -7,12 +7,14 @@
 #include "CommandConsole.h"
 #include "DocumentTypes.h"
 #include "EditorPage.h"
+#include "LightEditorWindow.h"
 #include "SettingsTypes.h"
 #include "ToolTypes.h"
 
 class QWidget;
 class QWindow;
 class QLineEdit;
+class QOpenGLWidget;
 
 namespace UI {
     class PainterWidget;
@@ -38,12 +40,12 @@ namespace UI {
 
         void showStartWindow();
         void showLightEditorWindow(const ProjectData& data, QWindow *window);
+        void showLightEditorWindow(const ProjectData& data, QOpenGLWidget *window);
         void showEditorWindow(const ProjectData& data, QWindow *window);
+        void showEditorWindow(const ProjectData& data, QOpenGLWidget *render);
         void setRenderWindow(QWindow *window, DocumentId id) const;
 
         void addTabSlot(const ProjectData& data);
-        void requestOpenFilePath(const QString& path);
-        void requestCreateFile(const QString& name);
         void setStartPageFiles(const QVector<ProjectData>& files);
 
         void setActiveTab(DocumentId id);
@@ -69,7 +71,8 @@ namespace UI {
         void takeOffHintConstraintTools(DocumentId id = -1) const;
 
     signals:
-        void createFileTriggered(const QString& path);
+        void createFileTriggered();
+        void createTabTriggered(const QString& name);
         void openFileTriggered(const QString& path);
         void openFileByIDTriggered(DocumentId id);
 
@@ -91,13 +94,17 @@ namespace UI {
 
         void lightEditorRequested(DocumentId id);
         void lightEditorCloseRequested(DocumentId id);
+        void lightEditorReturnedToTab(DocumentId id);
 
     private:
         void ensureMainWindow();
         UI::BaseEditorPage* editorPageFor(DocumentId id) const;
         void connectMainWindowSignals();
         void connectSettingsWidget(const SettingsWidget *widget) const;
+        void createLightEditorWindow(const ProjectData& data, QOpenGLWidget *render);
         void createLightEditorWindow(const ProjectData& data, QWindow *window);
+        UI::LightEditorWindow* createLightEditorWindowInternal(const ProjectData& data, QWindow *windowRender);
+        void connectLightEditorSignals(LightEditorWindow *window, const DocumentId& id);
         void removeLightEditorWindow(DocumentId id);
         void returnTabFromLight(DocumentId id);
         void shutdownFloatingWindows();

@@ -51,8 +51,7 @@ void UI::MainWindow::initUI() {
         });
     }
     if (editorPageWidget_) {
-        connect(editorPageWidget_, &EditorPage::createFileFromMenuTriggered, this,
-                &MainWindow::createFileFromMenuTriggered);
+
         connect(editorPageWidget_, &EditorPage::openFileTriggered, this, [this](const QString& path) {
             emit openFileTriggered(QFileInfo(path).absoluteFilePath());
         });
@@ -72,6 +71,10 @@ void UI::MainWindow::initUI() {
             });
             connect(toolbar, &ToolBar::toolsTriggered, this, [this](ToolsType t) {
                 emit toolTriggered(getActiveTabId(), t);
+            });
+
+            connect(editorPageWidget_->getTabBar(), &TabBar::allTabsCloseTriggered, this, [this]() {
+                showStartPage();
             });
         }
     }
@@ -129,7 +132,7 @@ void UI::MainWindow::showEditorPage() {
 }
 
 
-qint64 UI::MainWindow::getActiveTabId() const {
+UI::DocumentId UI::MainWindow::getActiveTabId() const {
     return editorPageWidget_ ? editorPageWidget_->getActiveTabId() : -1;
 }
 

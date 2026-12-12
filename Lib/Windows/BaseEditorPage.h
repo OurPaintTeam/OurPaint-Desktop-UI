@@ -36,8 +36,7 @@ namespace UI {
         UI::PainterWidget* getRenderWidget() const;
         QLabel* getStatisticsField() const;
         ~BaseEditorPage() override = default;
-
-        void setQOpenGLPainter(QOpenGLWindow *engine) const;
+        
         void setQWindowRender(QWindow *engine) const;
         void setActiveTool(ToolsType tool);
         void setActiveTool(PrimitiveType tool);

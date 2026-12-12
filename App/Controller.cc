@@ -1,379 +1,202 @@
 #include "Controller.h"
-#include "RenderEngine.h"
+#include "Render.h"
 #include "../Lib/Core/UIManager.h"
-#include "../Lib/Core/ToolTypes.h"
 #include <QDebug>
-#include "../Lib/PopUp/ConfirmDialog.h"
-#include "../Lib/PopUp/PathInputWidget.h"
 #include <QDir>
 #include <QFileInfo>
-#include <QSettings>
-#include <QWindow>
-#include <QLineEdit>
-#include <QCursor>
 #include <algorithm>
-#include <clocale>
-#include <QSet>
-
-#include "SettingsTypes.h"
-
-namespace {
-    constexpr int kMaxProjectNameLength = 128;
-    constexpr int kMaxCommandLinePaths = 64;
-    constexpr qsizetype kMaxProjectPathLength = 32768;
-
-
-    bool isValidProjectName(const QString& name) {
-        if (name.isEmpty() || name.size() > kMaxProjectNameLength ||
-            name == QStringLiteral(".") || name == QStringLiteral("..") ||
-            name.endsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char(' ')) ||
-            name.contains(QLatin1Char('/')) || name.contains(QLatin1Char('\\'))) {
-            return false;
-        }
-
-        static const QString invalidCharacters = QStringLiteral("<>:\"|?*");
-        for (const QChar character: name) {
-            if (character.isNull() || !character.isPrint() || invalidCharacters.contains(character)) {
-                return false;
-            }
-        }
-
-        const QString deviceName = name.section(QLatin1Char('.'), 0, 0).toUpper();
-        static const QSet<QString> reservedNames = {
-            QStringLiteral("CON"), QStringLiteral("PRN"), QStringLiteral("AUX"),
-            QStringLiteral("NUL"), QStringLiteral("COM1"), QStringLiteral("COM2"),
-            QStringLiteral("COM3"), QStringLiteral("COM4"), QStringLiteral("COM5"),
-            QStringLiteral("COM6"), QStringLiteral("COM7"), QStringLiteral("COM8"),
-            QStringLiteral("COM9"), QStringLiteral("LPT1"), QStringLiteral("LPT2"),
-            QStringLiteral("LPT3"), QStringLiteral("LPT4"), QStringLiteral("LPT5"),
-            QStringLiteral("LPT6"), QStringLiteral("LPT7"), QStringLiteral("LPT8"),
-            QStringLiteral("LPT9")
-        };
-        return !reservedNames.contains(deviceName);
-    }
-
-
-    QString defaultProjectPath(const QString& name) {
-        return QDir::homePath() + QStringLiteral("/%1.ourp").arg(name);
-    }
-}
 
 namespace AppUI {
+
     Controller::Controller(QObject *parent)
         : QObject(parent), ui_(new UI::UIManager(this)) {
-        setlocale(LC_ALL, "");
-        connectApi();
         initProjects();
-        loadSettings();
-        ui_->setStartPageFiles(allProjects());
-        ui_->showStartWindow();
-        qDebug() << "[Controller] Start window ready; projects:" << projects_.size();
-    }
+        connectApi();
 
+        QVector<UI::ProjectData> all;
+        all.reserve(projects_.size());
+        for (const auto& p: projects_) all.push_back(p);
+        ui_->setStartPageFiles(all);
+        ui_->showStartWindow();
+    }
 
     Controller::~Controller() = default;
 
-
     void Controller::initProjects() {
         projects_.clear();
-
-        for (int i = 0; i < 10; ++i) {
+        for (int i = 1; i <= 10; ++i) {
             UI::ProjectData p;
             p.id = i;
-            p.name = QStringLiteral("Project%1").arg(i + 1); // Project1 .. Project10
-            p.fullPath = defaultProjectPath(p.name);
+            p.name = QStringLiteral("Project%1").arg(i);
+            p.fullPath = QDir::homePath() + QStringLiteral("/%1.ourp").arg(p.name);
             projects_.insert(p.id, p);
         }
-
-        nextId_ = 1;
-        nextProjectNumber_ = 11;
-        qDebug() << "[Controller] preloaded projects:" << projects_.size();
+        nextId_ = 11;
     }
 
+    void Controller::connectWidgetSignals(RenderWidget* widget) {
+        connect(widget, &RenderWidget::primitiveAdded, this,
+            [this, widget](UI::DocumentId id, const Primitive& prim) {
+                documentPrimitives_[id].push_back(prim);
+                widget->setPrimitives(documentPrimitives_[id]);
+            });
+    }
 
-    QString Controller::ensureUniqueName(const QString& requested) const {
-        QSet<QString> existing;
-        for (const auto& p: projects_) existing.insert(p.name.toCaseFolded());
+    void Controller::setActiveTool(RenderWidget::Tool tool) {
+        activeTool_ = tool;
+        if (mainSession_.widget) {
+            mainSession_.widget->setTool(tool);
+        }
+        for (auto& s : lightSessions_) {
+            if (s.widget) {
+                s.widget->setTool(tool);
+            }
+        }
+    }
 
-        if (!requested.isEmpty() && !existing.contains(requested.toCaseFolded())) {
-            return requested;
+    void Controller::openInMain(UI::DocumentId id) {
+        if (!projects_.contains(id)) { return; }
+
+        if (!mainSession_.widget) {
+            mainSession_.widget = new AppUI::RenderWidget();
+            mainSession_.widget->setTool(activeTool_);
+            connectWidgetSignals(mainSession_.widget);
+            ui_->showEditorWindow(projects_.value(id), mainSession_.widget);
+        } else {
+            ui_->addTabSlot(projects_.value(id));
         }
 
-        int n = nextProjectNumber_;
-        QString candidate;
-        do {
-            candidate = QStringLiteral("Project%1").arg(n++);
-        } while (existing.contains(candidate.toCaseFolded()));
-        return candidate;
+
+
+        if (!mainSession_.docIds.contains(id)) {
+            mainSession_.docIds.push_back(id);
+        }
+
+        setActiveTab(id);
+
+        qDebug() << "[Main] opened id:" << id;
     }
 
+    void Controller::openInLight(UI::DocumentId id) {
+        if (!projects_.contains(id)) { return; }
 
-    UI::DocumentId Controller::createProject(const QString& requestedName, const bool asTab) {
-        QString name = requestedName.trimmed();
-
-        if (name.isEmpty()) {
-            name = ensureUniqueName(QString()); // Project11, Project12, …
-        } else {
-            if (!isValidProjectName(name)) {
-                qWarning() << "[Create] rejected: invalid project name";
-                return -1;
+        for (const auto& s: std::as_const(lightSessions_)) {
+            if (s.docId == id) {
+                qDebug() << "[Light] already open, id:" << id;
+                return;
             }
-            for (const auto& p: projects_) {
-                if (p.name.compare(name, Qt::CaseInsensitive) == 0) {
-                    qWarning() << "[Create] rejected: name already exists:" << name;
-                    return -1;
+        }
+
+        auto *renderWidget = new AppUI::RenderWidget();
+        renderWidget->setTool(activeTool_);
+        connectWidgetSignals(renderWidget);
+
+        ui_->showLightEditorWindow(projects_.value(id), renderWidget);
+
+        renderWidget->setActiveDocument(id);
+        renderWidget->setPrimitives(documentPrimitives_.value(id));
+
+        lightSessions_.push_back({id, renderWidget});
+        qDebug() << "[Light] opened, id:" << id;
+    }
+
+    void Controller::moveMainToLight(UI::DocumentId id) {
+        mainSession_.docIds.removeAll(id);
+        openInLight(id);
+    }
+
+    void Controller::moveLightToMain(UI::DocumentId id) {
+        for (int i = 0; i < lightSessions_.size(); ++i) {
+            if (lightSessions_[i].docId == id) {
+                lightSessions_.removeAt(i);
+                break;
+            }
+        }
+        openInMain(id);
+    }
+
+    void Controller::forgetDocument(UI::DocumentId id) {
+        mainSession_.docIds.removeAll(id);
+        for (int i = lightSessions_.size() - 1; i >= 0; --i) {
+            if (lightSessions_[i].docId == id) {
+                lightSessions_.removeAt(i);
+            }
+        }
+        documentPrimitives_.remove(id);
+    }
+
+    void Controller::setActiveTab(UI::DocumentId id) {
+        if (mainSession_.docIds.contains(id) && mainSession_.widget) {
+            mainSession_.widget->setActiveDocument(id);
+            mainSession_.widget->setPrimitives(documentPrimitives_.value(id));
+        } else {
+            for (auto& s : lightSessions_) {
+                if (s.docId == id && s.widget) {
+                    s.widget->setActiveDocument(id);
+                    s.widget->setPrimitives(documentPrimitives_.value(id));
                 }
             }
         }
+    }
 
-        UI::ProjectData project;
-        project.id = nextId_++; // 1, 2, 3 …
-        project.name = name;
-        project.fullPath = defaultProjectPath(name);
-        projects_.insert(project.id, project);
-
-        if (name.startsWith(QStringLiteral("Project"))) {
-            bool ok = false;
-            const int n = name.mid(7).toInt(&ok);
-            if (ok && n >= nextProjectNumber_) nextProjectNumber_ = n + 1;
+    UI::DocumentId Controller::createProject(const QString& requestedName, bool asTab) {
+        QString name = requestedName.trimmed();
+        if (name.isEmpty()) {
+            name = QStringLiteral("Project%1").arg(nextId_);
         }
+
+        UI::ProjectData p;
+        p.id = nextId_++;
+        p.name = name;
+        p.fullPath = QDir::homePath() + QStringLiteral("/%1.ourp").arg(p.name);
+        projects_.insert(p.id, p);
 
         if (asTab) {
-            qDebug() << "[Create tab] success:" << name << "id:" << project.id;
-            ui_->addTabSlot(project);
+            openInMain(p.id);
         } else {
-            qDebug() << "[Create file] success:" << name << "id:" << project.id;
-            ui_->showEditorWindow(project, new RenderEngine());
+            openInLight(p.id);
         }
-        return project.id;
+        return p.id;
     }
-
-
-    UI::ProjectData Controller::projectData(const UI::DocumentId id) const {
-        return projects_.value(id);
-    }
-
-
-    QVector<UI::ProjectData> Controller::allProjects() const {
-        QVector<UI::ProjectData> out;
-        out.reserve(projects_.size());
-        for (const auto& p: projects_) out.push_back(p);
-        return out;
-    }
-
-
-    void Controller::loadSettings() {
-        UI::Settings s;
-        s.snap.gridStep = 1.0;
-        s.snap.snapStep = 1.0;
-        s.general.solver = UI::SolverType::DOGLEG;
-        s.snap.gridEnabled = true;
-        s.snap.snapEnabled = true;
-        s.general.notificationsEnabled = true;
-        ui_->setSettings(s);
-    }
-
 
     void Controller::connectApi() {
-#define LOG0(signal, label) connect(ui_, &UI::UIManager::signal, this, [](){ qDebug() << label; })
-        LOG0(saveDocumentTriggered, "[UI signal] saveTriggered");
-        LOG0(saveAllDocumentsTriggered, "[UI signal] saveAllTriggered");
-        LOG0(settingsChanged, "[UI signal] settingsChanged");
-        LOG0(windowClosed, "[UI signal] windowClosed");
-#undef LOG0
 
-        connect(ui_, &UI::UIManager::lightEditorRequested, this, [this](UI::DocumentId id) {
-            qDebug() << "[UI signal] lightEditorRequested" << id;
-            if (!projects_.contains(id)) {
-                qWarning() << "[Light] unknown id" << id;
-                return;
-            }
-            ui_->showLightEditorWindow(projects_.value(id), new RenderEngine());
+        connect(ui_, &UI::UIManager::openFileByIDTriggered, this, &Controller::openInMain);
+        connect(ui_, &UI::UIManager::activeDocumentTriggered, this, &Controller::setActiveTab);
+        connect(ui_, &UI::UIManager::createTabTriggered, this, [this](const QString& name) {
+            createProject(name, true);
+        });
+
+        connect(ui_, &UI::UIManager::createFileTriggered, this, [this]() {
+            createProject("ddd", true);
         });
 
         connect(ui_, &UI::UIManager::openFileTriggered, this, [this](const QString& path) {
-            qDebug() << "[UI signal] openFileTriggered" << path;
-
-            UI::ProjectData project;
-            project.id = nextId_++;
-            project.fullPath = path;
-            project.name = ensureUniqueName(QFileInfo(path).completeBaseName());
-            projects_.insert(project.id, project);
-
-            ui_->showEditorWindow(project, new RenderEngine());
-            ui_->setActiveTool(UI::ToolsType::None);
-            ui_->setDOF(4);
-            qDebug() << "[Controller] editor opened for" << project.fullPath
-                    << "as" << project.name << "id:" << project.id;
+            QFileInfo info(path);
+            UI::ProjectData p;
+            p.id = nextId_++;
+            p.name = info.completeBaseName();
+            p.fullPath = path;
+            projects_.insert(p.id, p);
+            openInMain(p.id);
         });
 
-        connect(ui_, &UI::UIManager::openFileByIDTriggered, this, [this](UI::DocumentId id) {
-            qDebug() << "[UI signal] openFileByIDTriggered" << id;
-            if (!projects_.contains(id)) {
-                qWarning() << "[Open by id] unknown project id" << id;
-                return;
-            }
-            ui_->showEditorWindow(projects_.value(id), new RenderEngine());
-            ui_->setActiveTool(UI::ToolsType::None);
-            ui_->setDOF(4);
-        });
-        connect(ui_, &UI::UIManager::deleteDocumentRequested, this, [this](UI::DocumentId id) {
-            const bool fromStart = ui_->isActiveStartWindow();
-            qDebug() << "[UI signal] deleteDocumentRequested" << id
-                    << "context:" << (fromStart ? "start" : "editor");
+        connect(ui_, &UI::UIManager::closeDocumentRequested, this, &Controller::forgetDocument);
+        connect(ui_, &UI::UIManager::deleteDocumentRequested, this, &Controller::forgetDocument);
 
-            if (!projects_.contains(id)) {
-                qWarning() << "[Delete] unknown project id" << id;
-                return;
-            }
+        connect(ui_, &UI::UIManager::lightEditorRequested, this, &Controller::moveMainToLight);
+        connect(ui_, &UI::UIManager::lightEditorReturnedToTab, this, &Controller::moveLightToMain);
 
-            projects_.remove(id);
-
-            ui_->deleteTabSlot(id);
-
-            ui_->setStartPageFiles(allProjects());
-
-            if (!fromStart && ui_->getActiveTabId() < 0) {
-                ui_->showStartWindow();
+        connect(ui_, &UI::UIManager::primitiveTriggered, this, [this](UI::DocumentId, UI::PrimitiveType t) {
+            switch (t) {
+                case UI::PrimitiveType::Point: setActiveTool(RenderWidget::Tool::Point); break;
+                case UI::PrimitiveType::Line: setActiveTool(RenderWidget::Tool::Line); break;
+                case UI::PrimitiveType::CircleByRadius: setActiveTool(RenderWidget::Tool::Circle); break;
+                case UI::PrimitiveType::ArcThreePoints:
+                case UI::PrimitiveType::ArcByRadius:
+                case UI::PrimitiveType::ArcByDiameter: setActiveTool(RenderWidget::Tool::Arc); break;
+                default: break;
             }
         });
-        connect(ui_, &UI::UIManager::renameDocumentRequested, this,
-                [this](UI::DocumentId id, const QString& n) {
-                    const QString name = n.trimmed();
-                    const bool fromStart = ui_->isActiveStartWindow();
-                    qDebug() << "[UI signal] renameDocumentRequested" << id << name
-                            << "context:" << (fromStart ? "start" : "editor");
-
-                    if (!isValidProjectName(name)) {
-                        qWarning() << "[Rename] rejected: invalid project name";
-                        return;
-                    }
-                    if (!projects_.contains(id)) {
-                        qWarning() << "[Rename] rejected: unknown project id" << id;
-                        return;
-                    }
-                    for (const auto& other: projects_) {
-                        if (other.id != id &&
-                            other.name.compare(name, Qt::CaseInsensitive) == 0) {
-                            qWarning() << "[Rename] rejected: name already exists:" << name;
-                            return;
-                        }
-                    }
-
-                    UI::ProjectData& target = projects_[id];
-                    target.name = name;
-                    target.fullPath = defaultProjectPath(name);
-
-                    if (name.startsWith(QStringLiteral("Project"))) {
-                        bool ok = false;
-                        const int num = name.mid(7).toInt(&ok);
-                        if (ok && num >= nextProjectNumber_) nextProjectNumber_ = num + 1;
-                    }
-
-                    ui_->setStartPageFiles(allProjects());
-
-                    ui_->renameTabSlot(projects_[id]);
-
-                    qDebug() << "[Rename] success:" << id << name
-                            << "from" << (fromStart ? "start" : "editor");
-                });
-        connect(ui_, &UI::UIManager::createFileTriggered, this,
-                [this](const QString& requestedName) {
-                    const bool asTab = !requestedName.trimmed().isEmpty();
-                    createProject(requestedName, asTab);
-                });
-        connect(ui_, &UI::UIManager::sentCommandTriggered, this, [](UI::DocumentId id, const QString& cmd) {
-            qDebug() << "[UI signal] sentCommandTriggered" << id << cmd;
-        });
-        connect(ui_, &UI::UIManager::primitiveTriggered, this, [](UI::DocumentId id, UI::PrimitiveType t) {
-            qDebug() << "[UI signal] primitiveTriggered" << id << int(t);
-        });
-        connect(ui_, &UI::UIManager::constraintTriggered, this, [](UI::DocumentId id, UI::ConstraintType t) {
-            qDebug() << "[UI signal] constraintTriggered" << id << int(t);
-        });
-        connect(ui_, &UI::UIManager::toolsTriggered, this, [](UI::DocumentId id, UI::ToolsType t) {
-            qDebug() << "[UI signal] toolsTriggered" << id << int(t);
-        });
-        connect(ui_, &UI::UIManager::activeDocumentTriggered, this, [](UI::DocumentId id) {
-            qDebug() << "[UI signal] activeTabTriggered" << id;
-        });
-        connect(ui_, &UI::UIManager::closeDocumentRequested, this, [this](UI::DocumentId id) {
-            qDebug() << "[UI signal] closeTabRequested" << id;
-            ui_->closeTabSlot(id);
-        });
-        connect(ui_, &UI::UIManager::scriptTriggered, this, [](const QString& path) {
-            const QFileInfo info(path);
-            if (info.exists() && info.isFile() && info.isReadable()) {
-                qDebug() << "[Script] opened:" << info.absoluteFilePath();
-            } else {
-                qWarning() << "[Script] invalid path:" << path;
-            }
-        });
-        connect(ui_, &UI::UIManager::lightEditorCloseRequested, this, [](UI::DocumentId id) {
-            qDebug() << "[UI signal] lightEditorCloseRequested" << id;
-        });
-        connect(ui_, &UI::UIManager::saveDocumentTriggered, this, &Controller::showSaveQuestion);
-        connect(ui_, &UI::UIManager::saveAllDocumentsTriggered, this, &Controller::showSaveQuestion);
-    }
-
-
-    void Controller::showSaveQuestion() {
-        auto *question = new UI::ConfirmDialog(tr("Do you want to save changes before continuing?"),
-                                               tr("Yes"), tr("No"));
-        question->setAttribute(Qt::WA_DeleteOnClose);
-        connect(question, &UI::ConfirmDialog::yesClicked, this, [this]() {
-            auto *pathDialog = new UI::PathInputWidget(tr("Enter the full path to save the project:"), nullptr,
-                                                       UI::PathMode::SaveOurp);
-            pathDialog->setAttribute(Qt::WA_DeleteOnClose);
-            pathDialog->setWindowTitle(tr("Save project"));
-            connect(pathDialog, &UI::InputWidget::inputEnteredTriggered, this, [](const QString& path) {
-                const QString cleanPath = QDir::cleanPath(path.trimmed());
-                if (cleanPath.isEmpty()) {
-                    qWarning() << "[Save] cancelled: empty path";
-                    return;
-                }
-                qDebug() << "[Save] destination selected:" << cleanPath;
-                qWarning() <<
-                        "[Save] project serialization is not connected in this project build; no file was written";
-            });
-            pathDialog->move(QCursor::pos());
-            pathDialog->show();
-            qDebug() << "[Save] user chose Yes; waiting for destination";
-        });
-        connect(question, &UI::ConfirmDialog::noClicked, this, []() { qDebug() << "[Save] user chose No"; });
-        connect(question, &UI::ConfirmDialog::cancelClicked, this, []() { qDebug() << "[Save] user cancelled"; });
-        question->move(QCursor::pos());
-        question->show();
-    }
-
-
-    void Controller::openFilesFromCommandLine(const QStringList& paths) {
-        if (paths.size() > kMaxCommandLinePaths) {
-            qWarning() << "[Controller] rejected too many project paths";
-            return;
-        }
-
-        QSet<QString> openedPaths;
-        for (const QString& path: paths) {
-            if (path.trimmed().isEmpty() || path.size() > kMaxProjectPathLength) {
-                qWarning() << "[Controller] rejected invalid project path";
-                continue;
-            }
-
-            const QFileInfo info(path);
-            if (info.suffix().compare(QStringLiteral("ourp"), Qt::CaseInsensitive) != 0 ||
-                !info.exists() || !info.isFile() || !info.isReadable()) {
-                qWarning() << "[Controller] rejected project path:" << path;
-                continue;
-            }
-
-            const QString canonicalPath = info.canonicalFilePath();
-            if (canonicalPath.isEmpty() || openedPaths.contains(canonicalPath)) {
-                continue;
-            }
-
-            openedPaths.insert(canonicalPath);
-            ui_->requestOpenFilePath(canonicalPath);
-        }
     }
 }

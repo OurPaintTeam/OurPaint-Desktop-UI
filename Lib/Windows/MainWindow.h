@@ -35,7 +35,7 @@ namespace UI {
         void renameTabSlot(qint64 id, const QString& newName) const;
         void showStartPage();
         void showEditorPage();
-        qint64 getActiveTabId() const;
+        UI::DocumentId getActiveTabId() const;
         void setActiveTabId(qint64 id);
         void setActiveTool(ToolsType tool) const;
         void setActiveTool(PrimitiveType tool) const;
@@ -65,15 +65,14 @@ namespace UI {
     signals:
         void closeApplicationTriggered();
         void createFileFromTabTriggered(const QString& name);
-        void createFileFromMenuTriggered();
         void openFileTriggered(const QString& fullPath);
-        void activeTabTriggered(qint64 id);
-        void closeTabTriggered(qint64 id);
-        void deleteTabTriggered(qint64 id);
-        void renameTabTriggered(qint64 id, const QString& newName);
-        void primitiveToolTriggered(qint64 id, PrimitiveType type);
-        void constraintToolTriggered(qint64 id, ConstraintType type);
-        void toolTriggered(qint64 id, ToolsType type);
+        void activeTabTriggered(DocumentId id);
+        void closeTabTriggered(DocumentId id);
+        void deleteTabTriggered(DocumentId id);
+        void renameTabTriggered(DocumentId id, const QString& newName);
+        void primitiveToolTriggered(DocumentId id, PrimitiveType type);
+        void constraintToolTriggered(DocumentId id, ConstraintType type);
+        void toolTriggered(DocumentId id, ToolsType type);
 
     protected:
         void closeEvent(QCloseEvent *event) override;

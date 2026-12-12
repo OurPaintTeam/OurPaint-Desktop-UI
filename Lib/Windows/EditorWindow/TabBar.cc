@@ -147,6 +147,7 @@ void UI::TabBar::onTabMenuAction(UI::tabMenuType type) {
     switch (type) {
         case UI::tabMenuType::deleteTab: {
             if (contextTab_) {
+                removeTab(contextTab_);
                 emit removeTabTriggered(contextTab_->getFileId());
             }
             break;
@@ -161,6 +162,7 @@ void UI::TabBar::onTabMenuAction(UI::tabMenuType type) {
 
         case UI::tabMenuType::closeTab: {
             if (contextTab_) {
+                closeTabSlot(contextTab_->getFileId());
                 emit closeTabTriggered(contextTab_->getFileId());
             }
             break;
@@ -169,7 +171,10 @@ void UI::TabBar::onTabMenuAction(UI::tabMenuType type) {
         case UI::tabMenuType::closeAllTabs: {
             QList<qint64> ids;
             for (auto *tab: tabs_) { ids.append(tab->getFileId()); }
-            for (qint64 id: ids) { emit closeTabTriggered(id); }
+            for (qint64 id: ids) {
+                closeTabSlot(id);
+                emit closeTabTriggered(id);
+            }
             break;
         }
 
@@ -180,7 +185,10 @@ void UI::TabBar::onTabMenuAction(UI::tabMenuType type) {
 
             QList<qint64> ids;
             for (int i = index + 1; i < tabs_.size(); ++i) { ids.append(tabs_[i]->getFileId()); }
-            for (qint64 id: ids) { emit closeTabTriggered(id); }
+            for (qint64 id: ids) {
+                closeTabSlot(id);
+                emit closeTabTriggered(id);
+            }
             break;
         }
 
@@ -191,7 +199,10 @@ void UI::TabBar::onTabMenuAction(UI::tabMenuType type) {
 
             QList<qint64> ids;
             for (int i = 0; i < index; ++i) { ids.append(tabs_[i]->getFileId()); }
-            for (qint64 id: ids) { emit closeTabTriggered(id); }
+            for (qint64 id: ids) {
+                 closeTabSlot(id);
+                emit closeTabTriggered(id);
+            }
             break;
         }
 
@@ -202,7 +213,10 @@ void UI::TabBar::onTabMenuAction(UI::tabMenuType type) {
             for (auto *tab: tabs_) {
                 if (tab != contextTab_) { ids.append(tab->getFileId()); }
             }
-            for (qint64 id: ids) { emit closeTabTriggered(id); }
+            for (qint64 id: ids) {
+                closeTabSlot(id);
+                emit closeTabTriggered(id);
+            }
             break;
         }
     }
@@ -223,11 +237,13 @@ void UI::TabBar::addTabSlot(const ProjectData& data) {
 
     connect(tab, &UI::TabWidget::closeRequestedTriggered, this,
             [this](TabWidget *tab) {
+                closeTabSlot(tab->getFileId());
                 emit closeTabTriggered(tab->getFileId());
             });
 
     connect(tab, &UI::TabWidget::draggedOutTriggered, this,
             [this](TabWidget *draggedTab) {
+                closeTabSlot(draggedTab->getFileId());
                 emit openLightEditorWindowTriggered(draggedTab->getFileId());
             });
 

@@ -13,8 +13,6 @@
 #include "CommandConsole.h"
 #include <QFileInfo>
 
-#include "App/RenderEngine.h"
-
 
 void UI::UIManager::connectMainWindowSignals() {
     connect(mainWindow_, &FramelessWindow::saveRequested,
@@ -36,12 +34,7 @@ void UI::UIManager::connectMainWindowSignals() {
             });
 
     connect(mainWindow_, &MainWindow::createFileFromTabTriggered,
-            this, &UIManager::createFileTriggered);
-
-    connect(mainWindow_, &MainWindow::createFileFromMenuTriggered,
-            this, [this]() {
-                emit createFileTriggered(QString());
-            });
+            this, &UIManager::createTabTriggered);
 
     connect(mainWindow_, &MainWindow::openFileTriggered,
             this, &UIManager::openFileTriggered);
@@ -90,9 +83,7 @@ void UI::UIManager::connectMainWindowSignals() {
         }
 
         connect(startPage, &StartPage::createFileRequested,
-                this, [this]() {
-                    emit createFileTriggered(QString());
-                });
+                 this, &UIManager::createFileTriggered);
     }
 
     if (!editorPage) {
@@ -109,16 +100,17 @@ void UI::UIManager::connectMainWindowSignals() {
                 });
     }
 
-    connect(editorPage, &EditorPage::returnToStartPageTriggered,
-            this, &UIManager::showStartWindow);
-
-    if (auto *top = editorPage->getTopBar()) {
+    if (const auto *top = editorPage->getTopBar()) {
         connect(top, &TopBarEditor::projectTriggered,
-                this, [this](projectMenuType action) {
+                this, [this](const projectMenuType action) {
                     if (action == projectMenuType::saveFile) {
                         emit saveDocumentTriggered(mainWindow_->getActiveTabId());
                     } else if (action == projectMenuType::saveAll) {
                         emit saveAllDocumentsTriggered();
+                    } else if (action == projectMenuType::createFile) {
+                        emit createFileTriggered();
+                    }
+                    else if (action == projectMenuType::exportFile) {
                     }
                 });
 

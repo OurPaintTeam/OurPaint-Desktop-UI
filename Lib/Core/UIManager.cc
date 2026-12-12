@@ -85,7 +85,9 @@ void UI::UIManager::setDOF(const int value, const DocumentId id) const {
 
 
 void UI::UIManager::ensureMainWindow() {
-    if (mainWindow_) { return; }
+    if (mainWindow_) {
+        return;
+    }
     mainWindow_ = new MainWindow;
     mainWindow_->setAttribute(Qt::WA_DeleteOnClose, false);
     connectMainWindowSignals();
@@ -118,8 +120,18 @@ void UI::UIManager::addTabSlot(const ProjectData& data) {
 
 
 void UI::UIManager::showEditorWindow(const ProjectData& data, QWindow *window) {
+    ensureMainWindow();
     if (window != nullptr) {
         mainWindow_->getEditorPage()->getRenderWidget()->setQWindowRender(window);
+    }
+    addTabSlot(data);
+}
+
+
+void UI::UIManager::showEditorWindow(const ProjectData& data, QOpenGLWidget *render) {
+    ensureMainWindow();
+    if (render) {
+        mainWindow_->getEditorPage()->getRenderWidget()->setQOpenGLRender(render);
     }
     addTabSlot(data);
 }
@@ -134,15 +146,13 @@ void UI::UIManager::showLightEditorWindow(const ProjectData& data, QWindow *wind
 }
 
 
-void UI::UIManager::requestOpenFilePath(const QString& path) {
-    if (!path.trimmed().isEmpty()) {
-        emit openFileTriggered(QFileInfo(path).absoluteFilePath());
-    }
-}
-
-
-void UI::UIManager::requestCreateFile(const QString& name) {
-    emit createFileTriggered(name);
+void UI::UIManager::showLightEditorWindow(const ProjectData& data, QOpenGLWidget *render) {
+    // Floating editors share the main window's single SettingsWidget.
+    // Ensure its owner exists before constructing a floating editor.
+    if (!render) { return; }
+    ensureMainWindow();
+    documents_->upsert(data);
+    createLightEditorWindow(data, render);
 }
 
 

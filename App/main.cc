@@ -209,7 +209,7 @@ int main(int argc, char *argv[]) {
                                                                   received.append(path);
                                                               }
                                                               if (!received.isEmpty()) {
-                                                                  controller.openFilesFromCommandLine(received);
+                                                                //  controller.openFilesFromCommandLine(received);
                                                               }
                                                           }
                                                       }
@@ -220,7 +220,7 @@ int main(int argc, char *argv[]) {
     }
 
     if (!filePaths.isEmpty()) {
-        controller.openFilesFromCommandLine(filePaths);
+      //  controller.openFilesFromCommandLine(filePaths);
     }
 
     return QApplication::exec();

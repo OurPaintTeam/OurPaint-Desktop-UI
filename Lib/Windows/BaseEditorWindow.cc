@@ -38,13 +38,6 @@ void UI::BaseEditorWindow::setActiveID(const qint64& id) {
 }
 
 
-void UI::BaseEditorWindow::setQOpenGLPainter(QOpenGLWindow *engine) const {
-    if (editorPage_) {
-        editorPage_->setQOpenGLPainter(engine);
-    }
-}
-
-
 void UI::BaseEditorWindow::setQWindowRender(QWindow *engine) const {
     if (editorPage_) {
         editorPage_->setQWindowRender(engine);

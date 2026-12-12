@@ -19,7 +19,6 @@ namespace UI {
 
         enum class TopBarHit { None, Client, Caption, Maximize };
 
-
         TopBarHit hitTestTopBar(const QPoint& posInWindow) const;
 
         void setMaximizeButtonHovered(bool hovered);

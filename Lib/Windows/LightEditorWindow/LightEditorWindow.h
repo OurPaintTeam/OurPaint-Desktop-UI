@@ -33,12 +33,10 @@ namespace UI {
         void setName(const QString& name);
         void setSettingsWidget(SettingsWidget *widget) const;
         const ProjectData& projectData() const;
-        void requestHighlights(bool enabled);
+
     signals:
-        void closeRequested(qint64 id);
-        void saveRequested(qint64 id);
-        void highlightStateRequested(qint64 id, bool enabled);
-        void windowClosed();
+        void closeRequested(DocumentId id);
+        void saveRequested(DocumentId id);
 
     protected:
         void closeEvent(QCloseEvent *event) override;

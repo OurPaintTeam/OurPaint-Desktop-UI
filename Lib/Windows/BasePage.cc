@@ -11,6 +11,7 @@ namespace {
 UI::BasePage::BasePage(QWidget *parent)
     : QWidget(parent) {
     setAttribute(Qt::WA_StyledBackground, true);
+    setObjectName("BasePage");
 }
 
 
@@ -20,5 +21,6 @@ void UI::BasePage::initBasePage() {
     mainLayout_->setSpacing(LAYOUT_SPACING);
 
     mainArea_ = new QWidget(this);
+    mainArea_->setObjectName("MainArea");
     mainLayout_->addWidget(mainArea_, 1);
 }

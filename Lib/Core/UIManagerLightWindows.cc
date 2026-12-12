@@ -14,61 +14,91 @@
 #include <QCursor>
 #include <QLabel>
 
+#include "PainterWidget.h"
+
+void UI::UIManager::createLightEditorWindow(const ProjectData& data, QOpenGLWidget *render) {
+    if (!render) { return ; }
+    const auto *window = createLightEditorWindowInternal(data, nullptr);
+    if (!window) { return ; }
+
+    const auto *page = window->getEditorPage();
+    if (!page) { return ; }
+    const auto *painter = page->getPainterWidget();
+    if (!painter) { return ; }
+    painter->setQOpenGLRender(render);
+}
 
 void UI::UIManager::createLightEditorWindow(const ProjectData& data, QWindow *windowRender) {
+    createLightEditorWindowInternal(data, windowRender);
+}
+
+
+UI::LightEditorWindow* UI::UIManager::createLightEditorWindowInternal(
+        const ProjectData& data, QWindow *windowRender) {
+
+    if (!windows_) { return nullptr; }
+
     bool created = false;
     auto *window = windows_->create(data, &created);
-    if (!window) { return; }
+    if (!window) { return nullptr; }
+
     if (!created) {
         window->show();
         window->raise();
         window->activateWindow();
-        return;
+        return window;
     }
 
-    if (windowRender != nullptr) {
-        window->getEditorPage()->setQWindowRender(windowRender);
+    if (windowRender) {
+        if (const auto *page = window->getEditorPage()) {
+            page->setQWindowRender(windowRender);
+        }
     }
 
-    connect(window, &FramelessWindow::saveRequested, this, [this, id = data.id]() { emit saveDocumentTriggered(id); });
-    connect(window, &FramelessWindow::saveAllRequested, this, [this]() { emit saveAllDocumentsTriggered(); });
-    connect(window, &LightEditorWindow::closeRequested, this, &UIManager::lightEditorCloseRequested);
-    // Closing a floating editor is equivalent to moving its document back
-    // into the main tab bar. Explicit deletion still goes through deleteTabSlot().
-    connect(window, &LightEditorWindow::windowClosed, this, [this, id = data.id]() {
+    connectLightEditorSignals(window, data.id);
+
+    if (mainWindow_) { mainWindow_->closeTabSlot(data.id); }
+
+    window->move(QCursor::pos());
+    window->show();
+    window->raise();
+    window->activateWindow();
+    return window;
+}
+
+void UI::UIManager::connectLightEditorSignals(LightEditorWindow* window, const DocumentId& id) {
+    connect(window, &FramelessWindow::saveRequested,
+            this, [this, id]() { emit saveDocumentTriggered(id); });
+    connect(window, &FramelessWindow::saveAllRequested,
+            this, [this]() { emit saveAllDocumentsTriggered(); });
+    connect(window, &LightEditorWindow::closeRequested, this, [this, id]() {
         if (!shuttingDown_) {
             returnTabFromLight(id);
         } else {
             removeLightEditorWindow(id);
         }
     });
-    if (const auto *page = qobject_cast<LightEditorPage*>(window->getEditorPage())) {
-        if (const auto *top = page->getTopBar()) {
-            if (mainWindow_) { window->setSettingsWidget(mainWindow_->getSettingsWidget()); }
-            connect(top, &TopBarLightEditor::returnLightEditorWindowTriggered,
-                    this, [this, id = data.id]() { returnTabFromLight(id); });
-        }
-        if (auto *console = page->getCommandConsole()) {
-            connect(console, &CommandConsole::sentCommandTriggered, this,
-                    [this, id = data.id](const QString& command) { emit sentCommandTriggered(id, command); });
-        }
-        if (auto *toolbar = page->getToolBar()) {
-            connect(toolbar, &ToolBar::primitiveTriggered, this, [this, id = data.id](PrimitiveType type) {
-                emit primitiveTriggered(id, type);
-            });
-            connect(toolbar, &ToolBar::constraintTriggered, this, [this, id = data.id](ConstraintType type) {
-                emit constraintTriggered(id, type);
-            });
-            connect(toolbar, &ToolBar::toolsTriggered, this, [this, id = data.id](ToolsType type) {
-                emit toolsTriggered(id, type);
-            });
-        }
+
+    const auto *page = qobject_cast<LightEditorPage*>(window->getEditorPage());
+    if (!page) { return; }
+
+    if (const auto *top = page->getTopBar()) {
+        if (mainWindow_) { window->setSettingsWidget(mainWindow_->getSettingsWidget()); }
+        connect(top, &TopBarLightEditor::returnLightEditorWindowTriggered,
+                this, [this, id]() { returnTabFromLight(id); });
     }
-    if (mainWindow_) { mainWindow_->closeTabSlot(data.id); }
-    window->move(QCursor::pos());
-    window->show();
-    window->raise();
-    window->activateWindow();
+    if (auto *console = page->getCommandConsole()) {
+        connect(console, &CommandConsole::sentCommandTriggered,
+                this, [this, id](const QString& command) { emit sentCommandTriggered(id, command); });
+    }
+    if (auto *toolbar = page->getToolBar()) {
+        connect(toolbar, &ToolBar::primitiveTriggered,
+                this, [this, id](PrimitiveType type) { emit primitiveTriggered(id, type); });
+        connect(toolbar, &ToolBar::constraintTriggered,
+                this, [this, id](ConstraintType type) { emit constraintTriggered(id, type); });
+        connect(toolbar, &ToolBar::toolsTriggered,
+                this, [this, id](ToolsType type) { emit toolsTriggered(id, type); });
+    }
 }
 
 
@@ -77,17 +107,15 @@ void UI::UIManager::removeLightEditorWindow(DocumentId id) {
     if (!window) { return; }
     window->disconnect(this);
     windows_->remove(id);
+    emit removeLightEditorWindow(id);
 }
 
 
 void UI::UIManager::returnTabFromLight(DocumentId id) {
     auto *window = windows_->find(id);
     if (!window || !documents_->contains(id)) { return; }
-
-    const ProjectData project = window->projectData();
-    documents_->upsert(project);
-    addTabSlot(project);
     removeLightEditorWindow(id);
+    emit lightEditorReturnedToTab(id);
 }
 
 

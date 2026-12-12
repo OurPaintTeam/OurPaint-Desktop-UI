@@ -50,10 +50,6 @@ qint64 UI::LightEditorWindow::id() const {
 const UI::ProjectData& UI::LightEditorWindow::projectData() const { return projectData_; }
 
 
-void UI::LightEditorWindow::requestHighlights(const bool enabled) {
-    emit highlightStateRequested(projectData_.id, enabled);
-}
-
 
 UI::BaseEditorPage* UI::LightEditorWindow::getEditorPage() const { return lightEditorPage_; }
 
@@ -86,5 +82,5 @@ void UI::LightEditorWindow::takeOffHintConstraintTools() const {
 void UI::LightEditorWindow::closeEvent(QCloseEvent *event) {
     emit closeRequested(projectData_.id);
     BaseEditorWindow::closeEvent(event);
-    if (event->isAccepted()) { emit windowClosed(); }
+    if (event->isAccepted()) { emit closeRequested(projectData_.id); }
 }

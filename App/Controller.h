@@ -2,41 +2,60 @@
 #define OURPAINT_APP_CONTROLLER_H
 
 #include <QObject>
-#include <QStringList>
-#include <QVector>
-#include <QSet>
 #include <QMap>
+#include <QVector>
 #include "../Lib/Core/DocumentTypes.h"
+#include "Primitives.h"
+#include "RenderWidget.h" // Для RenderWidget::Tool
 
-namespace UI {
-    class UIManager;
-}
+namespace UI { class UIManager; }
 
 namespace AppUI {
+    class Render;
+
+    struct SessionMain {
+        QVector<UI::DocumentId> docIds;
+        RenderWidget* widget{nullptr};
+    };
+
+    struct SessionLight {
+        UI::DocumentId docId{-1};
+        RenderWidget* widget{nullptr};
+    };
+
     class Controller final : public QObject {
         Q_OBJECT
-
     public:
-        explicit Controller(QObject *parent = nullptr);
+        explicit Controller(QObject* parent = nullptr);
         ~Controller() override;
 
-        void initProjects();
-        QString ensureUniqueName(const QString& requested) const;
-        UI::DocumentId createProject(const QString& requestedName, bool asTab);
-        UI::ProjectData projectData(UI::DocumentId id) const;
-        void openFilesFromCommandLine(const QStringList& paths);
         UI::UIManager* ui() const { return ui_; }
 
     private:
+        void initProjects();
         void connectApi();
-        QVector<UI::ProjectData> allProjects() const;
-        void loadSettings();
-        void showSaveQuestion();
+        void connectWidgetSignals(RenderWidget* widget);
 
-        UI::UIManager *ui_{nullptr};
+        void openInMain(UI::DocumentId id);
+        void openInLight(UI::DocumentId id);
+        void moveMainToLight(UI::DocumentId id);
+        void moveLightToMain(UI::DocumentId id);
+        void forgetDocument(UI::DocumentId id);
+        void setActiveTab(UI::DocumentId id);
+        UI::DocumentId createProject(const QString& requestedName, bool asTab);
+
+    
+        void setActiveTool(RenderWidget::Tool tool);
+
+        UI::UIManager* ui_{nullptr};
         QMap<UI::DocumentId, UI::ProjectData> projects_;
-        qint64 nextId_{1};
-        int nextProjectNumber_{11};
+        QMap<UI::DocumentId, QVector<Primitive>> documentPrimitives_;
+
+        SessionMain mainSession_;
+        QVector<SessionLight> lightSessions_;
+
+        UI::DocumentId nextId_{11};
+        RenderWidget::Tool activeTool_{RenderWidget::Tool::Line};
     };
 }
 #endif

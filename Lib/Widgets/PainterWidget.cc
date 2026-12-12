@@ -3,6 +3,7 @@
 #include <QMainWindow>
 #include <QOpenGLWindow>
 #include <QVBoxLayout>
+#include <QtOpenGLWidgets/QOpenGLWidget>
 
 
 UI::PainterWidget::PainterWidget(QWidget *parent) : QWidget(parent), layout_(new QVBoxLayout(this)) {
@@ -15,41 +16,33 @@ UI::PainterWidget::PainterWidget(QWidget *parent) : QWidget(parent), layout_(new
 }
 
 
-void UI::PainterWidget::setQOpenGL(QOpenGLWindow *renderWindow) {
-    if (!renderWindow) { return; }
-    if (renderWidget_) {
-        layout_->removeWidget(renderWidget_);
-        renderWidget_->deleteLater();
-        renderWidget_ = nullptr;
+void UI::PainterWidget::setQOpenGLRender(QOpenGLWidget* newWidget) const {
+    if (!newWidget) return;
+
+    while (const auto item = layout_->takeAt(0)) {
+        if (const auto w = item->widget()) {
+            w->deleteLater();
+        }
+        delete item;
     }
-    // OpenGL setup
-    QSurfaceFormat format;
-    format.setRenderableType(QSurfaceFormat::OpenGL);
-    format.setVersion(3, 3);
-    format.setProfile(QSurfaceFormat::CoreProfile);
-    constexpr auto depth = 24;
-    constexpr auto stencil = 8;
-    format.setDepthBufferSize(depth);
-    format.setStencilBufferSize(stencil);
-    format.setSwapBehavior(QSurfaceFormat::DoubleBuffer);
 
-    renderWindow->setFormat(format);
-
-    renderWidget_ = QWidget::createWindowContainer(renderWindow, this);
-    renderWidget_->setFocusPolicy(Qt::StrongFocus);
-    layout_->addWidget(renderWidget_);
+    layout_->addWidget(newWidget);
 }
-
 
 void UI::PainterWidget::setQWindowRender(QWindow *renderWindow) {
     if (!renderWindow) { return; }
-    if (renderWidget_) {
-        layout_->removeWidget(renderWidget_);
-        renderWidget_->deleteLater();
-        renderWidget_ = nullptr;
+
+    while (const auto item = layout_->takeAt(0)) {
+        if (const auto w = item->widget()) {
+            w->deleteLater();
+        }
+        delete item;
     }
-    renderWidget_ = QWidget::createWindowContainer(renderWindow, this);
-    renderWidget_->setFocusPolicy(Qt::StrongFocus);
-    layout_->addWidget(renderWidget_);
-    renderWidget_->setObjectName("RenderWidget");
+
+    const auto renderWidget = QWidget::createWindowContainer(renderWindow, this);
+    if (!renderWidget) { return; }
+
+    renderWidget->setFocusPolicy(Qt::StrongFocus);
+    renderWidget->setObjectName(QStringLiteral("RenderWidget"));
+    layout_->addWidget(renderWidget);
 }

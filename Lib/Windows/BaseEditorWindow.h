@@ -31,7 +31,6 @@ namespace UI {
 
         void setActiveID(const qint64& id);
 
-        void setQOpenGLPainter(QOpenGLWindow *engine) const;
         void setQWindowRender(QWindow *engine) const;
 
     protected:

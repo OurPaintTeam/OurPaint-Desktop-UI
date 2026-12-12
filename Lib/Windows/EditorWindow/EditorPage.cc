@@ -77,16 +77,23 @@ void UI::EditorPage::setupConnections() {
 }
 
 
-void UI::EditorPage::onProjectAction(UI::projectMenuType p) {
+void UI::EditorPage::onProjectAction(const UI::projectMenuType p) {
     switch (p) {
-        case UI::projectMenuType::createFile: emit createFileFromMenuTriggered();
+        case UI::projectMenuType::createFile:
             break;
-        case UI::projectMenuType::openFile: openFileSlot();
+        case UI::projectMenuType::openFile:
+            openFileSlot();
             break;
-        case UI::projectMenuType::exportFile: emit exportFileTriggered();
+        case UI::projectMenuType::exportFile:
             break;
-        case UI::projectMenuType::scriptFile: onOpenScriptSlot();
+        case UI::projectMenuType::scriptFile:
+            onOpenScriptSlot();
             break;
+        case UI::projectMenuType::saveFile:
+            break;
+        case UI::projectMenuType::saveAll:
+            break;
+        default: break;
     }
 }
 
@@ -148,8 +155,8 @@ void UI::EditorPage::assembleLayout() const {
     rootLayout_->addWidget(centerWidget_, 1);
     rootLayout_->addWidget(rightColumn_);
 
-    leftColumn_->hide();
-    rightColumn_->hide();
+    leftColumn_->show();
+    rightColumn_->show();
 }
 
 
@@ -157,7 +164,6 @@ void UI::EditorPage::updatePageSlot() {
     if (tabBar_->isEmptyTab()) {
         toolBar_->hideAllElements();
         topBar_->setConsoleButtonEnabled(false);
-        emit returnToStartPageTriggered();
         return;
     }
 

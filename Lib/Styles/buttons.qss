@@ -466,3 +466,4 @@ QPushButton {
 #PlusButtonTab:hover{
 background-color: #7a6f79;
 }
+

@@ -7,6 +7,7 @@
 
 class QOpenGLWindow;
 class QVBoxLayout;
+class QOpenGLWidget;
 
 namespace UI {
     class PainterWidget final : public QWidget {
@@ -14,12 +15,11 @@ namespace UI {
 
     public:
         explicit PainterWidget(QWidget *parent = nullptr);
-        void setQOpenGL(QOpenGLWindow *renderWindow);
+        void setQOpenGLRender(QOpenGLWidget *newWidget) const;
         void setQWindowRender(QWindow *renderWindow);
 
     private:
         QVBoxLayout *layout_{nullptr};
-        QWidget *renderWidget_{nullptr};
     };
 } // namespace UI
 

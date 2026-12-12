@@ -33,11 +33,8 @@ namespace UI {
 
     signals:
         // Dialog results originate here; UIManager connects directly to these.
-        void createFileFromMenuTriggered();
         void openFileTriggered(const QString& path);
-        void exportFileTriggered();
         void scriptTriggered(const QString& path);
-        void returnToStartPageTriggered();
 
     protected:
         void changeEvent(QEvent *e) override;

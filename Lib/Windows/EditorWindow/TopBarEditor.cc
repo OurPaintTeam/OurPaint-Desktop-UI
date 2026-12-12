@@ -34,7 +34,7 @@ void UI::TopBarEditor::setTabBar(TabBar *bar) {
                                           toggleWidgetVisibility(tabBar_);
                                       }
                                   });
-    btnTabs_->setVisible(false);
+    btnTabs_->setVisible(true);
 }
 
 

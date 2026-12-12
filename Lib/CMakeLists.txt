@@ -5,7 +5,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets OpenGL Svg Network)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets OpenGLWidgets Svg Network)
 qt_standard_project_setup()
 
 set(CORE
@@ -184,7 +184,7 @@ target_include_directories(ourpaint_ui PUBLIC
 
 target_link_libraries(ourpaint_ui PUBLIC
         Qt6::Widgets
-        Qt6::OpenGL
+        Qt6::OpenGLWidgets
         Qt6::Svg
         Qt6::Network
 )
