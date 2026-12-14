@@ -22,7 +22,7 @@ if(OURPAINT_STATIC_BUILD)
         message(FATAL_ERROR "OURPAINT_STATIC_BUILD supports Windows only.")
     endif()
     if(NOT OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
-        message(FATAL_ERROR "OURPAINT_STATIC_BUILD requires a static Qt kit. Run Scripts/BuildStatic.ps1 or set CMAKE_PREFIX_PATH to a static Qt installation.")
+        message(FATAL_ERROR "OURPAINT_STATIC_BUILD requires a static Qt kit. Run Scripts/BuildStandaloneWindows.ps1 or set CMAKE_PREFIX_PATH to a static Qt installation.")
     endif()
 endif()
 

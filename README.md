@@ -28,3 +28,12 @@
 - **Translations, styling, and resources.** `TranslationManager` handles translations. `AppTheme`, `AppStyle`, and `Metrics` define the palette, styling, and dimensions. Icons, fonts, translations, and GIF previews are bundled as Qt resources. Tooltips for geometric constraint buttons use `QMovie` and fall back to an icon when the animation is unavailable.
 - **UI hierarchy.** Windows host pages built from tabs, toolbars, a workspace, and separate panels. Dialogs share a common base. The host supplies the viewport as a `QOpenGLWidget`.
 - **Stack.** C++20, Qt 6.4+ (Widgets and OpenGL Widgets), and CMake 3.22+. Tests use Qt Test and run through CTest on Windows and Linux.
+
+## Standalone releases
+
+A tag ending in `-standalone` (for example, `v0.1.0-standalone`) selects the standalone workflow. It publishes only after both build jobs and their checks pass. Other tags still use the standard archive workflow.
+
+- **Windows x64:** `OurPaint-windows-x64.exe`. The build links Qt and the C++ runtime statically, checks the executable's DLL imports, and tests launch without DLLs next to it. Windows system libraries and a working graphics driver are still required.
+- **Linux x86_64:** `OurPaint-linux-x86_64.AppImage`, built on Ubuntu 24.04 with Qt and its plugins bundled. Make it executable before launching. If FUSE is unavailable, run `./OurPaint-linux-x86_64.AppImage --appimage-extract-and-run`. Compatibility with older distributions has not been verified.
+
+The diagnostic branch and manual workflow runs build artifacts without publishing a release. Before distributing a statically linked Qt build, review the [Qt license obligations](https://www.qt.io/development/open-source-lgpl-obligations), including notices and the applicable source and relinking requirements.
