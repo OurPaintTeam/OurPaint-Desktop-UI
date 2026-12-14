@@ -37,8 +37,6 @@
         <message><source>Restore</source><translation>Аднавіць</translation></message>
         <message><source>Close</source><translation>Закрыць</translation></message>
         <message><source>File</source><translation>Файл</translation></message>
-        <message><source>Undo</source><translation>Адмяніць</translation></message>
-        <message><source>Redo</source><translation>Паўтарыць</translation></message>
         <message><source>Document tabs</source><translation>Укладкі дакументаў</translation></message>
         <message><source>Console</source><translation>Кансоль</translation></message>
         <message><source>Construction tree</source><translation>Дрэва пабудовы</translation></message>

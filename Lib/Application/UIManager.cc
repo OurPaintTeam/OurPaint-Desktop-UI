@@ -214,13 +214,6 @@ void UI::UIManager::setDocumentActionEnabled(const DocumentID documentId,
     }
 }
 
-void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId,
-                                       const bool canUndo,
-                                       const bool canRedo) {
-    setDocumentActionEnabled(documentId, ActionId::Undo, canUndo);
-    setDocumentActionEnabled(documentId, ActionId::Redo, canRedo);
-}
-
 void UI::UIManager::createAndShowLightEditorWindow(const DocumentInfo& document,
                                                    QOpenGLWidget *renderWidget) {
     const DocumentID documentId = document.id;
@@ -251,7 +244,6 @@ void UI::UIManager::createAndShowLightEditorWindow(const DocumentInfo& document,
                     } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
                         request.payload = documentId;
                     } else if ((request.id == ActionId::SaveDocument ||
-                                request.id == ActionId::Undo || request.id == ActionId::Redo ||
                                 request.id == ActionId::ReturnDocumentToMain) &&
                                std::holds_alternative<std::monostate>(request.payload)) {
                         request.payload = documentId;

@@ -1,14 +1,8 @@
 add_library(ourpaint_demo STATIC
-        ../Core/Geometry/GeometryTypes.cc
-        ../Core/Geometry/GeometryTypes.h
-        ../Core/Scene/Scene.cc
-        ../Core/Scene/Scene.h
         ../Render/ViewportWidget.cc
         ../Render/ViewportWidget.h
         DocumentPaths.cc
         DocumentPaths.h
-        DocumentHistory.cc
-        DocumentHistory.h
         SettingsStore.cc
         SettingsStore.h
         UIController.cc

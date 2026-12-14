@@ -43,8 +43,6 @@ UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
     fileButton_ = makeButton(ActionId::OpenFileMenu, leftToolStrip);
     leftToolStrip->addItem(logoButton_, false);
     leftToolStrip->addItem(fileButton_);
-    leftToolStrip->addItem(makeButton(ActionId::Undo, leftToolStrip));
-    leftToolStrip->addItem(makeButton(ActionId::Redo, leftToolStrip));
     leftToolStrip->addSeparator(Metrics::EDITOR_TOP_BAR_SEPARATOR_HEIGHT);
     for (const auto id : {ActionId::ToggleDocumentTabs, ActionId::ToggleConsole,
                           ActionId::ToggleConstructionTree}) {

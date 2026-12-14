@@ -52,7 +52,6 @@ namespace UI {
         void showNotification(const QString& message);
         void hideNotification();
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
-        void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
         void createAndShowLightEditorWindow(const DocumentInfo& document, QOpenGLWidget *renderWidget);
         void closeLightEditorWindow(DocumentID documentId);
         bool setLanguage(UiLanguage language);

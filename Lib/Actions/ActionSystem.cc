@@ -97,7 +97,7 @@ void UI::ActionSystem::createActions(const Scope scope) {
         auto *action = new QAction(this);
         assignObjectName(*action, actionObjectName(id));
         action->setProperty("uiActionName", QString::fromLatin1(definition.objectName));
-        if (id == ActionId::Undo || id == ActionId::Redo || id == ActionId::SaveDocument ||
+        if (id == ActionId::SaveDocument ||
             id == ActionId::OpenExportMenu || home) {
             action->setEnabled(false);
         }

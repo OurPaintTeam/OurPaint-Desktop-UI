@@ -2,9 +2,7 @@
 #define OURPAINT_APP_UICONTROLLER_H
 
 #include "SettingsStore.h"
-#include "DocumentHistory.h"
 
-#include <Core/Scene/Scene.h>
 #include <Render/ViewportWidget.h>
 #include <Application/UIManager.h>
 #include <Widgets/NotificationManager.h>
@@ -16,7 +14,6 @@
 #include <QSet>
 #include <QVector>
 
-#include <memory>
 
 namespace AppUI {
     class UIController final : public QObject {
@@ -33,8 +30,7 @@ namespace AppUI {
                                       bool succeeded);
         void notifyUser(const QString& message);
         void notifyUser(UI::TextId textId, const QString& value);
-        bool pushDocumentCommand(UI::DocumentID documentId,
-                                 std::unique_ptr<QUndoCommand> command);
+        bool markDocumentModified(UI::DocumentID documentId);
 
     signals:
         void scriptFileOpenRequested(const QString& path);
@@ -54,6 +50,11 @@ namespace AppUI {
             Application
         };
 
+        struct DocumentRevision final {
+            quint64 current{0};
+            quint64 saved{0};
+        };
+
         struct PendingSave final {
             QString path;
             CloseIntent closeIntent{CloseIntent::None};
@@ -61,6 +62,7 @@ namespace AppUI {
         };
 
         QVector<UI::DocumentInfo>::iterator findDocument(UI::DocumentID documentId);
+        bool isDocumentModified(UI::DocumentID documentId) const;
         bool isOpen(UI::DocumentID documentId) const;
         void openDocument(UI::DocumentID documentId);
         void openDocumentFile(const QString& path);
@@ -94,15 +96,11 @@ namespace AppUI {
         void returnDocumentToMain(UI::DocumentID documentId);
         void handleMainActiveDocumentChanged(UI::DocumentID documentId);
         void handleActionRequest(const UI::ActionRequest& request);
-        void publishUndoRedoState(UI::DocumentID documentId);
+        void publishDocumentActionState(UI::DocumentID documentId);
         void handleMainEditorClosed();
         void handleLightEditorClosed(UI::DocumentID documentId);
         void handleToolActivatedForDocument(UI::DocumentID documentId, UI::SketchAction action);
         void ensureMainRenderer();
-        void connectRenderer(::Render::ViewportWidget *renderer, UI::DocumentID fixedDocumentId);
-        std::shared_ptr<Core::Scene> sceneFor(UI::DocumentID documentId) const;
-        void applyInteractionTool(::Render::ViewportWidget& renderer,
-                                  const UI::SketchAction& action) const;
         void releaseMainRendererIfUnused();
         void handleSettingChanged(const UI::SettingsChangePayload& change);
         void applyRenderSettings(::Render::ViewportWidget& renderer) const;
@@ -110,8 +108,7 @@ namespace AppUI {
         bool isNameAvailable(const QString& name, UI::DocumentID excludedDocumentId = 0) const;
 
         QVector<UI::DocumentInfo> documents_;
-        QHash<UI::DocumentID, std::shared_ptr<Core::Scene>> scenes_;
-        QHash<UI::DocumentID, UI::SketchAction> documentTools_;
+        QHash<UI::DocumentID, DocumentRevision> documentRevisions_;
         QSet<UI::DocumentID> mainRenderDocumentIds_;
         QHash<UI::DocumentID, quint64> documentDof_;
         QHash<UI::DocumentID, QPointer<::Render::ViewportWidget>> lightRenderers_;
@@ -121,7 +118,6 @@ namespace AppUI {
         UI::DocumentID activeMainDocumentId_{0};
         UI::DocumentID nextDocumentId_{1};
         bool started_{false};
-        DocumentHistory documentHistory_;
         UI::UIManager uiManager_;
         UI::NotificationManager notificationManager_;
         QHash<UI::DocumentID, CloseIntent> pendingCloseIntents_;

@@ -11,7 +11,6 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QStandardPaths>
-#include <QUndoCommand>
 #include <QUuid>
 
 #include <algorithm>
@@ -23,7 +22,6 @@ namespace {
     constexpr int MAX_DOCUMENT_NAME_LENGTH = 200;
     constexpr int UNTITLED_UUID_PREFIX_LENGTH = 8;
     constexpr quint64 FIRST_DUPLICATE_NAME_SUFFIX = 2;
-    constexpr UI::DocumentID MAIN_RENDERER_DOCUMENT_ID = 0;
 
     QString exportExtension(const UI::ActionId action) {
         switch (action) {
@@ -53,7 +51,6 @@ AppUI::UIController::UIController()
     });
     QObject::connect(&uiManager_, &UI::UIManager::activeDocumentChanged, this,
                      &UIController::handleMainActiveDocumentChanged);
-    connect(&documentHistory_, &DocumentHistory::stateChanged, this, &UIController::publishUndoRedoState);
     connect(&uiManager_, &UI::UIManager::savePathSelected,
             this, &UIController::handleSavePathSelected);
     connect(&uiManager_, &UI::UIManager::savePathCanceled,
@@ -97,8 +94,6 @@ void AppUI::UIController::start() {
         const auto documentId = static_cast<UI::DocumentID>(id);
         documents_.append({documentId, QStringLiteral("Path/%1").arg(id),
                            QStringLiteral("name %1").arg(id)});
-        scenes_.insert(documentId, std::make_shared<Core::Scene>());
-        documentTools_.insert(documentId, UI::PrimitiveType::Point);
     }
     nextDocumentId_ = DEMO_DOCUMENT_COUNT + 1;
 
@@ -114,13 +109,17 @@ void AppUI::UIController::notifyUser(const UI::TextId textId, const QString& val
     notifyUser(UI::TranslationManager::translatedText(textId).arg(value));
 }
 
-bool AppUI::UIController::pushDocumentCommand(
-    const UI::DocumentID documentId, std::unique_ptr<QUndoCommand> command) {
-    if (!command || !isOpen(documentId)) {
+bool AppUI::UIController::markDocumentModified(const UI::DocumentID documentId) {
+    if (!isOpen(documentId)) {
         return false;
     }
-    documentHistory_.ensureDocument(documentId);
-    return documentHistory_.pushCommand(documentId, std::move(command));
+    ++documentRevisions_[documentId].current;
+    return true;
+}
+
+bool AppUI::UIController::isDocumentModified(const UI::DocumentID documentId) const {
+    const auto revision = documentRevisions_.value(documentId);
+    return revision.current != revision.saved;
 }
 
 void AppUI::UIController::setDofValue(const quint64 value) {
@@ -178,9 +177,9 @@ bool AppUI::UIController::reportDocumentSaveResult(const UI::DocumentID document
     }
     document->path = save.path;
     const bool unchangedSinceSaveStarted =
-        documentHistory_.state(documentId).revision == save.documentRevision;
+        documentRevisions_.value(documentId).current == save.documentRevision;
     if (unchangedSinceSaveStarted) {
-        documentHistory_.markClean(documentId);
+        documentRevisions_[documentId].saved = save.documentRevision;
     }
     uiManager_.setStartPageDocuments(documents_);
     if (unchangedSinceSaveStarted) {
@@ -196,12 +195,8 @@ void AppUI::UIController::handleMainActiveDocumentChanged(const UI::DocumentID d
         return;
     }
     activeMainDocumentId_ = documentId;
-    if (mainRenderer_) {
-        mainRenderer_->setScene(sceneFor(documentId));
-        applyInteractionTool(*mainRenderer_, documentTools_.value(documentId, UI::PrimitiveType::Point));
-    }
     uiManager_.setMainEditorDofValue(documentDof_.value(documentId));
-    publishUndoRedoState(documentId);
+    publishDocumentActionState(documentId);
     emit activeDocumentChanged(documentId);
 }
 
@@ -280,20 +275,6 @@ void AppUI::UIController::handleActionRequest(const UI::ActionRequest& request) 
             returnDocumentToMain(*documentId);
         }
         return;
-    case UI::ActionId::Undo:
-        if (const auto *documentId = std::get_if<UI::DocumentID>(&request.payload)) {
-            documentHistory_.undo(*documentId);
-        } else if (std::holds_alternative<std::monostate>(request.payload)) {
-            documentHistory_.undo(activeMainDocumentId_);
-        }
-        return;
-    case UI::ActionId::Redo:
-        if (const auto *documentId = std::get_if<UI::DocumentID>(&request.payload)) {
-            documentHistory_.redo(*documentId);
-        } else if (std::holds_alternative<std::monostate>(request.payload)) {
-            documentHistory_.redo(activeMainDocumentId_);
-        }
-        return;
     case UI::ActionId::ActivateSketchAction:
         if (const auto *action = std::get_if<UI::SketchAction>(&request.payload)) {
             handleToolActivatedForDocument(activeMainDocumentId_, *action);
@@ -311,9 +292,7 @@ void AppUI::UIController::handleActionRequest(const UI::ActionRequest& request) 
     }
 }
 
-void AppUI::UIController::publishUndoRedoState(const UI::DocumentID documentId) {
-    const DocumentHistoryState state = documentHistory_.state(documentId);
-    uiManager_.setUndoRedoEnabled(documentId, state.canUndo, state.canRedo);
+void AppUI::UIController::publishDocumentActionState(const UI::DocumentID documentId) {
     const bool available = documentId != 0 && isOpen(documentId);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::SaveDocument, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::OpenExportMenu, available);
@@ -328,7 +307,7 @@ void AppUI::UIController::handleMainEditorClosed() {
 
 void AppUI::UIController::handleLightEditorClosed(const UI::DocumentID documentId) {
     if (lightRenderers_.remove(documentId) && !mainRenderDocumentIds_.contains(documentId)) {
-        documentHistory_.removeDocument(documentId);
+        documentRevisions_.remove(documentId);
     }
 }
 
@@ -337,15 +316,8 @@ void AppUI::UIController::handleToolActivatedForDocument(const UI::DocumentID do
     if (!isOpen(documentId) || !UI::isValidSketchAction(action)) {
         return;
     }
-    documentTools_.insert(documentId, action);
     setToolButtonsHighlighted({action}, true);
     emit activeToolChanged(action);
-    const auto lightRenderer = lightRenderers_.value(documentId);
-    if (lightRenderer) {
-        applyInteractionTool(*lightRenderer, action);
-    } else if (activeMainDocumentId_ == documentId && mainRenderer_) {
-        applyInteractionTool(*mainRenderer_, action);
-    }
     const QString toolName = std::visit([](const auto type) {
         return UI::displayName(type);
     }, action);
@@ -368,84 +340,7 @@ void AppUI::UIController::ensureMainRenderer() {
     mainRenderer_ = new ::Render::ViewportWidget;
     UI::setWidgetName(*mainRenderer_, UI::WidgetName::RenderCanvas);
     applyRenderSettings(*mainRenderer_);
-    connectRenderer(mainRenderer_, MAIN_RENDERER_DOCUMENT_ID);
-    mainRenderer_->setScene(sceneFor(activeMainDocumentId_));
-    applyInteractionTool(*mainRenderer_, documentTools_.value(activeMainDocumentId_, UI::PrimitiveType::Point));
     uiManager_.setMainEditorRender(mainRenderer_);
-}
-
-void AppUI::UIController::connectRenderer(::Render::ViewportWidget *renderer,
-                                         const UI::DocumentID fixedDocumentId) {
-    if (!renderer) {
-        return;
-    }
-
-    const auto documentId = [this, fixedDocumentId]() {
-        return fixedDocumentId == MAIN_RENDERER_DOCUMENT_ID ? activeMainDocumentId_ : fixedDocumentId;
-    };
-    connect(renderer, &::Render::ViewportWidget::pointCreationRequested, this,
-            [this, renderer, documentId](const Core::Point3 position) {
-                const UI::DocumentID id = documentId();
-                const auto scene = sceneFor(id);
-                if (!scene || !isOpen(id)) {
-                    return;
-                }
-                if (scene->addPoint(position) != Core::INVALID_ELEMENT_ID) {
-                    documentHistory_.markModified(id);
-                    renderer->update();
-                }
-            });
-    connect(renderer, &::Render::ViewportWidget::lineCreationRequested, this,
-            [this, renderer, documentId](const Core::Point3 start, const Core::Point3 end) {
-                const UI::DocumentID id = documentId();
-                const auto scene = sceneFor(id);
-                if (!scene || !isOpen(id)) {
-                    return;
-                }
-                if (scene->addLine(start, end) != Core::INVALID_ELEMENT_ID) {
-                    documentHistory_.markModified(id);
-                    renderer->update();
-                }
-            });
-    connect(renderer, &::Render::ViewportWidget::auxiliaryToggleRequested, this,
-            [this, renderer, documentId](const quint64 entityId) {
-                const UI::DocumentID id = documentId();
-                const auto scene = sceneFor(id);
-                if (!scene || !isOpen(id)) {
-                    return;
-                }
-                if (scene->toggleRole(static_cast<Core::ElementId>(entityId))) {
-                    documentHistory_.markModified(id);
-                    renderer->update();
-                }
-            });
-}
-
-std::shared_ptr<Core::Scene> AppUI::UIController::sceneFor(const UI::DocumentID documentId) const {
-    return scenes_.value(documentId);
-}
-
-void AppUI::UIController::applyInteractionTool(::Render::ViewportWidget& renderer,
-                                               const UI::SketchAction& action) const {
-    if (const auto *primitive = std::get_if<UI::PrimitiveType>(&action)) {
-        switch (*primitive) {
-        case UI::PrimitiveType::Point:
-            renderer.setInteractionTool(::Render::InteractionTool::Point);
-            return;
-        case UI::PrimitiveType::Line:
-            renderer.setInteractionTool(::Render::InteractionTool::Line);
-            return;
-        default:
-            renderer.setInteractionTool(::Render::InteractionTool::Selection);
-            return;
-        }
-    }
-    if (const auto *tool = std::get_if<UI::SketchToolType>(&action);
-        tool && *tool == UI::SketchToolType::Construction) {
-        renderer.setInteractionTool(::Render::InteractionTool::AuxiliaryToggle);
-        return;
-    }
-    renderer.setInteractionTool(::Render::InteractionTool::Selection);
 }
 
 void AppUI::UIController::releaseMainRendererIfUnused() {
@@ -458,11 +353,9 @@ void AppUI::UIController::releaseMainRendererIfUnused() {
 }
 
 void AppUI::UIController::applyRenderSettings(::Render::ViewportWidget& renderer) const {
-    renderer.setConstraintRenderingEnabled(!settings_.hideConstraintRendering());
     renderer.setGrid(settings_.gridEnabled(), settings_.gridStep());
     const auto& colors = UI::AppTheme::currentPalette();
-    renderer.setRenderColors(colors.painterBackground, colors.gridLine, QColor(QStringLiteral("#000000")),
-                             QColor(QStringLiteral("#0066FF")), QColor(QStringLiteral("#0066FF")));
+    renderer.setRenderColors(colors.painterBackground, colors.gridLine);
 }
 
 void AppUI::UIController::handleSettingChanged(const UI::SettingsChangePayload& change) {
@@ -490,7 +383,6 @@ void AppUI::UIController::handleSettingChanged(const UI::SettingsChangePayload& 
     }
     if (change.field == UI::SettingsField::GridEnabled ||
         change.field == UI::SettingsField::GridStep ||
-        change.field == UI::SettingsField::HideConstraintRendering ||
         change.field == UI::SettingsField::Theme) {
         if (mainRenderer_) {
             applyRenderSettings(*mainRenderer_);
@@ -521,12 +413,11 @@ void AppUI::UIController::openDocument(const UI::DocumentID documentId) {
     }
 
     const UI::DocumentInfo info = *document;
-    documentHistory_.ensureDocument(documentId);
 
     const auto lightRenderer = lightRenderers_.value(documentId);
     if (lightRenderer) {
         uiManager_.createAndShowLightEditorWindow(info, lightRenderer);
-        publishUndoRedoState(documentId);
+        publishDocumentActionState(documentId);
         notifyUser(UI::TextId::NotificationDocumentOpened, info.name);
         return;
     }
@@ -613,16 +504,9 @@ bool AppUI::UIController::addDocument(const QString& name, const QString& path) 
 
     const UI::DocumentInfo document{nextDocumentId_++, path, name};
     documents_.append(document);
-    scenes_.insert(document.id, std::make_shared<Core::Scene>());
-    documentTools_.insert(document.id, UI::PrimitiveType::Point);
-    documentHistory_.ensureDocument(document.id);
     ensureMainRenderer();
     mainRenderDocumentIds_.insert(document.id);
     activeMainDocumentId_ = document.id;
-    if (mainRenderer_) {
-        mainRenderer_->setScene(sceneFor(document.id));
-        applyInteractionTool(*mainRenderer_, documentTools_.value(document.id, UI::PrimitiveType::Point));
-    }
     uiManager_.createDocumentTab(document);
     return true;
 }
@@ -718,7 +602,7 @@ void AppUI::UIController::beginDocumentSave(const UI::DocumentID documentId,
         return;
     }
     pendingSaves_.insert(documentId,
-                          PendingSave{target, closeIntent, documentHistory_.state(documentId).revision});
+                          PendingSave{target, closeIntent, documentRevisions_.value(documentId).current});
     emit documentSaveRequested(documentId, target);
 }
 
@@ -751,7 +635,7 @@ void AppUI::UIController::handleApplicationCloseRequested() {
     applicationClosePending_ = true;
     applicationCloseQueue_.clear();
     for (const UI::DocumentInfo& document : documents_) {
-        if (isOpen(document.id) && (documentHistory_.state(document.id).modified ||
+        if (isOpen(document.id) && (isDocumentModified(document.id) ||
                                    pendingSaves_.contains(document.id))) {
             applicationCloseQueue_.enqueue(document.id);
         }
@@ -767,7 +651,7 @@ void AppUI::UIController::handleLightEditorCloseRequested(const UI::DocumentID d
         pendingSaves_[documentId].closeIntent = CloseIntent::LightEditor;
         return;
     }
-    if (!documentHistory_.state(documentId).modified) {
+    if (!isDocumentModified(documentId)) {
         uiManager_.approveLightEditorClose(documentId);
         return;
     }
@@ -829,7 +713,7 @@ void AppUI::UIController::processApplicationClose() {
             pendingSaves_[documentId].closeIntent = CloseIntent::Application;
             return;
         }
-        if (!documentHistory_.state(documentId).modified) {
+        if (!isDocumentModified(documentId)) {
             applicationCloseQueue_.dequeue();
             continue;
         }
@@ -890,7 +774,7 @@ void AppUI::UIController::closeDocument(const UI::DocumentID documentId) {
         pendingSaves_[documentId].closeIntent = CloseIntent::MainDocument;
         return;
     }
-    if (documentHistory_.state(documentId).modified) {
+    if (isDocumentModified(documentId)) {
         requestCloseConfirmation(documentId, CloseIntent::MainDocument);
         return;
     }
@@ -904,7 +788,7 @@ void AppUI::UIController::closeDocumentNow(const UI::DocumentID documentId) {
     const auto document = findDocument(documentId);
     const QString documentName = document == documents_.cend() ? QString() : document->name;
     mainRenderDocumentIds_.remove(documentId);
-    documentHistory_.removeDocument(documentId);
+    documentRevisions_.remove(documentId);
     uiManager_.closeDocumentTab(documentId);
     if (activeMainDocumentId_ == documentId) {
         activeMainDocumentId_ = 0;
@@ -924,11 +808,9 @@ void AppUI::UIController::deleteDocument(const UI::DocumentID documentId) {
     const QString documentName = document->name;
     mainRenderDocumentIds_.remove(documentId);
     documents_.erase(document);
-    scenes_.remove(documentId);
-    documentTools_.remove(documentId);
     documentDof_.remove(documentId);
     if (!lightRenderers_.contains(documentId)) {
-        documentHistory_.removeDocument(documentId);
+        documentRevisions_.remove(documentId);
     }
     uiManager_.setStartPageDocuments(documents_);
     uiManager_.closeDocumentTab(documentId);
@@ -949,7 +831,7 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
     const auto existingRenderer = lightRenderers_.value(documentId);
     if (existingRenderer) {
         uiManager_.createAndShowLightEditorWindow(*document, existingRenderer);
-        publishUndoRedoState(documentId);
+        publishDocumentActionState(documentId);
         return;
     }
 
@@ -962,13 +844,10 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
     auto *renderer = new ::Render::ViewportWidget;
     UI::setWidgetName(*renderer, UI::WidgetName::RenderCanvas);
     applyRenderSettings(*renderer);
-    connectRenderer(renderer, documentId);
-    renderer->setScene(sceneFor(documentId));
-    applyInteractionTool(*renderer, documentTools_.value(documentId, UI::PrimitiveType::Point));
     lightRenderers_.insert(documentId, renderer);
     uiManager_.createAndShowLightEditorWindow(*document, renderer);
     uiManager_.setLightEditorDofValue(documentId, documentDof_.value(documentId));
-    publishUndoRedoState(documentId);
+    publishDocumentActionState(documentId);
 }
 
 void AppUI::UIController::returnDocumentToMain(const UI::DocumentID documentId) {
@@ -981,10 +860,6 @@ void AppUI::UIController::returnDocumentToMain(const UI::DocumentID documentId) 
     ensureMainRenderer();
     mainRenderDocumentIds_.insert(documentId);
     activeMainDocumentId_ = documentId;
-    if (mainRenderer_) {
-        mainRenderer_->setScene(sceneFor(documentId));
-        applyInteractionTool(*mainRenderer_, documentTools_.value(documentId, UI::PrimitiveType::Point));
-    }
     uiManager_.showDocument(*document);
     uiManager_.closeLightEditorWindow(documentId);
 }

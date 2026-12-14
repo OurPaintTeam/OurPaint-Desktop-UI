@@ -11,8 +11,6 @@ namespace UI {
         CloseWindow,
         EditorLogo,
         EditorFile,
-        EditorUndo,
-        EditorRedo,
         EditorDocumentTabs,
         EditorConsole,
         EditorConstructionTree,

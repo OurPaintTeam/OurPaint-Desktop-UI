@@ -38,8 +38,6 @@ namespace UI {
         RestoreTooltip,
         CloseTooltip,
         EditorFileTooltip,
-        EditorUndoTooltip,
-        EditorRedoTooltip,
         EditorDocumentTabsTooltip,
         EditorConsoleTooltip,
         EditorConstructionTreeTooltip,
