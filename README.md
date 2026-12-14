@@ -31,9 +31,13 @@
 
 ## Standalone releases
 
-A tag ending in `-standalone` (for example, `v0.1.0-standalone`) selects the standalone workflow. It publishes only after both build jobs and their checks pass. Other tags still use the standard archive workflow.
+A tag ending in `-standalone` (for example, `v0.1.0-standalone`) selects the standalone workflow. It publishes only after both build jobs and their checks pass. Other tags use the standard archive workflow. The Linux archive also bundles Qt; unpack it and launch `./AppRun`.
 
 - **Windows x64:** `OurPaint-windows-x64.exe`. The build links Qt and the C++ runtime statically, checks the executable's DLL imports, and tests launch without DLLs next to it. Windows system libraries and a working graphics driver are still required.
 - **Linux x86_64:** `OurPaint-linux-x86_64.AppImage`, built on Ubuntu 24.04 with Qt and its plugins bundled. Make it executable before launching. If FUSE is unavailable, run `./OurPaint-linux-x86_64.AppImage --appimage-extract-and-run`. Compatibility with older distributions has not been verified.
 
 The diagnostic branch and manual workflow runs build artifacts without publishing a release. Before distributing a statically linked Qt build, review the [Qt license obligations](https://www.qt.io/development/open-source-lgpl-obligations), including notices and the applicable source and relinking requirements.
+
+## Using only the library
+
+To build without `App`, configure with `-DOURPAINT_BUILD_DEMO=OFF` and build the `ourpaint_ui` target. A CMake host can set the same option before `add_subdirectory()` and link to `OurPaint::UI`. The external consumer test exercises the public API, icons, and translations without the demo.

@@ -19,5 +19,7 @@ function(ourpaint_add_test target source dependency)
 endfunction()
 
 ourpaint_add_test(OurPaintUiTests UiTests.cc OurPaint::UI -platform offscreen)
-# The demo creates QOpenGLWidget, which needs a window system with OpenGL.
-ourpaint_add_test(OurPaintAppTests AppTests.cc ourpaint_demo)
+if(TARGET ourpaint_demo)
+    # The demo creates QOpenGLWidget, which needs a window system with OpenGL.
+    ourpaint_add_test(OurPaintAppTests AppTests.cc ourpaint_demo)
+endif()

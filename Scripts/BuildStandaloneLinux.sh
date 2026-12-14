@@ -6,6 +6,9 @@ build_dir="${BUILD_DIR:-$repo/build-standalone-linux}"
 output_dir="${OUTPUT_DIR:-$repo/dist-standalone}"
 : "${QT_ROOT_DIR:?Set QT_ROOT_DIR to the Qt 6.4.3 gcc_64 kit}"
 build_jobs=${BUILD_JOBS:-4}
+package_format=${PACKAGE_FORMAT:-appimage}
+mkdir -p "$build_dir"
+build_dir=$(cd "$build_dir" && pwd)
 
 cmake -S "$repo" -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DBUILD_TESTING=ON
@@ -41,18 +44,42 @@ export QMAKE="$QT_ROOT_DIR/bin/qmake"
 export EXTRA_PLATFORM_PLUGINS='libqoffscreen.so'
 export EXTRA_QT_MODULES=svg
 export APPIMAGE_EXTRACT_AND_RUN=1
-export OUTPUT=OurPaint-linux-x86_64.AppImage
+case "$package_format" in
+  appimage)
+    export OUTPUT=OurPaint-linux-x86_64.AppImage
+    deploy_output=(--output appimage)
+    launcher="./$OUTPUT"
+    ;;
+  archive)
+    archive_name=${ARCHIVE_NAME:-OurPaint-linux-x64.tar.gz}
+    case "$archive_name" in
+      */*|.*) echo 'ARCHIVE_NAME must be a plain file name.' >&2; exit 1 ;;
+    esac
+    deploy_output=()
+    launcher=./AppDir/AppRun
+    ;;
+  *)
+    echo "Unknown PACKAGE_FORMAT: $package_format" >&2
+    exit 1
+    ;;
+esac
+
 ./"$deploy" --appdir AppDir --executable AppDir/usr/bin/OurPaintApp \
-  --desktop-file ourpaint.desktop --icon-file ourpaint.svg --plugin qt --output appimage
-test -x "$OUTPUT"
+  --desktop-file ourpaint.desktop --icon-file ourpaint.svg --plugin qt "${deploy_output[@]}"
+test -x "$launcher"
 
 # Leave the toolchain environment before checking that the packaged demo starts.
 status=0
 env -u LD_LIBRARY_PATH -u QT_PLUGIN_PATH -u QT_QPA_PLATFORM_PLUGIN_PATH -u QML2_IMPORT_PATH \
   QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 \
-  timeout 12s "./$OUTPUT" || status=$?
+  timeout 12s "$launcher" || status=$?
 if [ "$status" -ne 124 ]; then
-  echo "The isolated AppImage did not stay running (exit $status)." >&2
+  echo "The isolated package did not stay running (exit $status)." >&2
   exit 1
 fi
-install -m755 "$OUTPUT" "$output_dir/$OUTPUT"
+
+if [ "$package_format" = appimage ]; then
+  install -m755 "$OUTPUT" "$output_dir/$OUTPUT"
+else
+  tar -czf "$output_dir/$archive_name" -C "$work/AppDir" .
+fi

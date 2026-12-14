@@ -44,7 +44,10 @@ function(ourpaint_enable_warnings target)
 endfunction()
 
 add_subdirectory(Lib)
-add_subdirectory(App)
+option(OURPAINT_BUILD_DEMO "Build the OurPaint demo application" ON)
+if(OURPAINT_BUILD_DEMO)
+    add_subdirectory(App)
+endif()
 
 option(BUILD_TESTING "Build the OurPaint UI tests" OFF)
 if(BUILD_TESTING)

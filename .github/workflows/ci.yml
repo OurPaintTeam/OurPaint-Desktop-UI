@@ -172,3 +172,24 @@ jobs:
             }
           }
           if ($failed) { exit 1 }
+
+  library-consumer:
+    name: External Lib consumer (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.4.3'
+          arch: gcc_64
+      - name: Build and test a standalone library consumer
+        run: |
+          cmake -S Tests/Consumer -B "$RUNNER_TEMP/ourpaint-consumer" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release "-DOURPAINT_UI_SOURCE_DIR=$GITHUB_WORKSPACE"
+          cmake --build "$RUNNER_TEMP/ourpaint-consumer" --parallel
+          ctest --test-dir "$RUNNER_TEMP/ourpaint-consumer" --output-on-failure --no-tests=error
