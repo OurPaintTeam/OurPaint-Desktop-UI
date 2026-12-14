@@ -1,6 +1,6 @@
 add_library(ourpaint_demo STATIC
-        ../Render/ViewportWidget.cc
-        ../Render/ViewportWidget.h
+        Render/ViewportWidget.cc
+        Render/ViewportWidget.h
         DocumentPaths.cc
         DocumentPaths.h
         SettingsStore.cc
