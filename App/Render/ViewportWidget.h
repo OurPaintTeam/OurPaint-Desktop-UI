@@ -28,15 +28,19 @@ namespace Render {
         void wheelEvent(QWheelEvent *event) override;
 
     private:
+        static constexpr double INITIAL_VIEW_HEIGHT = 24.0;
+        static constexpr double INITIAL_AZIMUTH_DEGREES = -45.0;
+        static constexpr double INITIAL_ELEVATION_DEGREES = 45.0;
+
         QTransform gridToScreen() const;
         void drawGrid(QPainter& painter, const QTransform& transform) const;
 
         QColor backgroundColor_{QStringLiteral("#F4F4F6")};
         QColor gridColor_{QStringLiteral("#D0D0D4")};
         double gridStep_{1.0};
-        double viewHeight_{24.0};
-        double azimuth_{-45.0};
-        double elevation_{45.0};
+        double viewHeight_{INITIAL_VIEW_HEIGHT};
+        double azimuth_{INITIAL_AZIMUTH_DEGREES};
+        double elevation_{INITIAL_ELEVATION_DEGREES};
         QPointF center_;
         QPointF lastMousePosition_;
         bool gridEnabled_{true};
