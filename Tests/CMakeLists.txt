@@ -7,7 +7,7 @@ function(ourpaint_add_test target source dependency)
     endif()
     ourpaint_enable_warnings(${target})
 
-    add_test(NAME ${target} COMMAND ${target} -platform offscreen -o -,txt)
+    add_test(NAME ${target} COMMAND ${target} ${ARGN} -o -,txt)
     set_tests_properties(${target} PROPERTIES
             ENVIRONMENT "QT_FORCE_STDERR_LOGGING=1;QT_QPA_FONTDIR=${PROJECT_SOURCE_DIR}/Lib/Resources/Fonts"
             TIMEOUT 60)
@@ -18,5 +18,6 @@ function(ourpaint_add_test target source dependency)
     endif()
 endfunction()
 
-ourpaint_add_test(OurPaintUiTests UiTests.cc OurPaint::UI)
+ourpaint_add_test(OurPaintUiTests UiTests.cc OurPaint::UI -platform offscreen)
+# The demo creates QOpenGLWidget, which needs a window system with OpenGL.
 ourpaint_add_test(OurPaintAppTests AppTests.cc ourpaint_demo)

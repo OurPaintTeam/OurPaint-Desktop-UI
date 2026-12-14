@@ -29,7 +29,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build clang-tidy-18 libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
+          sudo apt-get install -y ninja-build clang-tidy-18 libgl1-mesa-dev libgl1-mesa-dri libxkbcommon-dev libxcb-cursor0 xvfb xauth
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -48,8 +48,17 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
 
-      - name: Run Qt tests
+      - name: Run Qt tests (Windows)
+        if: runner.os == 'Windows'
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+
+      - name: Run Qt tests (Linux)
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX -nolisten tcp' \
+            ctest --test-dir build -C Release --output-on-failure --no-tests=error
 
       - name: Lint C++
         if: runner.os == 'Linux'
