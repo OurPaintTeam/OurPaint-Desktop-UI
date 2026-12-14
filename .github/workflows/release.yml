@@ -15,9 +15,9 @@ jobs:
       matrix:
         include:
           - os: windows-2022
-            qt_arch: win64_msvc2022_64
+            qt_arch: win64_msvc2019_64
           - os: ubuntu-24.04
-            qt_arch: linux_gcc_64
+            qt_arch: gcc_64
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -32,7 +32,7 @@ jobs:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.12.1'
+          version: '6.4.3'
           arch: ${{ matrix.qt_arch }}
 
       - name: Configure Windows
