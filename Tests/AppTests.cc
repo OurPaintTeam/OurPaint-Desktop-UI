@@ -1,6 +1,6 @@
-#include <DocumentPaths.h>
-#include <SettingsStore.h>
-#include <UIController.h>
+#include <Documents/DocumentPaths.h>
+#include <Settings/SettingsStore.h>
+#include <Application/UIController.h>
 #include <Render/ViewportWidget.h>
 
 #include <Actions/ActionSystem.h>

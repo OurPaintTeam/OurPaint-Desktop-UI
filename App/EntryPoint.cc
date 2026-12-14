@@ -1,4 +1,4 @@
-#include "UIController.h"
+#include <Application/UIController.h>
 
 #include <Appearance/AppTheme.h>
 #include <Diagnostics/ApplicationLogger.h>

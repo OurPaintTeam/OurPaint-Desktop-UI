@@ -4,7 +4,7 @@
 #include <Appearance/AppTheme.h>
 #include <Controls/WidgetName.h>
 #include <Diagnostics/ApplicationLogger.h>
-#include "DocumentPaths.h"
+#include <Documents/DocumentPaths.h>
 #include <Localization/TranslationManager.h>
 
 #include <QApplication>

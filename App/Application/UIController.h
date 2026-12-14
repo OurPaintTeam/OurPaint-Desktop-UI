@@ -1,7 +1,7 @@
 #ifndef OURPAINT_APP_UICONTROLLER_H
 #define OURPAINT_APP_UICONTROLLER_H
 
-#include "SettingsStore.h"
+#include <Settings/SettingsStore.h>
 
 #include <Render/ViewportWidget.h>
 #include <Application/UIManager.h>

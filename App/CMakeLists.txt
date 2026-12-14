@@ -4,12 +4,12 @@ set(APP_RENDER_SOURCES
 )
 
 set(APP_SOURCES
-        DocumentPaths.cc
-        DocumentPaths.h
-        SettingsStore.cc
-        SettingsStore.h
-        UIController.cc
-        UIController.h
+        Documents/DocumentPaths.cc
+        Documents/DocumentPaths.h
+        Settings/SettingsStore.cc
+        Settings/SettingsStore.h
+        Application/UIController.cc
+        Application/UIController.h
 )
 
 add_library(ourpaint_demo STATIC
