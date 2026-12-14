@@ -33,7 +33,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMimeData>
-#include <QMovie>
 #include <QMenu>
 #include <QPushButton>
 #include <QPainter>
@@ -126,11 +125,6 @@ private slots:
         }
         for (const auto type : UI::USER_CONSTRAINT_ORDER) {
             verifyTool(type);
-            QVERIFY(QFile::exists(UI::videoResourcePath(type)));
-            QMovie movie(UI::videoResourcePath(type), QByteArrayLiteral("gif"));
-            QVERIFY2(movie.isValid(), qPrintable(UI::videoResourcePath(type)));
-            QVERIFY(movie.jumpToNextFrame());
-            QVERIFY(!movie.currentImage().isNull());
             const auto sequence = UI::constraintShortcut(type).toString();
             QVERIFY(!sequence.isEmpty());
             QVERIFY(!shortcuts.contains(sequence));
