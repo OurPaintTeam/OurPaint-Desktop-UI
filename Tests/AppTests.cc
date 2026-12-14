@@ -8,6 +8,8 @@
 #include <Controls/ToolButton.h>
 #include <Controls/WidgetName.h>
 #include <Diagnostics/ApplicationLogger.h>
+#include <Localization/TranslationManager.h>
+#include <Widgets/NotificationToast.h>
 #include <Widgets/Editor/TabPanelWidget.h>
 #include <Widgets/Editor/ToolsWidget.h>
 #include <Widgets/Panels/DocumentConfirmationPanel.h>
@@ -311,6 +313,53 @@ private slots:
         window->dispatchAction({UI::ActionId::OpenScriptFile, script.fileName()});
         QCOMPARE(scripts.count(), 1);
         QCOMPARE(scripts.first()[0].toString(), QFileInfo(script).canonicalFilePath());
+    }
+
+    void demoUndoAndRedoOnlyShowNotifications() {
+        AppUI::UIController controller;
+        controller.start();
+        auto *window = visibleWindow<UI::MainWindow>();
+        QVERIFY(window);
+        const auto notifications = [window](const bool enabled) {
+            window->dispatchAction({
+                UI::ActionId::UpdateSettings,
+                UI::SettingsChangePayload{UI::SettingsCategory::General,
+                                          UI::SettingsField::NotificationsEnabled, enabled}
+            });
+        };
+        notifications(false);
+        constexpr UI::DocumentID DOCUMENT = 1;
+        window->dispatchAction({UI::ActionId::SelectDocument, DOCUMENT});
+        auto *actions = window->findChild<UI::ActionSystem *>();
+        QVERIFY(actions);
+
+        for (const auto id : {UI::ActionId::Undo, UI::ActionId::Redo}) {
+            notifications(true);
+            auto *action = actions->action(id);
+            QVERIFY(action && action->isEnabled());
+            action->trigger();
+            const UI::NotificationToast *toast = nullptr;
+            for (const auto *candidate : window->findChildren<UI::NotificationToast *>()) {
+                if (candidate->isVisible()) {
+                    toast = candidate;
+                    break;
+                }
+            }
+            QVERIFY(toast);
+            const auto *label = toast->findChild<QLabel *>();
+            QVERIFY(label);
+            const auto textId = id == UI::ActionId::Undo
+                                    ? UI::TextId::EditorUndoTooltip
+                                    : UI::TextId::EditorRedoTooltip;
+            QCOMPARE(label->text(), UI::TranslationManager::translatedText(textId));
+            notifications(false);
+        }
+
+        notifications(true);
+        window->dispatchAction({UI::ActionId::CloseDocument, DOCUMENT});
+        QVERIFY(!visibleWindow<UI::UnsavedChangesPanel>());
+        auto *tabs = window->findChild<UI::TabPanelWidget *>();
+        QVERIFY(tabs && !tabs->activeTab());
     }
 
     void saveAndParameterDialogsFollowDocument() {
