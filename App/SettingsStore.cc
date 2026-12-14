@@ -148,7 +148,7 @@ UI::SettingsData AppUI::SettingsStore::defaults(const UI::UiLanguage language) {
     settings.setSolver(UI::SolverAlgorithm::LM);
     settings.setLanguage(language);
     settings.setTheme(UI::ThemeVariant::Main);
-    settings.setGridEnabled(true);
+    settings.setGridEnabled(false);
     settings.setGridStep(1.0);
     settings.setSnapEnabled(true);
     settings.setSnapStep(1.0);

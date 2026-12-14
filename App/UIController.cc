@@ -81,7 +81,7 @@ void AppUI::UIController::start() {
     started_ = true;
     UI::ApplicationLogger::write(UI::LogLevel::Info, UI::LogCategory::Startup, this,
                                  QStringLiteral("Loading settings and opening the start page"));
-    settings_ = settingsStore_.load(UI::TranslationManager::instance().language());
+    settings_ = settingsStore_.load(UI::UiLanguage::English);
     notificationManager_.setEnabled(settings_.notificationsEnabled());
     if (!uiManager_.setLanguage(settings_.language())) {
         settings_.setLanguage(UI::UiLanguage::English);
@@ -100,7 +100,12 @@ void AppUI::UIController::start() {
     }
     nextDocumentId_ = DEMO_DOCUMENT_COUNT + 1;
 
-    uiManager_.showStartPage();
+    uiManager_.setStartPageDocuments(documents_);
+    if (!addDocument(QStringLiteral("Sketch"), QString())) {
+        UI::ApplicationLogger::write(UI::LogLevel::Error, UI::LogCategory::Startup, this,
+                                     QStringLiteral("Could not create the initial Sketch document"));
+        uiManager_.showStartPage();
+    }
 }
 
 void AppUI::UIController::notifyUser(const QString& message) {
