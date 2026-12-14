@@ -1,0 +1,30 @@
+# OurPaint Desktop UI
+
+`Lib` is the desktop UI library for OurPaint. It does not depend on `App` and is available as the CMake target `OurPaint::UI`. `App` is a demo for testing the UI: tabs, panels, dialogs, and the viewport grid. It does not include a modeling engine.
+
+## Public API
+
+`UI::UIManager` (defined in [`Application/UIManager.h`](Lib/Application/UIManager.h)) is the entry point. The host calls its methods to update the UI and connects to its Qt signals to receive user requests and UI events.
+
+| Area | Methods |
+| --- | --- |
+| Pages and document list | `showStartPage`, `showEditorPage`, `setStartPageDocuments`, `renameStartPageDocument` |
+| Document tabs and detached editors | `showDocument`, `createDocumentTab`, `renameDocumentTab`, `closeDocumentTab`, `createAndShowLightEditorWindow`, `closeLightEditorWindow` |
+| Viewport and degrees of freedom | `setMainEditorRender`, `clearMainEditorRender`, `setMainEditorDofValue`, `setLightEditorDofValue` |
+| Settings, language, and tools | `setSettings`, `setLanguage`, `setConstraintButtonsVisible`, `setToolButtonsHighlighted`, `setDocumentActionEnabled` |
+| Dialogs and notifications | `showSavePathDialog`, `showUnsavedChanges`, `showParameterInput`, `showNotification`, `hideNotification` |
+| Close approval | `approveLightEditorClose`, `approveApplicationClose` |
+
+**Signals**
+
+- `actionRequested(ActionRequest)` carries an `ActionId` and its payload, for example a request to open, save, or export a document, or select a sketch tool.
+- `savePathSelected`, `savePathCanceled`, `unsavedChangesChoice`, and `parameterAccepted` report dialog outcomes.
+- `startPageShown` and `activeDocumentChanged` report changes in the UI.
+- `applicationCloseRequested` and `lightEditorCloseRequested` report close requests; `editorWindowClosed` and `lightEditorClosed` report window closures.
+
+## Architecture and technology
+
+- **Actions and naming.** `ActionCatalog` and `ActionSystem` share action definitions across buttons, menus, and keyboard shortcuts. `WidgetName` and `ButtonName` define stable Qt object names independently of translated labels.
+- **Translations, styling, and resources.** `TranslationManager` handles translations. `AppTheme`, `AppStyle`, and `Metrics` define the palette, styling, and dimensions. Icons, fonts, translations, and GIF previews are bundled as Qt resources. Tooltips for geometric constraint buttons use `QMovie` and fall back to an icon when the animation is unavailable.
+- **UI hierarchy.** Windows host pages built from tabs, toolbars, a workspace, and separate panels. Dialogs share a common base. The host supplies the viewport as a `QOpenGLWidget`.
+- **Stack.** C++20, Qt 6.4+ (Widgets and OpenGL Widgets), and CMake 3.22+. Tests use Qt Test and run through CTest on Windows and Linux.
