@@ -1,15 +1,27 @@
-qt_add_library(ourpaint_ui STATIC
+set(UI_ACTION_SOURCES
         Actions/ActionCatalog.cc
         Actions/ActionCatalog.h
         Actions/ActionSystem.cc
         Actions/ActionSystem.h
         Actions/ActionTypes.h
+)
+
+set(UI_APPLICATION_SOURCES
         Application/UIManager.cc
         Application/UIManager.h
+)
+
+set(UI_DOCUMENT_HEADERS
         Documents/DocumentInfo.h
         Documents/UnsavedChangesChoice.h
+)
+
+set(UI_DIAGNOSTIC_SOURCES
         Diagnostics/ApplicationLogger.cc
         Diagnostics/ApplicationLogger.h
+)
+
+set(UI_CONTROL_SOURCES
         Controls/ButtonName.h
         Controls/SketchToolTypes.cc
         Controls/SketchToolTypes.h
@@ -23,18 +35,33 @@ qt_add_library(ourpaint_ui STATIC
         Controls/ToolButton.h
         Controls/WidgetName.cc
         Controls/WidgetName.h
+)
+
+set(UI_RESOURCE_SOURCES
         Resources/ResourceInitializer.cc
         Resources/ResourceInitializer.h
+)
+
+set(UI_LOCALIZATION_SOURCES
         Localization/TranslationManager.cc
         Localization/TranslationManager.h
         Localization/LocalizationTypes.h
+)
+
+set(UI_SETTINGS_SOURCES
         Settings/SettingsData.cc
         Settings/SettingsData.h
+)
+
+set(UI_APPEARANCE_SOURCES
         Appearance/Metrics.h
         Appearance/AppTheme.cc
         Appearance/AppTheme.h
         Appearance/AppStyle.cc
         Appearance/AppStyle.h
+)
+
+set(UI_WINDOW_CHROME_SOURCES
         Windows/Chrome/FramelessWindow.cc
         Windows/Chrome/FramelessWindow.h
         Windows/Chrome/IWindowChrome.h
@@ -46,6 +73,9 @@ qt_add_library(ourpaint_ui STATIC
         Windows/Chrome/TopBarStart.h
         Windows/Chrome/EditorTopBar.cc
         Windows/Chrome/EditorTopBar.h
+)
+
+set(UI_PAGE_SOURCES
         Pages/BasePage.cc
         Pages/BasePage.h
         Pages/BaseEditorPage.cc
@@ -56,12 +86,18 @@ qt_add_library(ourpaint_ui STATIC
         Pages/EditorPage.h
         Pages/LightEditorPage.cc
         Pages/LightEditorPage.h
+)
+
+set(UI_WINDOW_SOURCES
         Windows/BaseWindow.cc
         Windows/BaseWindow.h
         Windows/LightEditorWindow.cc
         Windows/LightEditorWindow.h
         Windows/MainWindow.cc
         Windows/MainWindow.h
+)
+
+set(UI_WIDGET_SOURCES
         Widgets/WorkspaceWidget.cc
         Widgets/WorkspaceWidget.h
         Widgets/NotificationToast.cc
@@ -76,6 +112,9 @@ qt_add_library(ourpaint_ui STATIC
         Widgets/PainterWidget.h
         Widgets/ThemePanelWidget.cc
         Widgets/ThemePanelWidget.h
+)
+
+set(UI_EDITOR_WIDGET_SOURCES
         Widgets/Editor/ToolNavigationWidget.cc
         Widgets/Editor/ToolNavigationWidget.h
         Widgets/Editor/TabPanelWidget.cc
@@ -88,6 +127,9 @@ qt_add_library(ourpaint_ui STATIC
         Widgets/Editor/ToolsWidget.h
         Widgets/Editor/StatisticsWidget.cc
         Widgets/Editor/StatisticsWidget.h
+)
+
+set(UI_PANEL_SOURCES
         Widgets/Panels/BaseFramelessPanel.cc
         Widgets/Panels/BaseFramelessPanel.h
         Widgets/Panels/SettingsPanel.cc
@@ -108,6 +150,9 @@ qt_add_library(ourpaint_ui STATIC
         Widgets/Panels/ConsolePanel.h
         Widgets/Panels/AboutApplicationPanel.cc
         Widgets/Panels/AboutApplicationPanel.h
+)
+
+set(UI_MENU_SOURCES
         Menus/BaseMenu.cc
         Menus/BaseMenu.h
         Menus/BaseToolsMenu.cc
@@ -132,15 +177,42 @@ qt_add_library(ourpaint_ui STATIC
         Menus/CurvatureMenu.h
         Menus/OrientationMenu.cc
         Menus/OrientationMenu.h
+)
+
+set(UI_START_WIDGET_SOURCES
         Widgets/Start/DocumentLoaderWidget.cc
         Widgets/Start/DocumentLoaderWidget.h
         Widgets/Start/DocumentFileWidget.cc
         Widgets/Start/DocumentFileWidget.h
         Widgets/Start/WelcomeWidget.cc
         Widgets/Start/WelcomeWidget.h
+)
+
+set(UI_RESOURCE_FILES
         Resources/Resources_fonts.qrc
         Resources/Resources_icons.qrc
         Resources/Resources_videos.qrc
+)
+
+qt_add_library(ourpaint_ui STATIC
+        ${UI_ACTION_SOURCES}
+        ${UI_APPLICATION_SOURCES}
+        ${UI_DOCUMENT_HEADERS}
+        ${UI_DIAGNOSTIC_SOURCES}
+        ${UI_CONTROL_SOURCES}
+        ${UI_RESOURCE_SOURCES}
+        ${UI_LOCALIZATION_SOURCES}
+        ${UI_SETTINGS_SOURCES}
+        ${UI_APPEARANCE_SOURCES}
+        ${UI_WINDOW_CHROME_SOURCES}
+        ${UI_PAGE_SOURCES}
+        ${UI_WINDOW_SOURCES}
+        ${UI_WIDGET_SOURCES}
+        ${UI_EDITOR_WIDGET_SOURCES}
+        ${UI_PANEL_SOURCES}
+        ${UI_MENU_SOURCES}
+        ${UI_START_WIDGET_SOURCES}
+        ${UI_RESOURCE_FILES}
 )
 
 add_library(OurPaint::UI ALIAS ourpaint_ui)

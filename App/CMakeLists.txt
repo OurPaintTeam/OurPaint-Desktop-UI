@@ -1,12 +1,20 @@
-add_library(ourpaint_demo STATIC
+set(APP_RENDER_SOURCES
         Render/ViewportWidget.cc
         Render/ViewportWidget.h
+)
+
+set(APP_SOURCES
         DocumentPaths.cc
         DocumentPaths.h
         SettingsStore.cc
         SettingsStore.h
         UIController.cc
         UIController.h
+)
+
+add_library(ourpaint_demo STATIC
+        ${APP_RENDER_SOURCES}
+        ${APP_SOURCES}
 )
 
 target_include_directories(ourpaint_demo PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR})
