@@ -62,6 +62,58 @@ namespace {
     private:
         bool previous_{true};
     };
+
+    constexpr UI::DocumentID SEED_DOCUMENT_ID{1};
+
+    class DocumentFixture final {
+        QuitOnLastWindowClosedGuard quitGuard_;
+
+    public:
+        DocumentFixture() {
+            controller.start();
+            window = visibleWindow<UI::MainWindow>();
+            if (window) {
+                tabs = window->findChild<UI::TabPanelWidget *>();
+            }
+        }
+
+        bool selectSeedDocument() const {
+            if (!tabs) {
+                return false;
+            }
+            window->dispatchAction({UI::ActionId::SelectDocument, SEED_DOCUMENT_ID});
+            const auto *active = tabs->activeTab();
+            return active && active->document().id == SEED_DOCUMENT_ID;
+        }
+
+        UI::DocumentTabWidget *openDraft() const {
+            if (!selectSeedDocument()) {
+                return nullptr;
+            }
+            auto *add = tabs->findChild<QToolButton *>(UI::objectNameFor(UI::ButtonName::NewDocumentTab));
+            if (!add) {
+                return nullptr;
+            }
+            QTest::mouseClick(add, Qt::LeftButton);
+            auto *draft = tabs->activeTab();
+            return draft && draft->document().id == UI::DocumentID{} ? draft : nullptr;
+        }
+
+        static QLineEdit *draftInput(UI::DocumentTabWidget *draft) {
+            return draft ? draft->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::RenameTabLineEdit)) : nullptr;
+        }
+
+        AppUI::UIController controller;
+        UI::MainWindow *window = nullptr;
+        UI::TabPanelWidget *tabs = nullptr;
+    };
+
+    void invalidDocumentNames() {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("contains a digit") << QStringLiteral("Name 2");
+        QTest::newRow("traversal syntax") << QStringLiteral("../a");
+        QTest::newRow("too long") << QString(201, 'x');
+    }
 }
 
 class AppTests final : public QObject {
@@ -206,111 +258,185 @@ private slots:
         QVERIFY(log.contains("[stdout] [test.logger]"));
     }
 
-    void controllerValidatesDocumentRequests() {
-        AppUI::UIController controller;
-        controller.start();
-        auto *window = visibleWindow<UI::MainWindow>();
-        QVERIFY(window);
-        auto *tabs = window->findChild<UI::TabPanelWidget *>();
-        QVERIFY(tabs);
-        QVERIFY(!tabs->activeTab());
-        QVERIFY(tabs->findChildren<UI::DocumentTabWidget *>().isEmpty());
-        auto *startInput = window->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::DocumentNameInput));
-        QVERIFY(startInput && startInput->isVisible());
-        const auto invalidNames = {QStringLiteral("Name 2"), QStringLiteral("../a"), QString(201, 'x')};
-        for (const auto& invalid : invalidNames) {
-            window->dispatchAction({UI::ActionId::CreateDocument, invalid});
-            QVERIFY(!tabs->activeTab());
-            QVERIFY(tabs->findChildren<UI::DocumentTabWidget *>().isEmpty());
-        }
-
-        window->dispatchAction({UI::ActionId::SelectDocument, UI::DocumentID{1}});
-        QVERIFY(tabs->activeTab());
-        QCOMPARE(tabs->activeTab()->document().id, UI::DocumentID{1});
-        const qsizetype initialTabCount = tabs->findChildren<UI::DocumentTabWidget *>().size();
-        QCOMPARE(initialTabCount, qsizetype{1});
-
-        auto *addTab = tabs->findChild<QToolButton *>(UI::objectNameFor(UI::ButtonName::NewDocumentTab));
-        QVERIFY(addTab);
-        QTest::mouseClick(addTab, Qt::LeftButton);
-        auto *draft = tabs->activeTab();
-        QVERIFY(draft);
-        QCOMPARE(draft->document().id, UI::DocumentID{});
-        QCOMPARE(tabs->findChildren<UI::DocumentTabWidget *>().size(), initialTabCount + 1);
-        auto *input = draft->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::RenameTabLineEdit));
+    void controllerStartsWithoutDocumentTab() {
+        DocumentFixture test;
+        QVERIFY(test.tabs);
+        QVERIFY(!test.tabs->activeTab());
+        QVERIFY(test.tabs->findChildren<UI::DocumentTabWidget *>().isEmpty());
+        auto *input = test.window->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::DocumentNameInput));
         QVERIFY(input && input->isVisible());
+    }
 
-        for (const auto& invalid : invalidNames) {
-            input->setText(invalid);
-            QTest::keyClick(input, Qt::Key_Return);
-            QCOMPARE(tabs->activeTab(), draft);
-            QCOMPARE(draft->document().id, UI::DocumentID{});
-            QCOMPARE(tabs->findChildren<UI::DocumentTabWidget *>().size(), initialTabCount + 1);
-            QVERIFY(input->isVisible());
-            QCOMPARE(input->text(), invalid);
-        }
+    void invalidStartPageNameDoesNotCreateDocument_data() {
+        invalidDocumentNames();
+    }
 
+    void invalidStartPageNameDoesNotCreateDocument() {
+        QFETCH(QString, name);
+        DocumentFixture test;
+        QVERIFY(test.tabs);
+        test.window->dispatchAction({UI::ActionId::CreateDocument, name});
+        QVERIFY(!test.tabs->activeTab());
+        QVERIFY(test.tabs->findChildren<UI::DocumentTabWidget *>().isEmpty());
+    }
+
+    void selectingExistingDocumentOpensOneTab() {
+        DocumentFixture test;
+        QVERIFY(test.selectSeedDocument());
+        QCOMPARE(test.tabs->findChildren<UI::DocumentTabWidget *>().size(), qsizetype{1});
+    }
+
+    void newTabOpensDraftNameEditor() {
+        DocumentFixture test;
+        auto *draft = test.openDraft();
+        QVERIFY(draft);
+        QCOMPARE(test.tabs->findChildren<UI::DocumentTabWidget *>().size(), qsizetype{2});
+        auto *input = DocumentFixture::draftInput(draft);
+        QVERIFY(input && input->isVisible());
+    }
+
+    void invalidDraftNameKeepsEditorOpen_data() {
+        invalidDocumentNames();
+    }
+
+    void invalidDraftNameKeepsEditorOpen() {
+        QFETCH(QString, name);
+        DocumentFixture test;
+        auto *draft = test.openDraft();
+        auto *input = DocumentFixture::draftInput(draft);
+        QVERIFY(input);
+        input->setText(name);
+        QTest::keyClick(input, Qt::Key_Return);
+        QCOMPARE(test.tabs->activeTab(), draft);
+        QCOMPARE(draft->document().id, UI::DocumentID{});
+        QCOMPARE(test.tabs->findChildren<UI::DocumentTabWidget *>().size(), qsizetype{2});
+        QVERIFY(input->isVisible());
+        QCOMPARE(input->text(), name);
+    }
+
+    void leavingDraftEditorKeepsUnconfirmedTab() {
+        DocumentFixture test;
+        auto *draft = test.openDraft();
+        auto *input = DocumentFixture::draftInput(draft);
+        QVERIFY(input);
+        input->setText(QStringLiteral("../a"));
+        QTest::keyClick(input, Qt::Key_Return);
         QFocusEvent focusOut(QEvent::FocusOut, Qt::TabFocusReason);
         QApplication::sendEvent(input, &focusOut);
-        QCOMPARE(tabs->activeTab(), draft);
+        QCOMPARE(test.tabs->activeTab(), draft);
         QCOMPARE(draft->document().id, UI::DocumentID{});
         QVERIFY(input->isVisible());
+    }
 
+    void validDraftNameCommitsTheSameTab() {
+        DocumentFixture test;
+        auto *draft = test.openDraft();
+        auto *input = DocumentFixture::draftInput(draft);
+        QVERIFY(input);
         input->setText(QStringLiteral("  My project  "));
         QTest::keyClick(input, Qt::Key_Return);
-        QCOMPARE(tabs->activeTab(), draft);
+        QCOMPARE(test.tabs->activeTab(), draft);
         QCOMPARE(draft->title(), QStringLiteral("My project"));
-        const UI::DocumentID createdDocumentId = draft->document().id;
-        QCOMPARE(createdDocumentId, UI::DocumentID{11});
-        QCOMPARE(tabs->findChildren<UI::DocumentTabWidget *>().size(), initialTabCount + 1);
+        QCOMPARE(draft->document().id, UI::DocumentID{11});
+        QCOMPARE(test.tabs->findChildren<UI::DocumentTabWidget *>().size(), qsizetype{2});
         QVERIFY(!input->isVisible());
-        auto *tools = window->findChild<UI::ToolsWidget *>();
-        QVERIFY(tools);
-        auto *pointButton = tools->findChild<UI::ToolActionButton *>(
-            UI::objectNameFor(UI::PrimitiveType::Point));
-        auto *angleButton = tools->findChild<UI::ToolActionButton *>(
-            UI::objectNameFor(UI::ConstraintType::Angle));
-        QVERIFY(pointButton && angleButton);
-        QSignalSpy toolChanges(&controller, &AppUI::UIController::activeToolChanged);
-        QTest::mouseClick(pointButton, Qt::LeftButton);
-        QCOMPARE(toolChanges.count(), 1);
-        QVERIFY(pointButton->isChecked());
-        controller.setToolButtonsHighlighted({UI::SketchAction{UI::PrimitiveType::Ellipse}}, true);
-        auto *ellipseButton = tools->findChild<UI::ToolActionButton *>(
-            UI::objectNameFor(UI::PrimitiveType::Ellipse));
-        QVERIFY(ellipseButton && ellipseButton->isChecked());
-        QVERIFY(!pointButton->isChecked());
-        controller.setToolButtonsHighlighted({UI::SketchAction{UI::PrimitiveType::Ellipse}}, false);
-        QVERIFY(!ellipseButton->isChecked());
-        controller.setConstraintButtonsVisible({UI::ConstraintType::Angle}, false);
-        QVERIFY(angleButton->isHidden());
-        controller.setConstraintButtonsVisible({UI::ConstraintType::Angle}, true);
-        QVERIFY(!angleButton->isHidden());
-        QSignalSpy exports(&controller, &AppUI::UIController::documentExportRequested);
-        window->dispatchAction({UI::ActionId::ExportPng, UI::DocumentID{createdDocumentId + 1}});
-        window->dispatchAction({UI::ActionId::ExportPng, QStringLiteral("png")});
+    }
+
+    void clickingPointToolActivatesItOnce() {
+        DocumentFixture test;
+        QVERIFY(test.selectSeedDocument());
+        auto *point = test.window->findChild<UI::ToolActionButton *>(UI::objectNameFor(UI::PrimitiveType::Point));
+        QVERIFY(point);
+        QSignalSpy changes(&test.controller, &AppUI::UIController::activeToolChanged);
+        QTest::mouseClick(point, Qt::LeftButton);
+        QCOMPARE(changes.count(), 1);
+        QVERIFY(point->isChecked());
+    }
+
+    void changingToolHighlightClearsPreviousHighlight() {
+        DocumentFixture test;
+        QVERIFY(test.selectSeedDocument());
+        auto *point = test.window->findChild<UI::ToolActionButton *>(UI::objectNameFor(UI::PrimitiveType::Point));
+        auto *ellipse = test.window->findChild<UI::ToolActionButton *>(UI::objectNameFor(UI::PrimitiveType::Ellipse));
+        QVERIFY(point && ellipse);
+        test.controller.setToolButtonsHighlighted({UI::SketchAction{UI::PrimitiveType::Point}}, true);
+        QVERIFY(point->isChecked());
+        test.controller.setToolButtonsHighlighted({UI::SketchAction{UI::PrimitiveType::Ellipse}}, true);
+        QVERIFY(ellipse->isChecked());
+        QVERIFY(!point->isChecked());
+        test.controller.setToolButtonsHighlighted({UI::SketchAction{UI::PrimitiveType::Ellipse}}, false);
+        QVERIFY(!ellipse->isChecked());
+    }
+
+    void constraintVisibilityCanBeChanged() {
+        DocumentFixture test;
+        QVERIFY(test.selectSeedDocument());
+        auto *angle = test.window->findChild<UI::ToolActionButton *>(UI::objectNameFor(UI::ConstraintType::Angle));
+        QVERIFY(angle);
+        test.controller.setConstraintButtonsVisible({UI::ConstraintType::Angle}, false);
+        QVERIFY(angle->isHidden());
+        test.controller.setConstraintButtonsVisible({UI::ConstraintType::Angle}, true);
+        QVERIFY(!angle->isHidden());
+    }
+
+    void invalidExportDoesNotEmitRequest() {
+        DocumentFixture test;
+        QVERIFY(test.selectSeedDocument());
+        QSignalSpy exports(&test.controller, &AppUI::UIController::documentExportRequested);
+        test.window->dispatchAction({UI::ActionId::ExportPng, UI::DocumentID{SEED_DOCUMENT_ID + 100}});
+        test.window->dispatchAction({UI::ActionId::ExportPng, QStringLiteral("png")});
         QCOMPARE(exports.count(), 0);
-        const auto verifyExport = [&window, &exports, createdDocumentId](const UI::ActionId action, const QString& extension) {
-            window->dispatchAction({action, {}});
-            QCOMPARE(exports.count(), 1);
-            const auto args = exports.takeFirst();
-            QCOMPARE(args[0].toULongLong(), static_cast<qulonglong>(createdDocumentId));
-            QCOMPARE(args[1].toString(), extension);
-        };
-        verifyExport(UI::ActionId::ExportPng, QStringLiteral("png"));
-        verifyExport(UI::ActionId::ExportJpg, QStringLiteral("jpg"));
-        verifyExport(UI::ActionId::ExportPdf, QStringLiteral("pdf"));
-        verifyExport(UI::ActionId::ExportSvg, QStringLiteral("svg"));
-        verifyExport(UI::ActionId::ExportOurPaint, QStringLiteral("ourp"));
-        QFile script(storage_.filePath(QStringLiteral("demo.txt")));
+    }
+
+    void exportUsesActiveDocumentAndRequestedFormat_data() {
+        QTest::addColumn<UI::ActionId>("action");
+        QTest::addColumn<QString>("format");
+        QTest::newRow("png") << UI::ActionId::ExportPng << QStringLiteral("png");
+        QTest::newRow("jpg") << UI::ActionId::ExportJpg << QStringLiteral("jpg");
+        QTest::newRow("pdf") << UI::ActionId::ExportPdf << QStringLiteral("pdf");
+        QTest::newRow("svg") << UI::ActionId::ExportSvg << QStringLiteral("svg");
+        QTest::newRow("ourp") << UI::ActionId::ExportOurPaint << QStringLiteral("ourp");
+    }
+
+    void exportUsesActiveDocumentAndRequestedFormat() {
+        QFETCH(UI::ActionId, action);
+        QFETCH(QString, format);
+        DocumentFixture test;
+        QVERIFY(test.selectSeedDocument());
+        QSignalSpy exports(&test.controller, &AppUI::UIController::documentExportRequested);
+        test.window->dispatchAction({action, {}});
+        QCOMPARE(exports.count(), 1);
+        const auto args = exports.takeFirst();
+        QCOMPARE(args[0].toULongLong(), static_cast<qulonglong>(SEED_DOCUMENT_ID));
+        QCOMPARE(args[1].toString(), format);
+    }
+
+    void incorrectOpenActionsLeaveActiveDocumentUnchanged() {
+        DocumentFixture test;
+        QVERIFY(test.selectSeedDocument());
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QFile script(directory.filePath(QStringLiteral("demo.txt")));
         QVERIFY(script.open(QIODevice::WriteOnly));
         script.close();
-        QSignalSpy scripts(&controller, &AppUI::UIController::scriptFileOpenRequested);
-        window->dispatchAction({UI::ActionId::OpenScriptFile, QStringLiteral("missing.txt")});
-        window->dispatchAction({UI::ActionId::OpenDocumentFile, script.fileName()});
-        QCOMPARE(tabs->activeTab()->document().id, createdDocumentId);
+        QSignalSpy scripts(&test.controller, &AppUI::UIController::scriptFileOpenRequested);
+        test.window->dispatchAction({UI::ActionId::OpenScriptFile, directory.filePath(QStringLiteral("missing.txt"))});
+        test.window->dispatchAction({UI::ActionId::OpenDocumentFile, script.fileName()});
+        QVERIFY(test.tabs->activeTab());
+        QCOMPARE(test.tabs->activeTab()->document().id, SEED_DOCUMENT_ID);
         QCOMPARE(scripts.count(), 0);
-        window->dispatchAction({UI::ActionId::OpenScriptFile, script.fileName()});
+    }
+
+    void openingScriptEmitsCanonicalPath() {
+        DocumentFixture test;
+        QVERIFY(test.selectSeedDocument());
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QFile script(directory.filePath(QStringLiteral("demo.txt")));
+        QVERIFY(script.open(QIODevice::WriteOnly));
+        script.close();
+        QSignalSpy scripts(&test.controller, &AppUI::UIController::scriptFileOpenRequested);
+        test.window->dispatchAction({UI::ActionId::OpenScriptFile, script.fileName()});
         QCOMPARE(scripts.count(), 1);
         QCOMPARE(scripts.first()[0].toString(), QFileInfo(script).canonicalFilePath());
     }

@@ -1,4 +1,5 @@
 #include <Actions/ActionSystem.h>
+#include <Resources/ResourceInitializer.h>
 #include <Widgets/ToolOverflowPanel.h>
 #include <Widgets/Start/DocumentFileWidget.h>
 #include <Widgets/Start/DocumentLoaderWidget.h>
@@ -94,45 +95,112 @@ class UiTests final : public QObject {
     Q_OBJECT
 
 private slots:
-    void catalogAndResources() {
+    void catalogNamesAreUniqueAcrossActionsAndTools() {
         QSet<QString> names;
-        QSet<QString> shortcuts;
+        const auto verifyName = [&names](const QString& name) {
+            QVERIFY(!name.isEmpty());
+            QVERIFY2(!names.contains(name), qPrintable(name));
+            names.insert(name);
+        };
+        for (const auto& entry : UI::actionDefinitions()) {
+            verifyName(UI::actionObjectName(entry.id));
+        }
+        for (const auto type : UI::PRIMITIVE_TYPES) {
+            verifyName(UI::objectNameFor(type));
+        }
+        for (const auto type : UI::SKETCH_TOOL_TYPES) {
+            verifyName(UI::objectNameFor(type));
+        }
+        for (const auto type : UI::USER_CONSTRAINT_ORDER) {
+            verifyName(UI::objectNameFor(type));
+        }
+    }
+
+    void windowActionsUseCatalogNamesAndText() {
         QWidget scope;
         UI::ActionSystem actions(&scope);
         for (const auto& entry : UI::actionDefinitions()) {
-            const QString name = UI::actionObjectName(entry.id);
-            QVERIFY(!name.isEmpty());
-            QVERIFY(!names.contains(name));
-            names.insert(name);
-            if (entry.buttonName) {
-                QVERIFY(!QIcon(UI::buttonIconResourcePath(*entry.buttonName)).pixmap(20, 20).isNull());
-            }
             if (const auto *action = actions.action(entry.id)) {
-                QCOMPARE(action->objectName(), name);
+                QCOMPARE(action->objectName(), UI::actionObjectName(entry.id));
                 QVERIFY(!action->text().isEmpty());
             }
         }
-        const auto verifyTool = [&names](const auto tool) {
-            const auto name = UI::objectNameFor(tool);
-            QVERIFY(!names.contains(name));
-            names.insert(name);
-            QVERIFY(!UI::displayName(tool).isEmpty());
-            QVERIFY2(!QIcon(UI::iconResourcePath(tool)).pixmap(24, 24).isNull(), qPrintable(name));
-        };
-        for (const auto primitive : UI::PRIMITIVE_TYPES) {
-            verifyTool(primitive);
+        QVERIFY(actions.action(UI::ActionId::Undo));
+    }
+
+    void catalogActionIconRenders_data() {
+        QTest::addColumn<QString>("resource");
+        for (const auto& entry : UI::actionDefinitions()) {
+            if (entry.buttonName) {
+                QTest::newRow(qPrintable(UI::actionObjectName(entry.id)))
+                    << UI::buttonIconResourcePath(*entry.buttonName);
+            }
         }
-        for (const auto tool : UI::SKETCH_TOOL_TYPES) {
-            verifyTool(tool);
+    }
+
+    void catalogActionIconRenders() {
+        QFETCH(QString, resource);
+        UI::initializeResources();
+        QVERIFY2(!QIcon(resource).pixmap(20, 20).isNull(), qPrintable(resource));
+    }
+
+    void sketchToolIconRenders_data() {
+        QTest::addColumn<QString>("resource");
+        const auto add = [](const auto type) {
+            QTest::newRow(qPrintable(UI::objectNameFor(type))) << UI::iconResourcePath(type);
+        };
+        for (const auto type : UI::PRIMITIVE_TYPES) {
+            add(type);
+        }
+        for (const auto type : UI::SKETCH_TOOL_TYPES) {
+            add(type);
         }
         for (const auto type : UI::USER_CONSTRAINT_ORDER) {
-            verifyTool(type);
-            const auto videoPath = UI::videoResourcePath(type);
-            QVERIFY2(QFile::exists(videoPath), qPrintable(videoPath));
-            const auto sequence = UI::constraintShortcut(type).toString();
-            QVERIFY(!sequence.isEmpty());
-            QVERIFY(!shortcuts.contains(sequence));
-            shortcuts.insert(sequence);
+            add(type);
+        }
+    }
+
+    void sketchToolIconRenders() {
+        QFETCH(QString, resource);
+        UI::initializeResources();
+        QVERIFY2(!QIcon(resource).pixmap(24, 24).isNull(), qPrintable(resource));
+    }
+
+    void sketchToolLabelsAreNotEmpty() {
+        const auto verify = [](const auto type) {
+            QVERIFY2(!UI::displayName(type).isEmpty(), qPrintable(UI::objectNameFor(type)));
+        };
+        for (const auto type : UI::PRIMITIVE_TYPES) {
+            verify(type);
+        }
+        for (const auto type : UI::SKETCH_TOOL_TYPES) {
+            verify(type);
+        }
+        for (const auto type : UI::USER_CONSTRAINT_ORDER) {
+            verify(type);
+        }
+    }
+
+    void constraintVideoResourceExists_data() {
+        QTest::addColumn<QString>("resource");
+        for (const auto type : UI::USER_CONSTRAINT_ORDER) {
+            QTest::newRow(qPrintable(UI::objectNameFor(type))) << UI::videoResourcePath(type);
+        }
+    }
+
+    void constraintVideoResourceExists() {
+        QFETCH(QString, resource);
+        UI::initializeResources();
+        QVERIFY2(QFile::exists(resource), qPrintable(resource));
+    }
+
+    void constraintShortcutsAreUnique() {
+        QSet<QString> shortcuts;
+        for (const auto type : UI::USER_CONSTRAINT_ORDER) {
+            const auto shortcut = UI::constraintShortcut(type).toString();
+            QVERIFY(!shortcut.isEmpty());
+            QVERIFY(!shortcuts.contains(shortcut));
+            shortcuts.insert(shortcut);
         }
         QCOMPARE(shortcuts.size(), 21);
         QCOMPARE(UI::constraintShortcut(UI::USER_CONSTRAINT_ORDER[0]), QKeySequence(Qt::Key_0));
