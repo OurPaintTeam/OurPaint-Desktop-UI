@@ -34,9 +34,22 @@ install(TARGETS OurPaintApp
 )
 
 if(NOT OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
+    if(Qt6_VERSION VERSION_LESS "6.5")
+        set(ourpaint_deploy_script_arg FILENAME_VARIABLE)
+    else()
+        set(ourpaint_deploy_script_arg OUTPUT_SCRIPT)
+    endif()
+
+    set(ourpaint_deploy_options "")
+    if(Qt6_VERSION VERSION_LESS "6.5" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        # Qt 6.4 does not bundle Linux runtime dependencies.
+        list(APPEND ourpaint_deploy_options NO_UNSUPPORTED_PLATFORM_ERROR)
+    endif()
+
     qt_generate_deploy_app_script(
             TARGET OurPaintApp
-            OUTPUT_SCRIPT ourpaint_deploy_script
+            ${ourpaint_deploy_script_arg} ourpaint_deploy_script
+            ${ourpaint_deploy_options}
     )
     install(SCRIPT "${ourpaint_deploy_script}")
 endif()
