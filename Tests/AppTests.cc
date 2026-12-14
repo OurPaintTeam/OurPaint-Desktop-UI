@@ -228,10 +228,23 @@ private slots:
         auto *window = visibleWindow<UI::MainWindow>();
         QVERIFY(window);
         auto *tabs = window->findChild<UI::TabPanelWidget *>();
-        QVERIFY(tabs && tabs->activeTab());
-        const UI::DocumentID initialDocumentId = tabs->activeTab()->document().id;
-        QVERIFY(initialDocumentId != UI::DocumentID{});
+        QVERIFY(tabs);
+        QVERIFY(!tabs->activeTab());
+        QVERIFY(tabs->findChildren<UI::DocumentTabWidget *>().isEmpty());
+        auto *startInput = window->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::DocumentNameInput));
+        QVERIFY(startInput && startInput->isVisible());
+        const auto invalidNames = {QStringLiteral("Name 2"), QStringLiteral("../a"), QString(201, 'x')};
+        for (const auto& invalid : invalidNames) {
+            window->dispatchAction({UI::ActionId::CreateDocument, invalid});
+            QVERIFY(!tabs->activeTab());
+            QVERIFY(tabs->findChildren<UI::DocumentTabWidget *>().isEmpty());
+        }
+
+        window->dispatchAction({UI::ActionId::SelectDocument, UI::DocumentID{1}});
+        QVERIFY(tabs->activeTab());
+        QCOMPARE(tabs->activeTab()->document().id, UI::DocumentID{1});
         const qsizetype initialTabCount = tabs->findChildren<UI::DocumentTabWidget *>().size();
+        QCOMPARE(initialTabCount, qsizetype{1});
 
         auto *addTab = tabs->findChild<QToolButton *>(UI::objectNameFor(UI::ButtonName::NewDocumentTab));
         QVERIFY(addTab);
@@ -243,7 +256,7 @@ private slots:
         auto *input = draft->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::RenameTabLineEdit));
         QVERIFY(input && input->isVisible());
 
-        for (const auto& invalid : {QStringLiteral("Name 2"), QStringLiteral("../a"), QString(201, 'x')}) {
+        for (const auto& invalid : invalidNames) {
             input->setText(invalid);
             QTest::keyClick(input, Qt::Key_Return);
             QCOMPARE(tabs->activeTab(), draft);
@@ -264,7 +277,7 @@ private slots:
         QCOMPARE(tabs->activeTab(), draft);
         QCOMPARE(draft->title(), QStringLiteral("My project"));
         const UI::DocumentID createdDocumentId = draft->document().id;
-        QCOMPARE(createdDocumentId, UI::DocumentID(initialDocumentId + 1));
+        QCOMPARE(createdDocumentId, UI::DocumentID{11});
         QCOMPARE(tabs->findChildren<UI::DocumentTabWidget *>().size(), initialTabCount + 1);
         QVERIFY(!input->isVisible());
         auto *tools = window->findChild<UI::ToolsWidget *>();
