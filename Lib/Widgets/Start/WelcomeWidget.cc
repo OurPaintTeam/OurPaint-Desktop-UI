@@ -38,10 +38,11 @@ UI::WelcomeWidget::WelcomeWidget(ActionSystem& actions, QWidget *parent) : QWidg
     buttons->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                                Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     buttons->setSpacing(Metrics::START_PAGE_WELCOME_BUTTON_SPACING);
+    constexpr int ACTION_NAME_SUFFIX_SECTION = 2;
     for (const auto id : {ActionId::CreateDocument, ActionId::OpenDocumentFile}) {
         auto *button = new QToolButton(commands);
         actions.bindButton(id, *button);
-        assignObjectName(*button, QStringLiteral("ui.start.") + actionObjectName(id).section('.', 2));
+        assignObjectName(*button, QStringLiteral("ui.start.") + actionObjectName(id).section('.', ACTION_NAME_SUFFIX_SECTION));
         button->setProperty("uiWelcomeAction", true);
         button->setProperty("uiPrimary", id == ActionId::CreateDocument);
         button->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
@@ -51,7 +52,7 @@ UI::WelcomeWidget::WelcomeWidget(ActionSystem& actions, QWidget *parent) : QWidg
     }
     auto *row = new QHBoxLayout;
     row->addStretch(1);
-    row->addWidget(commands, 100);
+    row->addWidget(commands, Metrics::START_PAGE_WELCOME_COMMANDS_STRETCH);
     row->addStretch(1);
     layout->addLayout(row);
     layout->addStretch(1);

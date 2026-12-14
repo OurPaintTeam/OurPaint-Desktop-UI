@@ -21,6 +21,8 @@
 
 namespace {
     constexpr int MAX_DOCUMENT_NAME_LENGTH = 200;
+    constexpr int UNTITLED_UUID_PREFIX_LENGTH = 8;
+    constexpr quint64 FIRST_DUPLICATE_NAME_SUFFIX = 2;
     constexpr UI::DocumentID MAIN_RENDERER_DOCUMENT_ID = 0;
 
     QString exportExtension(const UI::ActionId action) {
@@ -596,7 +598,7 @@ void AppUI::UIController::createDocument(const QString& requestedName) {
 void AppUI::UIController::createNewDocument() {
     QString name;
     do {
-        name = QStringLiteral("Untitled-%1").arg(QUuid::createUuid().toString(QUuid::Id128).left(8));
+        name = QStringLiteral("Untitled-%1").arg(QUuid::createUuid().toString(QUuid::Id128).left(UNTITLED_UUID_PREFIX_LENGTH));
     } while (!isNameAvailable(name));
     if (addDocument(name, QString())) {
         notifyUser(UI::TextId::NotificationDocumentCreated, name);
@@ -632,7 +634,7 @@ QString AppUI::UIController::uniqueDocumentName(const QString& preferredName) co
         return safeBaseName;
     }
 
-    for (quint64 suffix = 2; suffix < std::numeric_limits<quint64>::max(); ++suffix) {
+    for (quint64 suffix = FIRST_DUPLICATE_NAME_SUFFIX; suffix < std::numeric_limits<quint64>::max(); ++suffix) {
         const QString ending = QStringLiteral(" (%1)").arg(suffix);
         QString prefix = safeBaseName.left(MAX_DOCUMENT_NAME_LENGTH - ending.size());
         if (!prefix.isEmpty() && prefix.back().isHighSurrogate()) {

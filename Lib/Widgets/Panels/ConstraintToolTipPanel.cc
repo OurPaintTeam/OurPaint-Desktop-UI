@@ -209,7 +209,7 @@ void UI::ConstraintToolTipPanel::updatePosition(QWidget *anchor) {
 void UI::ConstraintToolTipPanel::updateMenuActionPosition(const QRect& menuGlobalRect,
                                                           const QRect& actionGlobalRect) {
     QPoint targetPosition(menuGlobalRect.right() + Metrics::CONSTRAINT_TOOLTIP_OFFSET,
-                          actionGlobalRect.center().y() - height() / 2);
+                          actionGlobalRect.center().y() - height() / Metrics::VERTICAL_CENTER_DIVISOR);
     QScreen *screen = QGuiApplication::screenAt(actionGlobalRect.center());
     if (!screen) {
         screen = QGuiApplication::primaryScreen();

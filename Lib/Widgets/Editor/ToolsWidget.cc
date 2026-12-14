@@ -75,7 +75,7 @@ namespace {
         addActionButton(new UI::ToolActionButton(UI::PrimitiveType::Ellipse, toolStrip));
         addActionButton(new UI::ToolActionButton(UI::PrimitiveType::Nurbs, toolStrip));
 
-        toolStrip->addSeparator(UI::Metrics::TOOL_ACTION_BUTTON_SIZE - 2 * UI::Metrics::TOOL_DIVIDER_INSET);
+        toolStrip->addSeparator(UI::Metrics::TOOL_ACTION_SEPARATOR_HEIGHT);
 
         addActionButton(new UI::ConstraintMenuButton(UI::ConstraintType::Distance,
                                                      new UI::DistanceMenu, toolStrip));
@@ -90,7 +90,7 @@ namespace {
         addActionButton(new UI::ConstraintMenuButton(UI::ConstraintType::CurvatureG1,
                                                      new UI::CurvatureMenu, toolStrip));
 
-        toolStrip->addSeparator(UI::Metrics::TOOL_ACTION_BUTTON_SIZE - 2 * UI::Metrics::TOOL_DIVIDER_INSET);
+        toolStrip->addSeparator(UI::Metrics::TOOL_ACTION_SEPARATOR_HEIGHT);
 
         for (const UI::SketchToolType type : UI::SKETCH_TOOL_TYPES) {
             addActionButton(new UI::ToolActionButton(type, toolStrip));

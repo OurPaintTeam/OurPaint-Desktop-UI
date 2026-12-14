@@ -19,6 +19,9 @@
 namespace {
     namespace Metrics = UI::Metrics;
 
+    constexpr int ICON_RECOLOR_MIN_PANEL_LIGHTNESS = 180;
+    constexpr int ICON_RECOLOR_MIN_CHANNEL_VALUE = 206;
+
     struct MenuItemText {
         QString label;
         QString shortcut;
@@ -60,7 +63,7 @@ namespace {
     QPixmap iconPixmap(const QIcon& icon, const QSize size, const qreal scale, const QIcon::Mode mode,
                        const UI::ThemePalette& colors) {
         const auto pixmap = icon.pixmap(size, scale, mode, QIcon::Off);
-        if (pixmap.isNull() || colors.panelBackground.lightness() < 180) {
+        if (pixmap.isNull() || colors.panelBackground.lightness() < ICON_RECOLOR_MIN_PANEL_LIGHTNESS) {
             return pixmap;
         }
         const QString key = QStringLiteral("ourpaint.icon.%1.%2.%3.%4.%5.%6")
@@ -76,7 +79,7 @@ namespace {
             auto *row = reinterpret_cast<QRgb *>(image.scanLine(y));
             for (int x = 0; x < image.width(); ++x) {
                 const auto pixel = row[x];
-                if (qAlpha(pixel) && qMin(qRed(pixel), qMin(qGreen(pixel), qBlue(pixel))) >= 206) {
+                if (qAlpha(pixel) && qMin(qRed(pixel), qMin(qGreen(pixel), qBlue(pixel))) >= ICON_RECOLOR_MIN_CHANNEL_VALUE) {
                     row[x] = qRgba(foreground.red(), foreground.green(), foreground.blue(), qAlpha(pixel));
                 }
             }
@@ -181,7 +184,7 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
                                    ? currentPalette_->primaryText
                                    : currentPalette_->disabledText;
             if ((button->state & State_Enabled) && widget->property("uiTabHovered").toBool()) {
-                textColor = textColor.lighter(120);
+                textColor = textColor.lighter(Metrics::DOCUMENT_TAB_HOVER_TEXT_LIGHTENING);
             }
             painter->setPen(textColor);
             painter->drawText(button->rect, Qt::AlignCenter, button->text);
@@ -254,7 +257,7 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
         painter->drawText(labelRect, Qt::AlignVCenter | Qt::AlignLeft, text.label);
         painter->setFont(shortcutFont);
         QColor shortcutColor = item->state & State_Enabled ? colors.secondaryText : colors.disabledText;
-        shortcutColor.setAlphaF(shortcutColor.alphaF() * 0.55);
+        shortcutColor.setAlphaF(shortcutColor.alphaF() * Metrics::MENU_SHORTCUT_OPACITY_MULTIPLIER);
         painter->setPen(shortcutColor);
         painter->drawText(shortcutRect, Qt::AlignVCenter | Qt::AlignRight, text.shortcut);
     }
@@ -526,11 +529,12 @@ void UI::AppStyle::drawComplexControl(const ComplexControl control, const QStyle
             painter->setRenderHint(QPainter::Antialiasing);
             painter->setPen(Qt::NoPen);
             painter->setBrush(colors.panelBorder);
-            painter->drawRoundedRect(track, trackHeight / 2.0, trackHeight / 2.0);
+            const qreal trackRadius = trackHeight * Metrics::SETTINGS_SLIDER_TRACK_RADIUS_RATIO;
+            painter->drawRoundedRect(track, trackRadius, trackRadius);
             painter->setBrush(option->state & State_Enabled ? colors.accent : colors.disabledSurface);
             painter->drawRoundedRect(QRect(track.left(), track.top(),
                                            qMax(trackHeight, activeRight - track.left()), track.height()),
-                                     trackHeight / 2.0, trackHeight / 2.0);
+                                     trackRadius, trackRadius);
             painter->setBrush(option->state & State_Enabled ? colors.primaryText : colors.disabledText);
             painter->drawEllipse(handle.center(), Metrics::SETTINGS_SLIDER_DOT_RADIUS,
                                  Metrics::SETTINGS_SLIDER_DOT_RADIUS);
@@ -551,11 +555,11 @@ void UI::AppStyle::drawComplexControl(const ComplexControl control, const QStyle
         const auto *command = qobject_cast<const QToolButton *>(widget);
         const auto *action = command ? command->defaultAction() : nullptr;
         const bool primary = widget->property("uiPrimary").toBool();
-        QColor background = primary ? colors.accent.darker(125) : colors.panelBackground;
+        QColor background = primary ? colors.accent.darker(Metrics::WELCOME_ACTION_PRIMARY_DARKENING) : colors.panelBackground;
         if (pressed) {
-            background = background.darker(110);
+            background = background.darker(Metrics::WELCOME_ACTION_PRESSED_DARKENING);
         } else if (tool->state & (State_MouseOver | State_HasFocus)) {
-            background = primary ? background.lighter(110) : colors.tabInactiveBackground;
+            background = primary ? background.lighter(Metrics::WELCOME_ACTION_PRIMARY_HOVER_LIGHTENING) : colors.tabInactiveBackground;
         }
         drawButtonPanel(*painter, tool->rect, background, Metrics::WELCOME_ACTION_RADIUS, false);
         painter->save();

@@ -1,6 +1,7 @@
 #include "AppTheme.h"
 
 #include "AppStyle.h"
+#include "Metrics.h"
 #include "../Resources/ResourceInitializer.h"
 
 #include <QApplication>
@@ -168,20 +169,20 @@ QFont UI::AppTheme::font(const TypographyRole role) {
     QFont font(FAMILY);
     switch (role) {
     case TypographyRole::Body:
-        font.setPixelSize(14);
+        font.setPixelSize(Metrics::FONT_BODY_PIXEL_SIZE);
         break;
     case TypographyRole::NavigationLabel:
-        font.setPixelSize(15);
+        font.setPixelSize(Metrics::FONT_NAVIGATION_PIXEL_SIZE);
         break;
     case TypographyRole::ToolTip:
-        font.setPixelSize(12);
+        font.setPixelSize(Metrics::FONT_TOOLTIP_PIXEL_SIZE);
         break;
     case TypographyRole::SectionTitle:
-        font.setPixelSize(18);
+        font.setPixelSize(Metrics::FONT_SECTION_TITLE_PIXEL_SIZE);
         font.setWeight(QFont::DemiBold);
         break;
     case TypographyRole::DisplayTitle:
-        font.setPixelSize(26);
+        font.setPixelSize(Metrics::FONT_DISPLAY_TITLE_PIXEL_SIZE);
         font.setWeight(QFont::DemiBold);
         break;
     }

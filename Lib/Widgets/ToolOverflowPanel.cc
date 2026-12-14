@@ -71,9 +71,9 @@ void UI::ToolOverflowPanel::setContentWidth(const int width) {
 void UI::ToolOverflowPanel::setViewportWidth(const int width) {
     const int safeWidth = qMax(Metrics::ONE_PIXEL, width);
     scrollArea_->setFixedWidth(safeWidth);
-    setFixedSize(safeWidth + 2 * Metrics::TOOLS_OVERFLOW_PANEL_INSET,
+    setFixedSize(safeWidth + Metrics::TOOLS_OVERFLOW_PANEL_TOTAL_INSET,
                  buttonSize_ + Metrics::TOOL_SCROLLBAR_HEIGHT +
-                     2 * Metrics::TOOLS_OVERFLOW_PANEL_INSET);
+                     Metrics::TOOLS_OVERFLOW_PANEL_TOTAL_INSET);
 }
 
 void UI::ToolOverflowPanel::updateSurfaceBackground() {

@@ -229,7 +229,7 @@ void UI::DocumentTabWidget::beginRename() {
     const int editorWidth = qMax(Metrics::DOCUMENT_TAB_MINIMUM_RENAME_WIDTH, nameButton_->width());
     nameStack_->setFixedSize(editorWidth, Metrics::DOCUMENT_TABS_HEIGHT);
     renameEditor_->setFixedSize(editorWidth, Metrics::DOCUMENT_TABS_HEIGHT);
-    setFixedWidth(editorWidth + closeButton_->width() + 2 * Metrics::DOCUMENT_TAB_CONTENT_INSET);
+    setFixedWidth(editorWidth + closeButton_->width() + Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET);
     renameEditor_->setText(document_.name);
     nameStack_->setCurrentWidget(renameEditor_);
     renameEditor_->setFocus(Qt::MouseFocusReason);
@@ -284,9 +284,9 @@ void UI::DocumentTabWidget::updateNameGeometry() {
                                             Metrics::DOCUMENT_TAB_MAXIMUM_NAME_WIDTH);
     nameButton_->setText(text);
     nameButton_->setAccessibleName(document_.name);
-    const int nameWidth = metrics.horizontalAdvance(text) + 2 * Metrics::DOCUMENT_TAB_NAME_HORIZONTAL_PADDING;
+    const int nameWidth = metrics.horizontalAdvance(text) + Metrics::DOCUMENT_TAB_TOTAL_NAME_PADDING;
     nameButton_->setFixedSize(nameWidth, Metrics::DOCUMENT_TABS_HEIGHT);
     nameStack_->setFixedSize(nameWidth, Metrics::DOCUMENT_TABS_HEIGHT);
     renameEditor_->setFixedSize(nameWidth, Metrics::DOCUMENT_TABS_HEIGHT);
-    setFixedWidth(nameWidth + closeButton_->width() + 2 * Metrics::DOCUMENT_TAB_CONTENT_INSET);
+    setFixedWidth(nameWidth + closeButton_->width() + Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET);
 }

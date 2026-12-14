@@ -103,11 +103,13 @@ QKeySequence UI::constraintShortcut(const ConstraintType constraint) {
         return {};
     }
     const int index = static_cast<int>(position - USER_CONSTRAINT_ORDER.cbegin());
-    const auto digit = static_cast<Qt::Key>(Qt::Key_0 + index % 10);
-    if (index < 10) {
+    constexpr int DIGIT_SHORTCUTS_PER_MODIFIER = 10;
+    constexpr int FIRST_CONTROL_SHORTCUT_INDEX = DIGIT_SHORTCUTS_PER_MODIFIER * 2;
+    const auto digit = static_cast<Qt::Key>(Qt::Key_0 + index % DIGIT_SHORTCUTS_PER_MODIFIER);
+    if (index < DIGIT_SHORTCUTS_PER_MODIFIER) {
         return QKeySequence(QKeyCombination(digit));
     }
-    if (index < 20) {
+    if (index < FIRST_CONTROL_SHORTCUT_INDEX) {
         return QKeySequence(Qt::ShiftModifier | digit);
     }
     return QKeySequence(Qt::ControlModifier | digit);

@@ -324,7 +324,7 @@ void UI::ResponsiveToolStrip::layoutMainItems() {
             x += spacing_;
         }
         const int widgetHeight = widget->height();
-        widget->setGeometry(x, qMax(Metrics::ZERO_INSET, (height() - widgetHeight) / 2), itemWidth(widget), widgetHeight);
+        widget->setGeometry(x, qMax(Metrics::ZERO_INSET, (height() - widgetHeight) / Metrics::VERTICAL_CENTER_DIVISOR), itemWidth(widget), widgetHeight);
         x += itemWidth(widget);
         ++visibleCount;
     }

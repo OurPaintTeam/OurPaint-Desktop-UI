@@ -52,6 +52,7 @@ namespace UI::Metrics {
     inline constexpr int FIVE_HUNDRED_PIXELS = 500;
     inline constexpr int SIX_HUNDRED_PIXELS = 600;
     inline constexpr double HALF_PIXEL = 0.5;
+    inline constexpr int VERTICAL_CENTER_DIVISOR = 2;
 
     inline constexpr int MAIN_WINDOW_WIDTH = 950;
     inline constexpr int MAIN_WINDOW_HEIGHT = 550;
@@ -77,7 +78,10 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_TABS_HEIGHT = TITLE_BAR_HEIGHT;
     inline constexpr int DOCUMENT_TABS_RIGHT_INSET = THREE_PIXELS;
     inline constexpr int DOCUMENT_TAB_CONTENT_INSET = 1;
+    inline constexpr int DOCUMENT_TAB_TOTAL_CONTENT_INSET = DOCUMENT_TAB_CONTENT_INSET * 2;
     inline constexpr int DOCUMENT_TAB_NAME_HORIZONTAL_PADDING = 12;
+    inline constexpr int DOCUMENT_TAB_TOTAL_NAME_PADDING = DOCUMENT_TAB_NAME_HORIZONTAL_PADDING * 2;
+    inline constexpr int DOCUMENT_TAB_HOVER_TEXT_LIGHTENING = 120;
     inline constexpr int DOCUMENT_TAB_CLOSE_BUTTON_SIZE = 24;
     inline constexpr int DOCUMENT_TAB_CLOSE_ICON_SIZE = 18;
     inline constexpr int DOCUMENT_TAB_REORDER_ANIMATION_MS = 140;
@@ -92,6 +96,7 @@ namespace UI::Metrics {
     inline constexpr int TOOL_ACTION_ICON_SIZE = 30;
     inline constexpr int TOOL_SCROLLBAR_HEIGHT = 2;
     inline constexpr int TOOL_DIVIDER_INSET = 1;
+    inline constexpr int TOOL_ACTION_SEPARATOR_HEIGHT = TOOL_ACTION_BUTTON_SIZE - TOOL_DIVIDER_INSET * 2;
     inline constexpr int WORKSPACE_CONTROL_HORIZONTAL_INSET = 10;
     inline constexpr int PAINTER_OUTER_INSET = 10;
     inline constexpr int WORKSPACE_RADIUS = 10;
@@ -112,6 +117,7 @@ namespace UI::Metrics {
     inline constexpr int START_PAGE_WELCOME_SPACING = TEN_PIXELS;
     inline constexpr int START_PAGE_WELCOME_LOGO_SIZE = 82;
     inline constexpr int START_PAGE_WELCOME_COMMANDS_WIDTH = 260;
+    inline constexpr int START_PAGE_WELCOME_COMMANDS_STRETCH = 100;
     inline constexpr int START_PAGE_WELCOME_BUTTON_HEIGHT = FORTY_TWO_PIXELS;
     inline constexpr int START_PAGE_WELCOME_BUTTON_SPACING = TEN_PIXELS;
     inline constexpr int START_PAGE_WELCOME_LOGO_GAP = FOURTEEN_PIXELS;
@@ -209,6 +215,7 @@ namespace UI::Metrics {
     inline constexpr int CONSTRAINT_TOOLTIP_ICON_SIZE = 64;
 
     inline constexpr int TOOLS_OVERFLOW_PANEL_INSET = SIX_PIXELS;
+    inline constexpr int TOOLS_OVERFLOW_PANEL_TOTAL_INSET = TOOLS_OVERFLOW_PANEL_INSET * 2;
     inline constexpr int TOOLS_OVERFLOW_CONTENT_SPACING = TWO_PIXELS;
     inline constexpr int TOOLS_OVERFLOW_ICON_MAX_SIZE = TWENTY_FOUR_PIXELS;
     inline constexpr int TOOLS_OVERFLOW_ICON_INSET = EIGHT_PIXELS;
@@ -235,6 +242,7 @@ namespace UI::Metrics {
     inline constexpr int MENU_SHORTCUT_GAP = FOUR_PIXELS;
     inline constexpr int MENU_SHORTCUT_FONT_MINIMUM_SIZE = TEN_PIXELS;
     inline constexpr int MENU_SHORTCUT_FONT_SIZE_REDUCTION = ONE_PIXEL;
+    inline constexpr double MENU_SHORTCUT_OPACITY_MULTIPLIER = 0.55;
     inline constexpr int MENU_INDICATOR_RIGHT_INSET = 7;
     inline constexpr int MENU_INDICATOR_BOTTOM_INSET = 5;
     inline constexpr int MENU_INDICATOR_HALF_WIDTH = TWO_PIXELS;
@@ -274,9 +282,13 @@ namespace UI::Metrics {
     inline constexpr int SETTINGS_SLIDER_HANDLE_HEIGHT = FIFTEEN_PIXELS;
     inline constexpr int SETTINGS_SLIDER_HANDLE_CENTER_OFFSET = SEVEN_PIXELS;
     inline constexpr int SETTINGS_SLIDER_TRACK_HEIGHT = FOUR_PIXELS;
+    inline constexpr double SETTINGS_SLIDER_TRACK_RADIUS_RATIO = 0.5;
     inline constexpr int SETTINGS_SLIDER_DOT_RADIUS = SIX_PIXELS;
     inline constexpr int SETTINGS_SLIDER_HANDLE_LENGTH = SIXTEEN_PIXELS;
     inline constexpr int WELCOME_ACTION_RADIUS = NINE_PIXELS;
+    inline constexpr int WELCOME_ACTION_PRIMARY_DARKENING = 125;
+    inline constexpr int WELCOME_ACTION_PRESSED_DARKENING = 110;
+    inline constexpr int WELCOME_ACTION_PRIMARY_HOVER_LIGHTENING = 110;
     inline constexpr int WELCOME_ACTION_HORIZONTAL_INSET = SIXTEEN_PIXELS;
     inline constexpr int WELCOME_ACTION_SHORTCUT_GAP = TWELVE_PIXELS;
     inline constexpr int DOCUMENT_TAB_MINIMUM_RENAME_WIDTH = 120;

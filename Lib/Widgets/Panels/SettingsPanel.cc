@@ -382,7 +382,7 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
         auto *form = new QFormLayout;
         form->setContentsMargins(Metrics::SETTINGS_NESTED_LEFT_INSET, Metrics::ZERO_INSET,
                                  Metrics::ZERO_INSET, Metrics::SETTINGS_FORM_BOTTOM_INSET);
-        form->setHorizontalSpacing(12);
+        form->setHorizontalSpacing(Metrics::SETTINGS_FORM_HORIZONTAL_SPACING);
         auto *label = makeTranslatedLabel(stepText, page);
         setWidgetName(*label, labelName);
         form->addRow(label, controls);
@@ -424,8 +424,9 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
                   SettingsField::ParallelEnabled, 1, 0);
     addConstraint(TextId::SettingsPerpendicular, WidgetName::SettingsPerpendicularCheckBox,
                   SettingsField::PerpendicularEnabled, 1, 1);
+    constexpr int TANGENT_CONSTRAINT_ROW = 2;
     addConstraint(TextId::SettingsTangent, WidgetName::SettingsTangentCheckBox,
-                  SettingsField::TangentEnabled, 2, 0);
+                  SettingsField::TangentEnabled, TANGENT_CONSTRAINT_ROW, 0);
     constraintSettingsLayout->addWidget(constraintOptions);
     layout->addWidget(constraintSettings_);
 
