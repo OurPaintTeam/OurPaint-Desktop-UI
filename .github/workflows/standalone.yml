@@ -47,6 +47,16 @@ jobs:
           arch: gcc_64
       - name: Build and verify the AppImage
         run: bash Scripts/BuildStandaloneLinux.sh
+      - name: Verify the portable Linux archive path
+        if: github.ref == 'refs/heads/diagnostics/standalone-release' || github.event_name == 'workflow_dispatch'
+        env:
+          PACKAGE_FORMAT: archive
+          ARCHIVE_NAME: OurPaint-linux-x64.tar.gz
+        run: |
+          bash Scripts/BuildStandaloneLinux.sh
+          tar -tzf dist-standalone/OurPaint-linux-x64.tar.gz > "$RUNNER_TEMP/ourpaint-archive-files"
+          grep -Fx './AppRun' "$RUNNER_TEMP/ourpaint-archive-files"
+          grep -F 'libQt6Core.so' "$RUNNER_TEMP/ourpaint-archive-files"
       - uses: actions/upload-artifact@v4
         with:
           name: standalone-linux
