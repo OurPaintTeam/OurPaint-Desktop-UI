@@ -39,6 +39,7 @@ namespace {
             auto *strip = new QWidget;
             UI::assignObjectName(*strip, QStringLiteral("ui.tabs.strip"));
             setWidget(strip);
+            strip->installEventFilter(this);
             strip->setAutoFillBackground(false);
             viewport()->setAutoFillBackground(false);
             setAutoFillBackground(false);
@@ -76,12 +77,12 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent)
     auto *row = new QHBoxLayout;
     row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                             Metrics::DOCUMENT_TABS_RIGHT_INSET, Metrics::ZERO_INSET);
-    row->setSpacing(Metrics::TOOLBAR_BUTTON_GAP);
+    row->setSpacing(Metrics::DOCUMENT_TAB_SPACING);
     tabViewport_ = new TabViewport(this);
     tabsLayout_ = new QHBoxLayout(tabViewport_->widget());
     tabsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                                     Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    tabsLayout_->setSpacing(Metrics::TOOLBAR_BUTTON_GAP);
+    tabsLayout_->setSpacing(Metrics::DOCUMENT_TAB_SPACING);
     tabsLayout_->setSizeConstraint(QLayout::SetFixedSize);
     row->addWidget(tabViewport_, 1);
     tabViewport_->viewport()->installEventFilter(this);
@@ -217,10 +218,8 @@ UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo& d
     auto *tab = new DocumentTabWidget(document, tabViewport_->widget());
     tabs_.append(tab);
     buttonGroup_->addButton(tab->nameButton());
-    tabsLayout_->addWidget(tab);
+    rebuildTabStripLayout();
     tab->show();
-    tabsLayout_->activate();
-    contentLayout()->activate();
 
     connect(tab, &DocumentTabWidget::activated, this, &TabPanelWidget::setActiveTab);
     connect(tab, &DocumentTabWidget::dragMoved, this, &TabPanelWidget::handleTabDragMoved);
@@ -373,10 +372,7 @@ void UI::TabPanelWidget::reorderTab(DocumentTabWidget *tab, const int globalX) {
     const QHash<QWidget *, QRect> startingGeometries = captureTabStripGeometries();
 
     tabs_.move(currentIndex, targetIndex);
-    tabsLayout_->removeWidget(tab);
-    tabsLayout_->insertWidget(targetIndex, tab);
-    tabsLayout_->activate();
-    contentLayout()->activate();
+    rebuildTabStripLayout();
 
     QVector<QWidget *> animatedWidgets;
     animatedWidgets.reserve(tabs_.size() + 1);
@@ -433,10 +429,8 @@ void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
     stopReorderAnimation();
     const QHash<QWidget *, QRect> startingGeometries = captureTabStripGeometries();
     draggedTab_ = tab;
-    tabsLayout_->removeWidget(tab);
     tab->hide();
-    tabsLayout_->activate();
-    contentLayout()->activate();
+    rebuildTabStripLayout();
 
     QVector<QWidget *> animatedWidgets;
     animatedWidgets.reserve(tabs_.size());
@@ -516,11 +510,8 @@ void UI::TabPanelWidget::moveDetachedPlaceholder(const int targetIndex) {
     if (currentIndex != targetIndex) {
         tabs_.move(currentIndex, targetIndex);
     }
-    tabsLayout_->removeWidget(tabPlaceholder_);
-    tabsLayout_->insertWidget(targetIndex, tabPlaceholder_);
     tabPlaceholder_->show();
-    tabsLayout_->activate();
-    contentLayout()->activate();
+    rebuildTabStripLayout();
 
     QVector<QWidget *> animatedWidgets;
     animatedWidgets.reserve(tabs_.size());
@@ -543,8 +534,7 @@ void UI::TabPanelWidget::removeDetachedPlaceholder() {
     tabsLayout_->removeWidget(tabPlaceholder_);
     tabPlaceholder_->deleteLater();
     tabPlaceholder_ = nullptr;
-    tabsLayout_->activate();
-    contentLayout()->activate();
+    rebuildTabStripLayout();
 
     QVector<QWidget *> animatedWidgets;
     animatedWidgets.reserve(tabs_.size());
@@ -572,18 +562,15 @@ void UI::TabPanelWidget::dockDraggedTab() {
         QApplication::instance()->removeEventFilter(this);
     }
 
-    const int index = tabs_.indexOf(draggedTab_);
     if (tabPlaceholder_) {
         tabsLayout_->removeWidget(tabPlaceholder_);
         tabPlaceholder_->deleteLater();
         tabPlaceholder_ = nullptr;
     }
-    tabsLayout_->insertWidget(index, draggedTab_);
     draggedTab_->show();
     draggedTab_->nameButton()->setDown(false);
-    tabsLayout_->activate();
-    contentLayout()->activate();
     draggedTab_ = nullptr;
+    rebuildTabStripLayout();
     revealActiveTab();
 }
 
@@ -611,9 +598,29 @@ void UI::TabPanelWidget::detachDraggedTab() {
     }
     draggedTab_ = nullptr;
     removeTabWidget(tab);
-    tabsLayout_->activate();
-    contentLayout()->activate();
     emit documentTabDetached(documentId);
+}
+
+void UI::TabPanelWidget::rebuildTabStripLayout() {
+    while (tabsLayout_->count() > 0) {
+        QLayoutItem *item = tabsLayout_->takeAt(0);
+        delete item;
+    }
+
+    for (auto *tab : tabs_) {
+        if (tab == draggedTab_) {
+            if (tabPlaceholder_) {
+                tabsLayout_->addWidget(tabPlaceholder_);
+            }
+            continue;
+        }
+        tabsLayout_->addWidget(tab);
+    }
+
+    tabsLayout_->invalidate();
+    tabsLayout_->activate();
+    contentLayout()->invalidate();
+    contentLayout()->activate();
 }
 
 void UI::TabPanelWidget::moveFloatingPreview(const QPoint& globalPosition) {
@@ -760,6 +767,7 @@ void UI::TabPanelWidget::removeTabWidget(DocumentTabWidget *tab) {
     }
     tab->hide();
     tab->deleteLater();
+    rebuildTabStripLayout();
 
     if (!activeTab_ && !tabs_.isEmpty()) {
         setActiveTab(tabs_.at(qMin(index, tabs_.size() - 1)));

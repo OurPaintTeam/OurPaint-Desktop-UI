@@ -56,6 +56,7 @@ namespace UI {
         void handleTabDragFinished(DocumentTabWidget *tab, const QPoint& globalPosition, bool detached);
         void startDetachedTabDrag(DocumentTabWidget *tab, const QPoint& globalPosition);
         void updateDetachedTabDrag(const QPoint& globalPosition);
+        void rebuildTabStripLayout();
         void moveDetachedPlaceholder(int targetIndex);
         void removeDetachedPlaceholder();
         void dockDraggedTab();

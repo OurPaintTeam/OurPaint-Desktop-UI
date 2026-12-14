@@ -110,13 +110,14 @@ namespace {
     }
 
     void drawMenuIndicator(QPainter& painter, const QRect& rect, const QColor& color) {
+        const qreal centerX = rect.right() - Metrics::MENU_INDICATOR_RIGHT_INSET;
+        const qreal tipY = rect.bottom() - Metrics::MENU_INDICATOR_BOTTOM_INSET;
+        const qreal halfWidth = Metrics::MENU_INDICATOR_TRIANGLE_WIDTH * Metrics::HALF_PIXEL;
+        const qreal baseY = tipY - Metrics::MENU_INDICATOR_TRIANGLE_HEIGHT;
         QPainterPath path;
-        path.moveTo(rect.right() - Metrics::MENU_INDICATOR_RIGHT_INSET,
-                     rect.bottom() - Metrics::MENU_INDICATOR_BOTTOM_INSET);
-        path.lineTo(rect.right() - Metrics::MENU_INDICATOR_TIP_INSET,
-                     rect.bottom() - Metrics::MENU_INDICATOR_BOTTOM_INSET);
-        path.lineTo(rect.right() - Metrics::MENU_INDICATOR_RIGHT_INSET,
-                     rect.bottom() - Metrics::MENU_INDICATOR_TIP_BOTTOM_INSET);
+        path.moveTo(centerX - halfWidth, baseY);
+        path.lineTo(centerX + halfWidth, baseY);
+        path.lineTo(centerX, tipY);
         path.closeSubpath();
 
         painter.save();
