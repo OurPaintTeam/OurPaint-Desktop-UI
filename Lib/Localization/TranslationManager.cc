@@ -270,6 +270,10 @@ namespace UI {
             return QCoreApplication::translate("UI", "Close");
         case TextId::EditorFileTooltip:
             return QCoreApplication::translate("UI", "File");
+        case TextId::EditorUndoTooltip:
+            return QCoreApplication::translate("UI", "Undo");
+        case TextId::EditorRedoTooltip:
+            return QCoreApplication::translate("UI", "Redo");
         case TextId::EditorDocumentTabsTooltip:
             return QCoreApplication::translate("UI", "Document tabs");
         case TextId::EditorConsoleTooltip:

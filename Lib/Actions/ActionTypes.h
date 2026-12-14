@@ -26,6 +26,8 @@ namespace UI {
         ExportOurPaint,
         SaveDocument,
         SaveAllDocuments,
+        Undo,
+        Redo,
         ToggleDocumentTabs,
         ToggleConsole,
         ToggleConstructionTree,

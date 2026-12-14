@@ -55,6 +55,8 @@
             <translation>Закрыть</translation>
         </message>
         <message><source>File</source><translation>Файл</translation></message>
+        <message><source>Undo</source><translation>Отменить</translation></message>
+        <message><source>Redo</source><translation>Повторить</translation></message>
         <message><source>Document tabs</source><translation>Вкладки документов</translation></message>
         <message><source>Console</source><translation>Консоль</translation></message>
         <message><source>Construction tree</source><translation>Дерево построения</translation></message>

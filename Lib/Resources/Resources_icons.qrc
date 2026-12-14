@@ -7,6 +7,8 @@
 
         <file alias="EditorTopBar/Logo.svg">Icons/EditorTopBar/Logo.svg</file>
         <file alias="EditorTopBar/File.svg">Icons/EditorTopBar/File.svg</file>
+        <file alias="EditorTopBar/Undo.svg">Icons/EditorTopBar/Undo.svg</file>
+        <file alias="EditorTopBar/Redo.svg">Icons/EditorTopBar/Redo.svg</file>
         <file alias="EditorTopBar/DocumentTabs.svg">Icons/EditorTopBar/DocumentTabs.svg</file>
         <file alias="EditorTopBar/Console.svg">Icons/EditorTopBar/Console.svg</file>
         <file alias="EditorTopBar/ConstructionTree.svg">Icons/EditorTopBar/ConstructionTree.svg</file>

@@ -170,8 +170,19 @@ private slots:
         QTest::keySequence(&window, QKeySequence(QStringLiteral("Ctrl+Shift+S")));
         QCOMPARE(spy.size(), 1);
         QCOMPARE(spy.takeFirst().first().value<UI::ActionRequest>().id, UI::ActionId::SaveAllDocuments);
-        QVERIFY(!actions->findChild<QAction *>(QStringLiteral("ui.action.editor.undo")));
-        QVERIFY(!actions->findChild<QAction *>(QStringLiteral("ui.action.editor.redo")));
+        QVERIFY(!actions->action(UI::ActionId::Undo)->isEnabled());
+        window.setDocumentActionEnabled(18, UI::ActionId::Undo, true);
+        QVERIFY(!actions->action(UI::ActionId::Undo)->isEnabled());
+        for (const auto id : {UI::ActionId::Undo, UI::ActionId::Redo}) {
+            window.setDocumentActionEnabled(17, id, true);
+            auto *action = actions->action(id);
+            QVERIFY(action->isEnabled());
+            QTest::keySequence(&window, action->shortcut());
+            QCOMPARE(spy.size(), 1);
+            const auto request = spy.takeFirst().first().value<UI::ActionRequest>();
+            QCOMPARE(request.id, id);
+            QVERIFY(std::holds_alternative<std::monostate>(request.payload));
+        }
 
         auto *tools = window.findChild<UI::ToolsWidget *>();
         QVERIFY(tools);
@@ -435,11 +446,11 @@ private slots:
         auto *actions = window.findChild<UI::ActionSystem *>();
         auto *tabs = window.findChild<UI::TabPanelWidget *>();
         QVERIFY(actions && tabs && tabs->activeTab());
-        window.setDocumentActionEnabled(15, UI::ActionId::SaveDocument, true);
-        QVERIFY(actions->action(UI::ActionId::SaveDocument)->isEnabled());
+        window.setDocumentActionEnabled(15, UI::ActionId::Undo, true);
+        QVERIFY(actions->action(UI::ActionId::Undo)->isEnabled());
         window.showDocument({16, {}, QStringLiteral("B")});
-        window.setDocumentActionEnabled(16, UI::ActionId::SaveDocument, false);
-        QVERIFY(!actions->action(UI::ActionId::SaveDocument)->isEnabled());
+        window.setDocumentActionEnabled(16, UI::ActionId::Undo, false);
+        QVERIFY(!actions->action(UI::ActionId::Undo)->isEnabled());
         auto *tab = tabs->activeTab();
         tab->beginRename();
         auto *editor = tab->findChild<UI::RenameTabLineEdit *>();

@@ -43,6 +43,7 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
             return;
         }
     } else if (request.id == ActionId::ActivateSketchAction || request.id == ActionId::SaveDocument ||
+               request.id == ActionId::Undo || request.id == ActionId::Redo ||
                isExportAction(request.id)) {
         return;
     }

@@ -37,6 +37,12 @@ namespace UI {
             case ButtonName::EditorFile:
                 return {"ui.button.editor.file", ":/OurPaint/Icons/EditorTopBar/File.svg",
                         TextId::EditorFileTooltip, u'F'};
+            case ButtonName::EditorUndo:
+                return {"ui.button.editor.undo", ":/OurPaint/Icons/EditorTopBar/Undo.svg",
+                        TextId::EditorUndoTooltip, u'\u21B6'};
+            case ButtonName::EditorRedo:
+                return {"ui.button.editor.redo", ":/OurPaint/Icons/EditorTopBar/Redo.svg",
+                        TextId::EditorRedoTooltip, u'\u21B7'};
             case ButtonName::EditorDocumentTabs:
                 return {"ui.button.editor.documentTabs", ":/OurPaint/Icons/EditorTopBar/DocumentTabs.svg",
                         TextId::EditorDocumentTabsTooltip, u'\u25A4'};
