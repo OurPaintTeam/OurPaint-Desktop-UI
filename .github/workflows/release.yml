@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            qt_arch: win64_msvc2022_64
+          - os: ubuntu-24.04
+            qt_arch: linux_gcc_64
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.1'
+          arch: ${{ matrix.qt_arch }}
+
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF
+
+      - name: Configure Linux
+        if: runner.os == 'Linux'
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Install application
+        run: cmake --install build --config Release --prefix "${{ github.workspace }}/dist"
+
+      - name: Archive Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $releaseTag = $env:GITHUB_REF_NAME -replace '[^A-Za-z0-9._-]', '-'
+          Compress-Archive -Path dist/* -DestinationPath "OurPaint-$releaseTag-windows-x64.zip"
+
+      - name: Archive Linux
+        if: runner.os == 'Linux'
+        run: |
+          release_tag="$(printf '%s' "$GITHUB_REF_NAME" | sed 's/[^A-Za-z0-9._-]/-/g')"
+          tar -czf "OurPaint-${release_tag}-linux-x64.tar.gz" -C dist .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: OurPaint-*
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: packages
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_tag="$(printf '%s' "$GITHUB_REF_NAME" | sed 's/[^A-Za-z0-9._-]/-/g')"
+          windows="packages/OurPaint-${release_tag}-windows-x64.zip"
+          linux="packages/OurPaint-${release_tag}-linux-x64.tar.gz"
+          test -s "$windows"
+          test -s "$linux"
+          gh release create "$GITHUB_REF_NAME" "$windows" "$linux" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
