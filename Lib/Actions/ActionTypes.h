@@ -1,0 +1,74 @@
+#ifndef OURPAINT_UI_ACTIONS_ACTIONTYPES_H
+#define OURPAINT_UI_ACTIONS_ACTIONTYPES_H
+
+#include "../Controls/SketchToolTypes.h"
+#include "../Documents/DocumentInfo.h"
+#include "../Settings/SettingsData.h"
+
+#include <QMetaType>
+#include <QString>
+
+#include <variant>
+
+namespace UI {
+    enum class ActionId {
+        OpenDocumentFile,
+        OpenScriptFile,
+        OpenFileMenu,
+        OpenAboutMenu,
+        CreateDocument,
+        OpenExportMenu,
+        ShowAboutApplication,
+        ExportPng,
+        ExportJpg,
+        ExportPdf,
+        ExportSvg,
+        ExportOurPaint,
+        SaveDocument,
+        SaveAllDocuments,
+        Undo,
+        Redo,
+        ToggleDocumentTabs,
+        ToggleConsole,
+        ToggleConstructionTree,
+        ToggleSettings,
+        SelectDocument,
+        RenameDocument,
+        CloseDocument,
+        DeleteDocument,
+        DetachDocument,
+        ReturnDocumentToMain,
+        ActivateSketchAction,
+        UpdateSettings
+    };
+
+    struct DocumentRenamePayload {
+        DocumentID documentId{0};
+        QString name;
+    };
+
+    struct DocumentSketchPayload {
+        DocumentID documentId{0};
+        SketchAction action;
+    };
+
+    struct SettingsChangePayload {
+        SettingsCategory category{SettingsCategory::General};
+        SettingsField field{SettingsField::DefaultProjectsDirectory};
+        QVariant value;
+    };
+
+    using ActionPayload = std::variant<std::monostate, QString, DocumentID,
+                                       DocumentRenamePayload, DocumentSketchPayload, SettingsChangePayload,
+                                       SketchAction>;
+
+    struct ActionRequest {
+        ActionId id{ActionId::OpenDocumentFile};
+        ActionPayload payload;
+    };
+}
+
+Q_DECLARE_METATYPE(UI::ActionId)
+Q_DECLARE_METATYPE(UI::ActionRequest)
+
+#endif // OURPAINT_UI_ACTIONS_ACTIONTYPES_H

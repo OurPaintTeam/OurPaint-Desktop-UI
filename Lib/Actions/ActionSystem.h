@@ -1,0 +1,43 @@
+#ifndef OURPAINT_UI_ACTIONS_ACTIONSYSTEM_H
+#define OURPAINT_UI_ACTIONS_ACTIONSYSTEM_H
+
+#include "ActionCatalog.h"
+
+#include <QHash>
+#include <QObject>
+#include <QPointer>
+
+class QAction;
+class QToolButton;
+class QWidget;
+
+namespace UI {
+    class ActionSystem final : public QObject {
+        Q_OBJECT
+
+    public:
+        enum class Scope { Main, LightEditor };
+
+        explicit ActionSystem(QWidget *shortcutScope, QObject *parent = nullptr,
+                              Scope scope = Scope::Main);
+
+        QAction *action(ActionId id) const;
+        void setEnabled(ActionId id, bool enabled);
+        void setConstraintShortcutsEnabled(bool enabled);
+        void bindButton(ActionId id, QToolButton& button);
+        void dispatch(ActionRequest request);
+
+    signals:
+        void actionRequested(UI::ActionRequest request);
+
+    private:
+        void createActions(Scope scope);
+        void createConstraintShortcuts();
+
+        QPointer<QWidget> shortcutScope_;
+        QHash<ActionId, QAction *> actions_;
+        QList<QAction *> constraintActions_;
+    };
+}
+
+#endif // OURPAINT_UI_ACTIONS_ACTIONSYSTEM_H

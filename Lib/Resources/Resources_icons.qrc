@@ -1,0 +1,64 @@
+<RCC>
+    <qresource prefix="/OurPaint/Icons">
+        <file alias="WindowControls/Minimize.svg">Icons/WindowControls/Minimize.svg</file>
+        <file alias="WindowControls/Maximize.svg">Icons/WindowControls/Maximize.svg</file>
+        <file alias="WindowControls/Restore.svg">Icons/WindowControls/Restore.svg</file>
+        <file alias="WindowControls/Close.svg">Icons/WindowControls/Close.svg</file>
+
+        <file alias="EditorTopBar/Logo.svg">Icons/EditorTopBar/Logo.svg</file>
+        <file alias="EditorTopBar/File.svg">Icons/EditorTopBar/File.svg</file>
+        <file alias="EditorTopBar/Undo.svg">Icons/EditorTopBar/Undo.svg</file>
+        <file alias="EditorTopBar/Redo.svg">Icons/EditorTopBar/Redo.svg</file>
+        <file alias="EditorTopBar/DocumentTabs.svg">Icons/EditorTopBar/DocumentTabs.svg</file>
+        <file alias="EditorTopBar/Console.svg">Icons/EditorTopBar/Console.svg</file>
+        <file alias="EditorTopBar/ConstructionTree.svg">Icons/EditorTopBar/ConstructionTree.svg</file>
+        <file alias="EditorTopBar/Settings.svg">Icons/EditorTopBar/Settings.svg</file>
+        <file alias="DocumentTabs/Add.svg">Icons/DocumentTabs/Add.svg</file>
+        <file alias="StartPage/CreateDocument.svg">Icons/StartPage/CreateDocument.svg</file>
+        <file alias="StartPage/OpenDirectory.svg">Icons/StartPage/OpenDirectory.svg</file>
+        <file alias="StartPage/DeleteDocument.svg">Icons/StartPage/DeleteDocument.svg</file>
+        <file alias="StartPage/EditDocument.svg">Icons/StartPage/EditDocument.svg</file>
+        <file alias="LightEditor/Home.svg">Icons/LightEditor/Home.svg</file>
+
+
+        <file alias="Primitives/Point.svg">Icons/Primitives/Point.svg</file>
+        <file alias="Primitives/Line.svg">Icons/Primitives/Line.svg</file>
+        <file alias="Primitives/Arc3Points.svg">Icons/Primitives/Arc3Points.svg</file>
+        <file alias="Primitives/ArcByRadius.svg">Icons/Primitives/ArcByRadius.svg</file>
+        <file alias="Primitives/ArcDiameter.svg">Icons/Primitives/ArcDiameter.svg</file>
+        <file alias="Primitives/Ellipse.svg">Icons/Primitives/Ellipse.svg</file>
+        <file alias="Primitives/Nurbs.svg">Icons/Primitives/Nurbs.svg</file>
+        <file alias="Primitives/CircleByDiameter.svg">Icons/Primitives/CircleByDiameter.svg</file>
+        <file alias="Primitives/CircleByRadius.svg">Icons/Primitives/CircleByRadius.svg</file>
+        <file alias="Primitives/CircleByThreePoints.svg">Icons/Primitives/CircleByThreePoints.svg</file>
+        <file alias="Primitives/CircleByTwoPoints.svg">Icons/Primitives/CircleByTwoPoints.svg</file>
+        <file alias="Primitives/CircleTangentTwoLines.svg">Icons/Primitives/CircleTangentTwoLines.svg</file>
+        <file alias="Primitives/CircleTangentThreeLines.svg">Icons/Primitives/CircleTangentThreeLines.svg</file>
+        <file alias="Primitives/Polyline.svg">Icons/Primitives/Polyline.svg</file>
+
+        <file alias="Constraints/Angle.svg">Icons/Constraints/Angle.svg</file>
+        <file alias="Constraints/Coincident.svg">Icons/Constraints/Coincident.svg</file>
+        <file alias="Constraints/Collinear.svg">Icons/Constraints/Collinear.svg</file>
+        <file alias="Constraints/Concentric.svg">Icons/Constraints/Concentric.svg</file>
+        <file alias="Constraints/CurvatureG1.svg">Icons/Constraints/CurvatureG1.svg</file>
+        <file alias="Constraints/CurvatureG2.svg">Icons/Constraints/CurvatureG2.svg</file>
+        <file alias="Constraints/CurvatureG3.svg">Icons/Constraints/CurvatureG3.svg</file>
+        <file alias="Constraints/Distance.svg">Icons/Constraints/Distance.svg</file>
+        <file alias="Constraints/Diameter.svg">Icons/Constraints/Diameter.svg</file>
+        <file alias="Constraints/Equal.svg">Icons/Constraints/Equal.svg</file>
+        <file alias="Constraints/FixUnfix.svg">Icons/Constraints/FixUnfix.svg</file>
+        <file alias="Constraints/HDistance.svg">Icons/Constraints/HDistance.svg</file>
+        <file alias="Constraints/Horizontal.svg">Icons/Constraints/Horizontal.svg</file>
+        <file alias="Constraints/Midpoint.svg">Icons/Constraints/Midpoint.svg</file>
+        <file alias="Constraints/Parallel.svg">Icons/Constraints/Parallel.svg</file>
+        <file alias="Constraints/Perpendicular.svg">Icons/Constraints/Perpendicular.svg</file>
+        <file alias="Constraints/Radius.svg">Icons/Constraints/Radius.svg</file>
+        <file alias="Constraints/Symmetric.svg">Icons/Constraints/Symmetric.svg</file>
+        <file alias="Constraints/Tangent.svg">Icons/Constraints/Tangent.svg</file>
+        <file alias="Constraints/VDistance.svg">Icons/Constraints/VDistance.svg</file>
+        <file alias="Constraints/Vertical.svg">Icons/Constraints/Vertical.svg</file>
+
+        <file alias="Tools/Construction.svg">Icons/Tools/Construction.svg</file>
+        <file alias="Controls/Overflow.svg">Icons/Controls/Overflow.svg</file>
+    </qresource>
+</RCC>

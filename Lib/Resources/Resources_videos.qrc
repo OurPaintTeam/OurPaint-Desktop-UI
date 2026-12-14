@@ -1,0 +1,25 @@
+<RCC>
+    <qresource prefix="/OurPaint/Videos">
+        <file alias="Constraints/Angle.gif">Videos/Constraints/Angle.gif</file>
+        <file alias="Constraints/Coincident.gif">Videos/Constraints/Coincident.gif</file>
+        <file alias="Constraints/Collinear.gif">Videos/Constraints/Collinear.gif</file>
+        <file alias="Constraints/Concentric.gif">Videos/Constraints/Concentric.gif</file>
+        <file alias="Constraints/CurvatureG1.gif">Videos/Constraints/CurvatureG1.gif</file>
+        <file alias="Constraints/CurvatureG2.gif">Videos/Constraints/CurvatureG2.gif</file>
+        <file alias="Constraints/CurvatureG3.gif">Videos/Constraints/CurvatureG3.gif</file>
+        <file alias="Constraints/Distance.gif">Videos/Constraints/Distance.gif</file>
+        <file alias="Constraints/Diameter.gif">Videos/Constraints/Diameter.gif</file>
+        <file alias="Constraints/Equal.gif">Videos/Constraints/Equal.gif</file>
+        <file alias="Constraints/Fixed.gif">Videos/Constraints/Fixed.gif</file>
+        <file alias="Constraints/HorizontalDistance.gif">Videos/Constraints/HorizontalDistance.gif</file>
+        <file alias="Constraints/Horizontal.gif">Videos/Constraints/Horizontal.gif</file>
+        <file alias="Constraints/Midpoint.gif">Videos/Constraints/Midpoint.gif</file>
+        <file alias="Constraints/Parallel.gif">Videos/Constraints/Parallel.gif</file>
+        <file alias="Constraints/Perpendicular.gif">Videos/Constraints/Perpendicular.gif</file>
+        <file alias="Constraints/Radius.gif">Videos/Constraints/Radius.gif</file>
+        <file alias="Constraints/Symmetric.gif">Videos/Constraints/Symmetric.gif</file>
+        <file alias="Constraints/Tangent.gif">Videos/Constraints/Tangent.gif</file>
+        <file alias="Constraints/VerticalDistance.gif">Videos/Constraints/VerticalDistance.gif</file>
+        <file alias="Constraints/Vertical.gif">Videos/Constraints/Vertical.gif</file>
+    </qresource>
+</RCC>

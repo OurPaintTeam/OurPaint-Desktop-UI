@@ -1,0 +1,181 @@
+#include "EditorPage.h"
+
+#include "../Appearance/Metrics.h"
+#include "../Controls/WidgetName.h"
+#include "../Widgets/Panels/BaseFramelessPanel.h"
+#include "../Widgets/Panels/AboutApplicationPanel.h"
+#include "../Widgets/Panels/ConsolePanel.h"
+#include "../Widgets/Panels/ConstructionTreePanel.h"
+#include "../Widgets/Panels/SettingsPanel.h"
+#include "../Widgets/Editor/ToolNavigationWidget.h"
+#include "../Widgets/Editor/DocumentTabWidget.h"
+#include "../Widgets/Editor/TabPanelWidget.h"
+#include "../Widgets/Editor/ToolsWidget.h"
+#include "../Windows/Chrome/EditorTopBar.h"
+
+UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
+    : BaseEditorPage(WidgetName::EditorPage, parent), actionSystem_(&actions) {
+    actionSystem_->setConstraintShortcutsEnabled(false);
+
+    editorTopBar_ = new EditorTopBar(*actionSystem_, this);
+    setWindowTitleBar(editorTopBar_);
+
+    documentTabs_ = new TabPanelWidget(this);
+    addWorkspaceHeaderWidget(documentTabs_);
+    connect(documentTabs_, &TabPanelWidget::documentRenameRequested, this,
+            [this](const DocumentID documentId, const QString& name) {
+                actionSystem_->dispatch({ActionId::RenameDocument,
+                                         DocumentRenamePayload{documentId, name}});
+            });
+    connect(documentTabs_, &TabPanelWidget::documentCreationRequested, this,
+            [this](const QString& name) {
+                actionSystem_->dispatch({ActionId::CreateDocument, name});
+            });
+    connect(documentTabs_, &TabPanelWidget::documentCloseRequested, this,
+            [this](const DocumentID documentId) {
+                actionSystem_->dispatch({ActionId::CloseDocument, documentId});
+            });
+    connect(documentTabs_, &TabPanelWidget::documentDeleteRequested, this,
+            [this](const DocumentID documentId) {
+                actionSystem_->dispatch({ActionId::DeleteDocument, documentId});
+            });
+    connect(documentTabs_, &TabPanelWidget::documentTabDetached, this,
+            [this](const DocumentID documentId) {
+                actionSystem_->dispatch({ActionId::DetachDocument, documentId});
+            });
+    connect(documentTabs_, &TabPanelWidget::documentTabsEmpty, this, &EditorPage::documentTabsEmpty);
+    connect(documentTabs_, &TabPanelWidget::activeTabChanged, this,
+            [this](DocumentTabWidget *tab) {
+                const DocumentID documentId = tab ? tab->document().id : 0;
+                emit activeDocumentChanged(documentId);
+            });
+
+    settingsPanel_ = new SettingsPanel(this);
+    connect(settingsPanel_, &SettingsPanel::settingChanged, this,
+            [this](const SettingsCategory category, const SettingsField field,
+                   const QVariant& value) {
+                actionSystem_->dispatch({ActionId::UpdateSettings,
+                                         SettingsChangePayload{category, field, value}});
+            });
+    constructionTreePanel_ = new ConstructionTreePanel(this);
+    consolePanel_ = new ConsolePanel(this);
+    aboutApplicationPanel_ = new AboutApplicationPanel(this);
+
+    toolNavigation_ = new ToolNavigationWidget(this);
+    toolNavigation_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT);
+    addWorkspaceControl(toolNavigation_, 0);
+
+    toolsWidget_ = new ToolsWidget(this);
+    toolsWidget_->setFixedHeight(Metrics::TOOLS_BAR_HEIGHT);
+    addWorkspaceControl(toolsWidget_, Metrics::WORKSPACE_CONTROL_HORIZONTAL_INSET);
+    connect(toolsWidget_, &ToolsWidget::toolActivated, this, [this](const SketchAction& action) {
+        actionSystem_->dispatch({ActionId::ActivateSketchAction, action});
+    });
+    connect(toolNavigation_, &ToolNavigationWidget::pageRequested,
+            toolsWidget_, &ToolsWidget::setStackPage);
+    connect(toolsWidget_, &ToolsWidget::stackPageChanged,
+            toolNavigation_, &ToolNavigationWidget::setCurrentPage);
+}
+
+void UI::EditorPage::showEvent(QShowEvent *event) {
+    BaseEditorPage::showEvent(event);
+    actionSystem_->setConstraintShortcutsEnabled(true);
+}
+
+void UI::EditorPage::hideEvent(QHideEvent *event) {
+    actionSystem_->setConstraintShortcutsEnabled(false);
+    BaseEditorPage::hideEvent(event);
+}
+
+bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
+    switch (request.id) {
+    case ActionId::OpenFileMenu:
+        editorTopBar_->showFileMenu();
+        return true;
+    case ActionId::OpenAboutMenu:
+        editorTopBar_->showAboutMenu();
+        return true;
+    case ActionId::OpenExportMenu:
+        editorTopBar_->showExportMenu();
+        return true;
+    case ActionId::ShowAboutApplication:
+        togglePanel(aboutApplicationPanel_, Metrics::EDITOR_PANEL_ABOUT_RIGHT_INSET,
+                    Metrics::EDITOR_PANEL_ABOUT_TOP_INSET);
+        return true;
+    case ActionId::ToggleDocumentTabs: {
+        const bool visible = documentTabs_->isHidden();
+        documentTabs_->setVisible(visible);
+        toolNavigation_->setDocumentTabsPanelVisible(visible);
+        return true;
+    }
+    case ActionId::ToggleConsole:
+        togglePanel(consolePanel_, Metrics::EDITOR_PANEL_CONSOLE_RIGHT_INSET,
+                    Metrics::EDITOR_PANEL_CONSOLE_TOP_INSET);
+        return true;
+    case ActionId::ToggleConstructionTree:
+        togglePanel(constructionTreePanel_, Metrics::EDITOR_PANEL_TREE_RIGHT_INSET,
+                    Metrics::EDITOR_PANEL_TREE_TOP_INSET);
+        return true;
+    case ActionId::ToggleSettings:
+        togglePanel(settingsPanel_, Metrics::EDITOR_PANEL_SETTINGS_RIGHT_INSET,
+                    Metrics::EDITOR_PANEL_SETTINGS_TOP_INSET);
+        return true;
+    default:
+        return false;
+    }
+}
+
+void UI::EditorPage::togglePanel(BaseFramelessPanel *panel, const int rightOffset, const int topOffset) {
+    if (!panel) {
+        return;
+    }
+    if (!panel->isHidden()) {
+        panel->hide();
+        return;
+    }
+    if (!panel->property("uiInitialPositionSet").toBool()) {
+        const int x = qMax(Metrics::ZERO_COORDINATE, width() - panel->width() - rightOffset);
+        panel->move(mapToGlobal(QPoint(x, topOffset)));
+        panel->setProperty("uiInitialPositionSet", true);
+    }
+    panel->show();
+    panel->raise();
+    panel->activateWindow();
+}
+
+void UI::EditorPage::openDocument(const DocumentInfo& document) {
+    documentTabs_->addDocumentTab(document);
+}
+
+UI::DocumentID UI::EditorPage::activeDocumentId() const {
+    const auto *tab = documentTabs_->activeTab();
+    return tab ? tab->document().id : 0;
+}
+
+void UI::EditorPage::createDocumentTab(const DocumentInfo& document) {
+    documentTabs_->createDocumentTab(document);
+}
+
+void UI::EditorPage::renameDocumentTab(const DocumentID documentId, const QString& newName) {
+    documentTabs_->renameDocumentTab(documentId, newName);
+}
+
+void UI::EditorPage::closeDocumentTab(const DocumentID documentId) {
+    documentTabs_->closeDocumentTab(documentId);
+}
+
+void UI::EditorPage::setConstraintButtonsVisible(const QVector<ConstraintType>& constraints,
+                                                 const bool visible) {
+    toolsWidget_->setConstraintButtonsVisible(constraints, visible);
+}
+
+void UI::EditorPage::setToolButtonsHighlighted(const QVector<SketchAction>& actions,
+                                              const bool highlighted) {
+    toolsWidget_->setToolButtonsHighlighted(actions, highlighted);
+}
+
+void UI::EditorPage::setSettings(const SettingsData& settings) {
+    if (settingsPanel_) {
+        settingsPanel_->setSettings(settings);
+    }
+}

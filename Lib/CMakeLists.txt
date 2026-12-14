@@ -1,0 +1,171 @@
+qt_add_library(ourpaint_ui STATIC
+        Actions/ActionCatalog.cc
+        Actions/ActionCatalog.h
+        Actions/ActionSystem.cc
+        Actions/ActionSystem.h
+        Actions/ActionTypes.h
+        Application/UIManager.cc
+        Application/UIManager.h
+        Documents/DocumentInfo.h
+        Documents/UnsavedChangesChoice.h
+        Diagnostics/ApplicationLogger.cc
+        Diagnostics/ApplicationLogger.h
+        Controls/ButtonName.h
+        Controls/SketchToolTypes.cc
+        Controls/SketchToolTypes.h
+        Controls/ToolActionButton.cc
+        Controls/ToolActionButton.h
+        Controls/ToolMenuButton.cc
+        Controls/ToolMenuButton.h
+        Controls/ConstraintMenuButton.cc
+        Controls/ConstraintMenuButton.h
+        Controls/ToolButton.cc
+        Controls/ToolButton.h
+        Controls/WidgetName.cc
+        Controls/WidgetName.h
+        Resources/ResourceInitializer.cc
+        Resources/ResourceInitializer.h
+        Localization/TranslationManager.cc
+        Localization/TranslationManager.h
+        Localization/LocalizationTypes.h
+        Settings/SettingsData.cc
+        Settings/SettingsData.h
+        Appearance/Metrics.h
+        Appearance/AppTheme.cc
+        Appearance/AppTheme.h
+        Appearance/AppStyle.cc
+        Appearance/AppStyle.h
+        Windows/Chrome/FramelessWindow.cc
+        Windows/Chrome/FramelessWindow.h
+        Windows/Chrome/IWindowChrome.h
+        Windows/Chrome/WindowTitleBar.cc
+        Windows/Chrome/WindowTitleBar.h
+        Windows/Chrome/TopBarLight.cc
+        Windows/Chrome/TopBarLight.h
+        Windows/Chrome/TopBarStart.cc
+        Windows/Chrome/TopBarStart.h
+        Windows/Chrome/EditorTopBar.cc
+        Windows/Chrome/EditorTopBar.h
+        Pages/BasePage.cc
+        Pages/BasePage.h
+        Pages/BaseEditorPage.cc
+        Pages/BaseEditorPage.h
+        Pages/StartPage.cc
+        Pages/StartPage.h
+        Pages/EditorPage.cc
+        Pages/EditorPage.h
+        Pages/LightEditorPage.cc
+        Pages/LightEditorPage.h
+        Windows/BaseWindow.cc
+        Windows/BaseWindow.h
+        Windows/LightEditorWindow.cc
+        Windows/LightEditorWindow.h
+        Windows/MainWindow.cc
+        Windows/MainWindow.h
+        Widgets/WorkspaceWidget.cc
+        Widgets/WorkspaceWidget.h
+        Widgets/NotificationToast.cc
+        Widgets/NotificationToast.h
+        Widgets/NotificationManager.cc
+        Widgets/NotificationManager.h
+        Widgets/ResponsiveToolStrip.cc
+        Widgets/ResponsiveToolStrip.h
+        Widgets/ToolOverflowPanel.cc
+        Widgets/ToolOverflowPanel.h
+        Widgets/PainterWidget.cc
+        Widgets/PainterWidget.h
+        Widgets/ThemePanelWidget.cc
+        Widgets/ThemePanelWidget.h
+        Widgets/Editor/ToolNavigationWidget.cc
+        Widgets/Editor/ToolNavigationWidget.h
+        Widgets/Editor/TabPanelWidget.cc
+        Widgets/Editor/TabPanelWidget.h
+        Widgets/Editor/DocumentTabWidget.cc
+        Widgets/Editor/DocumentTabWidget.h
+        Widgets/Editor/RenameTabLineEdit.cc
+        Widgets/Editor/RenameTabLineEdit.h
+        Widgets/Editor/ToolsWidget.cc
+        Widgets/Editor/ToolsWidget.h
+        Widgets/Editor/StatisticsWidget.cc
+        Widgets/Editor/StatisticsWidget.h
+        Widgets/Panels/BaseFramelessPanel.cc
+        Widgets/Panels/BaseFramelessPanel.h
+        Widgets/Panels/SettingsPanel.cc
+        Widgets/Panels/SettingsPanel.h
+        Widgets/Panels/ModalPanel.cc
+        Widgets/Panels/ModalPanel.h
+        Widgets/Panels/DocumentConfirmationPanel.cc
+        Widgets/Panels/DocumentConfirmationPanel.h
+        Widgets/Panels/UnsavedChangesPanel.cc
+        Widgets/Panels/UnsavedChangesPanel.h
+        Widgets/Panels/ParameterInputPanel.cc
+        Widgets/Panels/ParameterInputPanel.h
+        Widgets/Panels/ConstraintToolTipPanel.cc
+        Widgets/Panels/ConstraintToolTipPanel.h
+        Widgets/Panels/ConstructionTreePanel.cc
+        Widgets/Panels/ConstructionTreePanel.h
+        Widgets/Panels/ConsolePanel.cc
+        Widgets/Panels/ConsolePanel.h
+        Widgets/Panels/AboutApplicationPanel.cc
+        Widgets/Panels/AboutApplicationPanel.h
+        Menus/BaseMenu.cc
+        Menus/BaseMenu.h
+        Menus/BaseToolsMenu.cc
+        Menus/BaseToolsMenu.h
+        Menus/BaseConstraintMenu.cc
+        Menus/BaseConstraintMenu.h
+        Menus/FileMenu.cc
+        Menus/FileMenu.h
+        Menus/ExportMenu.cc
+        Menus/ExportMenu.h
+        Menus/AboutMenu.cc
+        Menus/AboutMenu.h
+        Menus/LineMenu.cc
+        Menus/LineMenu.h
+        Menus/CircleMenu.cc
+        Menus/CircleMenu.h
+        Menus/ArcMenu.cc
+        Menus/ArcMenu.h
+        Menus/DistanceMenu.cc
+        Menus/DistanceMenu.h
+        Menus/CurvatureMenu.cc
+        Menus/CurvatureMenu.h
+        Menus/OrientationMenu.cc
+        Menus/OrientationMenu.h
+        Widgets/Start/DocumentLoaderWidget.cc
+        Widgets/Start/DocumentLoaderWidget.h
+        Widgets/Start/DocumentFileWidget.cc
+        Widgets/Start/DocumentFileWidget.h
+        Widgets/Start/WelcomeWidget.cc
+        Widgets/Start/WelcomeWidget.h
+        Resources/Resources_fonts.qrc
+        Resources/Resources_icons.qrc
+        Resources/Resources_videos.qrc
+)
+
+add_library(OurPaint::UI ALIAS ourpaint_ui)
+
+target_include_directories(ourpaint_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ourpaint_ui PUBLIC Qt6::Widgets Qt6::OpenGLWidgets PRIVATE Qt6::Svg)
+
+qt_add_translations(ourpaint_ui
+        TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_ru.ts"
+                "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_be.ts"
+        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TranslationManager.cc"
+                "${CMAKE_CURRENT_SOURCE_DIR}/Controls/SketchToolTypes.cc"
+        QM_FILES_OUTPUT_VARIABLE OURPAINT_UI_TRANSLATION_QM_FILES
+)
+
+# CMake generates Resources_translations.qrc from the compiled .qm catalogs.
+qt_add_resources(ourpaint_ui Resources_translations
+        PREFIX "/OurPaint/Translations"
+        BASE "${CMAKE_CURRENT_BINARY_DIR}"
+        FILES ${OURPAINT_UI_TRANSLATION_QM_FILES}
+)
+
+if(WIN32)
+    target_sources(ourpaint_ui PRIVATE Windows/Chrome/FramelessWindowWin.cc)
+    target_link_libraries(ourpaint_ui PRIVATE dwmapi)
+endif()
+
+ourpaint_enable_warnings(ourpaint_ui)

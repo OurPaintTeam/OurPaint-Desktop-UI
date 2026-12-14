@@ -1,0 +1,54 @@
+#include "NotificationToast.h"
+
+#include "../Appearance/AppTheme.h"
+#include "../Appearance/Metrics.h"
+#include "../Controls/WidgetName.h"
+
+#include <QLabel>
+#include <QPainter>
+#include <QPaintEvent>
+#include <QVBoxLayout>
+
+UI::NotificationToast::NotificationToast(const QString& message, QWidget *parent)
+    : QWidget(parent), messageLabel_(new QLabel(this)) {
+    setWidgetName(*this, WidgetName::NotificationToast);
+    setAttribute(Qt::WA_TranslucentBackground);
+    setAttribute(Qt::WA_TransparentForMouseEvents);
+    setFocusPolicy(Qt::NoFocus);
+    setFixedWidth(Metrics::NOTIFICATION_WIDTH);
+
+    messageLabel_->setTextFormat(Qt::PlainText);
+    messageLabel_->setWordWrap(true);
+    messageLabel_->setFont(AppTheme::font(TypographyRole::Body));
+    messageLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(Metrics::NOTIFICATION_HORIZONTAL_INSET,
+                               Metrics::NOTIFICATION_VERTICAL_INSET,
+                               Metrics::NOTIFICATION_HORIZONTAL_INSET,
+                               Metrics::NOTIFICATION_VERTICAL_INSET);
+    layout->addWidget(messageLabel_);
+    setMessage(message);
+}
+
+void UI::NotificationToast::setMessage(const QString& message) {
+    if (!messageLabel_) {
+        return;
+    }
+    messageLabel_->setText(message);
+    adjustSize();
+    setFixedHeight(qBound(Metrics::NOTIFICATION_MINIMUM_HEIGHT, sizeHint().height(),
+                          Metrics::NOTIFICATION_MAXIMUM_HEIGHT));
+    update();
+}
+
+void UI::NotificationToast::paintEvent(QPaintEvent *event) {
+    QWidget::paintEvent(event);
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(AppTheme::currentPalette().panelBorder);
+    painter.setBrush(AppTheme::currentPalette().panelBackground);
+    painter.drawRoundedRect(rect().adjusted(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
+                                            -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL),
+                            Metrics::NOTIFICATION_RADIUS, Metrics::NOTIFICATION_RADIUS);
+}

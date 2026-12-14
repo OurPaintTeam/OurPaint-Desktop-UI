@@ -1,0 +1,283 @@
+#include "UIManager.h"
+
+#include "../Actions/ActionCatalog.h"
+#include "../Controls/WidgetName.h"
+#include "../Localization/TranslationManager.h"
+#include "../Widgets/Panels/DocumentConfirmationPanel.h"
+#include "../Widgets/Panels/ParameterInputPanel.h"
+#include "../Widgets/Panels/UnsavedChangesPanel.h"
+#include "../Windows/LightEditorWindow.h"
+#include "../Windows/MainWindow.h"
+
+#include <QOpenGLWidget>
+
+UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
+    assignObjectName(*this, QStringLiteral("ui.manager"));
+    connect(mainWindow_.get(), &MainWindow::actionRequested,
+            this, &UIManager::actionRequested);
+    connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
+    connect(mainWindow_.get(), &MainWindow::activeDocumentChanged, this, &UIManager::activeDocumentChanged);
+    connect(mainWindow_.get(), &MainWindow::editorWindowClosed, this, &UIManager::editorWindowClosed);
+    connect(mainWindow_.get(), &MainWindow::closeRequested,
+            this, &UIManager::applicationCloseRequested);
+}
+
+UI::UIManager::~UIManager() {
+    const auto windows = lightEditorWindows_.values();
+    for (const auto& window : windows) {
+        delete window.data();
+    }
+}
+
+void UI::UIManager::showStartPage() {
+    mainWindow_->showStartPage();
+}
+
+void UI::UIManager::showEditorPage() {
+    mainWindow_->showEditorPage();
+}
+
+void UI::UIManager::setStartPageDocuments(const QVector<DocumentInfo>& documents) {
+    mainWindow_->setStartPageDocuments(documents);
+}
+
+void UI::UIManager::renameStartPageDocument(const DocumentID documentId, const QString& newName) {
+    mainWindow_->renameStartPageDocument(documentId, newName);
+}
+
+void UI::UIManager::showDocument(const DocumentInfo& document) {
+    mainWindow_->showDocument(document);
+}
+
+void UI::UIManager::createDocumentTab(const DocumentInfo& document) {
+    mainWindow_->createDocumentTab(document);
+}
+
+void UI::UIManager::renameDocumentTab(const DocumentID documentId, const QString& newName) {
+    mainWindow_->renameDocumentTab(documentId, newName);
+    const auto light = lightEditorWindows_.value(documentId);
+    if (light && !light->isClosing()) {
+        light->setDocumentName(newName);
+    }
+}
+
+void UI::UIManager::closeDocumentTab(const DocumentID documentId) {
+    mainWindow_->closeDocumentTab(documentId);
+}
+
+void UI::UIManager::setConstraintButtonsVisible(QVector<ConstraintType> constraints,
+                                                const bool visible) {
+    mainWindow_->setConstraintButtonsVisible(constraints, visible);
+}
+
+void UI::UIManager::setToolButtonsHighlighted(QVector<SketchAction> actions,
+                                              const bool highlighted) {
+    mainWindow_->setToolButtonsHighlighted(actions, highlighted);
+}
+
+void UI::UIManager::setSettings(const SettingsData& settings) {
+    mainWindow_->setSettings(settings);
+}
+
+void UI::UIManager::setMainEditorRender(QOpenGLWidget *renderWidget) {
+    mainWindow_->setMainEditorRender(renderWidget);
+}
+
+void UI::UIManager::clearMainEditorRender() {
+    mainWindow_->clearMainEditorRender();
+}
+
+void UI::UIManager::setMainEditorDofValue(const quint64 value) {
+    mainWindow_->setDofValue(value);
+}
+
+void UI::UIManager::setLightEditorDofValue(const DocumentID documentId, const quint64 value) {
+    const auto window = lightEditorWindows_.value(documentId);
+    if (window && !window->isClosing()) {
+        window->setDofValue(value);
+    }
+}
+
+bool UI::UIManager::activateExistingModal() {
+    if (!activeModal_ || !activeModal_->isVisible()) {
+        return false;
+    }
+    activeModal_->present();
+    return true;
+}
+
+bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath,
+                                       const QString& validationError) {
+    if (document.id == 0 || activateExistingModal()) {
+        return false;
+    }
+    QWidget *owner = mainWindow_.get();
+    const auto light = lightEditorWindows_.value(document.id);
+    if (light && !light->isClosing()) {
+        owner = light;
+    }
+    const DocumentInfo target{document.id,
+                              suggestedPath.isEmpty() ? document.path : suggestedPath,
+                              document.name};
+    auto *panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::SavePath,
+                                                target, owner);
+    if (!validationError.isEmpty()) {
+        panel->setValidationError(validationError);
+    }
+    activeModal_ = panel;
+    connect(panel, &DocumentConfirmationPanel::confirmed, this,
+            [this](const DocumentID documentId, const QString& path) {
+                activeModal_.clear();
+                emit savePathSelected(documentId, path);
+            });
+    connect(panel, &DocumentConfirmationPanel::cancelled, this,
+            [this](const DocumentID documentId) {
+                activeModal_.clear();
+                emit savePathCanceled(documentId);
+            });
+    panel->present();
+    return true;
+}
+
+bool UI::UIManager::showUnsavedChanges(const DocumentInfo& document) {
+    if (document.id == 0 || activateExistingModal()) {
+        return false;
+    }
+    QWidget *owner = mainWindow_.get();
+    const auto light = lightEditorWindows_.value(document.id);
+    if (light && !light->isClosing()) {
+        owner = light;
+    }
+    auto *panel = new UnsavedChangesPanel(document, owner);
+    activeModal_ = panel;
+    connect(panel, &UnsavedChangesPanel::choiceMade, this,
+            [this](const DocumentID documentId, const UnsavedChangesChoice choice) {
+                activeModal_.clear();
+                emit unsavedChangesChoice(documentId, choice);
+            });
+    panel->present();
+    return true;
+}
+
+void UI::UIManager::approveLightEditorClose(const DocumentID documentId) {
+    const auto window = lightEditorWindows_.value(documentId);
+    if (window && !window->isClosing()) {
+        window->approveClose();
+    }
+}
+
+void UI::UIManager::approveApplicationClose() {
+    for (const auto& window : lightEditorWindows_) {
+        if (window && !window->isClosing()) {
+            window->approveClose();
+        }
+    }
+    mainWindow_->approveClose();
+}
+
+void UI::UIManager::showParameterInput(const DocumentID documentId, const ConstraintType constraint) {
+    if (documentId == 0 || !isValidSketchAction(constraint) || activateExistingModal()) {
+        return;
+    }
+    QWidget *owner = mainWindow_.get();
+    const auto light = lightEditorWindows_.value(documentId);
+    if (light && !light->isClosing()) {
+        owner = light;
+    }
+    auto *panel = new ParameterInputPanel(documentId, constraint, owner);
+    activeModal_ = panel;
+    connect(panel, &ParameterInputPanel::parameterAccepted, this, &UIManager::parameterAccepted);
+    panel->present();
+}
+
+void UI::UIManager::showNotification(const QString& message) {
+    if (mainWindow_) {
+        mainWindow_->showNotification(message);
+    }
+}
+
+void UI::UIManager::hideNotification() {
+    if (mainWindow_) {
+        mainWindow_->hideNotification();
+    }
+}
+
+void UI::UIManager::setDocumentActionEnabled(const DocumentID documentId,
+                                             const ActionId actionId,
+                                             const bool enabled) {
+    if (mainWindow_) {
+        mainWindow_->setDocumentActionEnabled(documentId, actionId, enabled);
+    }
+    const auto lightEditor = lightEditorWindows_.value(documentId);
+    if (lightEditor && !lightEditor->isClosing()) {
+        lightEditor->setDocumentActionEnabled(actionId, enabled);
+    }
+}
+
+void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId,
+                                       const bool canUndo,
+                                       const bool canRedo) {
+    setDocumentActionEnabled(documentId, ActionId::Undo, canUndo);
+    setDocumentActionEnabled(documentId, ActionId::Redo, canRedo);
+}
+
+void UI::UIManager::createAndShowLightEditorWindow(const DocumentInfo& document,
+                                                   QOpenGLWidget *renderWidget) {
+    const DocumentID documentId = document.id;
+    if (documentId == 0) {
+        return;
+    }
+    auto window = lightEditorWindows_.value(documentId);
+    if (!window || window->isClosing()) {
+        window = new LightEditorWindow(document);
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        lightEditorWindows_.insert(documentId, window);
+        window->setQOpenGLRender(renderWidget);
+        connect(window, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
+            mainWindow_->dispatchAction({ActionId::OpenDocumentFile, path});
+        });
+        connect(window, &LightEditorWindow::actionRequested, this,
+                [this, documentId](ActionRequest request) {
+                    if ((request.id == ActionId::OpenDocumentFile ||
+                         request.id == ActionId::OpenScriptFile) &&
+                        std::holds_alternative<std::monostate>(request.payload)) {
+                        mainWindow_->dispatchAction(request);
+                        return;
+                    }
+                    if (request.id == ActionId::ActivateSketchAction) {
+                        if (const auto *action = std::get_if<SketchAction>(&request.payload)) {
+                            request.payload = DocumentSketchPayload{documentId, *action};
+                        }
+                    } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
+                        request.payload = documentId;
+                    } else if ((request.id == ActionId::SaveDocument ||
+                                request.id == ActionId::Undo || request.id == ActionId::Redo ||
+                                request.id == ActionId::ReturnDocumentToMain) &&
+                               std::holds_alternative<std::monostate>(request.payload)) {
+                        request.payload = documentId;
+                    }
+                    emit actionRequested(request);
+                });
+        connect(window, &LightEditorWindow::closedRequested, this, &UIManager::lightEditorClosed);
+        connect(window, &LightEditorWindow::closeRequested,
+                this, &UIManager::lightEditorCloseRequested);
+        connect(window, &QObject::destroyed, this, [this, documentId]() {
+            // A replacement may already exist while the previous window awaits deferred deletion.
+            if (lightEditorWindows_.value(documentId).isNull()) {
+                lightEditorWindows_.remove(documentId);
+            }
+        });
+    }
+    window->present();
+}
+
+void UI::UIManager::closeLightEditorWindow(const DocumentID documentId) {
+    const auto window = lightEditorWindows_.value(documentId);
+    if (window && !window->isClosing()) {
+        window->approveClose();
+    }
+}
+
+bool UI::UIManager::setLanguage(const UiLanguage language) {
+    return TranslationManager::instance().setLanguage(language);
+}
