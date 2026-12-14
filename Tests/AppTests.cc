@@ -20,6 +20,7 @@
 #include <Windows/LightEditorWindow.h>
 
 #include <QApplication>
+#include <QByteArray>
 #include <QFileInfo>
 #include <QFocusEvent>
 #include <QLabel>
@@ -205,7 +206,8 @@ private slots:
             UI::assignObjectName(*this, QStringLiteral("test.logger"));
             UI::LogContextScope context(UI::LogCategory::Input, this);
             qInfo().noquote() << token;
-            std::cout << token.toStdString() << std::endl;
+            const QByteArray utf8 = token.toUtf8();
+            std::cout.write(utf8.constData(), static_cast<std::streamsize>(utf8.size())) << std::endl;
             std::thread worker([token] {
                 UI::ApplicationLogger::write(UI::LogLevel::Info, UI::LogCategory::General, nullptr, token);
             });
