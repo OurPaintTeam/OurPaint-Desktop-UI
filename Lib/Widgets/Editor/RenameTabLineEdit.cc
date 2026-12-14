@@ -24,6 +24,10 @@ UI::RenameTabLineEdit::RenameTabLineEdit(QWidget *parent) : QLineEdit(parent) {
     });
 }
 
+void UI::RenameTabLineEdit::setKeepOpenOnFocusOut(const bool keepOpen) {
+    keepOpenOnFocusOut_ = keepOpen;
+}
+
 void UI::RenameTabLineEdit::keyPressEvent(QKeyEvent *event) {
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
         submitCurrentText();
@@ -47,7 +51,9 @@ void UI::RenameTabLineEdit::focusInEvent(QFocusEvent *event) {
 void UI::RenameTabLineEdit::focusOutEvent(QFocusEvent *event) {
     QLineEdit::focusOutEvent(event);
     submitCurrentText();
-    emit cancelRequested();
+    if (!keepOpenOnFocusOut_) {
+        emit cancelRequested();
+    }
 }
 
 void UI::RenameTabLineEdit::submitCurrentText() {

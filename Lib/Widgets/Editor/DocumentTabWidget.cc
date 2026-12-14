@@ -225,6 +225,7 @@ QPushButton *UI::DocumentTabWidget::nameButton() const {
 }
 
 void UI::DocumentTabWidget::beginRename() {
+    renameEditor_->setKeepOpenOnFocusOut(document_.id == 0);
     const int editorWidth = qMax(Metrics::DOCUMENT_TAB_MINIMUM_RENAME_WIDTH, nameButton_->width());
     nameStack_->setFixedSize(editorWidth, Metrics::DOCUMENT_TABS_HEIGHT);
     renameEditor_->setFixedSize(editorWidth, Metrics::DOCUMENT_TABS_HEIGHT);

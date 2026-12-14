@@ -6,6 +6,7 @@
 
 #include <Actions/ActionSystem.h>
 #include <Appearance/AppTheme.h>
+#include <Controls/ToolButton.h>
 #include <Controls/WidgetName.h>
 #include <Diagnostics/ApplicationLogger.h>
 #include <Widgets/Editor/TabPanelWidget.h>
@@ -20,6 +21,7 @@
 
 #include <QApplication>
 #include <QFileInfo>
+#include <QFocusEvent>
 #include <QLabel>
 #include <QPushButton>
 #include <QLineEdit>
@@ -226,17 +228,45 @@ private slots:
         auto *window = visibleWindow<UI::MainWindow>();
         QVERIFY(window);
         auto *tabs = window->findChild<UI::TabPanelWidget *>();
-        auto *input = window->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::DocumentNameInput));
-        QVERIFY(tabs && input);
+        QVERIFY(tabs && tabs->activeTab());
+        const UI::DocumentID initialDocumentId = tabs->activeTab()->document().id;
+        QVERIFY(initialDocumentId != UI::DocumentID{});
+        const qsizetype initialTabCount = tabs->findChildren<UI::DocumentTabWidget *>().size();
+
+        auto *addTab = tabs->findChild<QToolButton *>(UI::objectNameFor(UI::ButtonName::NewDocumentTab));
+        QVERIFY(addTab);
+        QTest::mouseClick(addTab, Qt::LeftButton);
+        auto *draft = tabs->activeTab();
+        QVERIFY(draft);
+        QCOMPARE(draft->document().id, UI::DocumentID{});
+        QCOMPARE(tabs->findChildren<UI::DocumentTabWidget *>().size(), initialTabCount + 1);
+        auto *input = draft->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::RenameTabLineEdit));
+        QVERIFY(input && input->isVisible());
+
         for (const auto& invalid : {QStringLiteral("Name 2"), QStringLiteral("../a"), QString(201, 'x')}) {
-            window->dispatchAction({UI::ActionId::CreateDocument, invalid});
-            QVERIFY(!tabs->activeTab());
+            input->setText(invalid);
+            QTest::keyClick(input, Qt::Key_Return);
+            QCOMPARE(tabs->activeTab(), draft);
+            QCOMPARE(draft->document().id, UI::DocumentID{});
+            QCOMPARE(tabs->findChildren<UI::DocumentTabWidget *>().size(), initialTabCount + 1);
+            QVERIFY(input->isVisible());
+            QCOMPARE(input->text(), invalid);
         }
+
+        QFocusEvent focusOut(QEvent::FocusOut, Qt::TabFocusReason);
+        QApplication::sendEvent(input, &focusOut);
+        QCOMPARE(tabs->activeTab(), draft);
+        QCOMPARE(draft->document().id, UI::DocumentID{});
+        QVERIFY(input->isVisible());
+
         input->setText(QStringLiteral("  My project  "));
         QTest::keyClick(input, Qt::Key_Return);
-        QVERIFY(tabs->activeTab());
-        QCOMPARE(tabs->activeTab()->title(), QStringLiteral("My project"));
-        QCOMPARE(tabs->activeTab()->document().id, UI::DocumentID{11});
+        QCOMPARE(tabs->activeTab(), draft);
+        QCOMPARE(draft->title(), QStringLiteral("My project"));
+        const UI::DocumentID createdDocumentId = draft->document().id;
+        QCOMPARE(createdDocumentId, UI::DocumentID(initialDocumentId + 1));
+        QCOMPARE(tabs->findChildren<UI::DocumentTabWidget *>().size(), initialTabCount + 1);
+        QVERIFY(!input->isVisible());
         auto *tools = window->findChild<UI::ToolsWidget *>();
         QVERIFY(tools);
         auto *pointButton = tools->findChild<UI::ToolActionButton *>(
@@ -260,14 +290,14 @@ private slots:
         controller.setConstraintButtonsVisible({UI::ConstraintType::Angle}, true);
         QVERIFY(!angleButton->isHidden());
         QSignalSpy exports(&controller, &AppUI::UIController::documentExportRequested);
-        window->dispatchAction({UI::ActionId::ExportPng, UI::DocumentID{12}});
+        window->dispatchAction({UI::ActionId::ExportPng, UI::DocumentID{createdDocumentId + 1}});
         window->dispatchAction({UI::ActionId::ExportPng, QStringLiteral("png")});
         QCOMPARE(exports.count(), 0);
-        const auto verifyExport = [&window, &exports](const UI::ActionId action, const QString& extension) {
+        const auto verifyExport = [&window, &exports, createdDocumentId](const UI::ActionId action, const QString& extension) {
             window->dispatchAction({action, {}});
             QCOMPARE(exports.count(), 1);
             const auto args = exports.takeFirst();
-            QCOMPARE(args[0].toULongLong(), 11);
+            QCOMPARE(args[0].toULongLong(), static_cast<qulonglong>(createdDocumentId));
             QCOMPARE(args[1].toString(), extension);
         };
         verifyExport(UI::ActionId::ExportPng, QStringLiteral("png"));
@@ -281,7 +311,7 @@ private slots:
         QSignalSpy scripts(&controller, &AppUI::UIController::scriptFileOpenRequested);
         window->dispatchAction({UI::ActionId::OpenScriptFile, QStringLiteral("missing.txt")});
         window->dispatchAction({UI::ActionId::OpenDocumentFile, script.fileName()});
-        QCOMPARE(tabs->activeTab()->document().id, 11);
+        QCOMPARE(tabs->activeTab()->document().id, createdDocumentId);
         QCOMPARE(scripts.count(), 0);
         window->dispatchAction({UI::ActionId::OpenScriptFile, script.fileName()});
         QCOMPARE(scripts.count(), 1);

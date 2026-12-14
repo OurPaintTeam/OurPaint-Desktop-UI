@@ -12,6 +12,7 @@ namespace UI {
 
     public:
         explicit RenameTabLineEdit(QWidget *parent = nullptr);
+        void setKeepOpenOnFocusOut(bool keepOpen);
 
     signals:
         void submitRequested(const QString& name);
@@ -26,6 +27,7 @@ namespace UI {
         void submitCurrentText();
 
         bool submittedForCurrentFocus_{false};
+        bool keepOpenOnFocusOut_{false};
     };
 }
 
