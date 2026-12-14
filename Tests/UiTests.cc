@@ -30,6 +30,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDragEnterEvent>
+#include <QFile>
+#include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMimeData>
@@ -125,6 +127,8 @@ private slots:
         }
         for (const auto type : UI::USER_CONSTRAINT_ORDER) {
             verifyTool(type);
+            const auto videoPath = UI::videoResourcePath(type);
+            QVERIFY2(QFile::exists(videoPath), qPrintable(videoPath));
             const auto sequence = UI::constraintShortcut(type).toString();
             QVERIFY(!sequence.isEmpty());
             QVERIFY(!shortcuts.contains(sequence));

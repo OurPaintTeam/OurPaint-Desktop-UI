@@ -54,3 +54,112 @@ jobs:
       - name: Lint C++
         if: runner.os == 'Linux'
         run: run-clang-tidy-18 -p build -j 2 '/(App|Lib)/.*\.cc$'
+
+  memory:
+    name: Memory leak (Linux)
+    runs-on: ubuntu-24.04
+    env:
+      ASAN_OPTIONS: 'detect_leaks=1:halt_on_error=1'
+      LSAN_OPTIONS: 'exitcode=23'
+      ASAN_SYMBOLIZER_PATH: /usr/bin/llvm-symbolizer-18
+      QT_FORCE_STDERR_LOGGING: '1'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install sanitizer and graphics tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 llvm-18 libclang-rt-18-dev ninja-build libgl1-mesa-dev libgl1-mesa-dri libxkbcommon-dev libxcb-cursor0 xvfb xauth
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.4.3'
+          arch: gcc_64
+
+      - name: Build with sanitizers
+        id: sanitizer_build
+        run: |
+          cmake -S . -B build-sanitized -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+            -DCMAKE_CXX_COMPILER=clang++-18 \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer"
+          cmake --build build-sanitized --target OurPaintUiTests OurPaintAppTests --parallel 2
+
+      - name: Check UI tests for memory errors
+        timeout-minutes: 5
+        run: |
+          export QT_QPA_FONTDIR="$GITHUB_WORKSPACE/Lib/Resources/Fonts"
+          build-sanitized/Tests/OurPaintUiTests -platform offscreen -o -,txt
+
+      - name: Check app tests for memory errors with OpenGL
+        if: ${{ !cancelled() && steps.sanitizer_build.outcome == 'success' }}
+        timeout-minutes: 5
+        run: |
+          export QT_QPA_FONTDIR="$GITHUB_WORKSPACE/Lib/Resources/Fonts"
+          xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX -nolisten tcp' \
+            build-sanitized/Tests/OurPaintAppTests -platform xcb -o -,txt
+
+  memory-windows:
+    name: Memory leak (Windows)
+    runs-on: windows-2022
+    env:
+      QT_FORCE_STDERR_LOGGING: '1'
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.4.3'
+          arch: win64_msvc2019_64
+
+      - name: Install Dr. Memory
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'DrMemory-Windows-2.6.0.zip'
+          Invoke-WebRequest 'https://github.com/DynamoRIO/drmemory/releases/download/release_2.6.0/DrMemory-Windows-2.6.0.zip' -OutFile $archive
+          $expected = '07632ab77856579d06e30de344c669e9bdcbde9688b6ef43e84d31c39c6e46b2'
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Unexpected Dr. Memory archive hash'
+          }
+          Expand-Archive -Path $archive -DestinationPath $env:RUNNER_TEMP
+          $drMemory = Join-Path $env:RUNNER_TEMP 'DrMemory-Windows-2.6.0/bin64/drmemory.exe'
+          if (!(Test-Path -LiteralPath $drMemory -PathType Leaf)) {
+            throw 'Dr. Memory binary is missing'
+          }
+          "DR_MEMORY_EXE=$drMemory" >> $env:GITHUB_ENV
+
+      - name: Build tests with debug symbols
+        shell: pwsh
+        run: |
+          cmake -S . -B build-memory -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-memory --config RelWithDebInfo --target OurPaintUiTests OurPaintAppTests --parallel
+
+      - name: Check both test suites for memory leaks
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $env:QT_QPA_FONTDIR = Join-Path $env:GITHUB_WORKSPACE 'Lib/Resources/Fonts'
+          $failed = $false
+          foreach ($suite in @('OurPaintUiTests', 'OurPaintAppTests')) {
+            $platform = if ($suite -eq 'OurPaintAppTests') { 'windows' } else { 'offscreen' }
+            $exe = Join-Path $env:GITHUB_WORKSPACE "build-memory/Tests/RelWithDebInfo/$suite.exe"
+            $logs = Join-Path $env:RUNNER_TEMP "drmemory-$suite"
+            New-Item -ItemType Directory -Force -Path $logs | Out-Null
+            & $env:DR_MEMORY_EXE -batch -leaks_only -exit_code_if_errors 23 -logdir $logs -- $exe -platform $platform -o -,txt
+            $code = $LASTEXITCODE
+            $reports = @(Get-ChildItem -LiteralPath $logs -Filter 'results.txt' -File -Recurse)
+            if ($reports.Count -eq 0) {
+              Write-Host "::error::$suite did not produce a Dr. Memory report (exit $code)"
+              $failed = $true
+            } else {
+              foreach ($report in $reports) { Get-Content -LiteralPath $report.FullName }
+              if ($code -ne 0) {
+                Write-Host "::error::$suite failed under Dr. Memory (exit $code)"
+                $failed = $true
+              }
+            }
+          }
+          if ($failed) { exit 1 }
