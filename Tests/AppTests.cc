@@ -4,6 +4,7 @@
 #include <Render/ViewportWidget.h>
 
 #include <Actions/ActionSystem.h>
+#include <Application/UIManager.h>
 #include <Appearance/AppTheme.h>
 #include <Controls/ToolButton.h>
 #include <Controls/WidgetName.h>
@@ -27,6 +28,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QLineEdit>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -256,6 +258,46 @@ private slots:
         QVERIFY(log.contains(token.toUtf8() + "\\nsecond line"));
         QVERIFY(!log.contains(path.toUtf8()));
         QVERIFY(log.contains("[stdout] [test.logger]"));
+    }
+
+    void closingLastDocumentDestroysMainRenderer() {
+        DocumentFixture test;
+        QVERIFY(test.selectSeedDocument());
+        const auto renderers = test.window->findChildren<Render::ViewportWidget *>();
+        QCOMPARE(renderers.size(), qsizetype{1});
+        QPointer<Render::ViewportWidget> oldRenderer(renderers.front());
+
+        test.window->dispatchAction({UI::ActionId::CloseDocument, SEED_DOCUMENT_ID});
+
+        QVERIFY(!test.tabs->activeTab());
+        QVERIFY(oldRenderer.isNull());
+        QVERIFY(test.window->findChildren<Render::ViewportWidget *>().isEmpty());
+
+        QVERIFY(test.selectSeedDocument());
+        QCOMPARE(test.window->findChildren<Render::ViewportWidget *>().size(), qsizetype{1});
+        QVERIFY(oldRenderer.isNull());
+    }
+
+    void replacingMainRendererDestroysOnlyThePreviousWidget() {
+        UI::UIManager manager;
+        QPointer<Render::ViewportWidget> previous(new Render::ViewportWidget);
+        manager.setMainEditorRender(previous.data());
+
+        QPointer<Render::ViewportWidget> replacement(new Render::ViewportWidget);
+        manager.setMainEditorRender(replacement.data());
+
+        QVERIFY(previous.isNull());
+        QVERIFY(replacement);
+        QVERIFY(replacement->parentWidget());
+
+        manager.setMainEditorRender(replacement.data());
+        QVERIFY(replacement);
+
+        manager.clearMainEditorRender();
+        QVERIFY(replacement.isNull());
+
+        manager.clearMainEditorRender();
+        QVERIFY(replacement.isNull());
     }
 
     void controllerStartsWithoutDocumentTab() {
