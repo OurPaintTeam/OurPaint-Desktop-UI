@@ -1,6 +1,7 @@
 #include <Documents/DocumentPaths.h>
 #include <Settings/SettingsStore.h>
 #include <Application/UIController.h>
+#include <Render/ViewportWidget.h>
 #include <Render/ViewportWindow.h>
 
 #include <Actions/ActionSystem.h>
@@ -65,19 +66,8 @@ namespace {
         return nullptr;
     }
 
-    QList<AppUI::Render::ViewportWindow *> renderWindows(QWidget *widget) {
-        QList<AppUI::Render::ViewportWindow *> renderers;
-        const auto *owner = widget->windowHandle();
-        if (!owner) {
-            return renderers;
-        }
-        for (auto *window : QGuiApplication::allWindows()) {
-            auto *renderer = qobject_cast<AppUI::Render::ViewportWindow *>(window);
-            if (renderer && owner->isAncestorOf(renderer, QWindow::ExcludeTransients)) {
-                renderers.append(renderer);
-            }
-        }
-        return renderers;
+    QList<Render::ViewportWidget *> renderWidgets(QWidget *widget) {
+        return widget->findChildren<Render::ViewportWidget *>();
     }
 
     class QuitOnLastWindowClosedGuard final {
@@ -131,8 +121,8 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         QCOMPARE(window.size(), requested);
 
-        auto *renderer = new AppUI::Render::ViewportWindow;
-        window.setMainEditorWindowRender(renderer);
+        auto *renderer = new Render::ViewportWidget;
+        window.setMainEditorRender(renderer);
         window.showDocument({1, {}, QStringLiteral("Resize")});
         verifyEditorFrame(&window);
         QCoreApplication::processEvents();
@@ -453,7 +443,7 @@ private slots:
             window->dispatchAction({UI::ActionId::CreateDocument, QStringLiteral("Tab close")});
             QVERIFY(tabs->activeTab());
             const UI::DocumentID tabDocumentId = tabs->activeTab()->document().id;
-            QVERIFY(!renderWindows(window).isEmpty());
+            QVERIFY(!renderWidgets(window).isEmpty());
             QVERIFY(controller.markDocumentModified(tabDocumentId));
             window->dispatchAction({UI::ActionId::CloseDocument, tabDocumentId});
             auto *closePrompt = visibleWindow<UI::UnsavedChangesPanel>();
@@ -659,21 +649,17 @@ private slots:
 
 private:
     static void verifyEditorFrame(QWidget *window) {
-        const auto renderers = renderWindows(window);
+        const auto renderers = renderWidgets(window);
         QCOMPARE(renderers.size(), 1);
-        QPointer<AppUI::Render::ViewportWindow> render = renderers.front();
+        QPointer<Render::ViewportWidget> render = renderers.front();
         QVERIFY(render);
         if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
             return;
         }
-        QSignalSpy frames(render, &AppUI::Render::ViewportWindow::frameRendered);
-        QSignalSpy failures(render, &AppUI::Render::ViewportWindow::renderFailed);
-        QTRY_VERIFY_WITH_TIMEOUT(render && render->isExposed(), 4000);
-        render->requestUpdate();
-        QTRY_VERIFY_WITH_TIMEOUT(!frames.isEmpty() || !failures.isEmpty(), 4000);
+        QSignalSpy failures(render, &Render::ViewportWidget::renderFailed);
+        QTRY_VERIFY_WITH_TIMEOUT(render && render->isValid(), 4000);
+        const auto frame = render->grabFramebuffer();
         QVERIFY2(failures.isEmpty(), "Native OpenGL rendering failed.");
-        QVERIFY(render->screen());
-        const auto frame = render->screen()->grabWindow(render->winId());
         QVERIFY(!frame.isNull());
         QVERIFY(frame.width() > 0 && frame.height() > 0);
     }

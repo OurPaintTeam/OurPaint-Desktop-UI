@@ -3,7 +3,7 @@ set(APP_RENDER_SOURCES
         Render/GridRenderThread.h
         Render/ViewportWindow.cc
         Render/ViewportWindow.h
-        # Retain the inactive QOpenGLWidget implementation for comparison.
+        # Retain the native QWindow renderer as an alternate render path.
         Render/ViewportWidget.cc
         Render/ViewportWidget.h
 )

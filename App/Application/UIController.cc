@@ -368,12 +368,12 @@ void AppUI::UIController::ensureMainRenderer() {
         return;
     }
     mainRenderer_ = createRenderer();
-    uiManager_.setMainEditorWindowRender(mainRenderer_);
+    uiManager_.setMainEditorRender(mainRenderer_);
 }
 
-AppUI::Render::ViewportWindow *AppUI::UIController::createRenderer() {
-    auto *renderer = new Render::ViewportWindow;
-    connect(renderer, &Render::ViewportWindow::renderFailed, this, [](const QString& message) {
+::Render::ViewportWidget *AppUI::UIController::createRenderer() {
+    auto *renderer = new ::Render::ViewportWidget;
+    connect(renderer, &::Render::ViewportWidget::renderFailed, this, [](const QString& message) {
         qWarning().noquote() << message;
     });
     applyRenderSettings(*renderer);
@@ -389,7 +389,7 @@ void AppUI::UIController::releaseMainRendererIfUnused() {
     activeMainDocumentId_ = 0;
 }
 
-void AppUI::UIController::applyRenderSettings(Render::ViewportWindow& renderer) const {
+void AppUI::UIController::applyRenderSettings(::Render::ViewportWidget& renderer) const {
     renderer.setGrid(settings_.gridEnabled(), settings_.gridStep());
     const auto& colors = UI::AppTheme::currentPalette();
     renderer.setRenderColors(colors.painterBackground, colors.gridLine);
@@ -453,7 +453,7 @@ void AppUI::UIController::openDocument(const UI::DocumentID documentId) {
 
     const auto lightRenderer = lightRenderers_.value(documentId);
     if (lightRenderer) {
-        uiManager_.createAndShowLightEditorWindowWithRenderWindow(info, lightRenderer);
+        uiManager_.createAndShowLightEditorWindow(info, lightRenderer);
         publishDocumentActionState(documentId);
         notifyUser(UI::TextId::NotificationDocumentOpened, info.name);
         return;
@@ -867,7 +867,7 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
 
     const auto existingRenderer = lightRenderers_.value(documentId);
     if (existingRenderer) {
-        uiManager_.createAndShowLightEditorWindowWithRenderWindow(*document, existingRenderer);
+        uiManager_.createAndShowLightEditorWindow(*document, existingRenderer);
         publishDocumentActionState(documentId);
         return;
     }
@@ -880,7 +880,7 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
 
     auto *renderer = createRenderer();
     lightRenderers_.insert(documentId, renderer);
-    uiManager_.createAndShowLightEditorWindowWithRenderWindow(*document, renderer);
+    uiManager_.createAndShowLightEditorWindow(*document, renderer);
     uiManager_.setLightEditorDofValue(documentId, documentDof_.value(documentId));
     publishDocumentActionState(documentId);
 }

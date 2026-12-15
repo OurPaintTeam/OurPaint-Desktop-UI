@@ -31,9 +31,9 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `savePathCanceled`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
 
-Use `setMainEditorWindowRender(QWindow*)` and `createAndShowLightEditorWindowWithRenderWindow()` to embed native render windows. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. The existing `QOpenGLWidget` entry points remain available.
+Use `setMainEditorRender(QOpenGLWidget*)` and `createAndShowLightEditorWindow()` to embed OpenGL widgets. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. `setMainEditorWindowRender(QWindow*)` and `createAndShowLightEditorWindowWithRenderWindow()` are also available when a native render window is needed.
 
-The demo uses `AppUI::Render::ViewportWindow`: an OpenGL 3.3 core window with a dedicated rendering thread, shaders, and a vertex buffer for the grid. It renders on changes, coalesces pending frames, and stops its thread before destroying the native surface. Grid settings and theme colors apply to both main and detached editors. Middle-drag pans, right-drag orbits, and the wheel zooms. The previous `Render::ViewportWidget` implementation is retained in `App/Render` but is not instantiated by the controller. A driver supporting threaded desktop OpenGL 3.3 is required; initialization failures are logged.
+The demo uses `Render::ViewportWidget`, a `QOpenGLWidget` that draws the grid with an OpenGL 3.3 core shader and vertex buffer. The controller passes it through the UI library for both the main and detached editors. Grid settings and theme colors apply to both. Middle-drag pans, right-drag orbits, and the wheel zooms. OpenGL initialization failures are logged.
 
 Undo and redo are host-application responsibilities. The library's buttons and shortcuts emit `ActionId::Undo` or `ActionId::Redo` through `actionRequested`; `UIManager::setUndoRedoEnabled()` lets the host control whether those actions are available. The demo app does not implement document history.
 

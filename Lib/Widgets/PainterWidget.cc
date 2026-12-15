@@ -22,6 +22,7 @@ void UI::PainterWidget::setQOpenGLRender(QOpenGLWidget *newWidget) {
     }
 
     clearRender();
+    setWidgetName(*newWidget, WidgetName::RenderCanvas);
     newWidget->setParent(this);
     renderWidget_ = newWidget;
     contentLayout()->addWidget(newWidget);
