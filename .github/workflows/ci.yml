@@ -11,15 +11,31 @@ permissions:
 
 jobs:
   build:
-    name: Build (${{ matrix.os }})
+    name: Build (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-2022
+            compiler: MSVC
+            qt_version: '6.4.3'
             qt_arch: win64_msvc2019_64
+            qt_tools: ''
+          - os: windows-2022
+            compiler: LLVM-MinGW
+            qt_version: '6.8.3'
+            qt_arch: win64_llvm_mingw
+            qt_tools: tools_llvm_mingw1706
+          - os: windows-2022
+            compiler: MinGW
+            qt_version: '6.8.3'
+            qt_arch: win64_mingw
+            qt_tools: tools_mingw1310
           - os: ubuntu-24.04
+            compiler: GCC
+            qt_version: '6.4.3'
             qt_arch: gcc_64
+            qt_tools: ''
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -34,19 +50,46 @@ jobs:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.4.3'
+          version: ${{ matrix.qt_version }}
           arch: ${{ matrix.qt_arch }}
+          tools: ${{ matrix.qt_tools }}
 
       - name: Configure Windows
-        if: runner.os == 'Windows'
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
+        if: runner.os == 'Windows' && matrix.compiler == 'MSVC'
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DBUILD_TESTING=ON
+
+      - name: Configure LLVM-MinGW
+        if: runner.os == 'Windows' && matrix.compiler == 'LLVM-MinGW'
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_TESTING=ON
+
+      - name: Configure MinGW
+        if: runner.os == 'Windows' && matrix.compiler == 'MinGW'
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DBUILD_TESTING=ON
 
       - name: Configure Linux
         if: runner.os == 'Linux'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       - name: Build
         run: cmake --build build --config Release --parallel
+
+      - name: Verify Windows Qt DLL deployment
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $prefix = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          cmake --install build --config Release --prefix $prefix
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $requiredFiles = @(
+            (Join-Path $prefix 'bin/OurPaintApp.exe'),
+            (Join-Path $prefix 'bin/Qt6Core.dll'),
+            (Join-Path $prefix 'plugins/platforms/qwindows.dll')
+          )
+          foreach ($file in $requiredFiles) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "Windows deployment is missing a required runtime file: $(Split-Path -Leaf $file)"
+            }
+          }
 
       - name: Run Qt tests (Windows)
         if: runner.os == 'Windows'
@@ -90,6 +133,7 @@ jobs:
         id: sanitizer_build
         run: |
           cmake -S . -B build-sanitized -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
             -DCMAKE_CXX_COMPILER=clang++-18 \
             -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer"
           cmake --build build-sanitized --target OurPaintUiTests OurPaintAppTests --parallel 2
@@ -141,7 +185,7 @@ jobs:
       - name: Build tests with debug symbols
         shell: pwsh
         run: |
-          cmake -S . -B build-memory -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
+          cmake -S . -B build-memory -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DBUILD_TESTING=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build-memory --config RelWithDebInfo --target OurPaintUiTests OurPaintAppTests --parallel
 
@@ -190,6 +234,7 @@ jobs:
       - name: Build and test a standalone library consumer
         run: |
           cmake -S Tests/Consumer -B "$RUNNER_TEMP/ourpaint-consumer" -G Ninja \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
             -DCMAKE_BUILD_TYPE=Release "-DOURPAINT_UI_SOURCE_DIR=$GITHUB_WORKSPACE"
           cmake --build "$RUNNER_TEMP/ourpaint-consumer" --parallel
           ctest --test-dir "$RUNNER_TEMP/ourpaint-consumer" --output-on-failure --no-tests=error

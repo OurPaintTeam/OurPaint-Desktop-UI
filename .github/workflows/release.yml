@@ -8,8 +8,14 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   package:
     name: Package (${{ matrix.os }})
+    needs: checks
     strategy:
       fail-fast: false
       matrix:
@@ -37,7 +43,7 @@ jobs:
 
       - name: Configure Windows
         if: runner.os == 'Windows'
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DBUILD_TESTING=OFF
 
       - name: Build Windows
         if: runner.os == 'Windows'
@@ -68,7 +74,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: package
+    needs: [checks, package]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -84,9 +90,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           release_tag="$(printf '%s' "$GITHUB_REF_NAME" | sed 's/[^A-Za-z0-9._-]/-/g')"
+          prerelease_flag=()
+          if [[ "$GITHUB_REF_NAME" =~ (^|[-.])(alpha|beta)([.-]|$) ]]; then
+            prerelease_flag+=(--prerelease)
+          fi
           windows="packages/OurPaint-${release_tag}-windows-x64.zip"
           linux="packages/OurPaint-${release_tag}-linux-x64.tar.gz"
           test -s "$windows"
           test -s "$linux"
-          gh release create "$GITHUB_REF_NAME" "$windows" "$linux" \
+          gh release create "$GITHUB_REF_NAME" "${prerelease_flag[@]}" "$windows" "$linux" \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
