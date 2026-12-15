@@ -1,43 +1,58 @@
-# OurPaint Desktop UI
+# OurPaint UI
 
-`Lib` is the desktop UI library for OurPaint. It does not depend on `App` and is available as the CMake target `OurPaint::UI`. `App` is a demo for testing the UI: tabs, panels, dialogs, and the viewport grid. It does not include a modeling engine.
+`Lib` is the reusable desktop UI library for OurPaint. It exposes the CMake target `OurPaint::UI` and does not depend on `App`. `App` is an optional demo application for testing the UI; it does not contain a modeling engine.
 
-## Public API
+## UI overview
 
-`UI::UIManager` (defined in [`Application/UIManager.h`](Lib/Application/UIManager.h)) is the entry point. The host calls its methods to update the UI and connects to its Qt signals to receive user requests and UI events.
+`UI::UIManager` is the single entry point for the host application. It coordinates pages, document tabs, editor windows, dialogs, settings, and UI state. The host provides document data and the OpenGL render widget, and handles requests emitted by the UI.
 
-| Area | Methods |
+UI behavior is centralized:
+- `ActionCatalog` and `ActionSystem` define actions used by menus, buttons, and shortcuts.
+- `TranslationManager` manages UI languages.
+- `WidgetName` and `ButtonName` provide consistent Qt object names.
+- `AppTheme`, `AppStyle`, and `Metrics` define shared colors, styles, and dimensions.
+- Icons, fonts, translations, and previews are bundled as Qt resources.
+
+## UIManager API
+
+See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public C++ interface.
+
+| Area | Main methods |
 | --- | --- |
-| Pages and document list | `showStartPage`, `showEditorPage`, `setStartPageDocuments`, `renameStartPageDocument` |
-| Document tabs and detached editors | `showDocument`, `createDocumentTab`, `renameDocumentTab`, `closeDocumentTab`, `createAndShowLightEditorWindow`, `closeLightEditorWindow` |
-| Viewport and degrees of freedom | `setMainEditorRender`, `clearMainEditorRender`, `setMainEditorDofValue`, `setLightEditorDofValue` |
-| Settings, language, and tools | `setSettings`, `setLanguage`, `setConstraintButtonsVisible`, `setToolButtonsHighlighted`, `setDocumentActionEnabled` |
+| Pages and documents | `showStartPage`, `showEditorPage`, `setStartPageDocuments`, `showDocument` |
+| Tabs and editor windows | `createDocumentTab`, `renameDocumentTab`, `closeDocumentTab`, `createAndShowLightEditorWindow`, `closeLightEditorWindow` |
+| Rendering and editor state | `setMainEditorRender`, `clearMainEditorRender`, `setMainEditorDofValue`, `setLightEditorDofValue`, `setUndoRedoEnabled` |
+| Settings and tools | `setSettings`, `setLanguage`, `setConstraintButtonsVisible`, `setToolButtonsHighlighted`, `setDocumentActionEnabled` |
 | Dialogs and notifications | `showSavePathDialog`, `showUnsavedChanges`, `showParameterInput`, `showNotification`, `hideNotification` |
-| Close approval | `approveLightEditorClose`, `approveApplicationClose` |
+| Close handling | `approveApplicationClose`, `approveLightEditorClose` |
 
-**Signals**
+Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `savePathCanceled`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
 
-- `actionRequested(ActionRequest)` carries an `ActionId` and its payload, for example a request to open, save, or export a document, or select a sketch tool.
-- `savePathSelected`, `savePathCanceled`, `unsavedChangesChoice`, and `parameterAccepted` report dialog outcomes.
-- `startPageShown` and `activeDocumentChanged` report changes in the UI.
-- `applicationCloseRequested` and `lightEditorCloseRequested` report close requests; `editorWindowClosed` and `lightEditorClosed` report window closures.
+## Build
 
-## Architecture and technology
+Requirements: CMake 3.22+, C++20, and Qt 6.4+ with Qt Widgets, OpenGL Widgets, SVG, and LinguistTools. Qt Network is planned for upcoming network features and is part of Qt Base.
 
-- **Actions and naming.** `ActionCatalog` and `ActionSystem` share action definitions across buttons, menus, and keyboard shortcuts. `WidgetName` and `ButtonName` define stable Qt object names independently of translated labels.
-- **Translations, styling, and resources.** `TranslationManager` handles translations. `AppTheme`, `AppStyle`, and `Metrics` define the palette, styling, and dimensions. Icons, fonts, translations, and GIF previews are bundled as Qt resources. Tooltips for geometric constraint buttons use `QMovie` and fall back to an icon when the animation is unavailable.
-- **UI hierarchy.** Windows host pages built from tabs, toolbars, a workspace, and separate panels. Dialogs share a common base. The host supplies the viewport as a `QOpenGLWidget`.
-- **Stack.** C++20, Qt 6.4+ (Widgets and OpenGL Widgets), and CMake 3.22+. Tests use Qt Test and run through CTest on Windows and Linux.
+If Qt is not installed, download the [developer materials release](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/releases/tag/qt-6.12.1-dev-assets) and follow the [Qt installation instructions](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/tree/build/qt-materials).
 
-## Standalone releases
+If you already have Qt installed, configure with the path to your Qt kit:
 
-A tag ending in `-standalone` (for example, `v0.1.0-standalone`) selects the standalone workflow. It publishes only after both build jobs and their checks pass. Other tags use the standard archive workflow. The Linux archive also bundles Qt; unpack it and launch `./AppRun`.
+~~~sh
+cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.1/<kit>
+cmake --build build --parallel
+~~~
 
-- **Windows x64:** `OurPaint-windows-x64.exe`. The build links Qt and the C++ runtime statically, checks the executable's DLL imports, and tests launch without DLLs next to it. Windows system libraries and a working graphics driver are still required.
-- **Linux x86_64:** `OurPaint-linux-x86_64.AppImage`, built on Ubuntu 24.04 with Qt and its plugins bundled. Make it executable before launching. If FUSE is unavailable, run `./OurPaint-linux-x86_64.AppImage --appimage-extract-and-run`. Compatibility with older distributions has not been verified.
+The demo is enabled by default. To build only the UI library:
 
-The diagnostic branch and manual workflow runs build artifacts without publishing a release. Before distributing a statically linked Qt build, review the [Qt license obligations](https://www.qt.io/development/open-source-lgpl-obligations), including notices and the applicable source and relinking requirements.
+~~~sh
+cmake -S . -B build-ui -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.1/<kit> -DOURPAINT_BUILD_DEMO=OFF
+cmake --build build-ui --target ourpaint_ui --parallel
+~~~
 
-## Using only the library
+The library can also be added to another CMake project and linked through its public target:
 
-To build without `App`, configure with `-DOURPAINT_BUILD_DEMO=OFF` and build the `ourpaint_ui` target. A CMake host can set the same option before `add_subdirectory()` and link to `OurPaint::UI`. The external consumer test exercises the public API, icons, and translations without the demo.
+~~~cmake
+add_subdirectory(path/to/OurPaint-Desktop-UI)
+target_link_libraries(MyApp PRIVATE OurPaint::UI)
+~~~
+
+To build and run the UI tests, configure with `-DBUILD_TESTING=ON` and run `ctest --test-dir build --output-on-failure`. Dynamic Qt is used by default. On Windows, static builds require a matching static Qt kit and `-DOURPAINT_STATIC_BUILD=ON`.
