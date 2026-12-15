@@ -55,4 +55,6 @@ add_subdirectory(path/to/OurPaint-Desktop-UI)
 target_link_libraries(MyApp PRIVATE OurPaint::UI)
 ~~~
 
-To build and run the UI tests, configure with `-DBUILD_TESTING=ON` and run `ctest --test-dir build --output-on-failure`. Dynamic Qt is used by default. On Windows, static builds require a matching static Qt kit and `-DOURPAINT_STATIC_BUILD=ON`.
+To build and run the UI tests, configure with `-DBUILD_TESTING=ON` and run `ctest --test-dir build --output-on-failure`.
+
+For Qt installation and platform-specific build instructions, see the [Qt materials guide](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/tree/build/qt-materials).
