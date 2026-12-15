@@ -275,21 +275,6 @@ void AppUI::UIController::handleActionRequest(const UI::ActionRequest& request) 
             returnDocumentToMain(*documentId);
         }
         return;
-    case UI::ActionId::Undo:
-    case UI::ActionId::Redo: {
-        const auto *requestedDocument = std::get_if<UI::DocumentID>(&request.payload);
-        if (!requestedDocument && !std::holds_alternative<std::monostate>(request.payload)) {
-            return;
-        }
-        const UI::DocumentID documentId = requestedDocument ? *requestedDocument : activeMainDocumentId_;
-        if (isOpen(documentId)) {
-            const auto textId = request.id == UI::ActionId::Undo
-                                    ? UI::TextId::EditorUndoTooltip
-                                    : UI::TextId::EditorRedoTooltip;
-            notifyUser(UI::TranslationManager::translatedText(textId));
-        }
-        return;
-    }
     case UI::ActionId::ActivateSketchAction:
         if (const auto *action = std::get_if<UI::SketchAction>(&request.payload)) {
             handleToolActivatedForDocument(activeMainDocumentId_, *action);
@@ -309,7 +294,6 @@ void AppUI::UIController::handleActionRequest(const UI::ActionRequest& request) 
 
 void AppUI::UIController::publishDocumentActionState(const UI::DocumentID documentId) {
     const bool available = documentId != 0 && isOpen(documentId);
-    uiManager_.setUndoRedoEnabled(documentId, available, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::SaveDocument, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::OpenExportMenu, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain,

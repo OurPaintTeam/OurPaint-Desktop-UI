@@ -245,6 +245,14 @@ private slots:
             window.setDocumentActionEnabled(17, id, true);
             auto *action = actions->action(id);
             QVERIFY(action->isEnabled());
+            const auto buttonName = id == UI::ActionId::Undo
+                                        ? UI::ButtonName::EditorUndo
+                                        : UI::ButtonName::EditorRedo;
+            auto *button = window.findChild<UI::ToolButton *>(UI::objectNameFor(buttonName));
+            QVERIFY(button && button->isEnabled());
+            button->click();
+            QCOMPARE(spy.size(), 1);
+            QCOMPARE(spy.takeFirst().first().value<UI::ActionRequest>().id, id);
             QTest::keySequence(&window, action->shortcut());
             QCOMPARE(spy.size(), 1);
             const auto request = spy.takeFirst().first().value<UI::ActionRequest>();
@@ -272,6 +280,44 @@ private slots:
         QCOMPARE(stack->currentWidget()->objectName(), UI::objectNameFor(UI::WidgetName::StartPage));
         QTest::keyClick(&window, Qt::Key_0);
         QCOMPARE(spy.size(), 0);
+    }
+
+    void uiManagerControlsUndoRedoAndEmitsRequests() {
+        UI::UIManager manager;
+        const UI::DocumentInfo document{29, {}, QStringLiteral("Part")};
+        QSignalSpy requests(&manager, &UI::UIManager::actionRequested);
+        manager.showDocument(document);
+
+        UI::MainWindow *window = nullptr;
+        for (auto *widget : QApplication::topLevelWidgets()) {
+            auto *candidate = qobject_cast<UI::MainWindow *>(widget);
+            if (candidate && candidate->isVisible()) {
+                window = candidate;
+                break;
+            }
+        }
+        QVERIFY(window);
+
+        auto *undo = window->findChild<UI::ToolButton *>(UI::objectNameFor(UI::ButtonName::EditorUndo));
+        auto *redo = window->findChild<UI::ToolButton *>(UI::objectNameFor(UI::ButtonName::EditorRedo));
+        QVERIFY(undo && redo);
+        manager.setUndoRedoEnabled(document.id, true, false);
+        QVERIFY(undo->isEnabled());
+        QVERIFY(!redo->isEnabled());
+        undo->click();
+        QCOMPARE(requests.size(), 1);
+        auto request = requests.takeFirst().first().value<UI::ActionRequest>();
+        QCOMPARE(request.id, UI::ActionId::Undo);
+        QVERIFY(std::holds_alternative<std::monostate>(request.payload));
+
+        manager.setUndoRedoEnabled(document.id, false, true);
+        QVERIFY(!undo->isEnabled());
+        QVERIFY(redo->isEnabled());
+        redo->click();
+        QCOMPARE(requests.size(), 1);
+        request = requests.takeFirst().first().value<UI::ActionRequest>();
+        QCOMPARE(request.id, UI::ActionId::Redo);
+        QVERIFY(std::holds_alternative<std::monostate>(request.payload));
     }
 
     void translationsUpdateActionsAndPanels() {

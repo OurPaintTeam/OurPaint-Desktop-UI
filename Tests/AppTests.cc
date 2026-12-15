@@ -1,4 +1,3 @@
-#include <DocumentHistory.h>
 #include <DocumentPaths.h>
 #include <SettingsStore.h>
 #include <UIController.h>
@@ -28,23 +27,12 @@
 #include <QTemporaryDir>
 #include <QUuid>
 #include <QToolButton>
-#include <QUndoCommand>
 #include <QtTest>
 
 #include <iostream>
 #include <thread>
 
 namespace {
-    class Increment final : public QUndoCommand {
-    public:
-        explicit Increment(int& value) : value_(value) {}
-        void redo() override { ++value_; }
-        void undo() override { --value_; }
-
-    private:
-        int& value_;
-    };
-
     template<class Window>
     Window *visibleWindow() {
         const auto windows = QApplication::topLevelWidgets();
@@ -81,37 +69,6 @@ private slots:
         QStandardPaths::setTestModeEnabled(true);
         QApplication::setApplicationName(QStringLiteral("OurPaintTests"));
         UI::AppTheme::applyTo(*qApp);
-    }
-
-    void documentStacksAreIndependent() {
-        int first = 0;
-        int second = 0;
-        AppUI::DocumentHistory history;
-        for (auto id : {1, 2}) {
-            history.ensureDocument(id);
-        }
-        QVERIFY(!history.state(1).modified);
-        QVERIFY(!history.pushCommand(3, std::make_unique<Increment>(first)));
-        QVERIFY(!history.pushCommand(2, nullptr));
-        QVERIFY(history.pushCommand(1, std::make_unique<Increment>(first)));
-        QVERIFY(history.state(1).modified);
-        QVERIFY(history.pushCommand(2, std::make_unique<Increment>(second)));
-        history.undo(1);
-        QCOMPARE(first, 0);
-        QCOMPARE(second, 1);
-        QVERIFY(!history.state(1).modified);
-        QVERIFY(history.state(1).canRedo);
-        QVERIFY(history.state(2).canUndo);
-        history.ensureDocument(1);
-        history.redo(1);
-        QCOMPARE(first, 1);
-        QVERIFY(history.state(1).modified);
-        history.markClean(1);
-        QVERIFY(!history.state(1).modified);
-        history.removeDocument(1);
-        history.undo(1);
-        QCOMPARE(first, 1);
-        QVERIFY(!history.state(1).canUndo);
     }
 
     void documentPathValidationStaysInApplicationLayer() {
@@ -370,7 +327,6 @@ private slots:
     void closeRequestsRespectDirtyState() {
         const QuitOnLastWindowClosedGuard quitGuard;
         {
-            int value = 0;
             AppUI::UIController controller;
             controller.start();
             auto *window = visibleWindow<UI::MainWindow>();
@@ -384,7 +340,7 @@ private slots:
             auto *renderer = window->findChild<Render::ViewportWidget *>();
             QVERIFY(renderer);
             renderer->pointCreationRequested(Core::Point3{1.0, 2.0, 0.0});
-            QVERIFY(controller.pushDocumentCommand(tabDocumentId, std::make_unique<Increment>(value)));
+            QVERIFY(controller.markDocumentModified(tabDocumentId));
             window->dispatchAction({UI::ActionId::CloseDocument, tabDocumentId});
             auto *closePrompt = visibleWindow<UI::UnsavedChangesPanel>();
             QVERIFY(closePrompt);
@@ -406,8 +362,7 @@ private slots:
             window->dispatchAction({UI::ActionId::CreateDocument, QStringLiteral("Light close")});
             QVERIFY(tabs->activeTab());
             const UI::DocumentID lightDocumentId = tabs->activeTab()->document().id;
-            QVERIFY(controller.pushDocumentCommand(lightDocumentId,
-                                                   std::make_unique<Increment>(value)));
+            QVERIFY(controller.markDocumentModified(lightDocumentId));
             tabs->detachDocumentTab(lightDocumentId);
             auto *light = visibleWindow<UI::LightEditorWindow>();
             QVERIFY(light);
@@ -436,14 +391,12 @@ private slots:
                                     QStringLiteral("Application close first")});
             QVERIFY(tabs->activeTab());
             const UI::DocumentID firstApplicationDocumentId = tabs->activeTab()->document().id;
-            QVERIFY(controller.pushDocumentCommand(
-                firstApplicationDocumentId, std::make_unique<Increment>(value)));
+            QVERIFY(controller.markDocumentModified(firstApplicationDocumentId));
             window->dispatchAction({UI::ActionId::CreateDocument,
                                     QStringLiteral("Application close second")});
             QVERIFY(tabs->activeTab());
             const UI::DocumentID secondApplicationDocumentId = tabs->activeTab()->document().id;
-            QVERIFY(controller.pushDocumentCommand(
-                secondApplicationDocumentId, std::make_unique<Increment>(value)));
+            QVERIFY(controller.markDocumentModified(secondApplicationDocumentId));
             window->close();
             auto *applicationClosePrompt = visibleWindow<UI::UnsavedChangesPanel>();
             QVERIFY(applicationClosePrompt);
@@ -469,8 +422,7 @@ private slots:
         }
     }
 
-    void controllerKeepsHistoryAcrossWindows() {
-        int value = 0;
+    void documentsMoveBetweenEditorWindows() {
         AppUI::UIController controller;
         controller.start();
         auto *window = visibleWindow<UI::MainWindow>();
@@ -491,13 +443,6 @@ private slots:
         QCOMPARE(tabs->activeTab()->title(), QStringLiteral("name 1"));
         window->dispatchAction({UI::ActionId::RenameDocument, UI::DocumentRenamePayload{1, QStringLiteral("Part")}});
         QCOMPARE(tabs->activeTab()->title(), QStringLiteral("Part"));
-        QVERIFY(controller.pushDocumentCommand(1, std::make_unique<Increment>(value)));
-        auto *actions = window->findChild<UI::ActionSystem *>();
-        QVERIFY(actions);
-        QCOMPARE(value, 1);
-        QVERIFY(actions->action(UI::ActionId::Undo)->isEnabled());
-        actions->action(UI::ActionId::Undo)->trigger();
-        QCOMPARE(value, 0);
         controller.setDofValue(1, 23);
         tabs->detachDocumentTab(1);
         auto *light = visibleWindow<UI::LightEditorWindow>();
@@ -508,11 +453,6 @@ private slots:
         QCOMPARE(dof->text(), QStringLiteral("23"));
         controller.setDofValue(1, 42);
         QCOMPARE(dof->text(), QStringLiteral("42"));
-        auto *lightActions = light->findChild<UI::ActionSystem *>();
-        QVERIFY(lightActions);
-        QVERIFY(lightActions->action(UI::ActionId::Redo)->isEnabled());
-        lightActions->action(UI::ActionId::Redo)->trigger();
-        QCOMPARE(value, 1);
         auto *home = light->findChild<QToolButton *>(UI::objectNameFor(UI::ButtonName::LightEditorHome));
         QVERIFY(home);
         home->click();
@@ -523,7 +463,7 @@ private slots:
         QCOMPARE(dof->text(), QStringLiteral("42"));
         QVERIFY(tabs->activeTab());
         QCOMPARE(tabs->activeTab()->document().id, 1);
-        QVERIFY(actions->action(UI::ActionId::Undo)->isEnabled());
+        QVERIFY(controller.markDocumentModified(1));
         window->dispatchAction({UI::ActionId::CloseDocument, UI::DocumentID{1}});
         auto *unsaved = visibleWindow<UI::UnsavedChangesPanel>();
         QVERIFY(unsaved);
@@ -532,9 +472,9 @@ private slots:
         discard->click();
         QVERIFY(tabs->activeTab());
         QCOMPARE(tabs->activeTab()->document().id, UI::DocumentID{11});
-        QVERIFY(!controller.pushDocumentCommand(1, std::make_unique<Increment>(value)));
         window->dispatchAction({UI::ActionId::SelectDocument, UI::DocumentID{1}});
-        QVERIFY(!actions->action(UI::ActionId::Undo)->isEnabled());
+        QVERIFY(tabs->activeTab());
+        QCOMPARE(tabs->activeTab()->document().id, UI::DocumentID{1});
         window->dispatchAction({UI::ActionId::DeleteDocument, UI::DocumentID{1}});
         window->dispatchAction({UI::ActionId::SelectDocument, UI::DocumentID{1}});
         QVERIFY(tabs->activeTab());
