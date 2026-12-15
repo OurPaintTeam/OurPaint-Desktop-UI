@@ -12,7 +12,6 @@
 UI::LightEditorWindow::LightEditorWindow(const DocumentInfo& document, QWidget *parent)
     : BaseWindow(WidgetName::LightEditorWindow, TextId::LightEditorTitle, parent),
       documentId_(document.id) {
-    resize(Metrics::LIGHT_WINDOW_WIDTH, Metrics::LIGHT_WINDOW_HEIGHT);
     actions_ = new ActionSystem(this, this, ActionSystem::Scope::LightEditor);
     connect(actions_, &ActionSystem::actionRequested, this, &LightEditorWindow::actionRequested);
     page_ = new LightEditorPage(document, *actions_, this);

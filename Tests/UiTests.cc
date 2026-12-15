@@ -42,6 +42,7 @@
 #include <QSignalSpy>
 #include <QSlider>
 #include <QStyleOptionSlider>
+#include <QSize>
 #include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QToolButton>
@@ -318,6 +319,20 @@ private slots:
         request = requests.takeFirst().first().value<UI::ActionRequest>();
         QCOMPARE(request.id, UI::ActionId::Redo);
         QVERIFY(std::holds_alternative<std::monostate>(request.payload));
+    }
+
+    void editorWindowsShareDefaultAndMinimumSize() {
+        const QSize expectedDefault(UI::Metrics::APPLICATION_WINDOW_DEFAULT_WIDTH,
+                                    UI::Metrics::APPLICATION_WINDOW_DEFAULT_HEIGHT);
+        const QSize expectedMinimum(UI::Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
+                                    UI::Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
+        UI::MainWindow mainWindow;
+        UI::LightEditorWindow lightEditor({29, {}, QStringLiteral("Part")});
+
+        QCOMPARE(mainWindow.size(), expectedDefault);
+        QCOMPARE(lightEditor.size(), expectedDefault);
+        QCOMPARE(mainWindow.minimumSize(), expectedMinimum);
+        QCOMPARE(lightEditor.minimumSize(), expectedMinimum);
     }
 
     void translationsUpdateActionsAndPanels() {
@@ -738,6 +753,8 @@ private slots:
         UI::DocumentTabWidget *secondTab = panel.addDocumentTab(secondInfo);
         QVERIFY(firstTab);
         QVERIFY(secondTab);
+        QTRY_COMPARE(secondTab->geometry().left(),
+                     firstTab->geometry().right() + 1 + UI::Metrics::DOCUMENT_TAB_SPACING);
         QCOMPARE(panel.activeTab(), secondTab);
         QVERIFY(secondTab->isActive());
         QVERIFY(!firstTab->isActive());

@@ -51,15 +51,15 @@ namespace UI::Metrics {
     inline constexpr int FOUR_HUNDRED_TWENTY_PIXELS = 420;
     inline constexpr int FIVE_HUNDRED_PIXELS = 500;
     inline constexpr int SIX_HUNDRED_PIXELS = 600;
+    inline constexpr int SIX_HUNDRED_FORTY_PIXELS = 640;
+    inline constexpr int NINE_HUNDRED_PIXELS = 900;
     inline constexpr double HALF_PIXEL = 0.5;
     inline constexpr int VERTICAL_CENTER_DIVISOR = 2;
 
-    inline constexpr int MAIN_WINDOW_WIDTH = 950;
-    inline constexpr int MAIN_WINDOW_HEIGHT = 550;
-    inline constexpr int MAIN_WINDOW_MINIMUM_WIDTH = FOUR_HUNDRED_PIXELS;
-    inline constexpr int MAIN_WINDOW_MINIMUM_HEIGHT = 350;
-    inline constexpr int LIGHT_WINDOW_WIDTH = 900;
-    inline constexpr int LIGHT_WINDOW_HEIGHT = 640;
+    inline constexpr int APPLICATION_WINDOW_DEFAULT_WIDTH = NINE_HUNDRED_PIXELS;
+    inline constexpr int APPLICATION_WINDOW_DEFAULT_HEIGHT = SIX_HUNDRED_PIXELS;
+    inline constexpr int APPLICATION_WINDOW_MINIMUM_WIDTH = SIX_HUNDRED_FORTY_PIXELS;
+    inline constexpr int APPLICATION_WINDOW_MINIMUM_HEIGHT = FOUR_HUNDRED_TWENTY_PIXELS;
     inline constexpr int WINDOW_RESIZE_BORDER = EIGHT_PIXELS;
     inline constexpr int WINDOW_CORNER_MARGIN = EIGHTEEN_PIXELS;
 
@@ -77,7 +77,7 @@ namespace UI::Metrics {
     inline constexpr int STATISTICS_PANEL_HEIGHT = 20;
     inline constexpr int DOCUMENT_TABS_HEIGHT = TITLE_BAR_HEIGHT;
     inline constexpr int DOCUMENT_TABS_RIGHT_INSET = THREE_PIXELS;
-    inline constexpr int DOCUMENT_TAB_SPACING = ZERO_SPACING;
+    inline constexpr int DOCUMENT_TAB_SPACING = THREE_PIXELS;
     inline constexpr int DOCUMENT_TAB_CONTENT_INSET = 1;
     inline constexpr int DOCUMENT_TAB_TOTAL_CONTENT_INSET = DOCUMENT_TAB_CONTENT_INSET * 2;
     inline constexpr int DOCUMENT_TAB_NAME_HORIZONTAL_PADDING = 12;
@@ -246,8 +246,8 @@ namespace UI::Metrics {
     inline constexpr double MENU_SHORTCUT_OPACITY_MULTIPLIER = 0.55;
     inline constexpr int MENU_INDICATOR_RIGHT_INSET = 7;
     inline constexpr int MENU_INDICATOR_BOTTOM_INSET = 5;
-    inline constexpr int MENU_INDICATOR_HALF_WIDTH = TWO_PIXELS;
-    inline constexpr int MENU_INDICATOR_TIP_INSET = THREE_PIXELS;
+    inline constexpr int MENU_INDICATOR_HALF_WIDTH = THREE_PIXELS;
+    inline constexpr int MENU_INDICATOR_TIP_INSET = FOUR_PIXELS;
     inline constexpr int MENU_INDICATOR_TIP_BOTTOM_INSET = TWO_PIXELS;
     inline constexpr int MENU_INDICATOR_WIDTH = EIGHTEEN_PIXELS;
     inline constexpr int MENU_INDICATOR_HEIGHT = EIGHTEEN_PIXELS;

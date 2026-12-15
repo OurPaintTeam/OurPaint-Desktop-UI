@@ -44,13 +44,16 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
     : FramelessWindow(parent), pageStack_(new QStackedWidget(this)) {
     setWidgetName(*this, name);
     TranslationManager::instance().registerWindowTitle(*this, title);
-    setMinimumSize(Metrics::MAIN_WINDOW_MINIMUM_WIDTH, Metrics::MAIN_WINDOW_MINIMUM_HEIGHT);
     setFocusPolicy(Qt::StrongFocus);
 
     setWidgetName(*pageStack_, WidgetName::PageStack);
     pageStack_->setFocusPolicy(Qt::StrongFocus);
     setCentralWidget(pageStack_);
     setAcceptDrops(true);
+    setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
+                   Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
+    resize(Metrics::APPLICATION_WINDOW_DEFAULT_WIDTH,
+           Metrics::APPLICATION_WINDOW_DEFAULT_HEIGHT);
 
     connect(pageStack_, &QStackedWidget::currentChanged, this, [this]() {
         if (auto *chrome = windowChrome()) {

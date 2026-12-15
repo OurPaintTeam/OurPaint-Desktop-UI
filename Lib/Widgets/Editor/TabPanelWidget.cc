@@ -77,7 +77,7 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent)
     auto *row = new QHBoxLayout;
     row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                             Metrics::DOCUMENT_TABS_RIGHT_INSET, Metrics::ZERO_INSET);
-    row->setSpacing(Metrics::DOCUMENT_TAB_SPACING);
+    row->setSpacing(Metrics::ZERO_SPACING);
     tabViewport_ = new TabViewport(this);
     tabsLayout_ = new QHBoxLayout(tabViewport_->widget());
     tabsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,

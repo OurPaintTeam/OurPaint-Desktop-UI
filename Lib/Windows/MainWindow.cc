@@ -22,7 +22,6 @@ UI::MainWindow::MainWindow(QWidget *parent)
     : BaseWindow(WidgetName::MainWindow, TextId::ApplicationName, parent),
       actions_(new ActionSystem(this, this)), startPage_(new StartPage(*actions_, this)),
       editorPage_(new EditorPage(*actions_, this)) {
-    resize(Metrics::MAIN_WINDOW_WIDTH, Metrics::MAIN_WINDOW_HEIGHT);
     addPage(startPage_);
     addPage(editorPage_);
     connect(this, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
