@@ -148,7 +148,7 @@ UI::SettingsData AppUI::SettingsStore::defaults(const UI::UiLanguage language) {
     settings.setSolver(UI::SolverAlgorithm::LM);
     settings.setLanguage(language);
     settings.setTheme(UI::ThemeVariant::Main);
-    settings.setGridEnabled(false);
+    settings.setGridEnabled(true);
     settings.setGridStep(1.0);
     settings.setSnapEnabled(true);
     settings.setSnapStep(1.0);
@@ -187,6 +187,15 @@ void AppUI::SettingsStore::save(const UI::SettingsData& settings, const UI::Sett
         return;
     }
     storage_.setValue(QString::fromLatin1(SETTINGS[index].key), settings.value(field));
+}
+
+bool AppUI::SettingsStore::dontAskAgainForProjectAssociation() const {
+    return storage_.value(QStringLiteral("Application/dontAskAgainForProjectAssociation"), false).toBool();
+}
+
+bool AppUI::SettingsStore::setDontAskAgainForProjectAssociation(const bool dontAskAgain) {
+    storage_.setValue(QStringLiteral("Application/dontAskAgainForProjectAssociation"), dontAskAgain);
+    return sync();
 }
 
 bool AppUI::SettingsStore::sync() {

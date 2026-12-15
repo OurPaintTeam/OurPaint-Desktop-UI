@@ -3,7 +3,7 @@
 
 #include <Settings/SettingsStore.h>
 
-#include <Render/ViewportWidget.h>
+#include <Render/ViewportWindow.h>
 #include <Application/UIManager.h>
 #include <Widgets/NotificationManager.h>
 
@@ -101,9 +101,10 @@ namespace AppUI {
         void handleLightEditorClosed(UI::DocumentID documentId);
         void handleToolActivatedForDocument(UI::DocumentID documentId, UI::SketchAction action);
         void ensureMainRenderer();
+        Render::ViewportWindow *createRenderer();
         void releaseMainRendererIfUnused();
         void handleSettingChanged(const UI::SettingsChangePayload& change);
-        void applyRenderSettings(::Render::ViewportWidget& renderer) const;
+        void applyRenderSettings(Render::ViewportWindow& renderer) const;
         QString normalizedName(const QString& name) const;
         bool isNameAvailable(const QString& name, UI::DocumentID excludedDocumentId = 0) const;
 
@@ -111,8 +112,8 @@ namespace AppUI {
         QHash<UI::DocumentID, DocumentRevision> documentRevisions_;
         QSet<UI::DocumentID> mainRenderDocumentIds_;
         QHash<UI::DocumentID, quint64> documentDof_;
-        QHash<UI::DocumentID, QPointer<::Render::ViewportWidget>> lightRenderers_;
-        QPointer<::Render::ViewportWidget> mainRenderer_;
+        QHash<UI::DocumentID, QPointer<Render::ViewportWindow>> lightRenderers_;
+        QPointer<Render::ViewportWindна ow> mainRenderer_;
         SettingsStore settingsStore_;
         UI::SettingsData settings_;
         UI::DocumentID activeMainDocumentId_{0};

@@ -7,9 +7,11 @@
 #include "Chrome/IWindowChrome.h"
 
 #include <QDragEnterEvent>
+#include <QLayout>
 #include <QMimeData>
 #include <QPointer>
 #include <QSet>
+#include <QSizePolicy>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QUrl>
@@ -48,12 +50,14 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
 
     setWidgetName(*pageStack_, WidgetName::PageStack);
     pageStack_->setFocusPolicy(Qt::StrongFocus);
+    pageStack_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    if (QLayout *stackLayout = pageStack_->layout()) {
+        stackLayout->setSizeConstraint(QLayout::SetNoConstraint);
+    }
     setCentralWidget(pageStack_);
     setAcceptDrops(true);
     setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
                    Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
-    resize(Metrics::APPLICATION_WINDOW_DEFAULT_WIDTH,
-           Metrics::APPLICATION_WINDOW_DEFAULT_HEIGHT);
 
     connect(pageStack_, &QStackedWidget::currentChanged, this, [this]() {
         if (auto *chrome = windowChrome()) {
@@ -88,7 +92,16 @@ void UI::BaseWindow::addPage(BasePage *page) {
 }
 
 void UI::BaseWindow::setCurrentPage(BasePage *page) {
+    const QSize currentWindowSize = size();
+    const bool preserveWindowSize = isVisible() && !isMaximized() && !isFullScreen();
     pageStack_->setCurrentWidget(page);
+    if (preserveWindowSize) {
+        QTimer::singleShot(0, this, [this, currentWindowSize]() {
+            if (isVisible() && !isMaximized() && !isFullScreen()) {
+                resize(currentWindowSize);
+            }
+        });
+    }
 }
 
 bool UI::BaseWindow::isPageCurrent(const BasePage *page) const {

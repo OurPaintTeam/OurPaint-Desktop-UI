@@ -7,6 +7,12 @@
         <message><source>Newton-Gauss</source><translation>Ньютон — Гаусс</translation></message>
         <message><source>DOF:</source><translation>DOF:</translation></message>
         <message><source>Projects</source><translation>Проекты</translation></message>
+        <message><source>File association</source><translation>Связь файлов</translation></message>
+        <message><source>Associate %1 files with this application?</source><translation>Связать файлы %1 с этим приложением?</translation></message>
+        <message><source>Don't ask again</source><translation>Больше не спрашивать</translation></message>
+        <message><source>Register</source><translation>Зарегистрировать</translation></message>
+        <message><source>Not now</source><translation>Не сейчас</translation></message>
+        <message><source>Could not register this file association.</source><translation>Не удалось зарегистрировать связь с этими файлами.</translation></message>
         <message><source>Choose a valid, unique document name.</source><translation>Введите допустимое уникальное имя документа.</translation></message>
         <message>
             <source>OurPaint</source>
@@ -57,6 +63,8 @@
         <message><source>File</source><translation>Файл</translation></message>
         <message><source>Undo</source><translation>Отменить</translation></message>
         <message><source>Redo</source><translation>Повторить</translation></message>
+        <message><source>Undo requested</source><translation>Запрошена отмена действия</translation></message>
+        <message><source>Redo requested</source><translation>Запрошен повтор действия</translation></message>
         <message><source>Document tabs</source><translation>Вкладки документов</translation></message>
         <message><source>Console</source><translation>Консоль</translation></message>
         <message><source>Construction tree</source><translation>Дерево построения</translation></message>

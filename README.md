@@ -6,7 +6,7 @@ Requires Qt 6.4+, CMake 3.22+, and C++20.
 
 ## UI overview
 
-`UI::UIManager` is the single entry point for the host application. It coordinates pages, document tabs, editor windows, dialogs, settings, and UI state. The host provides document data and the OpenGL render widget, and handles requests emitted by the UI.
+`UI::UIManager` is the single entry point for the host application. It coordinates pages, document tabs, editor windows, dialogs, settings, and UI state. The host provides document data and a render widget or window, and handles requests emitted by the UI.
 
 UI behavior is centralized:
 
@@ -31,11 +31,15 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `savePathCanceled`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
 
+Use `setMainEditorWindowRender(QWindow*)` and `createAndShowLightEditorWindowWithRenderWindow()` to embed native render windows. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. The existing `QOpenGLWidget` entry points remain available.
+
+The demo uses `AppUI::Render::ViewportWindow`: an OpenGL 3.3 core window with a dedicated rendering thread, shaders, and a vertex buffer for the grid. It renders on changes, coalesces pending frames, and stops its thread before destroying the native surface. Grid settings and theme colors apply to both main and detached editors. Middle-drag pans, right-drag orbits, and the wheel zooms. The previous `Render::ViewportWidget` implementation is retained in `App/Render` but is not instantiated by the controller. A driver supporting threaded desktop OpenGL 3.3 is required; initialization failures are logged.
+
 Undo and redo are host-application responsibilities. The library's buttons and shortcuts emit `ActionId::Undo` or `ActionId::Redo` through `actionRequested`; `UIManager::setUndoRedoEnabled()` lets the host control whether those actions are available. The demo app does not implement document history.
 
 ## Build
 
-Requirements: CMake 3.22+, C++20, and Qt 6.4+ with Qt Widgets, OpenGL Widgets, SVG, and LinguistTools. Qt Network is planned for upcoming network features and is part of Qt Base.
+Requirements: CMake 3.22+, C++20, and Qt 6.4+ with Qt Widgets, OpenGL Widgets, SVG, and LinguistTools.
 
 The Qt SDK is needed to compile OurPaint from source, but not to run a packaged release. Dynamic Windows packages include Qt DLLs; dynamic Linux packages include Qt shared libraries and plugins. If you only want to run the application, download a package from [Releases](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/releases).
 

@@ -5,6 +5,7 @@
 #include <Widgets/Start/DocumentLoaderWidget.h>
 #include <Widgets/NotificationManager.h>
 #include <Widgets/NotificationToast.h>
+#include <Widgets/PainterWidget.h>
 #include <Widgets/Panels/ParameterInputPanel.h>
 #include <Appearance/AppStyle.h>
 #include <Appearance/Metrics.h>
@@ -36,6 +37,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMimeData>
+#include <QOpenGLWidget>
 #include <QMenu>
 #include <QPushButton>
 #include <QPainter>
@@ -47,6 +49,7 @@
 #include <QTemporaryDir>
 #include <QToolButton>
 #include <QTimer>
+#include <QWindow>
 #include <QtTest>
 
 #include <algorithm>
@@ -96,6 +99,48 @@ class UiTests final : public QObject {
     Q_OBJECT
 
 private slots:
+    void painterOwnsAndReplacesRenderWindows() {
+        UI::PainterWidget painter;
+        QPointer<QWindow> first = new QWindow;
+        painter.setQWindowRender(first);
+        painter.setQWindowRender(first);
+        painter.setQWindowRender(nullptr);
+        QVERIFY(first);
+
+        QPointer<QWindow> second = new QWindow;
+        painter.setQWindowRender(second);
+        QVERIFY(first.isNull());
+        QVERIFY(second);
+
+        QPointer<QOpenGLWidget> legacy = new QOpenGLWidget;
+        painter.setQOpenGLRender(legacy);
+        QVERIFY(second.isNull());
+        QVERIFY(legacy);
+
+        QPointer<QWindow> replacement = new QWindow;
+        painter.setQWindowRender(replacement);
+        QVERIFY(legacy.isNull());
+        painter.clearRender();
+        QVERIFY(replacement.isNull());
+        painter.clearRender();
+    }
+
+    void managerForwardsAndOwnsRenderWindows() {
+        UI::UIManager manager;
+        QPointer<QWindow> mainRender = new QWindow;
+        manager.setMainEditorWindowRender(mainRender);
+        manager.clearMainEditorRender();
+        QVERIFY(mainRender.isNull());
+
+        QPointer<QWindow> lightRender = new QWindow;
+        const UI::DocumentInfo document{1, {}, QStringLiteral("Native window")};
+        manager.createAndShowLightEditorWindowWithRenderWindow(document, lightRender);
+        manager.createAndShowLightEditorWindowWithRenderWindow(document, lightRender);
+        QVERIFY(lightRender);
+        manager.closeLightEditorWindow(document.id);
+        QTRY_VERIFY(lightRender.isNull());
+    }
+
     void catalogNamesAreUniqueAcrossActionsAndTools() {
         QSet<QString> names;
         const auto verifyName = [&names](const QString& name) {
@@ -1231,17 +1276,22 @@ private slots:
         QMimeData data;
         auto urls = QList<QUrl>{QUrl(QStringLiteral("https://example.invalid/Project.ourp"))};
         data.setUrls(urls);
-        QDragEnterEvent invalid({20, 20}, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+        constexpr QPointF DROP_POSITION(20, 20);
+#else
+        constexpr QPoint DROP_POSITION(20, 20);
+#endif
+        QDragEnterEvent invalid(DROP_POSITION, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(&window, &invalid);
         QVERIFY(!invalid.isAccepted());
         const QUrl valid = QUrl::fromLocalFile(project.fileName());
         urls.append(valid);
         urls.append(valid);
         data.setUrls(urls);
-        QDragEnterEvent enter({20, 20}, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        QDragEnterEvent enter(DROP_POSITION, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(&window, &enter);
         QVERIFY(enter.isAccepted());
-        QDropEvent drop({20, 20}, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        QDropEvent drop(DROP_POSITION, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(&window, &drop);
         QVERIFY(drop.isAccepted());
         QCOMPARE(dropped.count(), 1);

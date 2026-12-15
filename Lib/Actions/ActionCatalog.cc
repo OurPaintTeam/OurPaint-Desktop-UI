@@ -36,7 +36,7 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
         {ActionId::Undo, "ui.action.editor.undo", TextId::EditorUndoTooltip,
          ButtonName::EditorUndo, QKeySequence::Undo, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::Redo, "ui.action.editor.redo", TextId::EditorRedoTooltip,
-         ButtonName::EditorRedo, QKeySequence::Redo, nullptr, ActionStyleRole::CompactTopBar},
+         ButtonName::EditorRedo, QKeySequence::Redo, "Ctrl+Shift+Z", ActionStyleRole::CompactTopBar},
         {ActionId::ToggleDocumentTabs, "ui.action.panel.documentTabs", TextId::EditorDocumentTabsTooltip,
          ButtonName::EditorDocumentTabs, QKeySequence::UnknownKey, nullptr,
          ActionStyleRole::CompactTopBar},

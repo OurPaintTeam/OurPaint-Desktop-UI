@@ -44,6 +44,10 @@ void UI::BaseEditorPage::clearRender() {
     workspaceWidget_->clearRender();
 }
 
+void UI::BaseEditorPage::setQWindowRender(QWindow *renderWindow) {
+    workspaceWidget_->setQWindowRender(renderWindow);
+}
+
 void UI::BaseEditorPage::addWorkspaceHeaderWidget(QWidget *widget) {
     if (!widget) {
         return;

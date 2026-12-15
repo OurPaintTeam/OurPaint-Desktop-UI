@@ -16,6 +16,8 @@ namespace AppUI {
         bool apply(UI::SettingsData& settings, UI::SettingsCategory category,
                    UI::SettingsField field, const QVariant& value) const;
         void save(const UI::SettingsData& settings, UI::SettingsField field);
+        bool dontAskAgainForProjectAssociation() const;
+        bool setDontAskAgainForProjectAssociation(bool dontAskAgain);
         bool sync();
 
     private:

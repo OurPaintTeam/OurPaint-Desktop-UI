@@ -60,6 +60,10 @@ void UI::WorkspaceWidget::clearRender() {
     painterWidget_->clearRender();
 }
 
+void UI::WorkspaceWidget::setQWindowRender(QWindow *renderWindow) {
+    painterWidget_->setQWindowRender(renderWindow);
+}
+
 void UI::WorkspaceWidget::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
 

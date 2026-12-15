@@ -1,9 +1,11 @@
+#include <Application/ProjectFileAssociationManager.h>
 #include <Application/UIController.h>
 
 #include <Appearance/AppTheme.h>
 #include <Diagnostics/ApplicationLogger.h>
 
 #include <QApplication>
+#include <QIcon>
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
@@ -18,7 +20,10 @@ int main(int argc, char *argv[]) {
                                  QStringLiteral("Application startup"));
 
     UI::AppTheme::applyTo(app, UI::ThemeVariant::Main);
+    app.setWindowIcon(QIcon(QStringLiteral(":/OurPaint/Icons/Logo/Logo.svg")));
     AppUI::UIController controller;
     controller.start();
+    AppUI::ProjectFileAssociationManager associationManager;
+    associationManager.start();
     return QApplication::exec();
 }

@@ -15,6 +15,7 @@ namespace {
 }
 
 UI::FramelessWindow::FramelessWindow(QWidget *parent) : QMainWindow(parent, WINDOW_FLAGS) {
+    resize(Metrics::APPLICATION_WINDOW_DEFAULT_WIDTH, Metrics::APPLICATION_WINDOW_DEFAULT_HEIGHT);
 }
 
 Qt::Edges UI::FramelessWindow::resizeEdges(const QPoint& position) const {

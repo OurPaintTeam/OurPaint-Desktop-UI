@@ -13,6 +13,7 @@
 #include <QCoreApplication>
 #include <QIcon>
 #include <QLineEdit>
+#include <QList>
 #include <QKeySequence>
 #include <QPlainTextEdit>
 #include <QTextEdit>
@@ -108,10 +109,19 @@ void UI::ActionSystem::createActions(const Scope scope) {
             }
         }
         TranslationManager::instance().registerActionText(*action, *definition.textId);
+        QList<QKeySequence> shortcuts;
         if (definition.standardShortcut != QKeySequence::UnknownKey) {
-            action->setShortcuts(definition.standardShortcut);
-        } else if (definition.customShortcut) {
-            action->setShortcut(QKeySequence(QString::fromLatin1(definition.customShortcut)));
+            shortcuts.append(QKeySequence(definition.standardShortcut));
+        }
+        if (definition.customShortcut) {
+            const QKeySequence customShortcut(
+                QString::fromLatin1(definition.customShortcut));
+            if (!shortcuts.contains(customShortcut)) {
+                shortcuts.append(customShortcut);
+            }
+        }
+        if (!shortcuts.isEmpty()) {
+            action->setShortcuts(shortcuts);
         }
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
         shortcutScope_->addAction(action);

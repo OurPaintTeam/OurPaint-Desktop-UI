@@ -100,7 +100,15 @@ namespace UI {
         NotificationDocumentCreated,
         NotificationDocumentRemoved,
         NotificationDocumentRenamed,
-        NotificationDocumentClosed
+        NotificationDocumentClosed,
+        NotificationUndoRequested,
+        NotificationRedoRequested,
+        FileAssociationTitle,
+        FileAssociationPrompt,
+        FileAssociationDontAskAgain,
+        FileAssociationRegister,
+        FileAssociationNotNow,
+        FileAssociationFailed
     };
 
     enum class UiLanguage {

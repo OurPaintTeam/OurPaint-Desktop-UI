@@ -32,6 +32,10 @@ void UI::LightEditorWindow::setQOpenGLRender(QOpenGLWidget *renderWidget) {
     page_->setQOpenGLRender(renderWidget);
 }
 
+void UI::LightEditorWindow::setQWindowRender(QWindow *renderWindow) {
+    page_->setQWindowRender(renderWindow);
+}
+
 void UI::LightEditorWindow::setDofValue(const quint64 value) {
     page_->setDofValue(value);
 }

@@ -1,4 +1,9 @@
 set(APP_RENDER_SOURCES
+        Render/GridRenderThread.cc
+        Render/GridRenderThread.h
+        Render/ViewportWindow.cc
+        Render/ViewportWindow.h
+        # Retain the inactive QOpenGLWidget implementation for comparison.
         Render/ViewportWidget.cc
         Render/ViewportWidget.h
 )
@@ -8,6 +13,10 @@ set(APP_SOURCES
         Documents/DocumentPaths.h
         Settings/SettingsStore.cc
         Settings/SettingsStore.h
+        Application/ProjectFileAssociation.cc
+        Application/ProjectFileAssociation.h
+        Application/ProjectFileAssociationManager.cc
+        Application/ProjectFileAssociationManager.h
         Application/UIController.cc
         Application/UIController.h
 )
@@ -18,7 +27,7 @@ add_library(ourpaint_demo STATIC
 )
 
 target_include_directories(ourpaint_demo PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR})
-target_link_libraries(ourpaint_demo PUBLIC OurPaint::UI)
+target_link_libraries(ourpaint_demo PUBLIC OurPaint::UI Qt6::OpenGL)
 ourpaint_enable_warnings(ourpaint_demo)
 
 qt_add_executable(OurPaintApp EntryPoint.cc)
@@ -27,6 +36,13 @@ ourpaintConfigureExecutable(OurPaintApp)
 set_target_properties(OurPaintApp PROPERTIES WIN32_EXECUTABLE TRUE)
 
 ourpaint_enable_warnings(OurPaintApp)
+
+if(WIN32)
+    set(OURPAINT_ICON_RESOURCE_PATH "${CMAKE_SOURCE_DIR}/Lib/Resources/Icons/Logo/Logo.ico")
+    configure_file(AppIcon.rc.in AppIcon.rc @ONLY)
+    target_sources(OurPaintApp PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/AppIcon.rc")
+    target_link_libraries(OurPaintApp PRIVATE shell32)
+endif()
 
 
 include(GNUInstallDirs)

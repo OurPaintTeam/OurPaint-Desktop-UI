@@ -4,6 +4,7 @@
 #include "../Controls/ToolButton.h"
 #include "../Menus/BaseMenu.h"
 #include "../Menus/BaseConstraintMenu.h"
+#include "../Menus/FileMenu.h"
 #include "../Menus/BaseToolsMenu.h"
 
 #include <QAction>
@@ -144,16 +145,18 @@ QSize UI::AppStyle::sizeFromContents(const ContentsType type, const QStyleOption
     }
     const auto *item = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
     if (type == CT_MenuItem && item) {
+        const int menuWidthExtra = dynamic_cast<const FileMenu *>(widget)
+                                       ? Metrics::MENU_FILE_TEXT_WIDTH_EXTRA
+                                       : Metrics::MENU_TEXT_WIDTH_EXTRA;
         if (item->menuItemType == QStyleOptionMenuItem::Separator) {
-            return QSize(contentsSize.width() + Metrics::MENU_TEXT_WIDTH_EXTRA,
-                          Metrics::MENU_SEPARATOR_HEIGHT);
+            return QSize(contentsSize.width() + menuWidthExtra, Metrics::MENU_SEPARATOR_HEIGHT);
         }
         if (dynamic_cast<const BaseToolsMenu *>(widget) || dynamic_cast<const BaseConstraintMenu *>(widget)) {
             return QSize(menuItemTextWidth(*item) + Metrics::MENU_TEXT_WIDTH_EXTRA,
                          qMax(Metrics::MENU_TOOL_ITEM_MINIMUM_HEIGHT,
                               item->fontMetrics.height() + Metrics::MENU_TOOL_ITEM_VERTICAL_TEXT_INSET));
         }
-        return QSize(menuItemTextWidth(*item) + Metrics::MENU_TEXT_WIDTH_EXTRA,
+        return QSize(menuItemTextWidth(*item) + menuWidthExtra,
                      qMax(Metrics::MENU_ITEM_MINIMUM_HEIGHT,
                           item->fontMetrics.height() + Metrics::MENU_ITEM_VERTICAL_TEXT_INSET));
     }
@@ -212,6 +215,7 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
         return;
     }
     const auto& colors = *currentPalette_;
+    const bool isFileMenu = dynamic_cast<const FileMenu *>(widget) != nullptr;
     painter->save();
     if (item->menuItemType == QStyleOptionMenuItem::Separator) {
         painter->setPen(colors.panelSeparator);
@@ -227,16 +231,22 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
                                                  -Metrics::MENU_HOVER_HORIZONTAL_INSET,
                                                  -Metrics::MENU_HOVER_VERTICAL_INSET), colors.surfaceHover);
     }
+    const int menuIconSize = isFileMenu ? Metrics::MENU_FILE_ICON_SIZE : Metrics::MENU_ICON_SIZE;
+    const int menuIconVerticalInset = isFileMenu
+                                          ? Metrics::MENU_FILE_ICON_SIZE / Metrics::TWO_PIXELS
+                                          : Metrics::MENU_ICON_VERTICAL_INSET;
     const QRect iconRect(item->rect.left() + Metrics::MENU_ICON_LEFT_INSET,
-                         item->rect.center().y() - Metrics::MENU_ICON_VERTICAL_INSET,
-                         Metrics::MENU_ICON_SIZE, Metrics::MENU_ICON_SIZE);
+                         item->rect.center().y() - menuIconVerticalInset,
+                         menuIconSize, menuIconSize);
     if (!item->icon.isNull()) {
         const auto pixmap = iconPixmap(item->icon, iconRect.size(), painter->device()->devicePixelRatioF(),
                                        QIcon::Normal, colors);
         painter->drawPixmap(iconRect, pixmap);
     }
     const MenuItemText text = menuItemText(item->text);
-    const QRect textRect = item->rect.adjusted(Metrics::MENU_TEXT_LEFT_INSET, Metrics::ZERO_INSET,
+    const int textLeftInset = isFileMenu ? Metrics::MENU_FILE_TEXT_LEFT_INSET
+                                         : Metrics::MENU_TEXT_LEFT_INSET;
+    const QRect textRect = item->rect.adjusted(textLeftInset, Metrics::ZERO_INSET,
                                                   -Metrics::MENU_TEXT_RIGHT_INSET, Metrics::ZERO_INSET);
     const QColor textColor = item->state & State_Enabled ? colors.primaryText : colors.disabledText;
     painter->setPen(textColor);

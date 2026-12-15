@@ -15,6 +15,7 @@
 #include <memory>
 
 class QOpenGLWidget;
+class QWindow;
 
 namespace UI {
     class LightEditorWindow;
@@ -40,6 +41,7 @@ namespace UI {
         void setToolButtonsHighlighted(QVector<SketchAction> actions, bool highlighted);
         void setSettings(const SettingsData& settings);
         void setMainEditorRender(QOpenGLWidget *renderWidget);
+        void setMainEditorWindowRender(QWindow *renderWindow);
         void clearMainEditorRender();
         void setMainEditorDofValue(quint64 value);
         void setLightEditorDofValue(DocumentID documentId, quint64 value);
@@ -54,6 +56,8 @@ namespace UI {
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
         void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
         void createAndShowLightEditorWindow(const DocumentInfo& document, QOpenGLWidget *renderWidget);
+        void createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
+                                                           QWindow *renderWindow);
         void closeLightEditorWindow(DocumentID documentId);
         bool setLanguage(UiLanguage language);
 
@@ -71,6 +75,7 @@ namespace UI {
         void lightEditorClosed(UI::DocumentID documentId);
 
     private:
+        LightEditorWindow *ensureLightEditorWindow(const DocumentInfo& document);
         bool activateExistingModal();
         QPointer<ModalPanel> activeModal_;
         std::unique_ptr<MainWindow> mainWindow_;

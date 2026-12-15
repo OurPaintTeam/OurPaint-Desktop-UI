@@ -6,6 +6,12 @@
         <file alias="WindowControls/Close.svg">Icons/WindowControls/Close.svg</file>
 
         <file alias="EditorTopBar/Logo.svg">Icons/EditorTopBar/Logo.svg</file>
+        <file alias="Logo/Logo.svg">Icons/Logo/Logo.svg</file>
+        <file alias="Logo/Logo.ico">Icons/Logo/Logo.ico</file>
+        <file alias="FileMenu/Database.svg">Icons/Database.svg</file>
+        <file alias="FileMenu/FileCreate.svg">Icons/FileCreate.svg</file>
+        <file alias="FileMenu/FileLines.svg">Icons/FileLines.svg</file>
+        <file alias="FileMenu/FileOpen.svg">Icons/FileOpen.svg</file>
         <file alias="EditorTopBar/File.svg">Icons/EditorTopBar/File.svg</file>
         <file alias="EditorTopBar/Undo.svg">Icons/EditorTopBar/Undo.svg</file>
         <file alias="EditorTopBar/Redo.svg">Icons/EditorTopBar/Redo.svg</file>

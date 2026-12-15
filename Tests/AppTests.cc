@@ -1,13 +1,14 @@
-#include <DocumentPaths.h>
-#include <SettingsStore.h>
-#include <UIController.h>
-#include <Render/ViewportWidget.h>
+#include <Documents/DocumentPaths.h>
+#include <Settings/SettingsStore.h>
+#include <Application/UIController.h>
+#include <Render/ViewportWindow.h>
 
 #include <Actions/ActionSystem.h>
 #include <Appearance/AppTheme.h>
 #include <Controls/WidgetName.h>
 #include <Diagnostics/ApplicationLogger.h>
 #include <Widgets/Editor/TabPanelWidget.h>
+#include <Widgets/PainterWidget.h>
 #include <Widgets/Editor/ToolsWidget.h>
 #include <Widgets/Panels/DocumentConfirmationPanel.h>
 #include <Widgets/Panels/ParameterInputPanel.h>
@@ -22,6 +23,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QLineEdit>
+#include <QScreen>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -32,7 +34,26 @@
 #include <iostream>
 #include <thread>
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
+
 namespace {
+#ifdef Q_OS_WIN
+    QRect screenRect(const RECT& bounds) {
+        return {bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top};
+    }
+
+    QRect clientAreaOnScreen(HWND hwnd) {
+        RECT area{};
+        POINT origin{};
+        if (!GetClientRect(hwnd, &area) || !ClientToScreen(hwnd, &origin)) {
+            return {};
+        }
+        return {origin.x, origin.y, area.right, area.bottom};
+    }
+#endif
+
     template<class Window>
     Window *visibleWindow() {
         const auto windows = QApplication::topLevelWidgets();
@@ -42,6 +63,21 @@ namespace {
             }
         }
         return nullptr;
+    }
+
+    QList<AppUI::Render::ViewportWindow *> renderWindows(QWidget *widget) {
+        QList<AppUI::Render::ViewportWindow *> renderers;
+        const auto *owner = widget->windowHandle();
+        if (!owner) {
+            return renderers;
+        }
+        for (auto *window : QGuiApplication::allWindows()) {
+            auto *renderer = qobject_cast<AppUI::Render::ViewportWindow *>(window);
+            if (renderer && owner->isAncestorOf(renderer, QWindow::ExcludeTransients)) {
+                renderers.append(renderer);
+            }
+        }
+        return renderers;
     }
 
     class QuitOnLastWindowClosedGuard final {
@@ -70,6 +106,84 @@ private slots:
         QApplication::setApplicationName(QStringLiteral("OurPaintTests"));
         UI::AppTheme::applyTo(*qApp);
     }
+
+#ifdef Q_OS_WIN
+    void nativeResizeKeepsOppositeEdgesFixed_data() {
+        if (QGuiApplication::platformName() != QStringLiteral("windows")) {
+            QSKIP("Requires the native Windows platform plugin.");
+        }
+        QTest::addColumn<QRect>("workArea");
+        const auto screens = QGuiApplication::screens();
+        for (qsizetype i = 0; i < screens.size(); ++i) {
+            const auto *screen = screens.at(i);
+            QVERIFY(screen);
+            const auto name = QStringLiteral("screen-%1-scale-%2").arg(i).arg(screen->devicePixelRatio());
+            QTest::newRow(qPrintable(name)) << screen->availableGeometry();
+        }
+    }
+
+    void nativeResizeKeepsOppositeEdgesFixed() {
+        QFETCH(QRect, workArea);
+        UI::MainWindow window;
+        window.move(workArea.center() - window.rect().center());
+        const QSize requested = window.size();
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QCOMPARE(window.size(), requested);
+
+        auto *renderer = new AppUI::Render::ViewportWindow;
+        window.setMainEditorWindowRender(renderer);
+        window.showDocument({1, {}, QStringLiteral("Resize")});
+        verifyEditorFrame(&window);
+        QCoreApplication::processEvents();
+        QCOMPARE(window.size(), requested);
+
+        const auto hwnd = reinterpret_cast<HWND>(window.winId());
+        RECT frame{};
+        QVERIFY(GetWindowRect(hwnd, &frame));
+        const QRect client = clientAreaOnScreen(hwnd);
+        QVERIFY(client.isValid());
+        QCOMPARE(client.top(), frame.top);
+        QVERIFY(client.left() > frame.left);
+        QVERIFY(client.right() + 1 < frame.right);
+        QVERIFY(client.bottom() + 1 < frame.bottom);
+
+        const auto hit = [hwnd](LONG x, LONG y) {
+            return SendMessage(hwnd, WM_NCHITTEST, 0, MAKELPARAM(x, y));
+        };
+        QCOMPARE(hit(frame.left, client.center().y()), HTLEFT);
+        QCOMPARE(hit(client.center().x(), frame.top), HTTOP);
+        QCOMPARE(hit(frame.left, frame.top), HTTOPLEFT);
+        QCOMPARE(hit(frame.right - 1, client.center().y()), HTRIGHT);
+        QCOMPARE(hit(client.center().x(), frame.bottom - 1), HTBOTTOM);
+
+        constexpr qint32 STEP = 16;
+        for (const QPoint offset : {QPoint(STEP, 0), QPoint(), QPoint(0, STEP), QPoint(),
+                                    QPoint(1, 1), QPoint(STEP, STEP), QPoint()}) {
+            const LONG left = frame.left + offset.x();
+            const LONG top = frame.top + offset.y();
+            QVERIFY(SetWindowPos(hwnd, nullptr, left, top, frame.right - left, frame.bottom - top,
+                                 SWP_NOZORDER | SWP_NOACTIVATE));
+            QCoreApplication::processEvents();
+            const QRect expected = client.adjusted(offset.x(), offset.y(), 0, 0);
+            QCOMPARE(clientAreaOnScreen(hwnd), expected);
+            QCOMPARE(window.size(), expected.size() / window.devicePixelRatioF());
+        }
+        QCOMPARE(window.size(), requested);
+
+        MONITORINFO screen{};
+        screen.cbSize = sizeof(screen);
+        QVERIFY(GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &screen));
+        window.showMaximized();
+        QTRY_COMPARE(clientAreaOnScreen(hwnd), screenRect(screen.rcWork));
+        window.showNormal();
+        QTRY_COMPARE(clientAreaOnScreen(hwnd), client);
+        window.showFullScreen();
+        QTRY_COMPARE(clientAreaOnScreen(hwnd), screenRect(screen.rcMonitor));
+        window.showNormal();
+        QTRY_COMPARE(clientAreaOnScreen(hwnd), client);
+    }
+#endif
 
     void documentPathValidationStaysInApplicationLayer() {
         QTemporaryDir directory;
@@ -185,6 +299,7 @@ private slots:
         auto *tabs = window->findChild<UI::TabPanelWidget *>();
         auto *input = window->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::DocumentNameInput));
         QVERIFY(tabs && input);
+        window->dispatchAction({UI::ActionId::CreateDocument, QStringLiteral("Sketch")});
         auto *sketchTab = tabs->activeTab();
         QVERIFY(sketchTab);
         QCOMPARE(sketchTab->title(), QStringLiteral("Sketch"));
@@ -334,12 +449,11 @@ private slots:
             auto *tabs = window->findChild<UI::TabPanelWidget *>();
             QVERIFY(tabs);
 
+            window->dispatchAction({UI::ActionId::CreateDocument, QStringLiteral("Sketch")});
             window->dispatchAction({UI::ActionId::CreateDocument, QStringLiteral("Tab close")});
             QVERIFY(tabs->activeTab());
             const UI::DocumentID tabDocumentId = tabs->activeTab()->document().id;
-            auto *renderer = window->findChild<Render::ViewportWidget *>();
-            QVERIFY(renderer);
-            renderer->pointCreationRequested(Core::Point3{1.0, 2.0, 0.0});
+            QVERIFY(!renderWindows(window).isEmpty());
             QVERIFY(controller.markDocumentModified(tabDocumentId));
             window->dispatchAction({UI::ActionId::CloseDocument, tabDocumentId});
             auto *closePrompt = visibleWindow<UI::UnsavedChangesPanel>();
@@ -422,12 +536,74 @@ private slots:
         }
     }
 
+    void nativeGridUpdatesAndRecreatesSurface() {
+        if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
+            QSKIP("Requires a native OpenGL surface.");
+        }
+        constexpr qint32 FRAME_TIMEOUT_MS = 4000;
+        constexpr qint32 TEST_WIDTH = 480;
+        constexpr qint32 TEST_HEIGHT = 320;
+        const QColor background(QStringLiteral("#182430"));
+        const QColor grid(QStringLiteral("#C8D2DC"));
+        AppUI::Render::ViewportWindow render;
+        QSignalSpy frames(&render, &AppUI::Render::ViewportWindow::frameRendered);
+        QSignalSpy failures(&render, &AppUI::Render::ViewportWindow::renderFailed);
+        render.resize(TEST_WIDTH, TEST_HEIGHT);
+        render.setRenderColors(background, grid);
+        render.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&render));
+        QTRY_VERIFY_WITH_TIMEOUT(!frames.isEmpty() || !failures.isEmpty(), FRAME_TIMEOUT_MS);
+        QVERIFY(failures.isEmpty());
+        QVERIFY(render.screen());
+        const auto capture = [&render]() {
+            return render.screen()->grabWindow(render.winId()).toImage();
+        };
+        const auto backgroundPixels = [&background](const QImage& image) {
+            qsizetype count = 0;
+            for (qint32 y = 0; y < image.height(); ++y) {
+                for (qint32 x = 0; x < image.width(); ++x) {
+                    if (image.pixelColor(x, y).rgb() == background.rgb()) {
+                        ++count;
+                    }
+                }
+            }
+            return count;
+        };
+        const QImage gridFrame = capture();
+        QVERIFY(!gridFrame.isNull());
+        const qsizetype totalPixels = gridFrame.width() * gridFrame.height();
+        const qsizetype gridBackgroundPixels = backgroundPixels(gridFrame);
+        QVERIFY(gridBackgroundPixels > totalPixels / 2);
+        QVERIFY(gridBackgroundPixels < totalPixels);
+
+        frames.clear();
+        render.setGrid(false, 1.0);
+        QTRY_VERIFY_WITH_TIMEOUT(!frames.isEmpty(), FRAME_TIMEOUT_MS);
+        QTRY_COMPARE_WITH_TIMEOUT(backgroundPixels(capture()), totalPixels, FRAME_TIMEOUT_MS);
+
+        frames.clear();
+        render.setGrid(true, 2.0);
+        QTRY_VERIFY_WITH_TIMEOUT(!frames.isEmpty(), FRAME_TIMEOUT_MS);
+        QTRY_VERIFY_WITH_TIMEOUT(backgroundPixels(capture()) < totalPixels, FRAME_TIMEOUT_MS);
+
+        render.destroy();
+        frames.clear();
+        render.resize(TEST_HEIGHT, TEST_WIDTH);
+        render.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&render));
+        QTRY_VERIFY_WITH_TIMEOUT(!frames.isEmpty() || !failures.isEmpty(), FRAME_TIMEOUT_MS);
+        QVERIFY(failures.isEmpty());
+        render.requestUpdate();
+        // Destruction must join the worker even with a frame pending.
+    }
+
     void documentsMoveBetweenEditorWindows() {
         AppUI::UIController controller;
         controller.start();
         auto *window = visibleWindow<UI::MainWindow>();
         QVERIFY(window);
         QCOMPARE(window->findChildren<UI::DocumentFileWidget *>().size(), 10);
+        window->dispatchAction({UI::ActionId::CreateDocument, QStringLiteral("Sketch")});
         auto *tabs = window->findChild<UI::TabPanelWidget *>();
         QVERIFY(tabs);
         QVERIFY(tabs->activeTab());
@@ -483,15 +659,21 @@ private slots:
 
 private:
     static void verifyEditorFrame(QWidget *window) {
-        const auto renderers = window->findChildren<Render::ViewportWidget *>();
+        const auto renderers = renderWindows(window);
         QCOMPARE(renderers.size(), 1);
-        QPointer<Render::ViewportWidget> render = renderers.front();
+        QPointer<AppUI::Render::ViewportWindow> render = renderers.front();
         QVERIFY(render);
         if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
             return;
         }
-        QTRY_VERIFY_WITH_TIMEOUT(render && render->isValid(), 4000);
-        const auto frame = render->grabFramebuffer();
+        QSignalSpy frames(render, &AppUI::Render::ViewportWindow::frameRendered);
+        QSignalSpy failures(render, &AppUI::Render::ViewportWindow::renderFailed);
+        QTRY_VERIFY_WITH_TIMEOUT(render && render->isExposed(), 4000);
+        render->requestUpdate();
+        QTRY_VERIFY_WITH_TIMEOUT(!frames.isEmpty() || !failures.isEmpty(), 4000);
+        QVERIFY2(failures.isEmpty(), "Native OpenGL rendering failed.");
+        QVERIFY(render->screen());
+        const auto frame = render->screen()->grabWindow(render->winId());
         QVERIFY(!frame.isNull());
         QVERIFY(frame.width() > 0 && frame.height() > 0);
     }

@@ -132,6 +132,10 @@ void UI::MainWindow::clearMainEditorRender() {
     editorPage_->clearRender();
 }
 
+void UI::MainWindow::setMainEditorWindowRender(QWindow *renderWindow) {
+    editorPage_->setQWindowRender(renderWindow);
+}
+
 void UI::MainWindow::setDofValue(const quint64 value) {
     editorPage_->setDofValue(value);
 }

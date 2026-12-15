@@ -34,6 +34,8 @@ void UI::PainterWidget::setQWindowRender(QWindow *renderWindow) {
 
     clearRender();
     auto *container = QWidget::createWindowContainer(renderWindow, this);
+    assignObjectName(*container, QStringLiteral("ui.workspace.renderContainer"));
+    container->setFocusPolicy(Qt::StrongFocus);
     renderWidget_ = container;
     renderWindow_ = renderWindow;
     contentLayout()->addWidget(container);

@@ -7,6 +7,7 @@
 
 class QCloseEvent;
 class QOpenGLWidget;
+class QWindow;
 
 namespace UI {
     class ActionSystem;
@@ -20,6 +21,7 @@ namespace UI {
         bool isClosing() const;
         void approveClose();
         void setQOpenGLRender(QOpenGLWidget *renderWidget);
+        void setQWindowRender(QWindow *renderWindow);
         void setDofValue(quint64 value);
         void setDocumentName(const QString& name);
         void setDocumentActionEnabled(ActionId actionId, bool enabled);

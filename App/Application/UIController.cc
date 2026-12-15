@@ -8,9 +8,11 @@
 #include <Localization/TranslationManager.h>
 
 #include <QApplication>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QUuid>
 
 #include <algorithm>
@@ -21,6 +23,7 @@
 namespace {
     constexpr int MAX_DOCUMENT_NAME_LENGTH = 200;
     constexpr int UNTITLED_UUID_PREFIX_LENGTH = 8;
+    constexpr qsizetype FIRST_APPLICATION_ARGUMENT_INDEX = 1;
     constexpr quint64 FIRST_DUPLICATE_NAME_SUFFIX = 2;
 
     QString exportExtension(const UI::ActionId action) {
@@ -99,6 +102,15 @@ void AppUI::UIController::start() {
 
     uiManager_.setStartPageDocuments(documents_);
     uiManager_.showStartPage();
+
+    const QStringList arguments = QCoreApplication::arguments();
+    for (qsizetype index = FIRST_APPLICATION_ARGUMENT_INDEX; index < arguments.size(); ++index) {
+        const QString& argument = arguments.at(index);
+        const QFileInfo argumentInfo(argument);
+        if (argumentInfo.suffix().compare(QStringLiteral("ourp"), Qt::CaseInsensitive) == 0) {
+            openDocumentFile(argument);
+        }
+    }
 }
 
 void AppUI::UIController::notifyUser(const QString& message) {
@@ -226,6 +238,23 @@ void AppUI::UIController::handleActionRequest(const UI::ActionRequest& request) 
             requestDocumentSave(activeMainDocumentId_);
         }
         return;
+    case UI::ActionId::Undo:
+    case UI::ActionId::Redo: {
+        UI::DocumentID documentId = activeMainDocumentId_;
+        if (const auto *requestedDocumentId = std::get_if<UI::DocumentID>(&request.payload)) {
+            documentId = *requestedDocumentId;
+        } else if (!std::holds_alternative<std::monostate>(request.payload)) {
+            return;
+        }
+        if (!isOpen(documentId)) {
+            return;
+        }
+        const UI::TextId notification = request.id == UI::ActionId::Undo
+                                           ? UI::TextId::NotificationUndoRequested
+                                           : UI::TextId::NotificationRedoRequested;
+        notifyUser(notification, {});
+        return;
+    }
     case UI::ActionId::SaveAllDocuments:
         if (std::holds_alternative<std::monostate>(request.payload)) {
             emit saveAllDocumentsRequested();
@@ -298,6 +327,7 @@ void AppUI::UIController::publishDocumentActionState(const UI::DocumentID docume
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::OpenExportMenu, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain,
                                         lightRenderers_.value(documentId));
+    uiManager_.setUndoRedoEnabled(documentId, available, available);
 }
 
 void AppUI::UIController::handleMainEditorClosed() {
@@ -337,10 +367,17 @@ void AppUI::UIController::ensureMainRenderer() {
     if (mainRenderer_) {
         return;
     }
-    mainRenderer_ = new ::Render::ViewportWidget;
-    UI::setWidgetName(*mainRenderer_, UI::WidgetName::RenderCanvas);
-    applyRenderSettings(*mainRenderer_);
-    uiManager_.setMainEditorRender(mainRenderer_);
+    mainRenderer_ = createRenderer();
+    uiManager_.setMainEditorWindowRender(mainRenderer_);
+}
+
+AppUI::Render::ViewportWindow *AppUI::UIController::createRenderer() {
+    auto *renderer = new Render::ViewportWindow;
+    connect(renderer, &Render::ViewportWindow::renderFailed, this, [](const QString& message) {
+        qWarning().noquote() << message;
+    });
+    applyRenderSettings(*renderer);
+    return renderer;
 }
 
 void AppUI::UIController::releaseMainRendererIfUnused() {
@@ -352,7 +389,7 @@ void AppUI::UIController::releaseMainRendererIfUnused() {
     activeMainDocumentId_ = 0;
 }
 
-void AppUI::UIController::applyRenderSettings(::Render::ViewportWidget& renderer) const {
+void AppUI::UIController::applyRenderSettings(Render::ViewportWindow& renderer) const {
     renderer.setGrid(settings_.gridEnabled(), settings_.gridStep());
     const auto& colors = UI::AppTheme::currentPalette();
     renderer.setRenderColors(colors.painterBackground, colors.gridLine);
@@ -416,7 +453,7 @@ void AppUI::UIController::openDocument(const UI::DocumentID documentId) {
 
     const auto lightRenderer = lightRenderers_.value(documentId);
     if (lightRenderer) {
-        uiManager_.createAndShowLightEditorWindow(info, lightRenderer);
+        uiManager_.createAndShowLightEditorWindowWithRenderWindow(info, lightRenderer);
         publishDocumentActionState(documentId);
         notifyUser(UI::TextId::NotificationDocumentOpened, info.name);
         return;
@@ -830,7 +867,7 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
 
     const auto existingRenderer = lightRenderers_.value(documentId);
     if (existingRenderer) {
-        uiManager_.createAndShowLightEditorWindow(*document, existingRenderer);
+        uiManager_.createAndShowLightEditorWindowWithRenderWindow(*document, existingRenderer);
         publishDocumentActionState(documentId);
         return;
     }
@@ -841,11 +878,9 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
     }
     releaseMainRendererIfUnused();
 
-    auto *renderer = new ::Render::ViewportWidget;
-    UI::setWidgetName(*renderer, UI::WidgetName::RenderCanvas);
-    applyRenderSettings(*renderer);
+    auto *renderer = createRenderer();
     lightRenderers_.insert(documentId, renderer);
-    uiManager_.createAndShowLightEditorWindow(*document, renderer);
+    uiManager_.createAndShowLightEditorWindowWithRenderWindow(*document, renderer);
     uiManager_.setLightEditorDofValue(documentId, documentDof_.value(documentId));
     publishDocumentActionState(documentId);
 }

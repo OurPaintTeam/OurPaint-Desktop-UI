@@ -12,6 +12,7 @@
 class QCloseEvent;
 class QOpenGLWidget;
 class QResizeEvent;
+class QWindow;
 
 namespace UI {
     class ActionSystem;
@@ -38,6 +39,7 @@ namespace UI {
         void setToolButtonsHighlighted(const QVector<SketchAction>& actions, bool highlighted);
         void setSettings(const SettingsData& settings);
         void setMainEditorRender(QOpenGLWidget *renderWidget);
+        void setMainEditorWindowRender(QWindow *renderWindow);
         void clearMainEditorRender();
         void setDofValue(quint64 value);
         void showNotification(const QString& message);

@@ -6,6 +6,7 @@
 class QWidget;
 class QOpenGLWidget;
 class QVBoxLayout;
+class QWindow;
 
 namespace UI {
     class StatisticsWidget;
@@ -14,6 +15,7 @@ namespace UI {
     public:
         void setDofValue(quint64 value);
         void setQOpenGLRender(QOpenGLWidget *renderWidget);
+        void setQWindowRender(QWindow *renderWindow);
         void clearRender();
 
     protected:

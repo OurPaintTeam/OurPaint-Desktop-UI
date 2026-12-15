@@ -65,6 +65,7 @@ namespace UI {
         bool isDockPosition(const QPoint& globalPosition) const;
         void stopReorderAnimation();
         void stopFloatingPositionAnimation();
+        void updateAddTabSpacing();
         QHash<QWidget *, QRect> captureTabStripGeometries() const;
         void animateTabStripShift(const QHash<QWidget *, QRect>& startingGeometries,
                                   const QVector<QWidget *>& animatedWidgets,
@@ -78,6 +79,7 @@ namespace UI {
         QHBoxLayout *tabsLayout_{nullptr};
         QParallelAnimationGroup *reorderAnimation_{nullptr};
         QPropertyAnimation *floatingPositionAnimation_{nullptr};
+        QWidget *addTabSpacing_{nullptr};
         ToolButton *addTabButton_{nullptr};
         QButtonGroup *buttonGroup_{nullptr};
         QVector<DocumentTabWidget *> tabs_;

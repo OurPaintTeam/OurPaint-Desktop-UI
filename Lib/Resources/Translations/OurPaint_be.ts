@@ -7,6 +7,12 @@
         <message><source>Newton-Gauss</source><translation>Ньютан — Гаўс</translation></message>
         <message><source>DOF:</source><translation>DOF:</translation></message>
         <message><source>Projects</source><translation>Праекты</translation></message>
+        <message><source>File association</source><translation>Сувязь файлаў</translation></message>
+        <message><source>Associate %1 files with this application?</source><translation>Звязаць файлы %1 з гэтым прыкладаннем?</translation></message>
+        <message><source>Don't ask again</source><translation>Больш не пытацца</translation></message>
+        <message><source>Register</source><translation>Зарэгістраваць</translation></message>
+        <message><source>Not now</source><translation>Не цяпер</translation></message>
+        <message><source>Could not register this file association.</source><translation>Не ўдалося зарэгістраваць сувязь з гэтымі файламі.</translation></message>
         <message><source>Choose a valid, unique document name.</source><translation>Увядзіце карэктную ўнікальную назву дакумента.</translation></message>
         <message><source>OurPaint</source><translation>OurPaint</translation></message>
         <message><source>OurPaint Light Editor</source><translation>OurPaint — лёгкі рэдактар</translation></message>
@@ -39,6 +45,8 @@
         <message><source>File</source><translation>Файл</translation></message>
         <message><source>Undo</source><translation>Адмяніць</translation></message>
         <message><source>Redo</source><translation>Паўтарыць</translation></message>
+        <message><source>Undo requested</source><translation>Запатрабавана адмена дзеяння</translation></message>
+        <message><source>Redo requested</source><translation>Запатрабаваны паўтор дзеяння</translation></message>
         <message><source>Document tabs</source><translation>Укладкі дакументаў</translation></message>
         <message><source>Console</source><translation>Кансоль</translation></message>
         <message><source>Construction tree</source><translation>Дрэва пабудовы</translation></message>

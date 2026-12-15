@@ -6,6 +6,7 @@
 class QPaintEvent;
 class QOpenGLWidget;
 class QVBoxLayout;
+class QWindow;
 
 namespace UI {
     class PainterWidget;
@@ -17,6 +18,7 @@ namespace UI {
         QVBoxLayout *controlsLayout() const;
         QVBoxLayout *headerLayout() const;
         void setQOpenGLRender(QOpenGLWidget *renderWidget);
+        void setQWindowRender(QWindow *renderWindow);
         void clearRender();
 
     protected:

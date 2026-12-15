@@ -20,6 +20,6 @@ endfunction()
 
 ourpaint_add_test(OurPaintUiTests UiTests.cc OurPaint::UI -platform offscreen)
 if(TARGET ourpaint_demo)
-    # The demo creates QOpenGLWidget, which needs a window system with OpenGL.
+    # The demo creates native OpenGL windows and needs a real window system.
     ourpaint_add_test(OurPaintAppTests AppTests.cc ourpaint_demo)
 endif()

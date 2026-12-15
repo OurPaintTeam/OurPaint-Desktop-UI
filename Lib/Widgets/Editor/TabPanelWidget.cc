@@ -87,6 +87,12 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent)
     row->addWidget(tabViewport_, 1);
     tabViewport_->viewport()->installEventFilter(this);
 
+    addTabSpacing_ = new QWidget(this);
+    assignObjectName(*addTabSpacing_, QStringLiteral("ui.tabs.addButtonSpacing"));
+    addTabSpacing_->setFixedWidth(Metrics::ZERO_SIZE);
+    addTabSpacing_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
+    row->addWidget(addTabSpacing_);
+
     addTabButton_ = new ToolButton(ButtonName::NewDocumentTab, this);
     addTabButton_->setFixedSize(Metrics::DOCUMENT_TABS_HEIGHT, Metrics::DOCUMENT_TABS_HEIGHT);
     addTabButton_->setProperty("uiCreateTabButton", true);
@@ -617,10 +623,15 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
         tabsLayout_->addWidget(tab);
     }
 
+    updateAddTabSpacing();
     tabsLayout_->invalidate();
     tabsLayout_->activate();
     contentLayout()->invalidate();
     contentLayout()->activate();
+}
+
+void UI::TabPanelWidget::updateAddTabSpacing() {
+    addTabSpacing_->setFixedWidth(tabs_.isEmpty() ? Metrics::ZERO_SIZE : Metrics::DOCUMENT_TAB_SPACING);
 }
 
 void UI::TabPanelWidget::moveFloatingPreview(const QPoint& globalPosition) {

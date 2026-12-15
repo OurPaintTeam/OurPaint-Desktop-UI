@@ -14,20 +14,23 @@ namespace {
     constexpr DWORD DWM_BORDER_COLOR = 34;
     constexpr DWORD DWM_CAPTION_COLOR = 35;
 
-    int nativeResizeHit(const Qt::Edges edges) {
-        if (edges & Qt::TopEdge) {
-            if (edges & Qt::LeftEdge) {
-                return HTTOPLEFT;
-            }
-            return edges & Qt::RightEdge ? HTTOPRIGHT : HTTOP;
+    bool removeNativeTitleBar(HWND hwnd) {
+        if (IsZoomed(hwnd) || IsIconic(hwnd) || !(GetWindowLongPtr(hwnd, GWL_STYLE) & WS_THICKFRAME)) {
+            return true;
         }
-        if (edges & Qt::BottomEdge) {
-            if (edges & Qt::LeftEdge) {
-                return HTBOTTOMLEFT;
-            }
-            return edges & Qt::RightEdge ? HTBOTTOMRIGHT : HTBOTTOM;
+        RECT frame{};
+        POINT origin{};
+        if (!GetWindowRect(hwnd, &frame) || !ClientToScreen(hwnd, &origin) ||
+            origin.y < frame.top || origin.y >= frame.bottom) {
+            return false;
         }
-        return edges & Qt::LeftEdge ? HTLEFT : HTRIGHT;
+        if (origin.y == frame.top) {
+            return true;
+        }
+
+        // Qt created the HWND with a caption. Keep the requested client size when removing it.
+        return SetWindowPos(hwnd, nullptr, 0, 0, frame.right - frame.left, frame.bottom - origin.y,
+                            SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
 }
 
@@ -40,11 +43,9 @@ void UI::FramelessWindow::applyNativeWindowStyles() const {
         return;
     }
 
-    const LONG_PTR previous = GetWindowLongPtr(hwnd, GWL_STYLE);
-    const LONG_PTR desired = (previous & ~WS_CAPTION) | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_CLIPCHILDREN;
-    if (previous != 0 && previous != desired && SetWindowLongPtr(hwnd, GWL_STYLE, desired)) {
-        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    if (!removeNativeTitleBar(hwnd)) {
+        qWarning("Could not apply the custom window frame.");
+        return;
     }
 
     // Older versions of Windows ignore these optional DWM attributes.
@@ -65,20 +66,19 @@ bool UI::FramelessWindow::nativeEvent(const QByteArray& eventType, void *message
     }
 
     switch (msg->message) {
-    case WM_NCCALCSIZE:
-        *result = 0;
-        return true;
-    case WM_GETMINMAXINFO: {
-        auto *limits = reinterpret_cast<MINMAXINFO *>(msg->lParam);
-        MONITORINFO screen{};
-        screen.cbSize = sizeof(screen);
-        if (!limits || !GetMonitorInfo(MonitorFromWindow(msg->hwnd, MONITOR_DEFAULTTONEAREST), &screen)) {
+    case WM_NCCALCSIZE: {
+        // Let Qt finish creating the initial frame before changing its margins on show.
+        if (!msg->wParam || !msg->lParam || !isVisible() ||
+            !(GetWindowLongPtr(msg->hwnd, GWL_STYLE) & WS_THICKFRAME)) {
             break;
         }
-        const qreal scale = devicePixelRatioF();
-        limits->ptMinTrackSize = {qRound(minimumWidth() * scale), qRound(minimumHeight() * scale)};
-        limits->ptMaxPosition = {screen.rcWork.left - screen.rcMonitor.left, screen.rcWork.top - screen.rcMonitor.top};
-        limits->ptMaxSize = {screen.rcWork.right - screen.rcWork.left, screen.rcWork.bottom - screen.rcWork.top};
+        // Preserve the native resize frame on three sides. Only the title bar is custom.
+        auto& client = reinterpret_cast<NCCALCSIZE_PARAMS *>(msg->lParam)->rgrc[0];
+        const RECT frame = client;
+        DefWindowProc(msg->hwnd, msg->message, msg->wParam, msg->lParam);
+        // A maximized frame extends beyond the work area on all four sides.
+        const LONG topInset = IsZoomed(msg->hwnd) ? frame.bottom - client.bottom : 0;
+        client.top = frame.top + topInset;
         *result = 0;
         return true;
     }
@@ -87,14 +87,24 @@ bool UI::FramelessWindow::nativeEvent(const QByteArray& eventType, void *message
         return true;
     case WM_NCHITTEST: {
         POINT client{GET_X_LPARAM(msg->lParam), GET_Y_LPARAM(msg->lParam)};
-        if (!ScreenToClient(msg->hwnd, &client)) {
+        RECT area{};
+        if (!ScreenToClient(msg->hwnd, &client) || !GetClientRect(msg->hwnd, &area)) {
             break;
         }
         const qreal scale = devicePixelRatioF();
         const QPoint pos(qFloor(client.x / scale), qFloor(client.y / scale));
-        if (const auto edges = resizeEdges(pos)) {
-            *result = nativeResizeHit(edges);
+        const auto edges = resizeEdges(pos);
+        if (edges & Qt::TopEdge) {
+            if (edges & Qt::LeftEdge) {
+                *result = HTTOPLEFT;
+            } else {
+                *result = edges & Qt::RightEdge ? HTTOPRIGHT : HTTOP;
+            }
             return true;
+        }
+        // Let Windows hit-test its own borders in physical pixels, including at fractional DPI.
+        if (!PtInRect(&area, client)) {
+            break;
         }
         if (const auto *chrome = windowChrome()) {
             switch (chrome->hitTest(pos)) {

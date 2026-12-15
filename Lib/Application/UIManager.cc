@@ -87,6 +87,10 @@ void UI::UIManager::clearMainEditorRender() {
     mainWindow_->clearMainEditorRender();
 }
 
+void UI::UIManager::setMainEditorWindowRender(QWindow *renderWindow) {
+    mainWindow_->setMainEditorWindowRender(renderWindow);
+}
+
 void UI::UIManager::setMainEditorDofValue(const quint64 value) {
     mainWindow_->setDofValue(value);
 }
@@ -223,16 +227,30 @@ void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId,
 
 void UI::UIManager::createAndShowLightEditorWindow(const DocumentInfo& document,
                                                    QOpenGLWidget *renderWidget) {
+    if (auto *window = ensureLightEditorWindow(document)) {
+        window->setQOpenGLRender(renderWidget);
+        window->present();
+    }
+}
+
+void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
+                                                                  QWindow *renderWindow) {
+    if (auto *window = ensureLightEditorWindow(document)) {
+        window->setQWindowRender(renderWindow);
+        window->present();
+    }
+}
+
+UI::LightEditorWindow *UI::UIManager::ensureLightEditorWindow(const DocumentInfo& document) {
     const DocumentID documentId = document.id;
     if (documentId == 0) {
-        return;
+        return nullptr;
     }
     auto window = lightEditorWindows_.value(documentId);
     if (!window || window->isClosing()) {
         window = new LightEditorWindow(document);
         window->setAttribute(Qt::WA_DeleteOnClose);
         lightEditorWindows_.insert(documentId, window);
-        window->setQOpenGLRender(renderWidget);
         connect(window, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
             mainWindow_->dispatchAction({ActionId::OpenDocumentFile, path});
         });
@@ -268,7 +286,7 @@ void UI::UIManager::createAndShowLightEditorWindow(const DocumentInfo& document,
             }
         });
     }
-    window->present();
+    return window.data();
 }
 
 void UI::UIManager::closeLightEditorWindow(const DocumentID documentId) {

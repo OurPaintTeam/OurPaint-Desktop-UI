@@ -33,6 +33,7 @@ namespace UI::Metrics {
     inline constexpr int FORTY_PIXELS = 40;
     inline constexpr int FORTY_TWO_PIXELS = 42;
     inline constexpr int FORTY_SIX_PIXELS = 46;
+    inline constexpr int FORTY_EIGHT_PIXELS = 48;
     inline constexpr int FIFTY_FOUR_PIXELS = 54;
     inline constexpr int SIXTY_PIXELS = 60;
     inline constexpr int SEVENTY_SIX_PIXELS = 76;
@@ -50,14 +51,16 @@ namespace UI::Metrics {
     inline constexpr int FOUR_HUNDRED_PIXELS = 400;
     inline constexpr int FOUR_HUNDRED_TWENTY_PIXELS = 420;
     inline constexpr int FIVE_HUNDRED_PIXELS = 500;
+    inline constexpr int FIVE_HUNDRED_FORTY_PIXELS = 540;
     inline constexpr int SIX_HUNDRED_PIXELS = 600;
     inline constexpr int SIX_HUNDRED_FORTY_PIXELS = 640;
     inline constexpr int NINE_HUNDRED_PIXELS = 900;
+    inline constexpr int NINE_HUNDRED_SIXTY_PIXELS = 960;
     inline constexpr double HALF_PIXEL = 0.5;
     inline constexpr int VERTICAL_CENTER_DIVISOR = 2;
 
-    inline constexpr int APPLICATION_WINDOW_DEFAULT_WIDTH = NINE_HUNDRED_PIXELS;
-    inline constexpr int APPLICATION_WINDOW_DEFAULT_HEIGHT = SIX_HUNDRED_PIXELS;
+    inline constexpr int APPLICATION_WINDOW_DEFAULT_WIDTH = NINE_HUNDRED_SIXTY_PIXELS;
+    inline constexpr int APPLICATION_WINDOW_DEFAULT_HEIGHT = FIVE_HUNDRED_FORTY_PIXELS;
     inline constexpr int APPLICATION_WINDOW_MINIMUM_WIDTH = SIX_HUNDRED_FORTY_PIXELS;
     inline constexpr int APPLICATION_WINDOW_MINIMUM_HEIGHT = FOUR_HUNDRED_TWENTY_PIXELS;
     inline constexpr int WINDOW_RESIZE_BORDER = EIGHT_PIXELS;
@@ -229,6 +232,7 @@ namespace UI::Metrics {
     inline constexpr int MENU_TOOL_ITEM_MINIMUM_HEIGHT = 34;
     inline constexpr int MENU_SEPARATOR_HEIGHT = 9;
     inline constexpr int MENU_TEXT_WIDTH_EXTRA = SIXTY_PIXELS;
+    inline constexpr int MENU_FILE_TEXT_WIDTH_EXTRA = FORTY_TWO_PIXELS;
     inline constexpr int MENU_TOOL_ITEM_VERTICAL_TEXT_INSET = FOURTEEN_PIXELS;
     inline constexpr int MENU_ITEM_VERTICAL_TEXT_INSET = TEN_PIXELS;
     inline constexpr int MENU_BUTTON_TEXT_LEFT_INSET = TWELVE_PIXELS;
@@ -236,16 +240,18 @@ namespace UI::Metrics {
     inline constexpr int MENU_HOVER_HORIZONTAL_INSET = TWO_PIXELS;
     inline constexpr int MENU_HOVER_VERTICAL_INSET = ONE_PIXEL;
     inline constexpr int MENU_ICON_LEFT_INSET = EIGHT_PIXELS;
+    inline constexpr int MENU_FILE_ICON_SIZE = SIXTEEN_PIXELS;
     inline constexpr int MENU_ICON_SIZE = TWENTY_PIXELS;
     inline constexpr int MENU_ICON_VERTICAL_INSET = TEN_PIXELS;
     inline constexpr int MENU_TEXT_LEFT_INSET = THIRTY_SIX_PIXELS;
+    inline constexpr int MENU_FILE_TEXT_LEFT_INSET = THIRTY_PIXELS;
     inline constexpr int MENU_TEXT_RIGHT_INSET = EIGHT_PIXELS;
     inline constexpr int MENU_SHORTCUT_GAP = FOUR_PIXELS;
     inline constexpr int MENU_SHORTCUT_FONT_MINIMUM_SIZE = TEN_PIXELS;
     inline constexpr int MENU_SHORTCUT_FONT_SIZE_REDUCTION = ONE_PIXEL;
     inline constexpr double MENU_SHORTCUT_OPACITY_MULTIPLIER = 0.55;
-    inline constexpr int MENU_INDICATOR_RIGHT_INSET = 7;
-    inline constexpr int MENU_INDICATOR_BOTTOM_INSET = 5;
+    inline constexpr int MENU_INDICATOR_RIGHT_INSET = FIVE_PIXELS;
+    inline constexpr int MENU_INDICATOR_BOTTOM_INSET = THREE_PIXELS;
     inline constexpr int MENU_INDICATOR_HALF_WIDTH = THREE_PIXELS;
     inline constexpr int MENU_INDICATOR_TIP_INSET = FOUR_PIXELS;
     inline constexpr int MENU_INDICATOR_TIP_BOTTOM_INSET = TWO_PIXELS;

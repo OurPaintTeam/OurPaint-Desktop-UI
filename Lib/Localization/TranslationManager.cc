@@ -396,6 +396,22 @@ namespace UI {
             return QCoreApplication::translate("UI", "Renamed document: %1");
         case TextId::NotificationDocumentClosed:
             return QCoreApplication::translate("UI", "Closed tab: %1");
+        case TextId::NotificationUndoRequested:
+            return QCoreApplication::translate("UI", "Undo requested");
+        case TextId::NotificationRedoRequested:
+            return QCoreApplication::translate("UI", "Redo requested");
+        case TextId::FileAssociationTitle:
+            return QCoreApplication::translate("UI", "File association");
+        case TextId::FileAssociationPrompt:
+            return QCoreApplication::translate("UI", "Associate %1 files with this application?");
+        case TextId::FileAssociationDontAskAgain:
+            return QCoreApplication::translate("UI", "Don't ask again");
+        case TextId::FileAssociationRegister:
+            return QCoreApplication::translate("UI", "Register");
+        case TextId::FileAssociationNotNow:
+            return QCoreApplication::translate("UI", "Not now");
+        case TextId::FileAssociationFailed:
+            return QCoreApplication::translate("UI", "Could not register this file association.");
         }
 
         return {};
