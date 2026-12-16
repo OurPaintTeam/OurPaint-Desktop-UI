@@ -102,7 +102,6 @@ namespace AppUI {
         void handleToolActivatedForDocument(UI::DocumentID documentId, UI::SketchAction action);
         void ensureMainRenderer();
         ::Render::ViewportWidget *createRenderer();
-        void releaseMainRendererIfUnused();
         void handleSettingChanged(const UI::SettingsChangePayload& change);
         void applyRenderSettings(::Render::ViewportWidget& renderer) const;
         QString normalizedName(const QString& name) const;
@@ -110,7 +109,8 @@ namespace AppUI {
 
         QVector<UI::DocumentInfo> documents_;
         QHash<UI::DocumentID, DocumentRevision> documentRevisions_;
-        QSet<UI::DocumentID> mainRenderDocumentIds_;
+        QSet<UI::DocumentID> mainEditorDocumentIds_;
+        QSet<UI::DocumentID> lightEditorDocumentIds_;
         QHash<UI::DocumentID, quint64> documentDof_;
         QHash<UI::DocumentID, QPointer<::Render::ViewportWidget>> lightRenderers_;
         QPointer<::Render::ViewportWidget> mainRenderer_;

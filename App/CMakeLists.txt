@@ -1,9 +1,4 @@
 set(APP_RENDER_SOURCES
-        Render/GridRenderThread.cc
-        Render/GridRenderThread.h
-        Render/ViewportWindow.cc
-        Render/ViewportWindow.h
-        # Retain the native QWindow renderer as an alternate render path.
         Render/ViewportWidget.cc
         Render/ViewportWidget.h
 )

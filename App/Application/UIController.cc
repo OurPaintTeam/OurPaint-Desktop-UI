@@ -90,6 +90,7 @@ void AppUI::UIController::start() {
     }
     UI::AppTheme::applyTo(*qApp, settings_.theme());
     uiManager_.setSettings(settings_);
+    ensureMainRenderer();
 
     constexpr int DEMO_DOCUMENT_COUNT = 10;
     documents_.reserve(DEMO_DOCUMENT_COUNT);
@@ -143,13 +144,13 @@ void AppUI::UIController::setDofValue(const UI::DocumentID documentId, const qui
         return;
     }
     documentDof_.insert(documentId, value);
-    if (mainRenderDocumentIds_.contains(documentId)) {
+    if (mainEditorDocumentIds_.contains(documentId)) {
         if (activeMainDocumentId_ == documentId) {
             uiManager_.setMainEditorDofValue(value);
         }
         return;
     }
-    if (lightRenderers_.contains(documentId) && lightRenderers_.value(documentId)) {
+    if (lightEditorDocumentIds_.contains(documentId)) {
         uiManager_.setLightEditorDofValue(documentId, value);
     }
 }
@@ -203,7 +204,7 @@ bool AppUI::UIController::reportDocumentSaveResult(const UI::DocumentID document
 }
 
 void AppUI::UIController::handleMainActiveDocumentChanged(const UI::DocumentID documentId) {
-    if (documentId != 0 && !mainRenderDocumentIds_.contains(documentId)) {
+    if (documentId != 0 && !mainEditorDocumentIds_.contains(documentId)) {
         return;
     }
     activeMainDocumentId_ = documentId;
@@ -326,7 +327,7 @@ void AppUI::UIController::publishDocumentActionState(const UI::DocumentID docume
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::SaveDocument, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::OpenExportMenu, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain,
-                                        lightRenderers_.value(documentId));
+                                        lightEditorDocumentIds_.contains(documentId));
     uiManager_.setUndoRedoEnabled(documentId, available, available);
 }
 
@@ -336,7 +337,8 @@ void AppUI::UIController::handleMainEditorClosed() {
 }
 
 void AppUI::UIController::handleLightEditorClosed(const UI::DocumentID documentId) {
-    if (lightRenderers_.remove(documentId) && !mainRenderDocumentIds_.contains(documentId)) {
+    lightRenderers_.remove(documentId);
+    if (lightEditorDocumentIds_.remove(documentId) && !mainEditorDocumentIds_.contains(documentId)) {
         documentRevisions_.remove(documentId);
     }
 }
@@ -378,15 +380,6 @@ void AppUI::UIController::ensureMainRenderer() {
     });
     applyRenderSettings(*renderer);
     return renderer;
-}
-
-void AppUI::UIController::releaseMainRendererIfUnused() {
-    if (!mainRenderDocumentIds_.isEmpty()) {
-        return;
-    }
-    uiManager_.clearMainEditorRender();
-    mainRenderer_.clear();
-    activeMainDocumentId_ = 0;
 }
 
 void AppUI::UIController::applyRenderSettings(::Render::ViewportWidget& renderer) const {
@@ -440,7 +433,7 @@ QVector<UI::DocumentInfo>::iterator AppUI::UIController::findDocument(const UI::
 }
 
 bool AppUI::UIController::isOpen(const UI::DocumentID documentId) const {
-    return mainRenderDocumentIds_.contains(documentId) || lightRenderers_.value(documentId);
+    return mainEditorDocumentIds_.contains(documentId) || lightEditorDocumentIds_.contains(documentId);
 }
 
 void AppUI::UIController::openDocument(const UI::DocumentID documentId) {
@@ -451,16 +444,20 @@ void AppUI::UIController::openDocument(const UI::DocumentID documentId) {
 
     const UI::DocumentInfo info = *document;
 
-    const auto lightRenderer = lightRenderers_.value(documentId);
-    if (lightRenderer) {
-        uiManager_.createAndShowLightEditorWindow(info, lightRenderer);
+    if (lightEditorDocumentIds_.contains(documentId)) {
+        auto renderer = lightRenderers_.value(documentId);
+        if (!renderer) {
+            renderer = createRenderer();
+            lightRenderers_.insert(documentId, renderer);
+        }
+        uiManager_.createAndShowLightEditorWindow(info, renderer);
         publishDocumentActionState(documentId);
         notifyUser(UI::TextId::NotificationDocumentOpened, info.name);
         return;
     }
 
     ensureMainRenderer();
-    mainRenderDocumentIds_.insert(documentId);
+    mainEditorDocumentIds_.insert(documentId);
     activeMainDocumentId_ = documentId;
     uiManager_.showDocument(info);
     notifyUser(UI::TextId::NotificationDocumentOpened, info.name);
@@ -542,7 +539,7 @@ bool AppUI::UIController::addDocument(const QString& name, const QString& path) 
     const UI::DocumentInfo document{nextDocumentId_++, path, name};
     documents_.append(document);
     ensureMainRenderer();
-    mainRenderDocumentIds_.insert(document.id);
+    mainEditorDocumentIds_.insert(document.id);
     activeMainDocumentId_ = document.id;
     uiManager_.createDocumentTab(document);
     return true;
@@ -681,7 +678,7 @@ void AppUI::UIController::handleApplicationCloseRequested() {
 }
 
 void AppUI::UIController::handleLightEditorCloseRequested(const UI::DocumentID documentId) {
-    if (!lightRenderers_.value(documentId) || pendingCloseIntents_.contains(documentId)) {
+    if (!lightEditorDocumentIds_.contains(documentId) || pendingCloseIntents_.contains(documentId)) {
         return;
     }
     if (pendingSaves_.contains(documentId)) {
@@ -801,7 +798,7 @@ void AppUI::UIController::requestDocumentExport(const UI::DocumentID documentId,
 }
 
 void AppUI::UIController::closeDocument(const UI::DocumentID documentId) {
-    if (!mainRenderDocumentIds_.contains(documentId)) {
+    if (!mainEditorDocumentIds_.contains(documentId)) {
         return;
     }
     if (pendingCloseIntents_.contains(documentId)) {
@@ -819,18 +816,17 @@ void AppUI::UIController::closeDocument(const UI::DocumentID documentId) {
 }
 
 void AppUI::UIController::closeDocumentNow(const UI::DocumentID documentId) {
-    if (!mainRenderDocumentIds_.contains(documentId)) {
+    if (!mainEditorDocumentIds_.contains(documentId)) {
         return;
     }
     const auto document = findDocument(documentId);
     const QString documentName = document == documents_.cend() ? QString() : document->name;
-    mainRenderDocumentIds_.remove(documentId);
+    mainEditorDocumentIds_.remove(documentId);
     documentRevisions_.remove(documentId);
     uiManager_.closeDocumentTab(documentId);
     if (activeMainDocumentId_ == documentId) {
         activeMainDocumentId_ = 0;
     }
-    releaseMainRendererIfUnused();
     if (!documentName.isEmpty()) {
         notifyUser(UI::TextId::NotificationDocumentClosed, documentName);
     }
@@ -843,10 +839,10 @@ void AppUI::UIController::deleteDocument(const UI::DocumentID documentId) {
     }
 
     const QString documentName = document->name;
-    mainRenderDocumentIds_.remove(documentId);
+    mainEditorDocumentIds_.remove(documentId);
     documents_.erase(document);
     documentDof_.remove(documentId);
-    if (!lightRenderers_.contains(documentId)) {
+    if (!lightEditorDocumentIds_.contains(documentId)) {
         documentRevisions_.remove(documentId);
     }
     uiManager_.setStartPageDocuments(documents_);
@@ -855,7 +851,6 @@ void AppUI::UIController::deleteDocument(const UI::DocumentID documentId) {
     if (activeMainDocumentId_ == documentId) {
         activeMainDocumentId_ = 0;
     }
-    releaseMainRendererIfUnused();
     notifyUser(UI::TextId::NotificationDocumentRemoved, documentName);
 }
 
@@ -865,21 +860,24 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
         return;
     }
 
-    const auto existingRenderer = lightRenderers_.value(documentId);
-    if (existingRenderer) {
-        uiManager_.createAndShowLightEditorWindow(*document, existingRenderer);
+    if (lightEditorDocumentIds_.contains(documentId)) {
+        auto renderer = lightRenderers_.value(documentId);
+        if (!renderer) {
+            renderer = createRenderer();
+            lightRenderers_.insert(documentId, renderer);
+        }
+        uiManager_.createAndShowLightEditorWindow(*document, renderer);
         publishDocumentActionState(documentId);
         return;
     }
 
-    mainRenderDocumentIds_.remove(documentId);
+    mainEditorDocumentIds_.remove(documentId);
     if (activeMainDocumentId_ == documentId) {
         activeMainDocumentId_ = 0;
     }
-    releaseMainRendererIfUnused();
-
     auto *renderer = createRenderer();
     lightRenderers_.insert(documentId, renderer);
+    lightEditorDocumentIds_.insert(documentId);
     uiManager_.createAndShowLightEditorWindow(*document, renderer);
     uiManager_.setLightEditorDofValue(documentId, documentDof_.value(documentId));
     publishDocumentActionState(documentId);
@@ -887,13 +885,14 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
 
 void AppUI::UIController::returnDocumentToMain(const UI::DocumentID documentId) {
     const auto document = findDocument(documentId);
-    if (document == documents_.cend() || !lightRenderers_.value(documentId)) {
+    if (document == documents_.cend() || !lightEditorDocumentIds_.contains(documentId)) {
         return;
     }
 
+    lightEditorDocumentIds_.remove(documentId);
     lightRenderers_.remove(documentId);
     ensureMainRenderer();
-    mainRenderDocumentIds_.insert(documentId);
+    mainEditorDocumentIds_.insert(documentId);
     activeMainDocumentId_ = documentId;
     uiManager_.showDocument(*document);
     uiManager_.closeLightEditorWindow(documentId);

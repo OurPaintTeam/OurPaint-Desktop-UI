@@ -7,6 +7,7 @@
 
 class QCheckBox;
 class QCloseEvent;
+class QKeyEvent;
 
 namespace UI {
     class FileAssociationPanel final : public BaseFramelessPanel {
@@ -20,6 +21,7 @@ namespace UI {
 
     protected:
         void closeEvent(QCloseEvent *event) override;
+        void keyPressEvent(QKeyEvent *event) override;
 
     private:
         void choose(bool registerAssociation);

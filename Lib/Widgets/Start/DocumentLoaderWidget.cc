@@ -18,6 +18,7 @@
 #include <QLineEdit>
 #include <QPalette>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QStackedWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -96,21 +97,31 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
     documentStack_->addWidget(emptyStateLabel_);
 
     documentScrollArea_ = new QScrollArea(documentStack_);
+    setWidgetName(*documentScrollArea_, WidgetName::DocumentListScrollArea);
     documentScrollArea_->setFrameShape(QFrame::NoFrame);
     documentScrollArea_->setWidgetResizable(true);
     documentScrollArea_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    documentScrollArea_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     documentScrollArea_->setBackgroundRole(QPalette::Window);
-    documentScrollArea_->setAutoFillBackground(false);
-    documentScrollArea_->viewport()->setAutoFillBackground(false);
+    documentScrollArea_->setAutoFillBackground(true);
+    setWidgetName(*documentScrollArea_->viewport(), WidgetName::DocumentListViewport);
+    documentScrollArea_->viewport()->setBackgroundRole(QPalette::Window);
+    documentScrollArea_->viewport()->setAutoFillBackground(true);
+    auto *scrollBar = documentScrollArea_->verticalScrollBar();
+    setWidgetName(*scrollBar, WidgetName::DocumentListScrollBar);
+    scrollBar->setProperty("uiDocumentListScrollBar", true);
+    scrollBar->updateGeometry();
+    scrollBar->update();
 
     auto *documentList = new QWidget(documentScrollArea_);
+    documentList->setBackgroundRole(QPalette::Window);
     documentsLayout_ = new QVBoxLayout(documentList);
     documentsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                                          Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     documentsLayout_->setSpacing(Metrics::ITEM_SPACING);
     documentsLayout_->addStretch(1);
     documentScrollArea_->setWidget(documentList);
-    documentList->setAutoFillBackground(false);
+    documentList->setAutoFillBackground(true);
     documentStack_->addWidget(documentScrollArea_);
 
     contentLayout()->addWidget(documentStack_, 1);

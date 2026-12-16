@@ -7,6 +7,7 @@
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
 #include <utility>
@@ -78,6 +79,20 @@ void UI::FileAssociationPanel::closeEvent(QCloseEvent *event) {
         emit choiceMade(false, dontAskAgain_ && dontAskAgain_->isChecked());
     }
     QWidget::closeEvent(event);
+}
+
+void UI::FileAssociationPanel::keyPressEvent(QKeyEvent *event) {
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        choose(false);
+        event->accept();
+        return;
+    }
+    if (event->key() == Qt::Key_Escape) {
+        close();
+        event->accept();
+        return;
+    }
+    BaseFramelessPanel::keyPressEvent(event);
 }
 
 void UI::FileAssociationPanel::choose(const bool registerAssociation) {

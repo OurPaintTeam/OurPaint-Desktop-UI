@@ -250,6 +250,12 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.start.documentLoader.separator");
     case WidgetName::DocumentList:
         return QStringLiteral("ui.start.documentList");
+    case WidgetName::DocumentListScrollArea:
+        return QStringLiteral("ui.start.documentList.scrollArea");
+    case WidgetName::DocumentListViewport:
+        return QStringLiteral("ui.start.documentList.viewport");
+    case WidgetName::DocumentListScrollBar:
+        return QStringLiteral("ui.start.documentList.scrollBar");
     case WidgetName::EmptyDocumentList:
         return QStringLiteral("ui.start.documentList.empty");
     case WidgetName::DocumentFile:

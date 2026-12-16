@@ -183,6 +183,7 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo& document, QWidget *
 
     closeButton_ = new ToolButton(ButtonName::CloseWindow, this);
     setWidgetName(*closeButton_, WidgetName::DocumentTabCloseButton);
+    closeButton_->setProperty("uiTabCloseButton", true);
     closeButton_->setAutoRaise(true);
     closeButton_->setFocusPolicy(Qt::NoFocus);
     closeButton_->setFixedSize(Metrics::DOCUMENT_TAB_CLOSE_BUTTON_SIZE,

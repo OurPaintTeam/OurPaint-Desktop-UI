@@ -14,8 +14,6 @@
 #include <QVBoxLayout>
 #include <QWindow>
 
-namespace {
-}
 
 UI::BaseFramelessPanel::BaseFramelessPanel(const TextId title, QWidget *parent)
     : QWidget(parent, Qt::Tool | Qt::FramelessWindowHint) {

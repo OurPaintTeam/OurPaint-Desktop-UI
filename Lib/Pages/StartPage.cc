@@ -48,7 +48,7 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
                                       Metrics::START_PAGE_WELCOME_INSET,
                                       Metrics::START_PAGE_WELCOME_INSET);
     panels->addLayout(welcomeLayout, Metrics::START_PAGE_WELCOME_STRETCH);
-    welcomeLayout->addWidget(new WelcomeWidget(actions, pageContent));
+    welcomeLayout->addWidget(new WelcomeWidget(pageContent));
 }
 
 void UI::StartPage::setDocuments(const QVector<DocumentInfo>& documents) {

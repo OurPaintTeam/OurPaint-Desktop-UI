@@ -4,10 +4,9 @@
 #include <QWidget>
 
 namespace UI {
-    class ActionSystem;
     class WelcomeWidget final : public QWidget {
     public:
-        explicit WelcomeWidget(ActionSystem& actions, QWidget *parent = nullptr);
+        explicit WelcomeWidget(QWidget *parent = nullptr);
     };
 }
 

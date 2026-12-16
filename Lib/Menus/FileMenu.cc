@@ -16,8 +16,10 @@ namespace {
     constexpr FileMenuIcon FILE_MENU_ICONS[]{
         {UI::ActionId::OpenDocumentFile, ":/OurPaint/Icons/FileMenu/FileOpen.svg"},
         {UI::ActionId::CreateDocument, ":/OurPaint/Icons/FileMenu/FileCreate.svg"},
-        {UI::ActionId::OpenScriptFile, ":/OurPaint/Icons/FileMenu/FileLines.svg"},
-        {UI::ActionId::OpenExportMenu, ":/OurPaint/Icons/FileMenu/Database.svg"}
+        {UI::ActionId::OpenScriptFile, ":/OurPaint/Icons/FileMenu/Script.svg"},
+        {UI::ActionId::OpenExportMenu, ":/OurPaint/Icons/FileMenu/Export.svg"},
+        {UI::ActionId::SaveDocument, ":/OurPaint/Icons/FileMenu/Save.svg"},
+        {UI::ActionId::SaveAllDocuments, ":/OurPaint/Icons/FileMenu/SaveAll.svg"}
     };
 }
 
