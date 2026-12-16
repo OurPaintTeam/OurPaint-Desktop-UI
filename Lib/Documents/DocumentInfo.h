@@ -4,6 +4,8 @@
 #include <QString>
 #include <QtGlobal>
 
+#include <optional>
+
 namespace UI {
     using DocumentID = quint64;
 
@@ -11,6 +13,7 @@ namespace UI {
         DocumentID id{0};
         QString path;
         QString name;
+        std::optional<quint64> dof{std::nullopt};
     };
 }
 

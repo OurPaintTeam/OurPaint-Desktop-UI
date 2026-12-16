@@ -2,9 +2,11 @@
 #define OURPAINT_UI_RENDER_PAINTERWIDGET_H
 
 #include <QPointer>
-#include "ThemePanelWidget.h"
+#include "../Widgets/ThemePanelWidget.h"
 
+#ifndef OURPAINT_WASM
 class QOpenGLWidget;
+#endif
 class QVBoxLayout;
 class QWindow;
 
@@ -15,8 +17,10 @@ namespace UI {
     public:
         explicit PainterWidget(QWidget *parent = nullptr);
 
+#ifndef OURPAINT_WASM
         // Installing a renderer transfers its ownership to this widget.
         void setQOpenGLRender(QOpenGLWidget *newWidget);
+#endif
         void setQWindowRender(QWindow *renderWindow);
         void clearRender();
 

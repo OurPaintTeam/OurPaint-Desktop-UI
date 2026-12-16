@@ -36,8 +36,14 @@ namespace {
         {SettingsField::ParallelEnabled, "Snap/parallelEnabled"},
         {SettingsField::PerpendicularEnabled, "Snap/perpendicularEnabled"},
         {SettingsField::TangentEnabled, "Snap/tangentEnabled"},
+        {SettingsField::ConcentricEnabled, "Snap/concentricEnabled"},
+        {SettingsField::CollinearEnabled, "Snap/collinearEnabled"},
+        {SettingsField::MidpointEnabled, "Snap/midpointEnabled"},
+        {SettingsField::QuadrantsEnabled, "Snap/quadrantsEnabled"},
+        {SettingsField::HorizontalEnabled, "Snap/horizontalEnabled"},
+        {SettingsField::VerticalEnabled, "Snap/verticalEnabled"},
     };
-    static_assert(std::size(SETTINGS) == static_cast<std::size_t>(SettingsField::TangentEnabled) + 1);
+    static_assert(std::size(SETTINGS) == static_cast<std::size_t>(SettingsField::VerticalEnabled) + 1);
     static_assert([] {
         for (std::size_t i = 0; i < std::size(SETTINGS); ++i) {
             if (static_cast<std::size_t>(SETTINGS[i].field) != i) {
@@ -117,7 +123,7 @@ namespace {
                 step > SettingsData::MAXIMUM_STEP) {
                 return false;
             }
-            const double rounded = qRound(step * 10) / 10.0;
+            const double rounded = static_cast<double>(qRound(step));
             if (field == SettingsField::GridStep) {
                 settings.setGridStep(rounded);
             } else {
@@ -204,6 +210,12 @@ UI::SettingsData AppUI::SettingsStore::defaults(const UI::UiLanguage language) {
     settings.setParallelEnabled(true);
     settings.setPerpendicularEnabled(true);
     settings.setTangentEnabled(true);
+    settings.setConcentricEnabled(true);
+    settings.setCollinearEnabled(true);
+    settings.setMidpointEnabled(true);
+    settings.setQuadrantsEnabled(true);
+    settings.setHorizontalEnabled(true);
+    settings.setVerticalEnabled(true);
     return settings;
 }
 

@@ -9,7 +9,9 @@
 #include "../Windows/LightEditorWindow.h"
 #include "../Windows/MainWindow.h"
 
+#ifndef OURPAINT_WASM
 #include <QOpenGLWidget>
+#endif
 
 UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
@@ -83,9 +85,11 @@ void UI::UIManager::setSettings(const SettingsData& settings) {
     mainWindow_->setSettings(settings);
 }
 
+#ifndef OURPAINT_WASM
 void UI::UIManager::setMainEditorRender(QOpenGLWidget *renderWidget) {
     mainWindow_->setMainEditorRender(renderWidget);
 }
+#endif
 
 void UI::UIManager::clearMainEditorRender() {
     mainWindow_->clearMainEditorRender();
@@ -229,6 +233,7 @@ void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId,
     setDocumentActionEnabled(documentId, ActionId::Redo, canRedo);
 }
 
+#ifndef OURPAINT_WASM
 void UI::UIManager::createAndShowLightEditorWindow(const DocumentInfo& document,
                                                    QOpenGLWidget *renderWidget) {
     if (auto *window = ensureLightEditorWindow(document)) {
@@ -236,6 +241,7 @@ void UI::UIManager::createAndShowLightEditorWindow(const DocumentInfo& document,
         window->present();
     }
 }
+#endif
 
 void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
                                                                   QWindow *renderWindow) {

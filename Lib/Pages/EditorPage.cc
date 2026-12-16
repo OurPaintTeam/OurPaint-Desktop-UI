@@ -14,6 +14,7 @@
 #include "../Windows/Chrome/EditorTopBar.h"
 
 #include <QAbstractAnimation>
+#include <QAction>
 #include <QEasingCurve>
 #include <QPropertyAnimation>
 
@@ -50,6 +51,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     connect(documentTabs_, &TabPanelWidget::activeTabChanged, this,
             [this](DocumentTabWidget *tab) {
                 const DocumentID documentId = tab ? tab->document().id : 0;
+                consolePanel_->setActiveTabName(tab ? tab->title() : QString());
                 emit activeDocumentChanged(documentId);
             });
 
@@ -63,6 +65,13 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     constructionTreePanel_ = new ConstructionTreePanel(this);
     consolePanel_ = new ConsolePanel(this);
     aboutApplicationPanel_ = new AboutApplicationPanel(this);
+
+    if (QAction *saveAction = actionSystem_->action(ActionId::SaveDocument)) {
+        settingsPanel_->addAction(saveAction);
+        constructionTreePanel_->addAction(saveAction);
+        consolePanel_->addAction(saveAction);
+        aboutApplicationPanel_->addAction(saveAction);
+    }
 
     toolNavigation_ = new ToolNavigationWidget(this);
     toolNavigation_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT);
@@ -189,10 +198,18 @@ void UI::EditorPage::createDocumentTab(const DocumentInfo& document) {
 
 void UI::EditorPage::updateDocumentTabInfo(const DocumentInfo& document) {
     documentTabs_->updateDocumentTabInfo(document);
+    const auto *activeTab = documentTabs_->activeTab();
+    if (activeTab && activeTab->document().id == document.id) {
+        consolePanel_->setActiveTabName(activeTab->title());
+    }
 }
 
 void UI::EditorPage::renameDocumentTab(const DocumentID documentId, const QString& newName) {
     documentTabs_->renameDocumentTab(documentId, newName);
+    const auto *activeTab = documentTabs_->activeTab();
+    if (activeTab && activeTab->document().id == documentId) {
+        consolePanel_->setActiveTabName(activeTab->title());
+    }
 }
 
 void UI::EditorPage::closeDocumentTab(const DocumentID documentId) {

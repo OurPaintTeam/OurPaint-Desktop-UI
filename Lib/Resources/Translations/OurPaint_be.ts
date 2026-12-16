@@ -15,6 +15,7 @@
         <message><source>Could not register this file association.</source><translation>Не ўдалося зарэгістраваць сувязь з гэтымі файламі.</translation></message>
         <message><source>Choose a valid, unique document name.</source><translation>Увядзіце карэктную ўнікальную назву дакумента.</translation></message>
         <message><source>OurPaint</source><translation>OurPaint</translation></message>
+        <message><source>OurPaint - the best CAD system in the world</source><translation>OurPaint - самая лепшая САПР у свеце</translation></message>
         <message><source>OurPaint Light Editor</source><translation>OurPaint — лёгкі рэдактар</translation></message>
         <message><source>Enter file name</source><translation>Увядзіце назву файла</translation></message>
         <message><source>Search projects</source><translation>Пошук праектаў</translation></message>
@@ -32,6 +33,15 @@
         <message><source>Full path</source><translation>Поўны шлях</translation></message>
         <message><source>Enter a valid writable .ourp file path.</source><translation>Укажыце карэктны шлях да даступнага для запісу файла .ourp.</translation></message>
         <message><source>Parameter</source><translation>Параметр</translation></message>
+        <message><source>Name</source><translation>Імя</translation></message>
+        <message><source>Value</source><translation>Значэнне</translation></message>
+        <message><source>Sketch %1</source><translation>Эскіз %1</translation></message>
+        <message><source>Primitives</source><translation>Прымітывы</translation></message>
+        <message><source>Constraints</source><translation>Абмежаванні</translation></message>
+        <message><source>Type</source><translation>Тып</translation></message>
+        <message><source>ID</source><translation>ID</translation></message>
+        <message><source>X</source><translation>X</translation></message>
+        <message><source>Y</source><translation>Y</translation></message>
         <message><source>Apply</source><translation>Ужыць</translation></message>
         <message><source>Cancel</source><translation>Скасаваць</translation></message>
         <message><source>Shortcut</source><translation>Спалучэнне клавіш</translation></message>
@@ -85,6 +95,7 @@
         <message><source>Parallel</source><translation>Паралельнасць</translation></message>
         <message><source>Perpendicular</source><translation>Перпендыкулярнасць</translation></message>
         <message><source>Tangent</source><translation>Датычнасць</translation></message>
+        <message><source>Quadrants</source><translation>Квадранты</translation></message>
         <message><source>Select directory</source><translation>Выберыце каталог</translation></message>
         <message><source>Open file</source><translation>Адкрыць файл</translation></message>
         <message><source>Create file</source><translation>Стварыць файл</translation></message>

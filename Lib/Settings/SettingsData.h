@@ -30,7 +30,13 @@ namespace UI {
         RaysEnabled,
         ParallelEnabled,
         PerpendicularEnabled,
-        TangentEnabled
+        TangentEnabled,
+        ConcentricEnabled,
+        CollinearEnabled,
+        MidpointEnabled,
+        QuadrantsEnabled,
+        HorizontalEnabled,
+        VerticalEnabled
     };
 
     enum class SolverAlgorithm {
@@ -43,8 +49,8 @@ namespace UI {
 
     class SettingsData final {
     public:
-        static constexpr double MINIMUM_STEP = 0.1;
-        static constexpr double MAXIMUM_STEP = 10.0;
+        static constexpr double MINIMUM_STEP = 1.0;
+        static constexpr double MAXIMUM_STEP = 20.0;
         bool operator==(const SettingsData&) const = default;
 
         QString defaultScriptsDirectory() const;
@@ -82,6 +88,18 @@ namespace UI {
         void setPerpendicularEnabled(bool enabled);
         bool tangentEnabled() const;
         void setTangentEnabled(bool enabled);
+        bool concentricEnabled() const;
+        void setConcentricEnabled(bool enabled);
+        bool collinearEnabled() const;
+        void setCollinearEnabled(bool enabled);
+        bool midpointEnabled() const;
+        void setMidpointEnabled(bool enabled);
+        bool quadrantsEnabled() const;
+        void setQuadrantsEnabled(bool enabled);
+        bool horizontalEnabled() const;
+        void setHorizontalEnabled(bool enabled);
+        bool verticalEnabled() const;
+        void setVerticalEnabled(bool enabled);
 
         QVariant value(SettingsField field) const;
         bool setFlag(SettingsField field, bool value);
@@ -107,6 +125,12 @@ namespace UI {
         bool parallelEnabled_{};
         bool perpendicularEnabled_{};
         bool tangentEnabled_{};
+        bool concentricEnabled_{};
+        bool collinearEnabled_{};
+        bool midpointEnabled_{};
+        bool quadrantsEnabled_{};
+        bool horizontalEnabled_{};
+        bool verticalEnabled_{};
     };
 }
 

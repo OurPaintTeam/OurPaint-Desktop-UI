@@ -8,6 +8,8 @@
 #include "../../Resources/ResourceInitializer.h"
 
 #include <QEnterEvent>
+#include <QFrame>
+#include <QFont>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -28,11 +30,9 @@ UI::ConstraintToolTipPanel::ConstraintToolTipPanel(QWidget *parent)
     setFixedSize(Metrics::CONSTRAINT_TOOLTIP_WIDTH, Metrics::CONSTRAINT_TOOLTIP_HEIGHT);
 
     auto *mainLayout = new QHBoxLayout(this);
-    mainLayout->setContentsMargins(Metrics::ITEM_SPACING + Metrics::FOUR_PIXELS,
-                                  Metrics::ITEM_SPACING + Metrics::FOUR_PIXELS,
-                                  Metrics::ITEM_SPACING + Metrics::FOUR_PIXELS,
-                                  Metrics::ITEM_SPACING + Metrics::FOUR_PIXELS);
-    mainLayout->setSpacing(Metrics::ITEM_SPACING + Metrics::FOUR_PIXELS);
+    mainLayout->setContentsMargins(Metrics::ITEM_SPACING, Metrics::ITEM_SPACING,
+                                   Metrics::ITEM_SPACING, Metrics::ITEM_SPACING);
+    mainLayout->setSpacing(Metrics::ITEM_SPACING);
 
     animationLabel_ = new QLabel(this);
     setWidgetName(*animationLabel_, WidgetName::ConstraintToolTipPreview);
@@ -41,39 +41,50 @@ UI::ConstraintToolTipPanel::ConstraintToolTipPanel(QWidget *parent)
     animationLabel_->setAlignment(Qt::AlignCenter);
     mainLayout->addWidget(animationLabel_);
 
-    auto *textLayout = new QVBoxLayout;
-    textLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                   Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    textLayout->setSpacing(Metrics::ITEM_SPACING);
+    textFrame_ = new QFrame(this);
+    setWidgetName(*textFrame_, WidgetName::ConstraintToolTipContent);
+    auto *textLayout = new QVBoxLayout(textFrame_);
+    textLayout->setContentsMargins(Metrics::SIX_PIXELS, Metrics::SIX_PIXELS,
+                                   Metrics::SIX_PIXELS, Metrics::SIX_PIXELS);
+    textLayout->setSpacing(Metrics::FOUR_PIXELS);
 
-    nameLabel_ = new QLabel(this);
+    nameLabel_ = new QLabel(textFrame_);
     setWidgetName(*nameLabel_, WidgetName::ConstraintToolTipName);
-    nameLabel_->setFont(AppTheme::font(TypographyRole::SectionTitle));
+    QFont nameFont = AppTheme::font(TypographyRole::Body);
+    nameFont.setWeight(QFont::DemiBold);
+    nameLabel_->setFont(nameFont);
     nameLabel_->setWordWrap(true);
     nameLabel_->setTextFormat(Qt::PlainText);
     textLayout->addWidget(nameLabel_);
 
-    descriptionLabel_ = new QLabel(this);
+    descriptionLabel_ = new QLabel(textFrame_);
     setWidgetName(*descriptionLabel_, WidgetName::ConstraintToolTipDescription);
-    descriptionLabel_->setFont(AppTheme::font(TypographyRole::Body));
+    descriptionLabel_->setFont(AppTheme::font(TypographyRole::ToolTip));
     descriptionLabel_->setWordWrap(true);
     descriptionLabel_->setTextFormat(Qt::PlainText);
     descriptionLabel_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    textLayout->addWidget(descriptionLabel_, 1);
+    textLayout->addWidget(descriptionLabel_);
 
-    shortcutTitleLabel_ = new QLabel(this);
+    shortcutTitleLabel_ = new QLabel(textFrame_);
     setWidgetName(*shortcutTitleLabel_, WidgetName::ConstraintToolTipShortcutTitle);
     TranslationManager::instance().registerLabel(*shortcutTitleLabel_, TextId::ConstraintShortcut);
     shortcutTitleLabel_->setFont(AppTheme::font(TypographyRole::ToolTip));
-    textLayout->addWidget(shortcutTitleLabel_);
-
-    shortcutValueLabel_ = new QLabel(this);
+    shortcutValueLabel_ = new QLabel(textFrame_);
     setWidgetName(*shortcutValueLabel_, WidgetName::ConstraintToolTipShortcutValue);
     shortcutValueLabel_->setFont(AppTheme::font(TypographyRole::ToolTip));
-    textLayout->addWidget(shortcutValueLabel_);
 
-    mainLayout->addLayout(textLayout, 1);
-    updateShortcutColors();
+    auto *shortcutLayout = new QHBoxLayout;
+    shortcutLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
+                                       Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    shortcutLayout->setSpacing(Metrics::FOUR_PIXELS);
+    shortcutLayout->addWidget(shortcutTitleLabel_);
+    shortcutLayout->addWidget(shortcutValueLabel_);
+    shortcutLayout->addStretch(1);
+    textLayout->addLayout(shortcutLayout);
+
+    mainLayout->addWidget(textFrame_, 1);
+    mainLayout->setAlignment(textFrame_, Qt::AlignVCenter);
+    updatePaletteColors();
 
     hideTimer_ = new QTimer(this);
     hideTimer_->setSingleShot(true);
@@ -137,7 +148,8 @@ void UI::ConstraintToolTipPanel::paintEvent(QPaintEvent *event) {
     painter.setPen(AppTheme::currentPalette().panelBorder);
     painter.setBrush(AppTheme::currentPalette().panelBackground);
     painter.drawRoundedRect(rect().adjusted(Metrics::ONE_PIXEL, Metrics::ONE_PIXEL,
-                                            -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL), Metrics::MENU_RADIUS, Metrics::MENU_RADIUS);
+                                            -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL),
+                            Metrics::EIGHT_PIXELS, Metrics::EIGHT_PIXELS);
 }
 
 void UI::ConstraintToolTipPanel::changeEvent(QEvent *event) {
@@ -145,17 +157,24 @@ void UI::ConstraintToolTipPanel::changeEvent(QEvent *event) {
     if (event->type() == QEvent::LanguageChange) {
         updateContent();
     } else if (event->type() == QEvent::ApplicationPaletteChange || event->type() == QEvent::StyleChange) {
-        updateShortcutColors();
+        updatePaletteColors();
     }
 }
 
-void UI::ConstraintToolTipPanel::updateShortcutColors() {
+void UI::ConstraintToolTipPanel::updatePaletteColors() {
+    const auto& colors = AppTheme::currentPalette();
+    textFrame_->setStyleSheet(QStringLiteral(
+        "QFrame[objectName=\"ui.tooltip.constraint.content\"] { "
+        "background-color: %1; border: 1px solid %2; border-radius: %3px; }")
+                                  .arg(colors.mainWidgetBackground.name(), colors.panelBorder.name())
+                                  .arg(Metrics::SIX_PIXELS));
+
     auto palette = shortcutTitleLabel_->palette();
-    palette.setColor(QPalette::WindowText, AppTheme::currentPalette().accent);
+    palette.setColor(QPalette::WindowText, colors.secondaryText);
     shortcutTitleLabel_->setPalette(palette);
 
     palette = shortcutValueLabel_->palette();
-    palette.setColor(QPalette::WindowText, AppTheme::currentPalette().secondaryText);
+    palette.setColor(QPalette::WindowText, colors.accent);
     shortcutValueLabel_->setPalette(palette);
 }
 
@@ -175,7 +194,7 @@ void UI::ConstraintToolTipPanel::updateContent() {
     auto *movie = new QMovie(videoResourcePath(constraint_), QByteArrayLiteral("gif"), this);
     if (movie->isValid()) {
         movie->setScaledSize(QSize(Metrics::CONSTRAINT_TOOLTIP_PREVIEW_WIDTH,
-                                Metrics::CONSTRAINT_TOOLTIP_PREVIEW_HEIGHT));
+                                   Metrics::CONSTRAINT_TOOLTIP_PREVIEW_HEIGHT));
         movie_ = movie;
         animationLabel_->setMovie(movie_);
         movie_->start();

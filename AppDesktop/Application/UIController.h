@@ -64,6 +64,7 @@ namespace AppUI {
         };
 
         QVector<UI::DocumentInfo>::iterator findDocument(UI::DocumentID documentId);
+        QVector<UI::DocumentInfo> startPageDocumentInfos() const;
         bool isDocumentModified(UI::DocumentID documentId) const;
         bool isOpen(UI::DocumentID documentId) const;
         void openDocument(UI::DocumentID documentId);
@@ -113,7 +114,6 @@ namespace AppUI {
         QHash<UI::DocumentID, DocumentRevision> documentRevisions_;
         QSet<UI::DocumentID> mainEditorDocumentIds_;
         QSet<UI::DocumentID> lightEditorDocumentIds_;
-        QHash<UI::DocumentID, quint64> documentDof_;
         QHash<UI::DocumentID, QPointer<::Render::ViewportWidget>> lightRenderers_;
         QPointer<::Render::ViewportWidget> mainRenderer_;
         SettingsStore settingsStore_;

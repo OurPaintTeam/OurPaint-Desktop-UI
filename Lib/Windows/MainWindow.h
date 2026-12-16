@@ -9,9 +9,12 @@
 
 #include <QVector>
 #include <QPointer>
+#include <QTimer>
 
 class QCloseEvent;
+#ifndef OURPAINT_WASM
 class QOpenGLWidget;
+#endif
 class QResizeEvent;
 class QWindow;
 
@@ -40,7 +43,9 @@ namespace UI {
         void setConstraintButtonsVisible(const QVector<ConstraintType>& constraints, bool visible);
         void setToolButtonsHighlighted(const QVector<SketchAction>& actions, bool highlighted);
         void setSettings(const SettingsData& settings);
+#ifndef OURPAINT_WASM
         void setMainEditorRender(QOpenGLWidget *renderWidget);
+#endif
         void setMainEditorWindowRender(QWindow *renderWindow);
         void clearMainEditorRender();
         void setDofValue(quint64 value);
@@ -63,6 +68,8 @@ namespace UI {
     private:
         void positionNotification();
         void routeAction(const ActionRequest& request);
+        void presentEditorPage();
+        void revealEditorPage();
 
         ActionSystem *actions_{nullptr};
         QString projectsDirectory_;
@@ -70,8 +77,14 @@ namespace UI {
 
         StartPage *startPage_{nullptr};
         EditorPage *editorPage_{nullptr};
+#ifndef OURPAINT_WASM
+        QPointer<QOpenGLWidget> mainEditorRender_;
+#endif
         QPointer<NotificationToast> notificationToast_;
+        QTimer editorRevealTimeout_;
+        bool editorRevealPending_{false};
         bool closeApproved_{false};
+        bool closeAnimationRunning_{false};
     };
 }
 

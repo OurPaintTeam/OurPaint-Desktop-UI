@@ -12,6 +12,7 @@
 #include <QIcon>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPushButton>
 #include <QPixmapCache>
 #include <QStyleOptionComboBox>
 #include <QStyleOptionButton>
@@ -136,6 +137,19 @@ namespace {
         painter.restore();
     }
 
+    bool isFramelessPanelActionButton(const QWidget *widget) {
+        if (!qobject_cast<const QPushButton *>(widget) ||
+            widget->property("uiSettingsCategoryButton").toBool()) {
+            return false;
+        }
+        for (const QWidget *ancestor = widget; ancestor; ancestor = ancestor->parentWidget()) {
+            if (ancestor->property("uiFramelessPanel").toBool()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     QPixmap iconPixmap(const QIcon& icon, const QSize size, const qreal scale, const QIcon::Mode mode,
                        const UI::ThemePalette& colors) {
         const auto pixmap = icon.pixmap(size, scale, mode, QIcon::Off);
@@ -224,10 +238,13 @@ QSize UI::AppStyle::sizeFromContents(const ContentsType type, const QStyleOption
         const bool isFileMenu = fileMenu != nullptr;
         const auto *exportMenu = dynamic_cast<const ExportMenu *>(widget);
         const bool isExportMenu = exportMenu != nullptr;
+        const bool isTabContextMenu = widget && widget->property("uiTabContextMenu").toBool();
         const int menuWidthExtra = isFileMenu
                                        ? Metrics::MENU_FILE_TEXT_WIDTH_EXTRA
                                        : (isExportMenu ? Metrics::MENU_EXPORT_TEXT_WIDTH_EXTRA
-                                                       : Metrics::MENU_TEXT_WIDTH_EXTRA);
+                                                       : (isTabContextMenu
+                                                              ? Metrics::TAB_CONTEXT_MENU_TEXT_WIDTH_EXTRA
+                                                              : Metrics::MENU_TEXT_WIDTH_EXTRA));
         const int shortcutGap = menuShortcutGap(widget);
         const MenuTextColumns fileMenuColumns = fileMenu
                                                     ? fileMenuTextColumns(*fileMenu, item->font)
@@ -321,6 +338,8 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
     const auto *fileMenu = dynamic_cast<const FileMenu *>(widget);
     const bool isFileMenu = fileMenu != nullptr;
     const auto *exportMenu = dynamic_cast<const ExportMenu *>(widget);
+    const bool isTabContextMenu = widget && widget->property("uiTabContextMenu").toBool();
+    const bool centerMenuItemText = widget && widget->property("uiMenuItemTextCentered").toBool();
     QRect menuItemRect = item->rect;
     if (fileMenu) {
         menuItemRect.setWidth(qMin(menuItemRect.width(), fileMenuItemWidth(*fileMenu, item->font)));
@@ -357,7 +376,9 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
     const MenuItemText text = menuItemText(item->text);
     const int textLeftInset = isFileMenu ? Metrics::MENU_FILE_TEXT_LEFT_INSET
                                          : (exportMenu ? Metrics::MENU_EXPORT_TEXT_LEFT_INSET
-                                                       : Metrics::MENU_TEXT_LEFT_INSET);
+                                                       : (isTabContextMenu
+                                                              ? Metrics::TAB_CONTEXT_MENU_TEXT_LEFT_INSET
+                                                              : Metrics::MENU_TEXT_LEFT_INSET));
     const int textRightInset = isFileMenu ? Metrics::MENU_FILE_TEXT_RIGHT_INSET
                                           : (exportMenu ? Metrics::MENU_EXPORT_TEXT_RIGHT_INSET
                                                         : Metrics::MENU_TEXT_RIGHT_INSET);
@@ -371,7 +392,11 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
     const QColor textColor = enabled ? colors.primaryText : colors.disabledText;
     painter->setPen(textColor);
     if (text.shortcut.isEmpty()) {
-        painter->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft, text.label);
+        if (centerMenuItemText) {
+            painter->drawText(menuItemRect, Qt::AlignCenter, text.label);
+        } else {
+            painter->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft, text.label);
+        }
     } else {
         QFont shortcutFont = menuShortcutFont(item->font);
         const QFontMetrics shortcutMetrics(shortcutFont);
@@ -424,6 +449,14 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
 }
 
 int UI::AppStyle::pixelMetric(const PixelMetric metric, const QStyleOption *option, const QWidget *widget) const {
+    if (widget && widget->property("uiFileAssociationCheckBox").toBool() &&
+        (metric == PM_IndicatorHeight || metric == PM_IndicatorWidth)) {
+        return Metrics::FILE_ASSOCIATION_CHECKBOX_INDICATOR_SIZE;
+    }
+    if (widget && widget->property("uiConsoleScrollBar").toBool() &&
+        metric == PM_ScrollBarExtent) {
+        return Metrics::CONSOLE_SCROLLBAR_EXTENT;
+    }
     if (widget && widget->property("uiDocumentListScrollBar").toBool()) {
         if (metric == PM_ScrollBarExtent) {
             return Metrics::DOCUMENT_LIST_SCROLLBAR_WIDTH;
@@ -480,11 +513,35 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
         return;
     }
     const auto& colors = *currentPalette_;
-    const bool modalButton = widget && widget->property("uiModalButton").toBool();
-    if (modalButton && (element == PE_FrameFocusRect || element == PE_FrameButtonBevel)) {
+    const bool panelActionButton = isFramelessPanelActionButton(widget);
+    const bool fileAssociationCheckBox =
+        widget && widget->property("uiFileAssociationCheckBox").toBool();
+    if (widget && widget->property("uiConsoleEditor").toBool() && element == PE_Frame) {
+        const qreal halfBorder = Metrics::CONSOLE_EDITOR_BORDER_WIDTH * Metrics::HALF_PIXEL;
+        const QColor borderColor = option->state & State_HasFocus ? colors.accent : colors.panelBorder;
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(QPen(borderColor, Metrics::CONSOLE_EDITOR_BORDER_WIDTH));
+        painter->setBrush(colors.mainWidgetBackground);
+        painter->drawRoundedRect(QRectF(option->rect).adjusted(halfBorder, halfBorder,
+                                                               -halfBorder, -halfBorder),
+                                 Metrics::CONSOLE_EDITOR_RADIUS, Metrics::CONSOLE_EDITOR_RADIUS);
+        painter->restore();
         return;
     }
-    if (modalButton && element == PE_PanelButtonCommand) {
+    if (panelActionButton && (element == PE_FrameFocusRect || element == PE_FrameButtonBevel)) {
+        return;
+    }
+    if (fileAssociationCheckBox && element == PE_FrameFocusRect) {
+        return;
+    }
+    if (widget && widget->property("uiSettingsCheckBox").toBool() && element == PE_FrameFocusRect) {
+        return;
+    }
+    if (widget && widget->property("uiSettingsInput").toBool() && element == PE_FrameFocusRect) {
+        return;
+    }
+    if (panelActionButton && element == PE_PanelButtonCommand) {
         const bool enabled = option->state & State_Enabled;
         const bool hovered = option->state & State_MouseOver;
         const bool pressed = option->state & State_Sunken;
@@ -518,7 +575,7 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
     }
     if (widget && widget->property("uiSettingsSeparator").toBool() && element == PE_Frame) {
         painter->save();
-        painter->setPen(colors.panelSeparator);
+        painter->setPen(QPen(colors.panelSeparator, Metrics::SETTINGS_SEPARATOR_WIDTH));
         painter->drawLine(option->rect.center().x(), option->rect.top(),
                           option->rect.center().x(), option->rect.bottom());
         painter->restore();
@@ -557,6 +614,82 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
                                                                -Metrics::SETTINGS_BORDER_HALF_PIXEL),
                                          Metrics::SETTINGS_INPUT_RADIUS,
                                          Metrics::SETTINGS_INPUT_RADIUS);
+        painter->restore();
+        return;
+    }
+    if (widget && widget->property("uiSettingsComboPopup").toBool() &&
+        element == PE_FrameFocusRect) {
+        return;
+    }
+    if (widget && widget->property("uiSettingsComboPopupSurface").toBool() &&
+        (element == PE_Widget || element == PE_Frame || element == PE_PanelMenu)) {
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(colors.panelBorder);
+        painter->setBrush(colors.panelBackground);
+        painter->drawRoundedRect(QRectF(option->rect).adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL,
+                                                               -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL),
+                                 Metrics::MENU_RADIUS, Metrics::MENU_RADIUS);
+        painter->restore();
+        return;
+    }
+    if (widget && widget->property("uiSettingsComboPopup").toBool() &&
+        element == PE_PanelItemViewItem) {
+        if (option->state & (State_Selected | State_MouseOver)) {
+            const QColor background = option->state & State_Selected
+                                          ? colors.accent
+                                          : colors.surfaceHover;
+            drawButtonPanel(*painter, option->rect.adjusted(Metrics::MENU_HOVER_HORIZONTAL_INSET,
+                                                            Metrics::ZERO_INSET,
+                                                            -Metrics::MENU_HOVER_HORIZONTAL_INSET,
+                                                            -Metrics::ZERO_INSET),
+                            background, Metrics::BUTTON_RADIUS, false);
+        }
+        return;
+    }
+    if (widget && widget->property("uiSettingsComboPopup").toBool() && element == PE_Widget) {
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(colors.panelBackground);
+        painter->drawRoundedRect(QRectF(option->rect).adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL,
+                                                               -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL),
+                                 Metrics::MENU_RADIUS, Metrics::MENU_RADIUS);
+        painter->restore();
+        return;
+    }
+    if (fileAssociationCheckBox && element == PE_IndicatorCheckBox) {
+        const QRectF indicator = QRectF(option->rect).adjusted(Metrics::HALF_PIXEL,
+                                                               Metrics::HALF_PIXEL,
+                                                               -Metrics::HALF_PIXEL,
+                                                               -Metrics::HALF_PIXEL);
+        const bool enabled = option->state & State_Enabled;
+        const bool checked = option->state & State_On;
+        const bool highlighted = option->state & (State_MouseOver | State_HasFocus);
+        const QColor borderColor = !enabled ? colors.disabledText
+                                            : (checked || highlighted ? colors.accent
+                                                                      : colors.primaryText);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(QPen(borderColor, Metrics::SETTINGS_BORDER_STROKE_WIDTH));
+        painter->setBrush(checked ? colors.accent
+                                  : (highlighted ? colors.surfaceHover : colors.panelBackground));
+        painter->drawRoundedRect(indicator, Metrics::SETTINGS_INDICATOR_RADIUS,
+                                 Metrics::SETTINGS_INDICATOR_RADIUS);
+        if (checked) {
+            QPainterPath checkMark;
+            checkMark.moveTo(indicator.left() + Metrics::SETTINGS_CHECK_MARK_FIRST_POINT_OFFSET,
+                             indicator.center().y());
+            checkMark.lineTo(indicator.left() + Metrics::SETTINGS_CHECK_MARK_SECOND_POINT_OFFSET,
+                             indicator.bottom() - Metrics::SETTINGS_CHECK_MARK_VERTICAL_INSET);
+            checkMark.lineTo(indicator.right() - Metrics::SETTINGS_CHECK_MARK_HORIZONTAL_END_INSET,
+                             indicator.top() + Metrics::SETTINGS_CHECK_MARK_VERTICAL_INSET);
+            painter->setPen(QPen(enabled ? colors.highlightedText : colors.disabledText,
+                                 Metrics::SETTINGS_CHECK_MARK_STROKE_WIDTH, Qt::SolidLine,
+                                 Qt::RoundCap, Qt::RoundJoin));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawPath(checkMark);
+        }
         painter->restore();
         return;
     }
@@ -679,7 +812,10 @@ QRect UI::AppStyle::subControlRect(const ComplexControl control, const QStyleOpt
                                                            scrollBar->sliderPosition,
                                                            bounds.height() - handleLength,
                                                            scrollBar->upsideDown);
-        const QRect handle(bounds.center().x() - Metrics::DOCUMENT_LIST_SCROLLBAR_THUMB_WIDTH / Metrics::VERTICAL_CENTER_DIVISOR,
+        const int handleLeft = bounds.left() +
+                               (bounds.width() - Metrics::DOCUMENT_LIST_SCROLLBAR_THUMB_WIDTH) /
+                                   Metrics::VERTICAL_CENTER_DIVISOR;
+        const QRect handle(handleLeft,
                            bounds.top() + handlePosition, Metrics::DOCUMENT_LIST_SCROLLBAR_THUMB_WIDTH,
                            handleLength);
 
@@ -745,10 +881,14 @@ void UI::AppStyle::drawComplexControl(const ComplexControl control, const QStyle
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setPen(Qt::NoPen);
-        painter->setBrush(colors.panelBackground);
+        painter->setBrush(widget->property("uiConsoleScrollBar").toBool()
+                              ? colors.mainWidgetBackground
+                              : colors.panelBackground);
         painter->drawRect(scrollBar->rect);
-        const QRect track(scrollBar->rect.center().x() -
-                              Metrics::DOCUMENT_LIST_SCROLLBAR_TRACK_WIDTH / Metrics::VERTICAL_CENTER_DIVISOR,
+        const int trackLeft = scrollBar->rect.left() +
+                              (scrollBar->rect.width() - Metrics::DOCUMENT_LIST_SCROLLBAR_TRACK_WIDTH) /
+                                  Metrics::VERTICAL_CENTER_DIVISOR;
+        const QRect track(trackLeft,
                           scrollBar->rect.top(), Metrics::DOCUMENT_LIST_SCROLLBAR_TRACK_WIDTH,
                           scrollBar->rect.height());
         painter->setPen(colors.panelSeparator);

@@ -2,7 +2,7 @@
 
 Requires Qt 6.4+, CMake 3.22+, and C++20.
 
-`Lib` is the reusable desktop UI library for OurPaint. It exposes the CMake target `OurPaint::UI` and does not depend on `App`. `App` is an optional demo application for testing the UI; it does not contain a modeling engine.
+`Lib` is the reusable UI library for OurPaint. It exposes the CMake target `OurPaint::UI` and supports desktop and WebAssembly builds. `AppDesktop` is the optional desktop demo application; `AppWeb` is the optional WebAssembly host. Neither demo contains a modeling engine.
 
 ## UI overview
 
@@ -24,15 +24,17 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 | --- | --- |
 | Pages and documents | `showStartPage`, `showEditorPage`, `setStartPageDocuments`, `showDocument` |
 | Tabs and editor windows | `createDocumentTab`, `renameDocumentTab`, `closeDocumentTab`, `createAndShowLightEditorWindow`, `closeLightEditorWindow` |
-| Rendering and editor state | `setMainEditorRender`, `clearMainEditorRender`, `setMainEditorDofValue`, `setLightEditorDofValue`, `setUndoRedoEnabled` |
+| Rendering and editor state | `setMainEditorRender`, `setMainEditorWindowRender`, `clearMainEditorRender`, `setMainEditorDofValue`, `setLightEditorDofValue`, `setUndoRedoEnabled` |
 | Settings and tools | `setSettings`, `setLanguage`, `setConstraintButtonsVisible`, `setToolButtonsHighlighted`, `setDocumentActionEnabled` |
 | Dialogs and notifications | `showSavePathDialog`, `showUnsavedChanges`, `showParameterInput`, `showNotification`, `hideNotification` |
 | Close handling | `approveApplicationClose`, `approveLightEditorClose` |
 
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `savePathCanceled`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
 
-Use `setMainEditorRender(QOpenGLWidget*)` and `createAndShowLightEditorWindow()` to embed OpenGL widgets. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. `setMainEditorWindowRender(QWindow*)` and `createAndShowLightEditorWindowWithRenderWindow()` are also available when a native render window is needed.
+Desktop hosts can use `setMainEditorRender(QOpenGLWidget*)`; WebAssembly builds omit that API. Both platforms can pass a window renderer through `setMainEditorWindowRender(QWindow*)`. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. The Web demo uses a `QOpenGLWindow` through this path.
 
 ## Build
 
 Detailed build instructions are available [here](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/blob/build/qt-materials/README.md).
+
+With a desktop Qt kit, the default demo target comes from `AppDesktop`. With a Qt for WebAssembly kit, CMake selects `AppWeb`; the `EMSCRIPTEN` toolchain variable enables the Web-specific `Lib` API and sources.

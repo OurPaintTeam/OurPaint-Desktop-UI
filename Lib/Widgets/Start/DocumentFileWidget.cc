@@ -164,7 +164,7 @@ void UI::DocumentFileWidget::cancelNameEdit() {
 void UI::DocumentFileWidget::showDeleteConfirmation() {
     if (!deleteConfirmationPanel_ || !deleteConfirmationPanel_->isVisible()) {
         deleteConfirmationPanel_ = new DocumentConfirmationPanel(
-            DocumentConfirmationPanel::Operation::Delete, {documentId_, {}, documentName_}, this);
+            DocumentConfirmationPanel::Operation::Delete, {.id = documentId_, .path = {}, .name = documentName_}, this);
         connect(deleteConfirmationPanel_, &DocumentConfirmationPanel::confirmed,
                 this, &DocumentFileWidget::deleteRequested);
     }

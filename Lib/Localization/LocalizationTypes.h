@@ -4,6 +4,7 @@
 namespace UI {
     enum class TextId {
         ApplicationName,
+        AboutApplicationTagline,
         LightEditorTitle,
         DocumentNamePlaceholder,
         ProjectSearchPlaceholder,
@@ -83,6 +84,12 @@ namespace UI {
         SettingsParallel,
         SettingsPerpendicular,
         SettingsTangent,
+        SettingsConcentric,
+        SettingsCollinear,
+        SettingsMidpoint,
+        SettingsQuadrants,
+        SettingsHorizontal,
+        SettingsVertical,
         SettingsSelectDirectory,
         FileOpen,
         FileCreate,

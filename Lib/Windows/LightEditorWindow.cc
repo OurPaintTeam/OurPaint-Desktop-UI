@@ -7,7 +7,9 @@
 #include "../Pages/LightEditorPage.h"
 
 #include <QCloseEvent>
+#ifndef OURPAINT_WASM
 #include <QOpenGLWidget>
+#endif
 
 UI::LightEditorWindow::LightEditorWindow(const DocumentInfo& document, QWidget *parent)
     : BaseWindow(WidgetName::LightEditorWindow, TextId::LightEditorTitle, parent),
@@ -23,14 +25,26 @@ bool UI::LightEditorWindow::isClosing() const {
 }
 
 void UI::LightEditorWindow::approveClose() {
-    closeApproved_ = true;
+    if (closing_) {
+        return;
+    }
     closing_ = true;
-    close();
+    if (!isVisible()) {
+        closeApproved_ = true;
+        close();
+        return;
+    }
+    animateWindowOpacity(0.0, [this]() {
+        closeApproved_ = true;
+        close();
+    });
 }
 
+#ifndef OURPAINT_WASM
 void UI::LightEditorWindow::setQOpenGLRender(QOpenGLWidget *renderWidget) {
     page_->setQOpenGLRender(renderWidget);
 }
+#endif
 
 void UI::LightEditorWindow::setQWindowRender(QWindow *renderWindow) {
     page_->setQWindowRender(renderWindow);
@@ -52,7 +66,9 @@ void UI::LightEditorWindow::setDocumentActionEnabled(const ActionId actionId,
 void UI::LightEditorWindow::closeEvent(QCloseEvent *event) {
     if (!closeApproved_) {
         event->ignore();
-        emit closeRequested(documentId_);
+        if (!closing_) {
+            emit closeRequested(documentId_);
+        }
         return;
     }
     closeApproved_ = false;

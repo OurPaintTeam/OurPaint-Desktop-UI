@@ -108,10 +108,18 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.page.general");
     case WidgetName::SettingsSnapPage:
         return QStringLiteral("ui.panel.settings.page.snap");
+    case WidgetName::SettingsCategoriesScrollBar:
+        return QStringLiteral("ui.panel.settings.categories.scrollBar");
+    case WidgetName::SettingsInformationScrollBar:
+        return QStringLiteral("ui.panel.settings.information.scrollBar");
     case WidgetName::SettingsScriptsDirectoryTitle:
         return QStringLiteral("ui.panel.settings.scriptsDirectory.title");
     case WidgetName::SettingsProjectsDirectoryTitle:
         return QStringLiteral("ui.panel.settings.projectsDirectory.title");
+    case WidgetName::SettingsScriptsDirectoryCard:
+        return QStringLiteral("ui.panel.settings.scriptsDirectory.card");
+    case WidgetName::SettingsProjectsDirectoryCard:
+        return QStringLiteral("ui.panel.settings.projectsDirectory.card");
     case WidgetName::SettingsScriptsPathLabel:
         return QStringLiteral("ui.panel.settings.scriptsDirectory.path");
     case WidgetName::SettingsProjectsPathLabel:
@@ -160,6 +168,12 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.constraints.automatic");
     case WidgetName::SettingsConstraintControls:
         return QStringLiteral("ui.panel.settings.constraints.controls");
+    case WidgetName::SettingsGridStepCard:
+        return QStringLiteral("ui.panel.settings.snap.grid.card");
+    case WidgetName::SettingsSnapStepCard:
+        return QStringLiteral("ui.panel.settings.snap.step.card");
+    case WidgetName::SettingsConstraintOptionsCard:
+        return QStringLiteral("ui.panel.settings.constraints.options");
     case WidgetName::SettingsCoincidentCheckBox:
         return QStringLiteral("ui.panel.settings.constraints.coincident");
     case WidgetName::SettingsRaysCheckBox:
@@ -170,6 +184,18 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.constraints.perpendicular");
     case WidgetName::SettingsTangentCheckBox:
         return QStringLiteral("ui.panel.settings.constraints.tangent");
+    case WidgetName::SettingsConcentricCheckBox:
+        return QStringLiteral("ui.panel.settings.constraints.concentric");
+    case WidgetName::SettingsCollinearCheckBox:
+        return QStringLiteral("ui.panel.settings.constraints.collinear");
+    case WidgetName::SettingsMidpointCheckBox:
+        return QStringLiteral("ui.panel.settings.constraints.midpoint");
+    case WidgetName::SettingsQuadrantsCheckBox:
+        return QStringLiteral("ui.panel.settings.constraints.quadrants");
+    case WidgetName::SettingsHorizontalCheckBox:
+        return QStringLiteral("ui.panel.settings.constraints.horizontal");
+    case WidgetName::SettingsVerticalCheckBox:
+        return QStringLiteral("ui.panel.settings.constraints.vertical");
     case WidgetName::DocumentDeleteConfirmationPanel:
         return QStringLiteral("ui.panel.documentDeleteConfirmation");
     case WidgetName::DocumentSaveConfirmationPrompt:
@@ -192,6 +218,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.fileAssociation.prompt");
     case WidgetName::FileAssociationDontAskAgainCheckBox:
         return QStringLiteral("ui.panel.fileAssociation.dontAskAgain");
+    case WidgetName::FileAssociationDontAskAgainLabel:
+        return QStringLiteral("ui.panel.fileAssociation.dontAskAgain.label");
     case WidgetName::FileAssociationRegisterButton:
         return QStringLiteral("ui.panel.fileAssociation.register");
     case WidgetName::FileAssociationNotNowButton:
@@ -200,6 +228,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.tooltip.constraint");
     case WidgetName::ConstraintToolTipPreview:
         return QStringLiteral("ui.tooltip.constraint.preview");
+    case WidgetName::ConstraintToolTipContent:
+        return QStringLiteral("ui.tooltip.constraint.content");
     case WidgetName::ConstraintToolTipName:
         return QStringLiteral("ui.tooltip.constraint.name");
     case WidgetName::ConstraintToolTipDescription:
@@ -218,6 +248,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.categories");
     case WidgetName::SettingsInformation:
         return QStringLiteral("ui.panel.settings.information");
+    case WidgetName::ConstructionTreeScrollBar:
+        return QStringLiteral("ui.panel.constructionTree.scrollBar");
     case WidgetName::ConstructionTreePanel:
         return QStringLiteral("ui.panel.constructionTree");
     case WidgetName::ConstructionTree:
@@ -226,6 +258,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.console");
     case WidgetName::Console:
         return QStringLiteral("ui.panel.console.view");
+    case WidgetName::ConsoleScrollBar:
+        return QStringLiteral("ui.panel.console.scrollBar");
     case WidgetName::FileMenu:
         return QStringLiteral("ui.menu.file");
     case WidgetName::ExportMenu:

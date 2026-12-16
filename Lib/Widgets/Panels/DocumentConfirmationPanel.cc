@@ -43,11 +43,15 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
     }
     promptLabel_->setWordWrap(operation_ != Operation::Delete);
     promptLabel_->setTextFormat(Qt::PlainText);
-    centralLayout()->addWidget(promptLabel_, operation_ == Operation::Delete ? 0 : 1);
+    centralLayout()->addWidget(promptLabel_);
     if (operation_ == Operation::SavePath) {
         addPathInput();
     }
     auto *yes = addButtons(TextId::ConfirmYes, TextId::ConfirmNo);
+    if (operation_ == Operation::SavePath) {
+        yes->setDefault(true);
+        yes->setFocus(Qt::OtherFocusReason);
+    }
     connect(yes, &QPushButton::clicked, this, &DocumentConfirmationPanel::confirm);
     updatePrompt();
 }
@@ -56,6 +60,8 @@ void UI::DocumentConfirmationPanel::setValidationError(const QString& message) {
     if (errorLabel_) {
         errorLabel_->setText(message);
         errorLabel_->show();
+        const int panelHeight = qMax(Metrics::SAVE_AS_DIALOG_HEIGHT, layout()->sizeHint().height());
+        setFixedSize(width(), panelHeight);
         present();
     }
 }

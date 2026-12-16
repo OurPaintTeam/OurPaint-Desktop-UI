@@ -15,7 +15,9 @@
 
 #include <memory>
 
+#ifndef OURPAINT_WASM
 class QOpenGLWidget;
+#endif
 class QWindow;
 
 namespace UI {
@@ -42,9 +44,11 @@ namespace UI {
         void setConstraintButtonsVisible(QVector<ConstraintType> constraints, bool visible);
         void setToolButtonsHighlighted(QVector<SketchAction> actions, bool highlighted);
         void setSettings(const SettingsData& settings);
+#ifndef OURPAINT_WASM
         // Transfers ownership to the UI. The UI deletes the render when replaced, cleared, or
         // when its window is destroyed; the caller must not delete it after this call.
         void setMainEditorRender(QOpenGLWidget *renderWidget);
+#endif
         void setMainEditorWindowRender(QWindow *renderWindow);
         void clearMainEditorRender();
         void setMainEditorDofValue(quint64 value);
@@ -59,9 +63,11 @@ namespace UI {
         void hideNotification();
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
         void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
+#ifndef OURPAINT_WASM
         // Transfers ownership to the UI. The UI deletes the render when replaced or when its
         // window is destroyed; the caller must not delete it after this call.
         void createAndShowLightEditorWindow(const DocumentInfo& document, QOpenGLWidget *renderWidget);
+#endif
         void createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
                                                            QWindow *renderWindow);
         void closeLightEditorWindow(DocumentID documentId);

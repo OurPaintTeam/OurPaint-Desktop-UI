@@ -39,7 +39,7 @@ namespace UI {
         QWidget *createSnapSettingsPage();
         void browseForDirectory(SettingsField field, QLabel *pathLabel);
         QCheckBox *createFlag(SettingsField field, WidgetName name, TextId text,
-                              QWidget *parent, QWidget *dependent = nullptr);
+                              QWidget *parent, QWidget *dependent = nullptr, bool card = true);
         void commitChange(SettingsField field);
 
         struct FlagControl {

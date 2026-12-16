@@ -14,10 +14,11 @@ UI::AboutApplicationPanel::AboutApplicationPanel(QWidget *parent)
     setWidgetName(*this, WidgetName::AboutApplicationPanel);
     resize(Metrics::ABOUT_PANEL_WIDTH, Metrics::ABOUT_PANEL_HEIGHT);
 
-    auto *applicationName = new QLabel;
-    setWidgetName(*applicationName, WidgetName::AboutApplicationContent);
-    applicationName->setAlignment(Qt::AlignCenter);
-    applicationName->setFont(AppTheme::font(TypographyRole::DisplayTitle));
-    TranslationManager::instance().registerLabel(*applicationName, TextId::ApplicationName);
-    centralLayout()->addWidget(applicationName, 1);
+    auto *taglineLabel = new QLabel;
+    setWidgetName(*taglineLabel, WidgetName::AboutApplicationContent);
+    taglineLabel->setAlignment(Qt::AlignCenter);
+    taglineLabel->setWordWrap(true);
+    taglineLabel->setFont(AppTheme::font(TypographyRole::DisplayTitle));
+    TranslationManager::instance().registerLabel(*taglineLabel, TextId::AboutApplicationTagline);
+    centralLayout()->addWidget(taglineLabel, 1);
 }

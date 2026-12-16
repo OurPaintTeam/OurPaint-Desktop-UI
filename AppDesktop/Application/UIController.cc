@@ -1,5 +1,7 @@
 #include "UIController.h"
 
+#include "Widgets/Panels/FileAssociationPanel.h"
+
 #include <Actions/ActionCatalog.h>
 #include <Appearance/AppTheme.h>
 #include <Controls/WidgetName.h>
@@ -11,6 +13,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QStringList>
 #include <QUuid>
@@ -23,8 +26,15 @@
 namespace {
     constexpr int MAX_DOCUMENT_NAME_LENGTH = 200;
     constexpr int UNTITLED_UUID_PREFIX_LENGTH = 8;
+    constexpr qint32 MIN_INITIAL_DOF = 1;
+    constexpr qint32 MAX_INITIAL_DOF_EXCLUSIVE = 101;
     constexpr qsizetype FIRST_APPLICATION_ARGUMENT_INDEX = 1;
     constexpr quint64 FIRST_DUPLICATE_NAME_SUFFIX = 2;
+
+    quint64 randomDofValue() {
+        return static_cast<quint64>(QRandomGenerator::global()->bounded(
+            MIN_INITIAL_DOF, MAX_INITIAL_DOF_EXCLUSIVE));
+    }
 
     QString exportExtension(const UI::ActionId action) {
         switch (action) {
@@ -50,7 +60,7 @@ AppUI::UIController::UIController()
     QObject::connect(&uiManager_, &UI::UIManager::actionRequested,
                      this, &UIController::handleActionRequest);
     QObject::connect(&uiManager_, &UI::UIManager::startPageShown, &uiManager_, [this]() {
-        uiManager_.setStartPageDocuments(documents_);
+        uiManager_.setStartPageDocuments(startPageDocumentInfos());
     });
     QObject::connect(&uiManager_, &UI::UIManager::activeDocumentChanged, this,
                      &UIController::handleMainActiveDocumentChanged);
@@ -97,11 +107,11 @@ void AppUI::UIController::start() {
     for (int id = 1; id <= DEMO_DOCUMENT_COUNT; ++id) {
         const auto documentId = static_cast<UI::DocumentID>(id);
         documents_.append({documentId, QStringLiteral("Path/%1").arg(id),
-                           QStringLiteral("name %1").arg(id)});
+                           QStringLiteral("name %1").arg(id), randomDofValue()});
     }
     nextDocumentId_ = DEMO_DOCUMENT_COUNT + 1;
 
-    uiManager_.setStartPageDocuments(documents_);
+    uiManager_.setStartPageDocuments(startPageDocumentInfos());
     uiManager_.showStartPage();
 
     const QStringList arguments = QCoreApplication::arguments();
@@ -141,10 +151,11 @@ void AppUI::UIController::setDofValue(const quint64 value) {
 }
 
 void AppUI::UIController::setDofValue(const UI::DocumentID documentId, const quint64 value) {
-    if (!isOpen(documentId)) {
+    auto document = findDocument(documentId);
+    if (!isOpen(documentId) || document == documents_.end()) {
         return;
     }
-    documentDof_.insert(documentId, value);
+    document->dof = value;
     if (mainEditorDocumentIds_.contains(documentId)) {
         if (activeMainDocumentId_ == documentId) {
             uiManager_.setMainEditorDofValue(value);
@@ -196,7 +207,7 @@ bool AppUI::UIController::reportDocumentSaveResult(const UI::DocumentID document
     if (unchangedSinceSaveStarted) {
         documentRevisions_[documentId].saved = save.documentRevision;
     }
-    uiManager_.setStartPageDocuments(documents_);
+    uiManager_.setStartPageDocuments(startPageDocumentInfos());
     if (unchangedSinceSaveStarted) {
         finishCloseIntent(documentId, save.closeIntent);
     } else if (save.closeIntent != CloseIntent::None) {
@@ -210,7 +221,8 @@ void AppUI::UIController::handleMainActiveDocumentChanged(const UI::DocumentID d
         return;
     }
     activeMainDocumentId_ = documentId;
-    uiManager_.setMainEditorDofValue(documentDof_.value(documentId));
+    const auto document = findDocument(documentId);
+    uiManager_.setMainEditorDofValue(document == documents_.end() ? 0 : document->dof.value_or(0));
     publishDocumentActionState(documentId);
     emit activeDocumentChanged(documentId);
 }
@@ -358,9 +370,12 @@ void AppUI::UIController::handleToolActivatedForDocument(const UI::DocumentID do
     notifyUser(UI::TextId::NotificationToolSelected, toolName);
 
     const auto *constraint = std::get_if<UI::ConstraintType>(&action);
-    if (constraint && std::find(UI::DISTANCE_CONSTRAINT_TYPES.cbegin(),
-                                UI::DISTANCE_CONSTRAINT_TYPES.cend(), *constraint) !=
-                          UI::DISTANCE_CONSTRAINT_TYPES.cend()) {
+    const bool needsParameterInput = constraint &&
+        (*constraint == UI::ConstraintType::Angle ||
+         std::find(UI::DISTANCE_CONSTRAINT_TYPES.cbegin(),
+                   UI::DISTANCE_CONSTRAINT_TYPES.cend(), *constraint) !=
+             UI::DISTANCE_CONSTRAINT_TYPES.cend());
+    if (needsParameterInput) {
         if (isOpen(documentId)) {
             uiManager_.showParameterInput(documentId, *constraint);
         }
@@ -432,6 +447,14 @@ QVector<UI::DocumentInfo>::iterator AppUI::UIController::findDocument(const UI::
     return std::find_if(documents_.begin(), documents_.end(), [documentId](const auto& document) {
         return document.id == documentId;
     });
+}
+
+QVector<UI::DocumentInfo> AppUI::UIController::startPageDocumentInfos() const {
+    QVector<UI::DocumentInfo> documentInfos = documents_;
+    for (auto& document : documentInfos) {
+        document.dof.reset();
+    }
+    return documentInfos;
 }
 
 bool AppUI::UIController::isOpen(const UI::DocumentID documentId) const {
@@ -538,7 +561,7 @@ bool AppUI::UIController::addDocument(const QString& name, const QString& path) 
         return false;
     }
 
-    const UI::DocumentInfo document{nextDocumentId_++, path, name};
+    const UI::DocumentInfo document{nextDocumentId_++, path, name, randomDofValue()};
     documents_.append(document);
     ensureMainRenderer();
     mainEditorDocumentIds_.insert(document.id);
@@ -688,7 +711,7 @@ void AppUI::UIController::handleLightEditorCloseRequested(const UI::DocumentID d
         return;
     }
     if (!isDocumentModified(documentId)) {
-        uiManager_.approveLightEditorClose(documentId);
+        returnDocumentToMain(documentId);
         return;
     }
     requestCloseConfirmation(documentId, CloseIntent::LightEditor);
@@ -717,7 +740,7 @@ void AppUI::UIController::finishCloseIntent(const UI::DocumentID documentId,
         closeDocumentNow(documentId);
         return;
     case CloseIntent::LightEditor:
-        uiManager_.approveLightEditorClose(documentId);
+        returnDocumentToMain(documentId);
         return;
     case CloseIntent::Application:
         if (applicationClosePending_ && !applicationCloseQueue_.isEmpty() &&
@@ -843,11 +866,10 @@ void AppUI::UIController::deleteDocument(const UI::DocumentID documentId) {
     const QString documentName = document->name;
     mainEditorDocumentIds_.remove(documentId);
     documents_.erase(document);
-    documentDof_.remove(documentId);
     if (!lightEditorDocumentIds_.contains(documentId)) {
         documentRevisions_.remove(documentId);
     }
-    uiManager_.setStartPageDocuments(documents_);
+    uiManager_.setStartPageDocuments(startPageDocumentInfos());
     uiManager_.closeDocumentTab(documentId);
     uiManager_.closeLightEditorWindow(documentId);
     if (activeMainDocumentId_ == documentId) {
@@ -881,7 +903,7 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
     lightRenderers_.insert(documentId, renderer);
     lightEditorDocumentIds_.insert(documentId);
     uiManager_.createAndShowLightEditorWindow(*document, renderer);
-    uiManager_.setLightEditorDofValue(documentId, documentDof_.value(documentId));
+    uiManager_.setLightEditorDofValue(documentId, document->dof.value_or(0));
     publishDocumentActionState(documentId);
 }
 

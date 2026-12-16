@@ -52,9 +52,11 @@ QVBoxLayout *UI::WorkspaceWidget::headerLayout() const {
     return headerLayout_;
 }
 
+#ifndef OURPAINT_WASM
 void UI::WorkspaceWidget::setQOpenGLRender(QOpenGLWidget *renderWidget) {
     painterWidget_->setQOpenGLRender(renderWidget);
 }
+#endif
 
 void UI::WorkspaceWidget::clearRender() {
     painterWidget_->clearRender();

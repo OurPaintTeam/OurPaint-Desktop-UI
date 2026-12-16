@@ -18,6 +18,7 @@
             <source>OurPaint</source>
             <translation>OurPaint</translation>
         </message>
+        <message><source>OurPaint - the best CAD system in the world</source><translation>OurPaint - самый лучший САПР в мире</translation></message>
         <message>
             <source>OurPaint Light Editor</source>
             <translation>OurPaint — Лёгкий редактор</translation>
@@ -38,6 +39,15 @@
         <message><source>Full path</source><translation>Полный путь</translation></message>
         <message><source>Enter a valid writable .ourp file path.</source><translation>Укажите корректный путь к доступному для записи файлу .ourp.</translation></message>
         <message><source>Parameter</source><translation>Параметр</translation></message>
+        <message><source>Name</source><translation>Имя</translation></message>
+        <message><source>Value</source><translation>Значение</translation></message>
+        <message><source>Sketch %1</source><translation>Эскиз %1</translation></message>
+        <message><source>Primitives</source><translation>Примитивы</translation></message>
+        <message><source>Constraints</source><translation>Ограничения</translation></message>
+        <message><source>Type</source><translation>Тип</translation></message>
+        <message><source>ID</source><translation>ID</translation></message>
+        <message><source>X</source><translation>X</translation></message>
+        <message><source>Y</source><translation>Y</translation></message>
         <message><source>Apply</source><translation>Применить</translation></message>
         <message><source>Cancel</source><translation>Отмена</translation></message>
         <message><source>Shortcut</source><translation>Шорткат</translation></message>
@@ -105,6 +115,7 @@
         <message><source>Snap step</source><translation>Шаг привязки</translation></message>
         <message><source>Automatic constraints</source><translation>Автоматические ограничения</translation></message>
         <message><source>Rays</source><translation>Лучи</translation></message>
+        <message><source>Quadrants</source><translation>Квадранты</translation></message>
         <message><source>Select directory</source><translation>Выберите папку</translation></message>
         <message><source>Open file</source><translation>Открыть файл</translation></message>
         <message><source>Create file</source><translation>Создать файл</translation></message>

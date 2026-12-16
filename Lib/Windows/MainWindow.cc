@@ -12,11 +12,18 @@
 #include <QCloseEvent>
 #include <QDir>
 #include <QFileDialog>
+#ifndef OURPAINT_WASM
 #include <QOpenGLWidget>
+#endif
 #include <QStandardPaths>
 #include <QResizeEvent>
 
 #include <utility>
+
+namespace {
+    constexpr qint32 EDITOR_FIRST_FRAME_TIMEOUT_MS = 3000;
+    constexpr qint32 EDITOR_REVEAL_RETRY_INTERVAL_MS = 50;
+}
 
 UI::MainWindow::MainWindow(QWidget *parent)
     : BaseWindow(WidgetName::MainWindow, TextId::ApplicationName, parent),
@@ -30,6 +37,17 @@ UI::MainWindow::MainWindow(QWidget *parent)
     connect(actions_, &ActionSystem::actionRequested, this, &MainWindow::routeAction);
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
     connect(editorPage_, &EditorPage::documentTabsEmpty, this, &MainWindow::showStartPage);
+    editorRevealTimeout_.setSingleShot(true);
+    connect(&editorRevealTimeout_, &QTimer::timeout, this, [this]() {
+        if (!editorRevealPending_) {
+            return;
+        }
+        if (!isPageCurrent(editorPage_)) {
+            editorRevealTimeout_.start(EDITOR_REVEAL_RETRY_INTERVAL_MS);
+            return;
+        }
+        revealEditorPage();
+    });
 }
 
 void UI::MainWindow::dispatchAction(ActionRequest request) {
@@ -70,14 +88,15 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
 }
 
 void UI::MainWindow::showStartPage() {
+    editorRevealPending_ = false;
+    editorRevealTimeout_.stop();
     setCurrentPage(startPage_);
     emit startPageShown();
     present();
 }
 
 void UI::MainWindow::showEditorPage() {
-    setCurrentPage(editorPage_);
-    present();
+    presentEditorPage();
 }
 
 void UI::MainWindow::setStartPageDocuments(const QVector<DocumentInfo>& documents) {
@@ -90,14 +109,12 @@ void UI::MainWindow::renameStartPageDocument(const DocumentID documentId, const 
 
 void UI::MainWindow::showDocument(const DocumentInfo& document) {
     editorPage_->openDocument(document);
-    setCurrentPage(editorPage_);
-    present();
+    presentEditorPage();
 }
 
 void UI::MainWindow::createDocumentTab(const DocumentInfo& document) {
     editorPage_->createDocumentTab(document);
-    setCurrentPage(editorPage_);
-    present();
+    presentEditorPage();
 }
 
 void UI::MainWindow::updateDocumentTabInfo(const DocumentInfo& document) {
@@ -128,16 +145,43 @@ void UI::MainWindow::setSettings(const SettingsData& settings) {
     scriptsDirectory_ = settings.defaultScriptsDirectory();
 }
 
+#ifndef OURPAINT_WASM
 void UI::MainWindow::setMainEditorRender(QOpenGLWidget *renderWidget) {
+    if (mainEditorRender_) {
+        disconnect(mainEditorRender_, &QOpenGLWidget::frameSwapped,
+                   this, &MainWindow::revealEditorPage);
+    }
+    mainEditorRender_ = renderWidget;
     editorPage_->setQOpenGLRender(renderWidget);
+    if (mainEditorRender_) {
+        connect(mainEditorRender_, &QOpenGLWidget::frameSwapped,
+                this, &MainWindow::revealEditorPage);
+    }
 }
+#endif
 
 void UI::MainWindow::clearMainEditorRender() {
+#ifndef OURPAINT_WASM
+    if (mainEditorRender_) {
+        disconnect(mainEditorRender_, &QOpenGLWidget::frameSwapped,
+                   this, &MainWindow::revealEditorPage);
+    }
+    mainEditorRender_.clear();
+#endif
     editorPage_->clearRender();
+    revealEditorPage();
 }
 
 void UI::MainWindow::setMainEditorWindowRender(QWindow *renderWindow) {
+#ifndef OURPAINT_WASM
+    if (mainEditorRender_) {
+        disconnect(mainEditorRender_, &QOpenGLWidget::frameSwapped,
+                   this, &MainWindow::revealEditorPage);
+    }
+    mainEditorRender_.clear();
+#endif
     editorPage_->setQWindowRender(renderWindow);
+    revealEditorPage();
 }
 
 void UI::MainWindow::setDofValue(const quint64 value) {
@@ -176,8 +220,19 @@ void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId,
 }
 
 void UI::MainWindow::approveClose() {
-    closeApproved_ = true;
-    close();
+    if (closeAnimationRunning_) {
+        return;
+    }
+    closeAnimationRunning_ = true;
+    if (!isVisible()) {
+        closeApproved_ = true;
+        close();
+        return;
+    }
+    animateWindowOpacity(0.0, [this]() {
+        closeApproved_ = true;
+        close();
+    });
 }
 
 void UI::MainWindow::resizeEvent(QResizeEvent *event) {
@@ -193,13 +248,43 @@ void UI::MainWindow::positionNotification() {
                               height() - notificationToast_->height() - Metrics::NOTIFICATION_CORNER_MARGIN);
 }
 
+void UI::MainWindow::presentEditorPage() {
+#ifndef OURPAINT_WASM
+    const bool waitForFirstFrame = mainEditorRender_ && !mainEditorRender_->isValid();
+#else
+    const bool waitForFirstFrame = false;
+#endif
+    editorRevealPending_ = waitForFirstFrame;
+    if (waitForFirstFrame) {
+        editorRevealTimeout_.start(EDITOR_FIRST_FRAME_TIMEOUT_MS);
+    } else {
+        editorRevealTimeout_.stop();
+    }
+
+    setCurrentPage(editorPage_, !waitForFirstFrame);
+    present(!waitForFirstFrame);
+}
+
+void UI::MainWindow::revealEditorPage() {
+    if (!editorRevealPending_ || !isPageCurrent(editorPage_)) {
+        return;
+    }
+
+    editorRevealPending_ = false;
+    editorRevealTimeout_.stop();
+    animateWindowOpacity(1.0);
+}
+
 void UI::MainWindow::closeEvent(QCloseEvent *event) {
     if (!closeApproved_) {
         event->ignore();
-        emit closeRequested();
+        if (!closeAnimationRunning_) {
+            emit closeRequested();
+        }
         return;
     }
     closeApproved_ = false;
+    closeAnimationRunning_ = false;
     const bool closingEditorPage = isPageCurrent(editorPage_);
     BaseWindow::closeEvent(event);
     if (closingEditorPage && event->isAccepted()) {

@@ -35,6 +35,8 @@ UI::UnsavedChangesPanel::UnsavedChangesPanel(const DocumentInfo& document, QWidg
         auto *button = new QPushButton(this);
         assignObjectName(*button, objectName);
         button->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
+        button->setAttribute(Qt::WA_Hover, true);
+        button->setMouseTracking(true);
         button->setAutoDefault(false);
         TranslationManager::instance().registerButtonText(*button, textId);
         buttonLayout->addWidget(button);

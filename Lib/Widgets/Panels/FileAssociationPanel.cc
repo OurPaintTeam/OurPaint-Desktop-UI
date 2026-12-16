@@ -18,7 +18,7 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     setWidgetName(*this, WidgetName::FileAssociationPanel);
     setResizeEnabled(false);
     setFixedSize(Metrics::FOUR_HUNDRED_TWENTY_PIXELS,
-                 Metrics::TWO_HUNDRED_FIFTY_PIXELS);
+                 Metrics::FILE_ASSOCIATION_PANEL_HEIGHT);
     setWindowModality(Qt::ApplicationModal);
     setAttribute(Qt::WA_DeleteOnClose);
 
@@ -39,13 +39,38 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     connect(&TranslationManager::instance(), &TranslationManager::languageChanged,
             prompt, updatePrompt);
     updatePrompt();
-    centralLayout()->addWidget(prompt, 1);
+    centralLayout()->addWidget(prompt);
+
+    auto *dontAskAgainRow = new QHBoxLayout;
+    dontAskAgainRow->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
+                                        Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    dontAskAgainRow->setSpacing(Metrics::CHECKBOX_LABEL_SPACING);
 
     dontAskAgain_ = new QCheckBox(this);
     setWidgetName(*dontAskAgain_, WidgetName::FileAssociationDontAskAgainCheckBox);
-    TranslationManager::instance().registerButtonText(
-        *dontAskAgain_, TextId::FileAssociationDontAskAgain);
-    centralLayout()->addWidget(dontAskAgain_);
+    dontAskAgain_->setProperty("uiFileAssociationCheckBox", true);
+    dontAskAgain_->setFixedSize(Metrics::FILE_ASSOCIATION_CHECKBOX_CONTROL_SIZE,
+                                Metrics::FILE_ASSOCIATION_CHECKBOX_CONTROL_SIZE);
+    dontAskAgain_->setAttribute(Qt::WA_Hover, true);
+    dontAskAgain_->setMouseTracking(true);
+    dontAskAgainRow->addWidget(dontAskAgain_);
+
+    auto *dontAskAgainLabel = new QLabel(this);
+    setWidgetName(*dontAskAgainLabel, WidgetName::FileAssociationDontAskAgainLabel);
+    dontAskAgainLabel->setTextFormat(Qt::PlainText);
+    dontAskAgainLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+    TranslationManager::instance().registerLabel(*dontAskAgainLabel,
+                                                 TextId::FileAssociationDontAskAgain);
+    const auto updateAccessibleName = [this]() {
+        dontAskAgain_->setAccessibleName(
+            TranslationManager::translatedText(TextId::FileAssociationDontAskAgain));
+    };
+    connect(&TranslationManager::instance(), &TranslationManager::languageChanged,
+            dontAskAgain_, updateAccessibleName);
+    updateAccessibleName();
+    dontAskAgainRow->addWidget(dontAskAgainLabel);
+    dontAskAgainRow->addStretch(1);
+    centralLayout()->addLayout(dontAskAgainRow);
 
     auto *buttonRow = new QHBoxLayout;
     buttonRow->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
@@ -56,6 +81,8 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     auto *registerButton = new QPushButton(this);
     setWidgetName(*registerButton, WidgetName::FileAssociationRegisterButton);
     registerButton->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
+    registerButton->setAttribute(Qt::WA_Hover, true);
+    registerButton->setMouseTracking(true);
     registerButton->setAutoDefault(false);
     TranslationManager::instance().registerButtonText(
         *registerButton, TextId::FileAssociationRegister);
@@ -65,12 +92,16 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     auto *notNowButton = new QPushButton(this);
     setWidgetName(*notNowButton, WidgetName::FileAssociationNotNowButton);
     notNowButton->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
+    notNowButton->setAttribute(Qt::WA_Hover, true);
+    notNowButton->setMouseTracking(true);
     notNowButton->setAutoDefault(false);
+    notNowButton->setDefault(true);
     TranslationManager::instance().registerButtonText(
         *notNowButton, TextId::FileAssociationNotNow);
     connect(notNowButton, &QPushButton::clicked, this, [this]() { choose(false); });
     buttonRow->addWidget(notNowButton);
     centralLayout()->addLayout(buttonRow);
+    notNowButton->setFocus(Qt::OtherFocusReason);
 }
 
 void UI::FileAssociationPanel::closeEvent(QCloseEvent *event) {

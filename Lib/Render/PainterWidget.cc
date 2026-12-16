@@ -1,13 +1,18 @@
 #include "PainterWidget.h"
 
+#ifndef OURPAINT_WASM
 #include "UIPainter.h"
+#endif
 
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 
-#include <QOpenGLWidget>
 #include <QVBoxLayout>
 #include <QWindow>
+
+#ifndef OURPAINT_WASM
+#include <QOpenGLWidget>
+#endif
 
 UI::PainterWidget::PainterWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::PainterBackground, parent) {
     setWidgetName(*this, WidgetName::Painter);
@@ -17,11 +22,17 @@ UI::PainterWidget::PainterWidget(QWidget *parent) : ThemePanelWidget(ThemeColorR
                                        Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     contentLayout()->setSpacing(Metrics::ZERO_SPACING);
 
+#ifndef OURPAINT_WASM
     auto *uiPainter = new UIPainter(this);
+#else
+    auto *uiPainter = new QWidget(this);
+    setWidgetName(*uiPainter, WidgetName::UiPainter);
+#endif
     renderWidget_ = uiPainter;
     contentLayout()->addWidget(uiPainter);
 }
 
+#ifndef OURPAINT_WASM
 void UI::PainterWidget::setQOpenGLRender(QOpenGLWidget *newWidget) {
     if (!newWidget || renderWidget_ == newWidget) {
         return;
@@ -33,6 +44,7 @@ void UI::PainterWidget::setQOpenGLRender(QOpenGLWidget *newWidget) {
     renderWidget_ = newWidget;
     contentLayout()->addWidget(newWidget);
 }
+#endif
 
 void UI::PainterWidget::setQWindowRender(QWindow *renderWindow) {
     if (!renderWindow || renderWindow_ == renderWindow) {

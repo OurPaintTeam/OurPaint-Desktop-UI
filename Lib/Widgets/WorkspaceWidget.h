@@ -4,7 +4,9 @@
 #include <QWidget>
 
 class QPaintEvent;
+#ifndef OURPAINT_WASM
 class QOpenGLWidget;
+#endif
 class QVBoxLayout;
 class QWindow;
 
@@ -17,7 +19,9 @@ namespace UI {
         QVBoxLayout *contentLayout() const;
         QVBoxLayout *controlsLayout() const;
         QVBoxLayout *headerLayout() const;
+#ifndef OURPAINT_WASM
         void setQOpenGLRender(QOpenGLWidget *renderWidget);
+#endif
         void setQWindowRender(QWindow *renderWindow);
         void clearRender();
 

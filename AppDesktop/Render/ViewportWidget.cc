@@ -230,6 +230,11 @@ QVector<QVector2D> Render::ViewportWidget::gridVertices() const {
 }
 
 void Render::ViewportWidget::cleanupGL() {
+    if (QOpenGLContext *glContext = context()) {
+        QObject::disconnect(glContext, &QOpenGLContext::aboutToBeDestroyed,
+                            this, &ViewportWidget::cleanupGL);
+    }
+
     const bool hasResources = shaderProgram_ || vertexBuffer_.isCreated() || vertexArray_.isCreated();
     if (!hasResources || !context() || !context()->isValid()) {
         glReady_ = false;

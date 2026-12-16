@@ -672,7 +672,7 @@ private slots:
         QSignalSpy changed(&panel, &UI::SettingsPanel::settingChanged);
         QTest::keyClick(slider, Qt::Key_Right);
         QCOMPARE(changed.count(), 1);
-        QCOMPARE(panel.getSettings().gridStep(), slider->value() / 10.0);
+        QCOMPARE(panel.getSettings().gridStep(), static_cast<double>(slider->value()));
     }
 
     void constraintRenderingSetting() {

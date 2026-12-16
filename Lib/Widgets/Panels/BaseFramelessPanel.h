@@ -10,6 +10,7 @@ class QByteArray;
 class QEvent;
 class QLabel;
 class QPaintEvent;
+class QResizeEvent;
 class QToolButton;
 class QVBoxLayout;
 class QShowEvent;
@@ -32,6 +33,7 @@ namespace UI {
 
     protected:
         void paintEvent(QPaintEvent *event) override;
+        void resizeEvent(QResizeEvent *event) override;
         void showEvent(QShowEvent *event) override;
         void changeEvent(QEvent *event) override;
         bool nativeEvent(const QByteArray& eventType, void *message, qintptr *result) override;

@@ -136,6 +136,54 @@ void UI::SettingsData::setTangentEnabled(const bool enabled) {
     tangentEnabled_ = enabled;
 }
 
+bool UI::SettingsData::concentricEnabled() const {
+    return concentricEnabled_;
+}
+
+void UI::SettingsData::setConcentricEnabled(const bool enabled) {
+    concentricEnabled_ = enabled;
+}
+
+bool UI::SettingsData::collinearEnabled() const {
+    return collinearEnabled_;
+}
+
+void UI::SettingsData::setCollinearEnabled(const bool enabled) {
+    collinearEnabled_ = enabled;
+}
+
+bool UI::SettingsData::midpointEnabled() const {
+    return midpointEnabled_;
+}
+
+void UI::SettingsData::setMidpointEnabled(const bool enabled) {
+    midpointEnabled_ = enabled;
+}
+
+bool UI::SettingsData::quadrantsEnabled() const {
+    return quadrantsEnabled_;
+}
+
+void UI::SettingsData::setQuadrantsEnabled(const bool enabled) {
+    quadrantsEnabled_ = enabled;
+}
+
+bool UI::SettingsData::horizontalEnabled() const {
+    return horizontalEnabled_;
+}
+
+void UI::SettingsData::setHorizontalEnabled(const bool enabled) {
+    horizontalEnabled_ = enabled;
+}
+
+bool UI::SettingsData::verticalEnabled() const {
+    return verticalEnabled_;
+}
+
+void UI::SettingsData::setVerticalEnabled(const bool enabled) {
+    verticalEnabled_ = enabled;
+}
+
 bool UI::SettingsData::setFlag(const SettingsField field, const bool value) {
     switch (field) {
     case SettingsField::NotificationsEnabled:
@@ -167,6 +215,24 @@ bool UI::SettingsData::setFlag(const SettingsField field, const bool value) {
         break;
     case SettingsField::TangentEnabled:
         setTangentEnabled(value);
+        break;
+    case SettingsField::ConcentricEnabled:
+        setConcentricEnabled(value);
+        break;
+    case SettingsField::CollinearEnabled:
+        setCollinearEnabled(value);
+        break;
+    case SettingsField::MidpointEnabled:
+        setMidpointEnabled(value);
+        break;
+    case SettingsField::QuadrantsEnabled:
+        setQuadrantsEnabled(value);
+        break;
+    case SettingsField::HorizontalEnabled:
+        setHorizontalEnabled(value);
+        break;
+    case SettingsField::VerticalEnabled:
+        setVerticalEnabled(value);
         break;
     default:
         return false;
@@ -210,6 +276,18 @@ QVariant UI::SettingsData::value(const SettingsField field) const {
         return perpendicularEnabled_;
     case SettingsField::TangentEnabled:
         return tangentEnabled_;
+    case SettingsField::ConcentricEnabled:
+        return concentricEnabled_;
+    case SettingsField::CollinearEnabled:
+        return collinearEnabled_;
+    case SettingsField::MidpointEnabled:
+        return midpointEnabled_;
+    case SettingsField::QuadrantsEnabled:
+        return quadrantsEnabled_;
+    case SettingsField::HorizontalEnabled:
+        return horizontalEnabled_;
+    case SettingsField::VerticalEnabled:
+        return verticalEnabled_;
     }
     return {};
 }

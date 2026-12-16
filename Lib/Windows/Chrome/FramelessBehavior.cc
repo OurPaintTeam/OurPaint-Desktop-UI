@@ -1,17 +1,39 @@
 #include "FramelessBehavior.h"
 
+#include <QApplication>
+#include <QChildEvent>
+#include <QCoreApplication>
+#include <QCursor>
 #include <QEvent>
 #include <QMouseEvent>
+#include <QTimer>
 #include <QWindow>
 
 #include <utility>
+
+namespace {
+    constexpr int CHILD_WIDGET_TRACKING_DELAY_MS = 0;
+
+    void enableMouseTrackingRecursively(QWidget *widget) {
+        if (!widget) {
+            return;
+        }
+        widget->setMouseTracking(true);
+        const auto children = widget->children();
+        for (QObject *child : children) {
+            if (QWidget *childWidget = qobject_cast<QWidget *>(child)) {
+                enableMouseTrackingRecursively(childWidget);
+            }
+        }
+    }
+}
 
 UI::FramelessBehavior::FramelessBehavior(QWidget *window, const ResizeMode resizeMode,
                                          const bool nativeFrame, const int resizeBorder, QObject *parent)
     : QObject(parent), window_(window), resizeMode_(resizeMode), resizeBorder_(resizeBorder),
       nativeFrame_(nativeFrame) {
-    if (window_) {
-        window_->installEventFilter(this);
+    if (QCoreApplication *application = QCoreApplication::instance()) {
+        application->installEventFilter(this);
     }
 }
 
@@ -24,14 +46,8 @@ void UI::FramelessBehavior::setMoveArea(QWidget *moveArea) {
     if (moveArea_ == moveArea) {
         return;
     }
-    if (moveArea_) {
-        moveArea_->removeEventFilter(this);
-    }
     moveArea_ = moveArea;
     moving_ = false;
-    if (moveArea_) {
-        moveArea_->installEventFilter(this);
-    }
 }
 
 void UI::FramelessBehavior::setMoveAreaFromChrome(const bool enabled) {
@@ -66,13 +82,13 @@ void UI::FramelessBehavior::refreshChrome() {
 
 void UI::FramelessBehavior::handleShowEvent() {
     refreshChrome();
+    enableMouseTrackingRecursively(window_);
 #ifdef Q_OS_WIN
     if (nativeFrame_) {
         applyNativeWindowStyles();
     }
 #else
     static_cast<void>(nativeFrame_);
-    installWindowHandleFilter();
 #endif
 }
 
@@ -105,20 +121,61 @@ void UI::FramelessBehavior::applyNativeWindowStyles() const {
 #endif
 
 bool UI::FramelessBehavior::eventFilter(QObject *watched, QEvent *event) {
+    if (!window_ || !event) {
+        return QObject::eventFilter(watched, event);
+    }
+
+    auto *watchedWidget = qobject_cast<QWidget *>(watched);
+    const bool belongsToWindow = watchedWidget && watchedWidget->window() == window_;
+    if (event->type() == QEvent::ChildAdded && belongsToWindow) {
+        auto *childEvent = static_cast<QChildEvent *>(event);
+        QPointer<QObject> childObject = childEvent->child();
+        if (childObject) {
+            QTimer::singleShot(CHILD_WIDGET_TRACKING_DELAY_MS, this, [this, childObject]() {
+                QWidget *childWidget = qobject_cast<QWidget *>(childObject.data());
+                if (childWidget && window_ && childWidget->window() == window_) {
+                    enableMouseTrackingRecursively(childWidget);
+                }
+            });
+        }
+    }
     if (watched == moveArea_ && handleMoveAreaEvent(event)) {
         return true;
     }
-    if (watched == window_ && resizeMode_ == ResizeMode::Manual && handleManualResizeEvent(event)) {
+    if (!belongsToWindow) {
+        return QObject::eventFilter(watched, event);
+    }
+
+    const QPoint localPosition = event->type() == QEvent::Leave || event->type() == QEvent::Enter
+                                     ? window_->mapFromGlobal(QCursor::pos())
+                                     : (event->type() == QEvent::MouseMove ||
+                                                event->type() == QEvent::MouseButtonPress ||
+                                                event->type() == QEvent::MouseButtonRelease
+                                            ? window_->mapFromGlobal(
+                                                  static_cast<QMouseEvent *>(event)->globalPosition().toPoint())
+                                            : QPoint());
+
+    if (resizeMode_ == ResizeMode::Manual && handleManualResizeEvent(event, localPosition)) {
         return true;
     }
 #ifndef Q_OS_WIN
-    if (resizeMode_ == ResizeMode::System && watched == windowHandle_ &&
-        event && event->type() == QEvent::MouseButtonPress) {
-        const auto *mouse = static_cast<QMouseEvent *>(event);
-        const Qt::Edges edges = resizeEdgesAt(mouse->position().toPoint());
-        if (mouse->button() == Qt::LeftButton && edges && windowHandle_ &&
-            windowHandle_->startSystemResize(edges)) {
-            return true;
+    if (resizeMode_ == ResizeMode::System) {
+        if (event->type() == QEvent::MouseMove || event->type() == QEvent::Enter) {
+            updateResizeCursor(localPosition);
+        } else if (event->type() == QEvent::Leave) {
+            if (!window_->rect().contains(localPosition)) {
+                window_->unsetCursor();
+            }
+        } else if (event->type() == QEvent::MouseButtonPress) {
+            auto *mouse = static_cast<QMouseEvent *>(event);
+            const Qt::Edges edges = resizeEdgesAt(localPosition);
+            if (mouse->button() == Qt::LeftButton && edges) {
+                if (QWindow *handle = window_->windowHandle();
+                    handle && handle->startSystemResize(edges)) {
+                    mouse->accept();
+                    return true;
+                }
+            }
         }
     }
 #endif
@@ -207,10 +264,14 @@ bool UI::FramelessBehavior::handleMoveAreaEvent(QEvent *event) {
             mouse->accept();
             return true;
         }
+#ifdef Q_OS_LINUX
+        return false;
+#else
         moving_ = true;
         moveOffset_ = mouse->globalPosition().toPoint() - window_->frameGeometry().topLeft();
         mouse->accept();
         return true;
+#endif
     }
     if (event->type() == QEvent::MouseMove && moving_) {
         auto *mouse = static_cast<QMouseEvent *>(event);
@@ -226,7 +287,7 @@ bool UI::FramelessBehavior::handleMoveAreaEvent(QEvent *event) {
     return false;
 }
 
-bool UI::FramelessBehavior::handleManualResizeEvent(QEvent *event) {
+bool UI::FramelessBehavior::handleManualResizeEvent(QEvent *event, const QPoint& localPosition) {
     if (!event || !window_) {
         return false;
     }
@@ -235,7 +296,7 @@ bool UI::FramelessBehavior::handleManualResizeEvent(QEvent *event) {
         if (mouse->button() != Qt::LeftButton) {
             return false;
         }
-        activeResizeEdges_ = resizeEdgesAt(mouse->position().toPoint());
+        activeResizeEdges_ = resizeEdgesAt(localPosition);
         if (!activeResizeEdges_) {
             return false;
         }
@@ -243,11 +304,15 @@ bool UI::FramelessBehavior::handleManualResizeEvent(QEvent *event) {
             mouse->accept();
             return true;
         }
+#ifdef Q_OS_LINUX
+        return false;
+#else
         resizing_ = true;
         initialGlobalPosition_ = mouse->globalPosition().toPoint();
         initialGeometry_ = window_->geometry();
         mouse->accept();
         return true;
+#endif
     }
     if (event->type() == QEvent::MouseMove) {
         auto *mouse = static_cast<QMouseEvent *>(event);
@@ -256,32 +321,18 @@ bool UI::FramelessBehavior::handleManualResizeEvent(QEvent *event) {
             mouse->accept();
             return true;
         }
-        updateResizeCursor(mouse->position().toPoint());
+        updateResizeCursor(localPosition);
+    } else if (event->type() == QEvent::Enter) {
+        updateResizeCursor(localPosition);
     } else if (event->type() == QEvent::MouseButtonRelease && resizing_) {
         resizing_ = false;
         event->accept();
         return true;
-    } else if (event->type() == QEvent::Leave && !resizing_) {
+    } else if (event->type() == QEvent::Leave && !resizing_ &&
+               !window_->rect().contains(localPosition)) {
         window_->unsetCursor();
     }
     return false;
-}
-
-void UI::FramelessBehavior::installWindowHandleFilter() {
-    if (!window_ || resizeMode_ != ResizeMode::System) {
-        return;
-    }
-    QWindow *handle = window_->windowHandle();
-    if (windowHandle_ == handle) {
-        return;
-    }
-    if (windowHandle_) {
-        windowHandle_->removeEventFilter(this);
-    }
-    windowHandle_ = handle;
-    if (windowHandle_) {
-        windowHandle_->installEventFilter(this);
-    }
 }
 
 UI::IWindowChrome *UI::FramelessBehavior::windowChrome() const {

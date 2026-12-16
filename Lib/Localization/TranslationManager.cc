@@ -202,6 +202,8 @@ namespace UI {
         switch (textId) {
         case TextId::ApplicationName:
             return QCoreApplication::translate("UI", "OurPaint");
+        case TextId::AboutApplicationTagline:
+            return QCoreApplication::translate("UI", "OurPaint - the best CAD system in the world");
         case TextId::LightEditorTitle:
             return QCoreApplication::translate("UI", "OurPaint Light Editor");
         case TextId::RecentProjects:
@@ -360,6 +362,18 @@ namespace UI {
             return QCoreApplication::translate("UI", "Perpendicular");
         case TextId::SettingsTangent:
             return QCoreApplication::translate("UI", "Tangent");
+        case TextId::SettingsConcentric:
+            return QCoreApplication::translate("UI", "Concentric");
+        case TextId::SettingsCollinear:
+            return QCoreApplication::translate("UI", "Collinear");
+        case TextId::SettingsMidpoint:
+            return QCoreApplication::translate("UI", "Midpoint");
+        case TextId::SettingsQuadrants:
+            return QCoreApplication::translate("UI", "Quadrants");
+        case TextId::SettingsHorizontal:
+            return QCoreApplication::translate("UI", "Horizontal");
+        case TextId::SettingsVertical:
+            return QCoreApplication::translate("UI", "Vertical");
         case TextId::SettingsSelectDirectory:
             return QCoreApplication::translate("UI", "Select directory");
         case TextId::FileOpen:

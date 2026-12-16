@@ -17,6 +17,7 @@ namespace UI {
     class ToolsWidget;
     class ToolNavigationWidget;
     class BaseFramelessPanel;
+    class ConsolePanel;
 
     class EditorPage final : public BaseEditorPage {
         Q_OBJECT
@@ -49,7 +50,7 @@ namespace UI {
         ToolsWidget *toolsWidget_{nullptr};
         ToolNavigationWidget *toolNavigation_{nullptr};
         BaseFramelessPanel *constructionTreePanel_{nullptr};
-        BaseFramelessPanel *consolePanel_{nullptr};
+        ConsolePanel *consolePanel_{nullptr};
         BaseFramelessPanel *aboutApplicationPanel_{nullptr};
         ActionSystem *actionSystem_{nullptr};
         QPropertyAnimation *documentTabsAnimation_{nullptr};

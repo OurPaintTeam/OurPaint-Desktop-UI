@@ -13,6 +13,8 @@
 #include <QLabel>
 #include <QPalette>
 #include <QPainter>
+#include <QRegion>
+#include <QResizeEvent>
 #include <QShowEvent>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -23,6 +25,7 @@ UI::BaseFramelessPanel::BaseFramelessPanel(const TextId title, QWidget *parent)
                                                false, Metrics::FRAMELESS_PANEL_RESIZE_BORDER, this);
     setMouseTracking(true);
     setWidgetName(*this, WidgetName::BaseFramelessPanel);
+    setProperty("uiFramelessPanel", true);
     setAttribute(Qt::WA_TranslucentBackground);
     setMinimumSize(Metrics::FRAMELESS_PANEL_MINIMUM_WIDTH, Metrics::FRAMELESS_PANEL_MINIMUM_HEIGHT);
     resize(Metrics::FRAMELESS_PANEL_DEFAULT_WIDTH, Metrics::FRAMELESS_PANEL_DEFAULT_HEIGHT);
@@ -128,8 +131,18 @@ void UI::BaseFramelessPanel::paintEvent(QPaintEvent *event) {
                             Metrics::FRAMELESS_PANEL_RADIUS, Metrics::FRAMELESS_PANEL_RADIUS);
 }
 
+void UI::BaseFramelessPanel::resizeEvent(QResizeEvent *event) {
+    QWidget::resizeEvent(event);
+#ifdef Q_OS_LINUX
+    setMask(QRegion(rect()));
+#endif
+}
+
 void UI::BaseFramelessPanel::showEvent(QShowEvent *event) {
     QWidget::showEvent(event);
+#ifdef Q_OS_LINUX
+    setMask(QRegion(rect()));
+#endif
     framelessBehavior_->handleShowEvent();
 }
 

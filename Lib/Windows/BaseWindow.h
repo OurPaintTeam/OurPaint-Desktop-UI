@@ -5,7 +5,9 @@
 
 #include <QPointer>
 
-class QParallelAnimationGroup;
+#include <functional>
+
+class QPropertyAnimation;
 class QStackedWidget;
 
 namespace UI {
@@ -17,7 +19,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        void present();
+        void present(bool animateAppearance = true);
 
     signals:
         void projectFileDropped(const QString& path);
@@ -25,7 +27,8 @@ namespace UI {
     protected:
         BaseWindow(WidgetName name, TextId title, QWidget *parent);
         void addPage(BasePage *page);
-        void setCurrentPage(BasePage *page);
+        void setCurrentPage(BasePage *page, bool fadeInAfterTransition = true);
+        void animateWindowOpacity(qreal targetOpacity, std::function<void()> finished = {});
         bool isPageCurrent(const BasePage *page) const;
         IWindowChrome *windowChrome() const override;
         void dragEnterEvent(QDragEnterEvent *event) override;
@@ -35,7 +38,9 @@ namespace UI {
         void finishPageTransition();
 
         QStackedWidget *pageStack_;
-        QPointer<QParallelAnimationGroup> pageTransition_;
+        QPointer<BasePage> pendingPage_;
+        QPointer<QPropertyAnimation> windowOpacityAnimation_;
+        bool hasBeenPresented_{false};
     };
 }
 

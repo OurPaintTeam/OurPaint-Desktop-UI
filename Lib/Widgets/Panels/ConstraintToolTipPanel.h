@@ -6,6 +6,7 @@
 #include <QWidget>
 
 class QLabel;
+class QFrame;
 class QMovie;
 class QTimer;
 class QEvent;
@@ -37,10 +38,11 @@ namespace UI {
         void updateContent();
         void updatePosition(QWidget *anchor);
         void updateMenuActionPosition(const QRect& menuGlobalRect, const QRect& actionGlobalRect);
-        void updateShortcutColors();
+        void updatePaletteColors();
 
         ConstraintType constraint_{ConstraintType::Distance};
         QLabel *animationLabel_{nullptr};
+        QFrame *textFrame_{nullptr};
         QLabel *nameLabel_{nullptr};
         QLabel *descriptionLabel_{nullptr};
         QLabel *shortcutTitleLabel_{nullptr};

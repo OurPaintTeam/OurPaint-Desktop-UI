@@ -6,7 +6,9 @@
 #include "../Documents/DocumentInfo.h"
 
 class QCloseEvent;
+#ifndef OURPAINT_WASM
 class QOpenGLWidget;
+#endif
 class QWindow;
 
 namespace UI {
@@ -20,7 +22,9 @@ namespace UI {
         explicit LightEditorWindow(const DocumentInfo& document, QWidget *parent = nullptr);
         bool isClosing() const;
         void approveClose();
+#ifndef OURPAINT_WASM
         void setQOpenGLRender(QOpenGLWidget *renderWidget);
+#endif
         void setQWindowRender(QWindow *renderWindow);
         void setDofValue(quint64 value);
         void setDocumentName(const QString& name);

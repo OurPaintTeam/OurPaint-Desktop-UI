@@ -45,9 +45,14 @@ set(UI_RESOURCE_SOURCES
 set(UI_RENDER_SOURCES
         Render/PainterWidget.cc
         Render/PainterWidget.h
-        Render/UIPainter.cc
-        Render/UIPainter.h
 )
+
+if(NOT EMSCRIPTEN)
+    list(APPEND UI_RENDER_SOURCES
+            Render/UIPainter.cc
+            Render/UIPainter.h
+    )
+endif()
 
 set(UI_LOCALIZATION_SOURCES
         Localization/TranslationManager.cc
@@ -58,6 +63,11 @@ set(UI_LOCALIZATION_SOURCES
 set(UI_SETTINGS_SOURCES
         Settings/SettingsData.cc
         Settings/SettingsData.h
+)
+
+set(UI_MODEL_SOURCES
+        Models/ConstructionTreeModel.cc
+        Models/ConstructionTreeModel.h
 )
 
 set(UI_APPEARANCE_SOURCES
@@ -214,6 +224,7 @@ qt_add_library(ourpaint_ui STATIC
         ${UI_RENDER_SOURCES}
         ${UI_LOCALIZATION_SOURCES}
         ${UI_SETTINGS_SOURCES}
+        ${UI_MODEL_SOURCES}
         ${UI_APPEARANCE_SOURCES}
         ${UI_WINDOW_CHROME_SOURCES}
         ${UI_PAGE_SOURCES}
@@ -230,13 +241,20 @@ add_library(OurPaint::UI ALIAS ourpaint_ui)
 
 target_compile_features(ourpaint_ui PUBLIC cxx_std_20)
 target_include_directories(ourpaint_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ourpaint_ui PUBLIC Qt6::Widgets Qt6::OpenGLWidgets PRIVATE Qt6::Svg)
+target_link_libraries(ourpaint_ui PUBLIC Qt6::Widgets Qt6::OpenGL PRIVATE Qt6::Svg)
+
+if(EMSCRIPTEN)
+    target_compile_definitions(ourpaint_ui PUBLIC OURPAINT_WASM)
+else()
+    target_link_libraries(ourpaint_ui PUBLIC Qt6::OpenGLWidgets)
+endif()
 
 qt_add_translations(ourpaint_ui
         TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_ru.ts"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_be.ts"
         SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TranslationManager.cc"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Controls/SketchToolTypes.cc"
+                "${CMAKE_CURRENT_SOURCE_DIR}/Models/ConstructionTreeModel.cc"
         QM_FILES_OUTPUT_VARIABLE OURPAINT_UI_TRANSLATION_QM_FILES
 )
 
@@ -247,7 +265,7 @@ qt_add_resources(ourpaint_ui Resources_translations
         FILES ${OURPAINT_UI_TRANSLATION_QM_FILES}
 )
 
-if(WIN32)
+if(WIN32 AND NOT EMSCRIPTEN)
     target_sources(ourpaint_ui PRIVATE Windows/Chrome/FramelessBehaviorWin.cc)
     target_link_libraries(ourpaint_ui PRIVATE dwmapi)
 endif()
