@@ -19,5 +19,6 @@ UI::TopBarLight::TopBarLight(const DocumentInfo& document, ActionSystem& actions
     homeButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
     homeButton->setFocusPolicy(Qt::NoFocus);
     actions.bindButton(ActionId::ReturnDocumentToMain, *homeButton);
+    leftLayout()->setStretch(0, 0);
     leftLayout()->addWidget(homeButton);
 }

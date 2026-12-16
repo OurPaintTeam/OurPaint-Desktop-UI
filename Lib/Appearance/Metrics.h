@@ -130,7 +130,7 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_LOADER_BUTTON_ICON_SIZE = TWENTY_PIXELS;
     inline constexpr int DOCUMENT_LOADER_SEPARATOR_HEIGHT = ONE_PIXEL;
     inline constexpr int DOCUMENT_LIST_SCROLLBAR_WIDTH = TWELVE_PIXELS;
-    inline constexpr int DOCUMENT_LIST_SCROLLBAR_TRACK_WIDTH = FOUR_PIXELS;
+    inline constexpr int DOCUMENT_LIST_SCROLLBAR_TRACK_WIDTH = EIGHT_PIXELS;
     inline constexpr int DOCUMENT_LIST_SCROLLBAR_THUMB_WIDTH = EIGHT_PIXELS;
     inline constexpr int DOCUMENT_LIST_SCROLLBAR_MIN_THUMB_LENGTH = TWENTY_EIGHT_PIXELS;
     inline constexpr int DOCUMENT_LIST_SCROLLBAR_RADIUS = FOUR_PIXELS;
@@ -232,7 +232,7 @@ namespace UI::Metrics {
     inline constexpr int MENU_TOOL_ITEM_MINIMUM_HEIGHT = 34;
     inline constexpr int MENU_SEPARATOR_HEIGHT = 9;
     inline constexpr int MENU_TEXT_WIDTH_EXTRA = SIXTY_PIXELS;
-    inline constexpr int MENU_FILE_TEXT_WIDTH_EXTRA = THIRTY_PIXELS;
+    inline constexpr int MENU_FILE_TEXT_WIDTH_EXTRA = EIGHT_PIXELS;
     inline constexpr int MENU_TOOL_ITEM_VERTICAL_TEXT_INSET = FOURTEEN_PIXELS;
     inline constexpr int MENU_ITEM_VERTICAL_TEXT_INSET = TEN_PIXELS;
     inline constexpr int MENU_BUTTON_TEXT_LEFT_INSET = TWELVE_PIXELS;
@@ -249,9 +249,6 @@ namespace UI::Metrics {
     inline constexpr int MENU_FILE_TEXT_RIGHT_INSET = ZERO_INSET;
     inline constexpr int MENU_SHORTCUT_GAP = FOUR_PIXELS;
     inline constexpr int MENU_FILE_SHORTCUT_GAP = TEN_PIXELS;
-    inline constexpr int MENU_TEXT_BADGE_HORIZONTAL_INSET = TWO_PIXELS;
-    inline constexpr int MENU_TEXT_BADGE_VERTICAL_INSET = TWO_PIXELS;
-    inline constexpr int MENU_TEXT_BADGE_RADIUS = FOUR_PIXELS;
     inline constexpr int MENU_SHORTCUT_FONT_MINIMUM_SIZE = TEN_PIXELS;
     inline constexpr int MENU_SHORTCUT_FONT_SIZE_REDUCTION = ONE_PIXEL;
     inline constexpr double MENU_SHORTCUT_OPACITY_MULTIPLIER = 0.55;

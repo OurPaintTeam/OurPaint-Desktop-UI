@@ -33,7 +33,7 @@ set_target_properties(OurPaintApp PROPERTIES WIN32_EXECUTABLE TRUE)
 ourpaint_enable_warnings(OurPaintApp)
 
 if(WIN32)
-    set(OURPAINT_ICON_RESOURCE_PATH "${CMAKE_SOURCE_DIR}/Lib/Resources/Icons/Logo/Logo.ico")
+    set(OURPAINT_ICON_RESOURCE_PATH "${PROJECT_SOURCE_DIR}/Lib/Resources/Icons/Logo/Logo.ico")
     configure_file(AppIcon.rc.in AppIcon.rc @ONLY)
     target_sources(OurPaintApp PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/AppIcon.rc")
     target_link_libraries(OurPaintApp PRIVATE shell32)

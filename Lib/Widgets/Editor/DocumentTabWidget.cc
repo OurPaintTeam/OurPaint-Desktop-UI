@@ -231,7 +231,7 @@ void UI::DocumentTabWidget::beginRename() {
     nameStack_->setFixedSize(editorWidth, Metrics::DOCUMENT_TABS_HEIGHT);
     renameEditor_->setFixedSize(editorWidth, Metrics::DOCUMENT_TABS_HEIGHT);
     setFixedWidth(editorWidth + closeButton_->width() + Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET);
-    renameEditor_->setText(document_.name);
+    renameEditor_->setText(document_.id == 0 ? QStringLiteral("Name") : document_.name);
     nameStack_->setCurrentWidget(renameEditor_);
     renameEditor_->setFocus(Qt::MouseFocusReason);
     renameEditor_->selectAll();

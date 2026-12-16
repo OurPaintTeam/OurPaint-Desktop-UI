@@ -22,11 +22,7 @@ namespace {
 
     constexpr int ICON_RECOLOR_MIN_PANEL_LIGHTNESS = 180;
     constexpr int ICON_RECOLOR_MIN_CHANNEL_VALUE = 206;
-    const QColor MENU_BACKGROUND_COLOR(QStringLiteral("#A5D6A7"));
-    const QColor MENU_LABEL_BACKGROUND_COLOR(QStringLiteral("#1565C0"));
-    const QColor MENU_LABEL_TEXT_COLOR(QStringLiteral("#FFFFFF"));
-    const QColor MENU_SHORTCUT_BACKGROUND_COLOR(QStringLiteral("#C62828"));
-    const QColor MENU_SHORTCUT_TEXT_COLOR(QStringLiteral("#FFFFFF"));
+    constexpr int DOCUMENT_SCROLLBAR_TRACK_MINIMUM_ALPHA = 96;
 
     struct MenuItemText {
         QString label;
@@ -64,52 +60,6 @@ namespace {
         return shortcutFont;
     }
 
-    QRect menuTextBadgeRect(const QRect& rect, const int textWidth, const QFontMetrics& fontMetrics) {
-        const int badgeHeight = fontMetrics.height() +
-                                Metrics::MENU_TEXT_BADGE_VERTICAL_INSET * Metrics::TWO_PIXELS;
-        return QRect(rect.left() - Metrics::MENU_TEXT_BADGE_HORIZONTAL_INSET,
-                     rect.center().y() - badgeHeight / Metrics::VERTICAL_CENTER_DIVISOR,
-                     textWidth + Metrics::MENU_TEXT_BADGE_HORIZONTAL_INSET * Metrics::TWO_PIXELS,
-                     badgeHeight);
-    }
-
-    void drawMenuLabel(QPainter& painter, const QRect& rect, const QString& text,
-                       const QFont& font, const bool enabled, const QColor& disabledText) {
-        const QFontMetrics fontMetrics(font);
-        const int textWidth = fontMetrics.horizontalAdvance(text);
-        const QRect badgeRect = menuTextBadgeRect(rect, textWidth, fontMetrics);
-
-        painter.save();
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(MENU_LABEL_BACKGROUND_COLOR);
-        painter.drawRoundedRect(badgeRect, Metrics::MENU_TEXT_BADGE_RADIUS,
-                                Metrics::MENU_TEXT_BADGE_RADIUS);
-        painter.setFont(font);
-        painter.setPen(enabled ? MENU_LABEL_TEXT_COLOR : disabledText);
-        painter.drawText(QRect(rect.left(), rect.top(), textWidth, rect.height()),
-                         Qt::AlignVCenter | Qt::AlignLeft, text);
-        painter.restore();
-    }
-
-    void drawMenuShortcut(QPainter& painter, const QRect& rect, const QString& text,
-                          const QFont& font, const bool enabled, const QColor& disabledText) {
-        const QFontMetrics fontMetrics(font);
-        const int textWidth = fontMetrics.horizontalAdvance(text);
-        const QRect textRect(rect.right() - textWidth + Metrics::ONE_PIXEL, rect.top(),
-                             textWidth, rect.height());
-        const QRect badgeRect = menuTextBadgeRect(textRect, textWidth, fontMetrics);
-
-        painter.save();
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(MENU_SHORTCUT_BACKGROUND_COLOR);
-        painter.drawRoundedRect(badgeRect, Metrics::MENU_TEXT_BADGE_RADIUS,
-                                Metrics::MENU_TEXT_BADGE_RADIUS);
-        painter.setFont(font);
-        painter.setPen(enabled ? MENU_SHORTCUT_TEXT_COLOR : disabledText);
-        painter.drawText(textRect, Qt::AlignVCenter | Qt::AlignRight, text);
-        painter.restore();
-    }
-
     struct MenuTextColumns {
         int labelWidth{Metrics::ZERO_SIZE};
         int shortcutWidth{Metrics::ZERO_SIZE};
@@ -129,6 +79,13 @@ namespace {
                                          shortcutMetrics.horizontalAdvance(text.shortcut));
         }
         return columns;
+    }
+
+    int fileMenuItemWidth(const UI::FileMenu& menu, const QFont& font) {
+        const MenuTextColumns columns = fileMenuTextColumns(menu, font);
+        return Metrics::MENU_FILE_TEXT_LEFT_INSET + columns.labelWidth +
+               Metrics::MENU_FILE_SHORTCUT_GAP + columns.shortcutWidth +
+               Metrics::MENU_FILE_TEXT_WIDTH_EXTRA;
     }
 
     int menuItemTextWidth(const QStyleOptionMenuItem& item, const int shortcutGap) {
@@ -319,18 +276,23 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
         return;
     }
     const auto& colors = *currentPalette_;
-    const bool isFileMenu = dynamic_cast<const FileMenu *>(widget) != nullptr;
+    const auto *fileMenu = dynamic_cast<const FileMenu *>(widget);
+    const bool isFileMenu = fileMenu != nullptr;
+    QRect menuItemRect = item->rect;
+    if (fileMenu) {
+        menuItemRect.setWidth(qMin(menuItemRect.width(), fileMenuItemWidth(*fileMenu, item->font)));
+    }
     painter->save();
     if (item->menuItemType == QStyleOptionMenuItem::Separator) {
         painter->setPen(colors.panelSeparator);
-        const int y = item->rect.center().y();
-        painter->drawLine(item->rect.left() + Metrics::MENU_SEPARATOR_HORIZONTAL_INSET, y,
-                          item->rect.right() - Metrics::MENU_SEPARATOR_HORIZONTAL_INSET, y);
+        const int y = menuItemRect.center().y();
+        painter->drawLine(menuItemRect.left() + Metrics::MENU_SEPARATOR_HORIZONTAL_INSET, y,
+                          menuItemRect.right() - Metrics::MENU_SEPARATOR_HORIZONTAL_INSET, y);
         painter->restore();
         return;
     }
     if (item->state & State_Selected) {
-        drawButtonPanel(*painter, item->rect.adjusted(Metrics::MENU_HOVER_HORIZONTAL_INSET,
+        drawButtonPanel(*painter, menuItemRect.adjusted(Metrics::MENU_HOVER_HORIZONTAL_INSET,
                                                  Metrics::MENU_HOVER_VERTICAL_INSET,
                                                  -Metrics::MENU_HOVER_HORIZONTAL_INSET,
                                                  -Metrics::MENU_HOVER_VERTICAL_INSET), colors.surfaceHover);
@@ -339,8 +301,8 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
     const int menuIconVerticalInset = isFileMenu
                                           ? Metrics::MENU_FILE_ICON_SIZE / Metrics::TWO_PIXELS
                                           : Metrics::MENU_ICON_VERTICAL_INSET;
-    const QRect iconRect(item->rect.left() + Metrics::MENU_ICON_LEFT_INSET,
-                         item->rect.center().y() - menuIconVerticalInset,
+    const QRect iconRect(menuItemRect.left() + Metrics::MENU_ICON_LEFT_INSET,
+                         menuItemRect.center().y() - menuIconVerticalInset,
                          menuIconSize, menuIconSize);
     if (!item->icon.isNull()) {
         const auto pixmap = iconPixmap(item->icon, iconRect.size(), painter->device()->devicePixelRatioF(),
@@ -352,33 +314,40 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
                                          : Metrics::MENU_TEXT_LEFT_INSET;
     const int textRightInset = isFileMenu ? Metrics::MENU_FILE_TEXT_RIGHT_INSET
                                           : Metrics::MENU_TEXT_RIGHT_INSET;
-    const QRect textRect = item->rect.adjusted(textLeftInset, Metrics::ZERO_INSET,
+    const QRect textRect = menuItemRect.adjusted(textLeftInset, Metrics::ZERO_INSET,
                                                   -textRightInset, Metrics::ZERO_INSET);
     const bool enabled = item->state & State_Enabled;
+    const QColor textColor = enabled ? colors.primaryText : colors.disabledText;
+    painter->setPen(textColor);
     if (text.shortcut.isEmpty()) {
-        drawMenuLabel(*painter, textRect, text.label, item->font, enabled, colors.disabledText);
+        painter->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft, text.label);
     } else {
         QFont shortcutFont = menuShortcutFont(item->font);
         const QFontMetrics shortcutMetrics(shortcutFont);
         const int shortcutWidth = shortcutMetrics.horizontalAdvance(text.shortcut);
         if (isFileMenu) {
-            const auto *fileMenu = dynamic_cast<const FileMenu *>(widget);
             const MenuTextColumns columns = fileMenuTextColumns(*fileMenu, item->font);
             const int shortcutLeft = textRect.left() + columns.labelWidth + menuShortcutGap(widget);
             const QRect labelRect(textRect.left(), textRect.top(), columns.labelWidth, textRect.height());
             const QRect shortcutRect(shortcutLeft, textRect.top(), columns.shortcutWidth, textRect.height());
-            drawMenuLabel(*painter, labelRect, text.label, item->font, enabled, colors.disabledText);
-            drawMenuShortcut(*painter, shortcutRect, text.shortcut, shortcutFont,
-                             enabled, colors.disabledText);
+            painter->drawText(labelRect, Qt::AlignVCenter | Qt::AlignLeft, text.label);
+            painter->setFont(shortcutFont);
+            QColor shortcutColor = enabled ? colors.secondaryText : colors.disabledText;
+            shortcutColor.setAlphaF(shortcutColor.alphaF() * Metrics::MENU_SHORTCUT_OPACITY_MULTIPLIER);
+            painter->setPen(shortcutColor);
+            painter->drawText(shortcutRect, Qt::AlignVCenter | Qt::AlignRight, text.shortcut);
         } else {
             const QRect shortcutRect(textRect.right() - shortcutWidth + Metrics::ONE_PIXEL, textRect.top(),
                                      shortcutWidth, textRect.height());
             const QRect labelRect = textRect.adjusted(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                                                        -shortcutWidth - menuShortcutGap(widget),
                                                        Metrics::ZERO_INSET);
-            drawMenuLabel(*painter, labelRect, text.label, item->font, enabled, colors.disabledText);
-            drawMenuShortcut(*painter, shortcutRect, text.shortcut, shortcutFont,
-                             enabled, colors.disabledText);
+            painter->drawText(labelRect, Qt::AlignVCenter | Qt::AlignLeft, text.label);
+            painter->setFont(shortcutFont);
+            QColor shortcutColor = enabled ? colors.secondaryText : colors.disabledText;
+            shortcutColor.setAlphaF(shortcutColor.alphaF() * Metrics::MENU_SHORTCUT_OPACITY_MULTIPLIER);
+            painter->setPen(shortcutColor);
+            painter->drawText(shortcutRect, Qt::AlignVCenter | Qt::AlignRight, text.shortcut);
         }
     }
     painter->restore();
@@ -513,11 +482,17 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
         return;
     }
     if (element == PE_PanelMenu) {
+        QRect menuRect = option->rect;
+        if (const auto *fileMenu = dynamic_cast<const FileMenu *>(widget)) {
+            const int itemWidth = fileMenuItemWidth(*fileMenu, widget->font());
+            const int menuWidth = itemWidth + Metrics::MENU_HORIZONTAL_INSET * Metrics::TWO_PIXELS;
+            menuRect.setWidth(qMin(menuRect.width(), menuWidth));
+        }
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setPen(colors.panelBorder);
-        painter->setBrush(MENU_BACKGROUND_COLOR);
-        painter->drawRoundedRect(QRectF(option->rect), Metrics::MENU_RADIUS, Metrics::MENU_RADIUS);
+        painter->setBrush(colors.panelBackground);
+        painter->drawRoundedRect(QRectF(menuRect), Metrics::MENU_RADIUS, Metrics::MENU_RADIUS);
         painter->restore();
         return;
     }
@@ -659,7 +634,12 @@ void UI::AppStyle::drawComplexControl(const ComplexControl control, const QStyle
         painter->setPen(Qt::NoPen);
         painter->setBrush(colors.panelBackground);
         painter->drawRect(scrollBar->rect);
-        painter->setBrush(colors.surfaceHover);
+        painter->setPen(colors.panelSeparator);
+        painter->drawLine(scrollBar->rect.topLeft(), scrollBar->rect.bottomLeft());
+        painter->drawLine(scrollBar->rect.topRight(), scrollBar->rect.bottomRight());
+        QColor trackColor = colors.surfaceHover;
+        trackColor.setAlpha(qMax(trackColor.alpha(), DOCUMENT_SCROLLBAR_TRACK_MINIMUM_ALPHA));
+        painter->setBrush(trackColor);
         painter->drawRoundedRect(track, Metrics::DOCUMENT_LIST_SCROLLBAR_RADIUS,
                                  Metrics::DOCUMENT_LIST_SCROLLBAR_RADIUS);
         QColor thumbColor = colors.panelBorder;

@@ -11,8 +11,8 @@ UI::PainterWidget::PainterWidget(QWidget *parent) : ThemePanelWidget(ThemeColorR
     setWidgetName(*this, WidgetName::Painter);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
-    contentLayout()->setContentsMargins(Metrics::PAINTER_INSET, Metrics::PAINTER_INSET,
-                                       Metrics::PAINTER_INSET, Metrics::PAINTER_INSET);
+    contentLayout()->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
+                                       Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     contentLayout()->setSpacing(Metrics::ZERO_SPACING);
 }
 
