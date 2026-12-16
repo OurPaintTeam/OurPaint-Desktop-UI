@@ -480,6 +480,36 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
         return;
     }
     const auto& colors = *currentPalette_;
+    if (widget && widget->property("uiModalButton").toBool() &&
+        element == PE_PanelButtonCommand) {
+        const bool enabled = option->state & State_Enabled;
+        const bool hovered = option->state & State_MouseOver;
+        const bool pressed = option->state & State_Sunken;
+        QColor background = colors.surface;
+        QColor border = colors.panelBorder;
+        if (!enabled) {
+            background = colors.disabledSurface;
+            border = colors.panelSeparator;
+        } else if (pressed) {
+            background = colors.surfacePressed;
+            border = colors.accent;
+        } else if (hovered || (option->state & State_HasFocus)) {
+            background = colors.surfaceHover;
+            border = colors.accent;
+        }
+
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(QPen(border, Metrics::SETTINGS_BORDER_STROKE_WIDTH));
+        painter->setBrush(background);
+        painter->drawRoundedRect(QRectF(option->rect).adjusted(Metrics::HALF_PIXEL,
+                                                               Metrics::HALF_PIXEL,
+                                                               -Metrics::HALF_PIXEL,
+                                                               -Metrics::HALF_PIXEL),
+                                 Metrics::BUTTON_RADIUS, Metrics::BUTTON_RADIUS);
+        painter->restore();
+        return;
+    }
     if (widget && widget->property("uiSettingsSeparator").toBool() && element == PE_Frame) {
         painter->save();
         painter->setPen(colors.panelSeparator);

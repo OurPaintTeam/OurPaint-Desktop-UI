@@ -88,6 +88,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.base");
     case WidgetName::PanelTitleBar:
         return QStringLiteral("ui.panel.titleBar");
+    case WidgetName::PanelTitleSeparator:
+        return QStringLiteral("ui.panel.titleSeparator");
     case WidgetName::PanelTitle:
         return QStringLiteral("ui.panel.title");
     case WidgetName::PanelCloseButton:
@@ -184,6 +186,16 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.documentSavePath.openDirectory");
     case WidgetName::DocumentSavePathError:
         return QStringLiteral("ui.panel.documentSavePath.error");
+    case WidgetName::FileAssociationPanel:
+        return QStringLiteral("ui.panel.fileAssociation");
+    case WidgetName::FileAssociationPrompt:
+        return QStringLiteral("ui.panel.fileAssociation.prompt");
+    case WidgetName::FileAssociationDontAskAgainCheckBox:
+        return QStringLiteral("ui.panel.fileAssociation.dontAskAgain");
+    case WidgetName::FileAssociationRegisterButton:
+        return QStringLiteral("ui.panel.fileAssociation.register");
+    case WidgetName::FileAssociationNotNowButton:
+        return QStringLiteral("ui.panel.fileAssociation.notNow");
     case WidgetName::ConstraintToolTipPanel:
         return QStringLiteral("ui.tooltip.constraint");
     case WidgetName::ConstraintToolTipPreview:

@@ -70,8 +70,16 @@ void UI::ActionSystem::bindButton(const ActionId id, QToolButton& button) {
     }
 }
 
+void UI::ActionSystem::renameDocument(const DocumentID documentId, const QString& name) {
+    dispatch({ActionId::RenameDocument, DocumentRenamePayload{documentId, name}});
+}
+
 void UI::ActionSystem::dispatch(ActionRequest request) {
     if (static_cast<std::size_t>(request.id) >= actionDefinitions().size()) {
+        return;
+    }
+    if (request.id == ActionId::RenameDocument &&
+        !std::holds_alternative<DocumentRenamePayload>(request.payload)) {
         return;
     }
     const auto *tool = std::get_if<SketchAction>(&request.payload);

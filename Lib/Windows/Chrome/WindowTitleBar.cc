@@ -9,7 +9,6 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
-#include <QWindow>
 
 UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent) {
     setWidgetName(*this, WidgetName::WindowTitleBar);
@@ -153,15 +152,6 @@ void UI::WindowTitleBar::setMaximizedState(const bool maximized) {
     if (maximizeButton_->buttonName() != name) {
         maximizeButton_->setButtonName(name);
     }
-}
-
-void UI::WindowTitleBar::mousePressEvent(QMouseEvent *event) {
-    auto *handle = window()->windowHandle();
-    if (event->button() == Qt::LeftButton && handle && handle->startSystemMove()) {
-        event->accept();
-        return;
-    }
-    QWidget::mousePressEvent(event);
 }
 
 void UI::WindowTitleBar::mouseDoubleClickEvent(QMouseEvent *event) {

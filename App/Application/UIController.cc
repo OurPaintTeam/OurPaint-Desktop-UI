@@ -114,12 +114,13 @@ void AppUI::UIController::start() {
     }
 }
 
-void AppUI::UIController::notifyUser(const QString& message) {
-    notificationManager_.enqueue(message);
+void AppUI::UIController::notifyUser(const QString& message, const UI::NotificationSeverity severity) {
+    notificationManager_.enqueue(message, severity);
 }
 
-void AppUI::UIController::notifyUser(const UI::TextId textId, const QString& value) {
-    notifyUser(UI::TranslationManager::translatedText(textId).arg(value));
+void AppUI::UIController::notifyUser(const UI::TextId textId, const QString& value,
+                                     const UI::NotificationSeverity severity) {
+    notifyUser(UI::TranslationManager::translatedText(textId).arg(value), severity);
 }
 
 bool AppUI::UIController::markDocumentModified(const UI::DocumentID documentId) {
@@ -181,7 +182,7 @@ bool AppUI::UIController::reportDocumentSaveResult(const UI::DocumentID document
     pendingSaves_.erase(pending);
     auto document = findDocument(documentId);
     if (!succeeded) {
-        notifyUser(UI::TextId::DocumentSaveFailed, {});
+        notifyUser(UI::TextId::DocumentSaveFailed, {}, UI::NotificationSeverity::Error);
         cancelCloseIntent(save.closeIntent);
         return true;
     }

@@ -24,7 +24,7 @@ void UI::ExportMenu::showEvent(QShowEvent *event) {
         return;
     }
 
-    const auto *fileMenu = qobject_cast<const FileMenu *>(parentMenu);
+    const auto *fileMenu = dynamic_cast<const FileMenu *>(parentMenu);
     const int parentPanelWidth = fileMenu ? fileMenu->panelWidth(fileMenu->font()) : parentMenu->width();
     const QRect parentFrame = parentMenu->frameGeometry();
     const QRect menuFrame = frameGeometry();

@@ -47,6 +47,51 @@ namespace {
         return true;
     }());
 
+    QString solverId(const SolverAlgorithm solver) {
+        switch (solver) {
+        case SolverAlgorithm::ML:
+            return QStringLiteral("ml");
+        case SolverAlgorithm::LM:
+            return QStringLiteral("lm");
+        case SolverAlgorithm::DogLeg:
+            return QStringLiteral("dogleg");
+        case SolverAlgorithm::Newton:
+            return QStringLiteral("newton");
+        case SolverAlgorithm::NewtonGauss:
+            return QStringLiteral("newton_gauss");
+        }
+        return {};
+    }
+
+    bool solverFromValue(const QVariant& value, SolverAlgorithm& solver) {
+        const QString text = value.toString().trimmed();
+        bool isLegacyNumber = false;
+        const int legacyIndex = text.toInt(&isLegacyNumber);
+        if (isLegacyNumber) {
+            if (legacyIndex < static_cast<int>(SolverAlgorithm::ML) ||
+                legacyIndex > static_cast<int>(SolverAlgorithm::NewtonGauss)) {
+                return false;
+            }
+            solver = static_cast<SolverAlgorithm>(legacyIndex);
+            return true;
+        }
+
+        if (text.compare(QStringLiteral("ml"), Qt::CaseInsensitive) == 0) {
+            solver = SolverAlgorithm::ML;
+        } else if (text.compare(QStringLiteral("lm"), Qt::CaseInsensitive) == 0) {
+            solver = SolverAlgorithm::LM;
+        } else if (text.compare(QStringLiteral("dogleg"), Qt::CaseInsensitive) == 0) {
+            solver = SolverAlgorithm::DogLeg;
+        } else if (text.compare(QStringLiteral("newton"), Qt::CaseInsensitive) == 0) {
+            solver = SolverAlgorithm::Newton;
+        } else if (text.compare(QStringLiteral("newton_gauss"), Qt::CaseInsensitive) == 0) {
+            solver = SolverAlgorithm::NewtonGauss;
+        } else {
+            return false;
+        }
+        return true;
+    }
+
     bool applyValue(SettingsData& settings, const SettingsField field, const QVariant& value) {
         bool ok = false;
         switch (field) {
@@ -80,8 +125,15 @@ namespace {
             }
             return true;
         }
+        case SettingsField::Solver: {
+            SolverAlgorithm solver;
+            if (!solverFromValue(value, solver)) {
+                return false;
+            }
+            settings.setSolver(solver);
+            return settings.value(field).toInt() == static_cast<int>(solver);
+        }
         case SettingsField::Language:
-        case SettingsField::Solver:
         case SettingsField::Theme: {
             const int index = value.toString().toInt(&ok);
             if (!ok) {
@@ -93,12 +145,6 @@ namespace {
                     return false;
                 }
                 settings.setLanguage(static_cast<UiLanguage>(index));
-            } else if (field == SettingsField::Solver) {
-                if (index < static_cast<int>(SolverAlgorithm::ML) ||
-                    index > static_cast<int>(SolverAlgorithm::NewtonGauss)) {
-                    return false;
-                }
-                settings.setSolver(static_cast<SolverAlgorithm>(index));
             } else {
                 if (index < static_cast<int>(ThemeVariant::Main) ||
                     index > static_cast<int>(ThemeVariant::Light)) {
@@ -186,7 +232,13 @@ void AppUI::SettingsStore::save(const UI::SettingsData& settings, const UI::Sett
     if (index >= std::size(SETTINGS) || SETTINGS[index].field != field) {
         return;
     }
-    storage_.setValue(QString::fromLatin1(SETTINGS[index].key), settings.value(field));
+    const QVariant value = field == UI::SettingsField::Solver
+                               ? QVariant(solverId(settings.solver()))
+                               : settings.value(field);
+    if (field == UI::SettingsField::Solver && value.toString().isEmpty()) {
+        return;
+    }
+    storage_.setValue(QString::fromLatin1(SETTINGS[index].key), value);
 }
 
 bool AppUI::SettingsStore::dontAskAgainForProjectAssociation() const {

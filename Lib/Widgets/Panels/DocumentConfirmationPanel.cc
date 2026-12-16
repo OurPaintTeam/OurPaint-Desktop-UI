@@ -15,6 +15,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLayout>
 #include <QPushButton>
 #include <QStandardPaths>
 
@@ -24,7 +25,7 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
                                                 : TextId::SaveDocumentConfirmationTitle,
                 operation == Operation::SavePath
                      ? QSize(Metrics::SAVE_AS_DIALOG_WIDTH, Metrics::SAVE_AS_DIALOG_HEIGHT)
-                     : QSize(Metrics::SAVE_DIALOG_WIDTH, Metrics::SAVE_DIALOG_HEIGHT), parent),
+                     : QSize(Metrics::SAVE_DIALOG_WIDTH, Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT), parent),
       operation_(operation), document_(document) {
     switch (operation_) {
     case Operation::Delete:
@@ -40,7 +41,7 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
     } else {
         setWidgetName(*promptLabel_, WidgetName::DocumentSaveConfirmationPrompt);
     }
-    promptLabel_->setWordWrap(true);
+    promptLabel_->setWordWrap(operation_ != Operation::Delete);
     promptLabel_->setTextFormat(Qt::PlainText);
     centralLayout()->addWidget(promptLabel_, 1);
     if (operation_ == Operation::SavePath) {
@@ -143,5 +144,21 @@ void UI::DocumentConfirmationPanel::updatePrompt() {
     const auto prompt = operation_ == Operation::Delete ? TextId::DeleteDocumentConfirmationPrompt
                                                         : TextId::SaveDocumentConfirmationPrompt;
     promptLabel_->setText(TranslationManager::translatedText(prompt).arg(document_.name));
+    if (operation_ == Operation::Delete) {
+        updateDeletePanelSize();
+    }
+}
+
+void UI::DocumentConfirmationPanel::updateDeletePanelSize() {
+    promptLabel_->setMinimumWidth(Metrics::ZERO_SIZE);
+    const int promptWidth = promptLabel_->fontMetrics().horizontalAdvance(promptLabel_->text());
+    promptLabel_->setMinimumWidth(promptWidth);
+
+    const int panelInsets = Metrics::FRAMELESS_PANEL_LAYOUT_INSET * Metrics::TWO_PIXELS +
+                            Metrics::MODAL_PANEL_INSET_LEFT + Metrics::MODAL_PANEL_INSET_RIGHT;
+    const int panelWidth = qMax(promptWidth + panelInsets, layout()->sizeHint().width());
+    const int panelHeight = qMax(Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT,
+                                 layout()->sizeHint().height());
+    setFixedSize(panelWidth, panelHeight);
 }
 

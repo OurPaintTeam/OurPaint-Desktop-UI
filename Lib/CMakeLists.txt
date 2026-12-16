@@ -64,6 +64,8 @@ set(UI_APPEARANCE_SOURCES
 set(UI_WINDOW_CHROME_SOURCES
         Windows/Chrome/FramelessWindow.cc
         Windows/Chrome/FramelessWindow.h
+        Windows/Chrome/FramelessBehavior.cc
+        Windows/Chrome/FramelessBehavior.h
         Windows/Chrome/IWindowChrome.h
         Windows/Chrome/WindowTitleBar.cc
         Windows/Chrome/WindowTitleBar.h
@@ -104,6 +106,7 @@ set(UI_WIDGET_SOURCES
         Widgets/NotificationToast.h
         Widgets/NotificationManager.cc
         Widgets/NotificationManager.h
+        Widgets/NotificationSeverity.h
         Widgets/ResponsiveToolStrip.cc
         Widgets/ResponsiveToolStrip.h
         Widgets/ToolOverflowPanel.cc
@@ -239,7 +242,7 @@ qt_add_resources(ourpaint_ui Resources_translations
 )
 
 if(WIN32)
-    target_sources(ourpaint_ui PRIVATE Windows/Chrome/FramelessWindowWin.cc)
+    target_sources(ourpaint_ui PRIVATE Windows/Chrome/FramelessBehaviorWin.cc)
     target_link_libraries(ourpaint_ui PRIVATE dwmapi)
 endif()
 

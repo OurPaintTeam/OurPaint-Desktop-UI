@@ -3,6 +3,9 @@
 
 #include "Chrome/FramelessWindow.h"
 
+#include <QPointer>
+
+class QParallelAnimationGroup;
 class QStackedWidget;
 
 namespace UI {
@@ -29,7 +32,10 @@ namespace UI {
         void dropEvent(QDropEvent *event) override;
 
     private:
+        void finishPageTransition();
+
         QStackedWidget *pageStack_;
+        QPointer<QParallelAnimationGroup> pageTransition_;
     };
 }
 

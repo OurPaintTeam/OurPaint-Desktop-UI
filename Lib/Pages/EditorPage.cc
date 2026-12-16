@@ -13,6 +13,10 @@
 #include "../Widgets/Editor/ToolsWidget.h"
 #include "../Windows/Chrome/EditorTopBar.h"
 
+#include <QAbstractAnimation>
+#include <QEasingCurve>
+#include <QPropertyAnimation>
+
 UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     : BaseEditorPage(WidgetName::EditorPage, parent), actionSystem_(&actions) {
     actionSystem_->setConstraintShortcutsEnabled(false);
@@ -24,8 +28,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     addWorkspaceHeaderWidget(documentTabs_);
     connect(documentTabs_, &TabPanelWidget::documentRenameRequested, this,
             [this](const DocumentID documentId, const QString& name) {
-                actionSystem_->dispatch({ActionId::RenameDocument,
-                                         DocumentRenamePayload{documentId, name}});
+                actionSystem_->renameDocument(documentId, name);
             });
     connect(documentTabs_, &TabPanelWidget::documentCreationRequested, this,
             [this](const QString& name) {
@@ -65,6 +68,15 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     toolNavigation_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT);
     addWorkspaceControl(toolNavigation_, 0);
 
+    documentTabsAnimation_ = new QPropertyAnimation(documentTabs_, "collapseHeight", this);
+    connect(documentTabsAnimation_, &QPropertyAnimation::finished, this, [this]() {
+        if (!documentTabsExpanded_) {
+            documentTabs_->hide();
+            toolNavigation_->setDocumentTabsPanelVisible(false);
+        }
+        documentTabs_->restoreExpandedHeightConstraints();
+    });
+
     toolsWidget_ = new ToolsWidget(this);
     toolsWidget_->setFixedHeight(Metrics::TOOLS_BAR_HEIGHT);
     addWorkspaceControl(toolsWidget_, Metrics::WORKSPACE_CONTROL_HORIZONTAL_INSET);
@@ -99,12 +111,9 @@ bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
         togglePanel(aboutApplicationPanel_, Metrics::EDITOR_PANEL_ABOUT_RIGHT_INSET,
                     Metrics::EDITOR_PANEL_ABOUT_TOP_INSET);
         return true;
-    case ActionId::ToggleDocumentTabs: {
-        const bool visible = documentTabs_->isHidden();
-        documentTabs_->setVisible(visible);
-        toolNavigation_->setDocumentTabsPanelVisible(visible);
+    case ActionId::ToggleDocumentTabs:
+        toggleDocumentTabs();
         return true;
-    }
     case ActionId::ToggleConsole:
         togglePanel(consolePanel_, Metrics::EDITOR_PANEL_CONSOLE_RIGHT_INSET,
                     Metrics::EDITOR_PANEL_CONSOLE_TOP_INSET);
@@ -120,6 +129,31 @@ bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
     default:
         return false;
     }
+}
+
+void UI::EditorPage::toggleDocumentTabs() {
+    const bool shouldExpand = !documentTabsExpanded_;
+    const bool animationRunning = documentTabsAnimation_->state() == QAbstractAnimation::Running;
+    const int currentHeight = animationRunning
+                                  ? documentTabs_->collapseHeight()
+                                  : (documentTabsExpanded_ ? documentTabs_->height() : Metrics::ZERO_SIZE);
+    documentTabsAnimation_->stop();
+
+    documentTabsExpanded_ = shouldExpand;
+    documentTabs_->setCollapseHeight(currentHeight);
+    if (shouldExpand) {
+        documentTabs_->show();
+        toolNavigation_->setDocumentTabsPanelVisible(true);
+    }
+
+    documentTabsAnimation_->setDuration(shouldExpand ? Metrics::DOCUMENT_TABS_EXPAND_ANIMATION_MS
+                                                     : Metrics::DOCUMENT_TABS_COLLAPSE_ANIMATION_MS);
+    documentTabsAnimation_->setEasingCurve(shouldExpand ? QEasingCurve::OutCubic
+                                                        : QEasingCurve::InCubic);
+    documentTabsAnimation_->setStartValue(currentHeight);
+    documentTabsAnimation_->setEndValue(shouldExpand ? Metrics::DOCUMENT_TABS_HEIGHT
+                                                     : Metrics::ZERO_SIZE);
+    documentTabsAnimation_->start();
 }
 
 void UI::EditorPage::togglePanel(BaseFramelessPanel *panel, const int rightOffset, const int topOffset) {

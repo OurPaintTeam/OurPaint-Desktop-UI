@@ -22,9 +22,13 @@ namespace UI {
 
     class TabPanelWidget final : public ThemePanelWidget {
         Q_OBJECT
+        Q_PROPERTY(int collapseHeight READ collapseHeight WRITE setCollapseHeight)
 
     public:
         explicit TabPanelWidget(QWidget *parent = nullptr);
+        int collapseHeight() const;
+        void setCollapseHeight(int height);
+        void restoreExpandedHeightConstraints();
 
         DocumentTabWidget *addDocumentTab(const DocumentInfo& document);
         void createDocumentTab(const DocumentInfo& document);

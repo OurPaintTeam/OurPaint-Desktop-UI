@@ -60,6 +60,9 @@ namespace UI {
         static void terminateHandler();
         void writeRecord(LogLevel level, const QString& category,
                          const QString& widgetName, const QString& message);
+        bool rotateLogFile(QString& errorMessage);
+        void reportFileFailure(const QString& message);
+        void reportRotationWarning(const QString& message);
 
         QFile logFile_;
         QMutex mutex_;
@@ -73,6 +76,8 @@ namespace UI {
         std::unique_ptr<TeeBuffer> cerrBuffer_;
         std::unique_ptr<TeeBuffer> clogBuffer_;
         bool installed_{false};
+        bool fileFailureReported_{false};
+        bool rotationWarningReported_{false};
     };
 
     class LogContextScope final {

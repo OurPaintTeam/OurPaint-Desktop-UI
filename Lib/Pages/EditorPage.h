@@ -8,6 +8,8 @@
 
 #include <QVector>
 
+class QPropertyAnimation;
+
 namespace UI {
     class TabPanelWidget;
     class SettingsPanel;
@@ -50,7 +52,10 @@ namespace UI {
         BaseFramelessPanel *consolePanel_{nullptr};
         BaseFramelessPanel *aboutApplicationPanel_{nullptr};
         ActionSystem *actionSystem_{nullptr};
+        QPropertyAnimation *documentTabsAnimation_{nullptr};
+        bool documentTabsExpanded_{true};
 
+        void toggleDocumentTabs();
         void togglePanel(BaseFramelessPanel *panel, int rightOffset, int topOffset);
     };
 }

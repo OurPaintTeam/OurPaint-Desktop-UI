@@ -10,6 +10,7 @@
 #include <QStandardPaths>
 
 #include <cstdlib>
+#include <cstdio>
 #include <iostream>
 #include <mutex>
 #include <string>
@@ -22,6 +23,9 @@ namespace {
     };
 
     constexpr std::size_t MAX_PENDING_BYTES = 16 * 1024;
+    constexpr qint64 MAX_LOG_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+    constexpr qsizetype MAX_LOG_RECORD_SIZE_BYTES = 64 * 1024;
+    const QByteArray LOG_RECORD_TRUNCATION_MARKER = QByteArrayLiteral("...[record truncated]\n");
     std::recursive_mutex LOGGER_LIFETIME;
     UI::ApplicationLogger *ACTIVE_LOGGER = nullptr;
     thread_local bool WRITING_RECORD = false;
@@ -96,6 +100,33 @@ namespace {
             return UI::LogLevel::Fatal;
         }
         return UI::LogLevel::Info;
+    }
+
+    QByteArray encodeBoundedRecord(const QString& line) {
+        QByteArray bytes = line.toUtf8();
+        if (bytes.size() <= MAX_LOG_RECORD_SIZE_BYTES) {
+            return bytes;
+        }
+
+        const qsizetype maximumPrefixBytes = MAX_LOG_RECORD_SIZE_BYTES - LOG_RECORD_TRUNCATION_MARKER.size();
+        qsizetype lowerBound = 0;
+        qsizetype upperBound = line.size();
+        while (lowerBound < upperBound) {
+            const qsizetype middle = lowerBound + (upperBound - lowerBound + 1) / 2;
+            if (line.left(middle).toUtf8().size() <= maximumPrefixBytes) {
+                lowerBound = middle;
+            } else {
+                upperBound = middle - 1;
+            }
+        }
+        if (lowerBound > 0 && lowerBound < line.size() &&
+            line.at(lowerBound - 1).isHighSurrogate() && line.at(lowerBound).isLowSurrogate()) {
+            --lowerBound;
+        }
+
+        bytes = line.left(lowerBound).toUtf8();
+        bytes.append(LOG_RECORD_TRUNCATION_MARKER);
+        return bytes;
     }
 }
 
@@ -213,11 +244,11 @@ bool UI::ApplicationLogger::install() {
     QDir().mkpath(logDirectory);
     logFilePath_ = QDir(logDirectory).filePath(QStringLiteral("OurPaint.log"));
     logFile_.setFileName(logFilePath_);
-    if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
+    if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Append)) {
         const QString fallbackPath = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
                                          .filePath(QStringLiteral("OurPaint.log"));
         logFile_.setFileName(fallbackPath);
-        if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
+        if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Append)) {
             return false;
         }
         logFilePath_ = fallbackPath;
@@ -341,14 +372,106 @@ void UI::ApplicationLogger::writeRecord(const LogLevel level, const QString& cat
     line.replace(QLatin1Char('\r'), QStringLiteral("\\r"));
     line.replace(QLatin1Char('\n'), QStringLiteral("\\n"));
     line.append(QLatin1Char('\n'));
-    const auto bytes = line.toUtf8();
+    const QByteArray bytes = encodeBoundedRecord(line);
     QMutexLocker lock(&mutex_);
     if (!logFile_.isOpen()) {
+        reportFileFailure(QStringLiteral("log file is not open; file logging is disabled"));
         return;
     }
-    if (logFile_.write(bytes) != bytes.size() || (level >= LogLevel::Warning && !logFile_.flush())) {
+
+    const qint64 currentSize = logFile_.size();
+    if (currentSize < 0) {
+        const QString error = logFile_.errorString();
         logFile_.close();
+        reportFileFailure(QStringLiteral("log file size could not be read (%1); file logging is disabled")
+                              .arg(error));
+        return;
     }
+
+    QString rotationError;
+    if ((currentSize > MAX_LOG_FILE_SIZE_BYTES ||
+         bytes.size() > MAX_LOG_FILE_SIZE_BYTES - currentSize) && !rotateLogFile(rotationError)) {
+        reportFileFailure(QStringLiteral("%1; file logging is disabled").arg(rotationError));
+        return;
+    }
+    if (!rotationError.isEmpty()) {
+        reportRotationWarning(rotationError);
+    }
+
+    if (logFile_.write(bytes) != bytes.size() || (level >= LogLevel::Warning && !logFile_.flush())) {
+        const QString error = logFile_.errorString();
+        logFile_.close();
+        reportFileFailure(QStringLiteral("file write failed (%1); file logging is disabled").arg(error));
+    }
+}
+
+bool UI::ApplicationLogger::rotateLogFile(QString& errorMessage) {
+    const QString backupPath = logFilePath_ + QStringLiteral(".1");
+    const bool currentLogExceedsLimit = logFile_.size() > MAX_LOG_FILE_SIZE_BYTES;
+    logFile_.close();
+
+    const auto clearAndReopen = [this]() {
+        logFile_.setFileName(logFilePath_);
+        if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            return false;
+        }
+        logFile_.close();
+        return logFile_.open(QIODevice::WriteOnly | QIODevice::Append);
+    };
+
+    if (currentLogExceedsLimit) {
+        if (clearAndReopen()) {
+            errorMessage = QStringLiteral("the existing log exceeded the size limit and was cleared");
+            return true;
+        }
+        errorMessage = QStringLiteral("the existing log exceeded the size limit and could not be cleared");
+        return false;
+    }
+
+    QString rotationFailure;
+    if (QFileInfo::exists(backupPath) && !QFile::remove(backupPath)) {
+        rotationFailure = QStringLiteral("the previous backup could not be removed");
+    } else if (!QFile::rename(logFilePath_, backupPath)) {
+        rotationFailure = QStringLiteral("the current log could not be renamed");
+    } else {
+        logFile_.setFileName(logFilePath_);
+        if (logFile_.open(QIODevice::WriteOnly | QIODevice::Append)) {
+            return true;
+        }
+        rotationFailure = QStringLiteral("the new log file could not be opened");
+    }
+
+    if (clearAndReopen()) {
+        errorMessage = QStringLiteral("log rotation failed (%1); the current log was cleared")
+                           .arg(rotationFailure);
+        return true;
+    }
+    errorMessage = QStringLiteral("log rotation failed (%1); the current log could not be cleared")
+                       .arg(rotationFailure);
+    logFile_.close();
+    return false;
+}
+
+void UI::ApplicationLogger::reportFileFailure(const QString& message) {
+    if (fileFailureReported_) {
+        return;
+    }
+    fileFailureReported_ = true;
+    const QByteArray output = QStringLiteral("OurPaint logger: %1\n")
+                                 .arg(message).toLocal8Bit();
+    std::fwrite(output.constData(), 1, static_cast<std::size_t>(output.size()), stderr);
+    std::fflush(stderr);
+}
+
+void UI::ApplicationLogger::reportRotationWarning(const QString& message) {
+    if (rotationWarningReported_) {
+        return;
+    }
+    rotationWarningReported_ = true;
+    const QByteArray output = QStringLiteral("OurPaint logger: %1\n")
+                                 .arg(message).toLocal8Bit();
+    std::fwrite(output.constData(), 1, static_cast<std::size_t>(output.size()), stderr);
+    std::fflush(stderr);
 }
 
 UI::LogContextScope::LogContextScope(const LogCategory category, const QObject *source)

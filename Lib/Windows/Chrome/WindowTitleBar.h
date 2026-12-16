@@ -24,7 +24,6 @@ namespace UI {
         void setMaximizedState(bool maximized) override;
 
     protected:
-        void mousePressEvent(QMouseEvent *event) override;
         void mouseDoubleClickEvent(QMouseEvent *event) override;
         void showEvent(QShowEvent *event) override;
         void hideEvent(QHideEvent *event) override;

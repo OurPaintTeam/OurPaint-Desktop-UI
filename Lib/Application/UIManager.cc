@@ -198,9 +198,9 @@ void UI::UIManager::showParameterInput(const DocumentID documentId, const Constr
     panel->present();
 }
 
-void UI::UIManager::showNotification(const QString& message) {
+void UI::UIManager::showNotification(const QString& message, const NotificationSeverity severity) {
     if (mainWindow_) {
-        mainWindow_->showNotification(message);
+        mainWindow_->showNotification(message, severity);
     }
 }
 

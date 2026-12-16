@@ -11,19 +11,28 @@ UI::NotificationManager::NotificationManager(UI::UIManager& uiManager)
     displayTimer_.setSingleShot(true);
     QObject::connect(&displayTimer_, &QTimer::timeout, this, [this]() {
         showing_ = false;
-        if (queue_.isEmpty()) {
-            uiManager_.hideNotification();
-            return;
-        }
         showNext();
     });
 }
 
-void UI::NotificationManager::enqueue(const QString& message) {
-    if (!enabled_ || message.trimmed().isEmpty() || message.contains(QChar::Null)) {
+void UI::NotificationManager::enqueue(const QString& message, const NotificationSeverity severity) {
+    if (message.trimmed().isEmpty() || message.contains(QChar::Null)) {
         return;
     }
-    queue_.enqueue(message);
+    const Notification notification{message, severity};
+    if (severity == NotificationSeverity::Error) {
+        errorQueue_.enqueue(notification);
+        if (showing_ && displayedSeverity_ == NotificationSeverity::Info) {
+            displayTimer_.stop();
+            showing_ = false;
+        }
+        showNext();
+        return;
+    }
+    if (!enabled_) {
+        return;
+    }
+    queue_.enqueue(notification);
     if (!showing_) {
         showNext();
     }
@@ -35,21 +44,30 @@ void UI::NotificationManager::setEnabled(const bool enabled) {
     }
     enabled_ = enabled;
     if (!enabled_) {
-        displayTimer_.stop();
         queue_.clear();
-        showing_ = false;
-        uiManager_.hideNotification();
+        if (showing_ && displayedSeverity_ == NotificationSeverity::Info) {
+            displayTimer_.stop();
+            showing_ = false;
+        }
+        if (!showing_) {
+            showNext();
+        }
         return;
     }
     showNext();
 }
 
 void UI::NotificationManager::showNext() {
-    if (!enabled_ || showing_ || queue_.isEmpty()) {
+    if (showing_) {
         return;
     }
-    const QString message = queue_.dequeue();
-    uiManager_.showNotification(message);
+    if (errorQueue_.isEmpty() && (!enabled_ || queue_.isEmpty())) {
+        uiManager_.hideNotification();
+        return;
+    }
+    const Notification notification = errorQueue_.isEmpty() ? queue_.dequeue() : errorQueue_.dequeue();
+    displayedSeverity_ = notification.severity;
+    uiManager_.showNotification(notification.message, notification.severity);
     showing_ = true;
     displayTimer_.start(Metrics::NOTIFICATION_DISPLAY_DURATION_MS);
 }

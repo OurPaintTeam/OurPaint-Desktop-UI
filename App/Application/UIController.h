@@ -28,8 +28,10 @@ namespace AppUI {
         void setToolButtonsHighlighted(const QVector<UI::SketchAction>& actions, bool highlighted);
         bool reportDocumentSaveResult(UI::DocumentID documentId, const QString& fullPath,
                                       bool succeeded);
-        void notifyUser(const QString& message);
-        void notifyUser(UI::TextId textId, const QString& value);
+        void notifyUser(const QString& message,
+                        UI::NotificationSeverity severity = UI::NotificationSeverity::Info);
+        void notifyUser(UI::TextId textId, const QString& value,
+                        UI::NotificationSeverity severity = UI::NotificationSeverity::Info);
         bool markDocumentModified(UI::DocumentID documentId);
 
     signals:

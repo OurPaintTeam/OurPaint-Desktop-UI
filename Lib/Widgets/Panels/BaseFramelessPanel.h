@@ -2,16 +2,22 @@
 #define OURPAINT_UI_BASEFRAMELESSPANEL_H
 
 #include "../../Localization/LocalizationTypes.h"
+#include "../../Windows/Chrome/IWindowChrome.h"
 
 #include <QWidget>
 
+class QByteArray;
 class QEvent;
 class QLabel;
-class QMouseEvent;
+class QPaintEvent;
+class QToolButton;
 class QVBoxLayout;
+class QShowEvent;
 
 namespace UI {
-    class BaseFramelessPanel : public QWidget {
+    class FramelessBehavior;
+
+    class BaseFramelessPanel : public QWidget, public IWindowChrome {
         Q_OBJECT
 
     public:
@@ -19,30 +25,23 @@ namespace UI {
         QVBoxLayout *centralLayout() const;
         void setResizeEnabled(bool enabled);
         bool isResizeEnabled() const;
+        HitTest hitTest(const QPoint& posInWindow) const override;
+        void toggleMaximized() override;
+        void setMaximizeHovered(bool hovered) override;
+        void setMaximizedState(bool isMaximized) override;
 
     protected:
         void paintEvent(QPaintEvent *event) override;
-        void mousePressEvent(QMouseEvent *event) override;
-        void mouseMoveEvent(QMouseEvent *event) override;
-        void mouseReleaseEvent(QMouseEvent *event) override;
-        void leaveEvent(QEvent *event) override;
-        bool eventFilter(QObject *watched, QEvent *event) override;
+        void showEvent(QShowEvent *event) override;
+        void changeEvent(QEvent *event) override;
+        bool nativeEvent(const QByteArray& eventType, void *message, qintptr *result) override;
 
     private:
-        Qt::Edges resizeEdgesAt(const QPoint& position) const;
-        void updateResizeCursor(const QPoint& position);
-        void resizeFromGlobalPosition(const QPoint& position);
-
         QWidget *titleBar_{nullptr};
         QLabel *titleLabel_{nullptr};
+        QToolButton *closeButton_{nullptr};
         QVBoxLayout *centralLayout_{nullptr};
-        bool resizeEnabled_{true};
-        bool resizing_{false};
-        bool moving_{false};
-        Qt::Edges activeResizeEdges_;
-        QPoint initialGlobalPosition_;
-        QPoint moveOffset_;
-        QRect initialGeometry_;
+        FramelessBehavior *framelessBehavior_{nullptr};
     };
 }
 

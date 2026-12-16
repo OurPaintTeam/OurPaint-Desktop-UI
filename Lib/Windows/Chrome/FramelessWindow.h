@@ -3,7 +3,10 @@
 
 #include <QMainWindow>
 
+class QByteArray;
+
 namespace UI {
+    class FramelessBehavior;
     class IWindowChrome;
 
     class FramelessWindow : public QMainWindow {
@@ -15,17 +18,12 @@ namespace UI {
     protected:
         void changeEvent(QEvent *event) override;
         void showEvent(QShowEvent *event) override;
+        bool nativeEvent(const QByteArray& eventType, void *message, qintptr *result) override;
+        void refreshChrome();
         virtual IWindowChrome *windowChrome() const { return nullptr; }
 
     private:
-        Qt::Edges resizeEdges(const QPoint& position) const;
-#ifdef Q_OS_WIN
-        bool nativeEvent(const QByteArray& eventType, void *message, qintptr *result) override;
-        void applyNativeWindowStyles() const;
-        bool maximizePressed_{false};
-#else
-        bool eventFilter(QObject *watched, QEvent *event) override;
-#endif
+        FramelessBehavior *framelessBehavior_{nullptr};
     };
 }
 

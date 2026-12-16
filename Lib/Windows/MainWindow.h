@@ -5,6 +5,7 @@
 #include "../Actions/ActionTypes.h"
 #include "../Documents/DocumentInfo.h"
 #include "../Settings/SettingsData.h"
+#include "../Widgets/NotificationSeverity.h"
 
 #include <QVector>
 #include <QPointer>
@@ -43,7 +44,7 @@ namespace UI {
         void setMainEditorWindowRender(QWindow *renderWindow);
         void clearMainEditorRender();
         void setDofValue(quint64 value);
-        void showNotification(const QString& message);
+        void showNotification(const QString& message, NotificationSeverity severity);
         void hideNotification();
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
         void approveClose();

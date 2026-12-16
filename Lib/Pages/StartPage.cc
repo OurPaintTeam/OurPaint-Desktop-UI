@@ -39,7 +39,7 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
     });
     connect(documentLoader_, &DocumentLoaderWidget::documentRenameRequested, &actions,
             [&actions](const DocumentID id, const QString& name) {
-                actions.dispatch({ActionId::RenameDocument, DocumentRenamePayload{id, name}});
+                actions.renameDocument(id, name);
             });
 
     auto *welcomeLayout = new QVBoxLayout;

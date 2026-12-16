@@ -144,14 +144,14 @@ void UI::MainWindow::setDofValue(const quint64 value) {
     editorPage_->setDofValue(value);
 }
 
-void UI::MainWindow::showNotification(const QString& message) {
+void UI::MainWindow::showNotification(const QString& message, const NotificationSeverity severity) {
     if (message.trimmed().isEmpty() || message.contains(QChar::Null)) {
         return;
     }
     if (!notificationToast_) {
-        notificationToast_ = new NotificationToast(message, this);
+        notificationToast_ = new NotificationToast(message, severity, this);
     } else {
-        notificationToast_->setMessage(message);
+        notificationToast_->setMessage(message, severity);
     }
     positionNotification();
     notificationToast_->show();

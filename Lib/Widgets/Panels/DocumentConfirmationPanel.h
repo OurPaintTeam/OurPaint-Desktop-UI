@@ -32,6 +32,7 @@ namespace UI {
         void browseForDirectory();
         void confirm();
         void updatePrompt();
+        void updateDeletePanelSize();
 
         Operation operation_;
         DocumentInfo document_;

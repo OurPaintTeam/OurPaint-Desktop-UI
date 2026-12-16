@@ -43,7 +43,11 @@ namespace UI {
     };
 
     struct DocumentRenamePayload {
-        DocumentID documentId{0};
+        DocumentRenamePayload(DocumentID documentId, const QString& name)
+            : documentId(documentId), name(name) {
+        }
+
+        DocumentID documentId;
         QString name;
     };
 

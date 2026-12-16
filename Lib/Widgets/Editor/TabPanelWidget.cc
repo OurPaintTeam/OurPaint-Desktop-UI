@@ -104,6 +104,23 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent)
     connect(addTabButton_, &QToolButton::clicked, this, &TabPanelWidget::beginNewDocumentTab);
 }
 
+int UI::TabPanelWidget::collapseHeight() const {
+    return maximumHeight();
+}
+
+void UI::TabPanelWidget::setCollapseHeight(const int height) {
+    const int boundedHeight = qMax(Metrics::ZERO_SIZE, qMin(height, Metrics::DOCUMENT_TABS_HEIGHT));
+    setMinimumHeight(Metrics::ZERO_SIZE);
+    setMaximumHeight(boundedHeight);
+    addTabButton_->setMinimumHeight(Metrics::ZERO_SIZE);
+    addTabButton_->setMaximumHeight(boundedHeight);
+}
+
+void UI::TabPanelWidget::restoreExpandedHeightConstraints() {
+    setFixedHeight(Metrics::DOCUMENT_TABS_HEIGHT);
+    addTabButton_->setFixedHeight(Metrics::DOCUMENT_TABS_HEIGHT);
+}
+
 UI::DocumentTabWidget *UI::TabPanelWidget::addDocumentTab(const DocumentInfo& document) {
     if (document.id == 0) {
         return nullptr;

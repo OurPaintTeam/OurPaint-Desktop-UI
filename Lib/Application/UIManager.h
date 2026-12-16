@@ -6,6 +6,7 @@
 #include "../Documents/DocumentInfo.h"
 #include "../Documents/UnsavedChangesChoice.h"
 #include "../Settings/SettingsData.h"
+#include "../Widgets/NotificationSeverity.h"
 
 #include <QHash>
 #include <QObject>
@@ -41,6 +42,8 @@ namespace UI {
         void setConstraintButtonsVisible(QVector<ConstraintType> constraints, bool visible);
         void setToolButtonsHighlighted(QVector<SketchAction> actions, bool highlighted);
         void setSettings(const SettingsData& settings);
+        // Transfers ownership to the UI. The UI deletes the render when replaced, cleared, or
+        // when its window is destroyed; the caller must not delete it after this call.
         void setMainEditorRender(QOpenGLWidget *renderWidget);
         void setMainEditorWindowRender(QWindow *renderWindow);
         void clearMainEditorRender();
@@ -52,10 +55,12 @@ namespace UI {
         void approveLightEditorClose(DocumentID documentId);
         void approveApplicationClose();
         void showParameterInput(DocumentID documentId, ConstraintType constraint);
-        void showNotification(const QString& message);
+        void showNotification(const QString& message, NotificationSeverity severity);
         void hideNotification();
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
         void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
+        // Transfers ownership to the UI. The UI deletes the render when replaced or when its
+        // window is destroyed; the caller must not delete it after this call.
         void createAndShowLightEditorWindow(const DocumentInfo& document, QOpenGLWidget *renderWidget);
         void createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
                                                            QWindow *renderWindow);

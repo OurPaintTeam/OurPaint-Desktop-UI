@@ -15,7 +15,7 @@
 UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *parent)
     : BaseFramelessPanel(TextId::FileAssociationTitle, parent),
       fileExtension_(std::move(fileExtension)) {
-    assignObjectName(*this, QStringLiteral("ui.panel.fileAssociation"));
+    setWidgetName(*this, WidgetName::FileAssociationPanel);
     setResizeEnabled(false);
     setFixedSize(Metrics::FOUR_HUNDRED_TWENTY_PIXELS,
                  Metrics::TWO_HUNDRED_FIFTY_PIXELS);
@@ -29,7 +29,7 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     centralLayout()->setSpacing(Metrics::MODAL_PANEL_SPACING);
 
     auto *prompt = new QLabel(this);
-    assignObjectName(*prompt, QStringLiteral("ui.panel.fileAssociation.prompt"));
+    setWidgetName(*prompt, WidgetName::FileAssociationPrompt);
     prompt->setTextFormat(Qt::PlainText);
     prompt->setWordWrap(true);
     const auto updatePrompt = [prompt, extension = fileExtension_]() {
@@ -42,7 +42,7 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     centralLayout()->addWidget(prompt, 1);
 
     dontAskAgain_ = new QCheckBox(this);
-    assignObjectName(*dontAskAgain_, QStringLiteral("ui.panel.fileAssociation.dontAskAgain"));
+    setWidgetName(*dontAskAgain_, WidgetName::FileAssociationDontAskAgainCheckBox);
     TranslationManager::instance().registerButtonText(
         *dontAskAgain_, TextId::FileAssociationDontAskAgain);
     centralLayout()->addWidget(dontAskAgain_);
@@ -54,7 +54,7 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     buttonRow->addStretch(1);
 
     auto *registerButton = new QPushButton(this);
-    assignObjectName(*registerButton, QStringLiteral("ui.panel.fileAssociation.register"));
+    setWidgetName(*registerButton, WidgetName::FileAssociationRegisterButton);
     registerButton->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
     registerButton->setAutoDefault(false);
     TranslationManager::instance().registerButtonText(
@@ -63,7 +63,7 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     buttonRow->addWidget(registerButton);
 
     auto *notNowButton = new QPushButton(this);
-    assignObjectName(*notNowButton, QStringLiteral("ui.panel.fileAssociation.notNow"));
+    setWidgetName(*notNowButton, WidgetName::FileAssociationNotNowButton);
     notNowButton->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
     notNowButton->setAutoDefault(false);
     TranslationManager::instance().registerButtonText(

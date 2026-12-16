@@ -25,6 +25,7 @@ namespace UI {
         void setEnabled(ActionId id, bool enabled);
         void setConstraintShortcutsEnabled(bool enabled);
         void bindButton(ActionId id, QToolButton& button);
+        void renameDocument(DocumentID documentId, const QString& name);
         void dispatch(ActionRequest request);
 
     signals:

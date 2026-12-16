@@ -1,6 +1,8 @@
 #ifndef OURPAINT_UI_NOTIFICATIONTOAST_H
 #define OURPAINT_UI_NOTIFICATIONTOAST_H
 
+#include "NotificationSeverity.h"
+
 #include <QWidget>
 
 class QLabel;
@@ -10,14 +12,16 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit NotificationToast(const QString& message, QWidget *parent = nullptr);
-        void setMessage(const QString& message);
+        explicit NotificationToast(const QString& message, NotificationSeverity severity,
+                                   QWidget *parent = nullptr);
+        void setMessage(const QString& message, NotificationSeverity severity);
 
     protected:
         void paintEvent(QPaintEvent *event) override;
 
     private:
         QLabel *messageLabel_{nullptr};
+        NotificationSeverity severity_{NotificationSeverity::Info};
     };
 }
 

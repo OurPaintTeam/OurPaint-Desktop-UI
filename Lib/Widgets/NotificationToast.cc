@@ -9,7 +9,8 @@
 #include <QPaintEvent>
 #include <QVBoxLayout>
 
-UI::NotificationToast::NotificationToast(const QString& message, QWidget *parent)
+UI::NotificationToast::NotificationToast(const QString& message, const NotificationSeverity severity,
+                                         QWidget *parent)
     : QWidget(parent), messageLabel_(new QLabel(this)) {
     setWidgetName(*this, WidgetName::NotificationToast);
     setAttribute(Qt::WA_TranslucentBackground);
@@ -28,14 +29,18 @@ UI::NotificationToast::NotificationToast(const QString& message, QWidget *parent
                                Metrics::NOTIFICATION_HORIZONTAL_INSET,
                                Metrics::NOTIFICATION_VERTICAL_INSET);
     layout->addWidget(messageLabel_);
-    setMessage(message);
+    setMessage(message, severity);
 }
 
-void UI::NotificationToast::setMessage(const QString& message) {
+void UI::NotificationToast::setMessage(const QString& message, const NotificationSeverity severity) {
     if (!messageLabel_) {
         return;
     }
+    severity_ = severity;
     messageLabel_->setText(message);
+    messageLabel_->setForegroundRole(severity_ == NotificationSeverity::Error
+                                         ? QPalette::HighlightedText
+                                         : QPalette::WindowText);
     adjustSize();
     setFixedHeight(qBound(Metrics::NOTIFICATION_MINIMUM_HEIGHT, sizeHint().height(),
                           Metrics::NOTIFICATION_MAXIMUM_HEIGHT));
@@ -46,8 +51,12 @@ void UI::NotificationToast::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(AppTheme::currentPalette().panelBorder);
-    painter.setBrush(AppTheme::currentPalette().panelBackground);
+    const auto& palette = AppTheme::currentPalette();
+    const QColor background = severity_ == NotificationSeverity::Error
+                                  ? palette.danger
+                                  : palette.panelBackground;
+    painter.setPen(severity_ == NotificationSeverity::Error ? palette.danger : palette.panelBorder);
+    painter.setBrush(background);
     painter.drawRoundedRect(rect().adjusted(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                                             -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL),
                             Metrics::NOTIFICATION_RADIUS, Metrics::NOTIFICATION_RADIUS);

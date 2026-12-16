@@ -79,6 +79,8 @@ namespace UI::Metrics {
     inline constexpr int WORKSPACE_PAGE_INSET = 3;
     inline constexpr int STATISTICS_PANEL_HEIGHT = 20;
     inline constexpr int DOCUMENT_TABS_HEIGHT = TITLE_BAR_HEIGHT;
+    inline constexpr int DOCUMENT_TABS_COLLAPSE_ANIMATION_MS = 190;
+    inline constexpr int DOCUMENT_TABS_EXPAND_ANIMATION_MS = 220;
     inline constexpr int DOCUMENT_TABS_RIGHT_INSET = THREE_PIXELS;
     inline constexpr int DOCUMENT_TAB_SPACING = THREE_PIXELS;
     inline constexpr int DOCUMENT_TAB_CONTENT_INSET = 1;
@@ -158,6 +160,7 @@ namespace UI::Metrics {
     inline constexpr int FRAMELESS_PANEL_DEFAULT_HEIGHT = THREE_HUNDRED_TWENTY_PIXELS;
     inline constexpr int FRAMELESS_PANEL_LAYOUT_INSET = EIGHT_PIXELS;
     inline constexpr int FRAMELESS_PANEL_TITLE_BAR_HEIGHT = THIRTY_TWO_PIXELS;
+    inline constexpr int FRAMELESS_PANEL_SEPARATOR_HEIGHT = ONE_PIXEL;
     inline constexpr int FRAMELESS_PANEL_TITLE_LEFT_INSET = EIGHT_PIXELS;
     inline constexpr int FRAMELESS_PANEL_TITLE_SPACING = FOUR_PIXELS;
     inline constexpr int FRAMELESS_PANEL_CLOSE_BUTTON_SIZE = THIRTY_TWO_PIXELS;
@@ -176,6 +179,7 @@ namespace UI::Metrics {
     inline constexpr int MODAL_PANEL_INSET_BOTTOM = FOURTEEN_PIXELS;
     inline constexpr int MODAL_PANEL_SPACING = ITEM_SPACING;
     inline constexpr int MODAL_BUTTON_MINIMUM_WIDTH = SEVENTY_SIX_PIXELS;
+    inline constexpr int DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT = 150;
     inline constexpr int SAVE_AS_DIALOG_WIDTH = 520;
     inline constexpr int SAVE_AS_DIALOG_HEIGHT = TWO_HUNDRED_FIFTY_PIXELS;
     inline constexpr int SAVE_DIALOG_WIDTH = FOUR_HUNDRED_TWENTY_PIXELS;

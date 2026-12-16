@@ -3,7 +3,63 @@
 #include "../Controls/SketchToolTypes.h"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <iterator>
+
+namespace {
+    struct ConstraintShortcutDefinition {
+        UI::ConstraintType constraint;
+        Qt::KeyboardModifier modifier;
+        Qt::Key key;
+    };
+
+    constexpr std::array CONSTRAINT_SHORTCUTS{
+        ConstraintShortcutDefinition{UI::ConstraintType::Distance, Qt::NoModifier, Qt::Key_0},
+        ConstraintShortcutDefinition{UI::ConstraintType::HorizontalDistance, Qt::NoModifier, Qt::Key_1},
+        ConstraintShortcutDefinition{UI::ConstraintType::VerticalDistance, Qt::NoModifier, Qt::Key_2},
+        ConstraintShortcutDefinition{UI::ConstraintType::Radius, Qt::NoModifier, Qt::Key_3},
+        ConstraintShortcutDefinition{UI::ConstraintType::Diameter, Qt::NoModifier, Qt::Key_4},
+        ConstraintShortcutDefinition{UI::ConstraintType::Angle, Qt::NoModifier, Qt::Key_5},
+        ConstraintShortcutDefinition{UI::ConstraintType::Coincident, Qt::NoModifier, Qt::Key_6},
+        ConstraintShortcutDefinition{UI::ConstraintType::Horizontal, Qt::NoModifier, Qt::Key_7},
+        ConstraintShortcutDefinition{UI::ConstraintType::Vertical, Qt::NoModifier, Qt::Key_8},
+        ConstraintShortcutDefinition{UI::ConstraintType::Parallel, Qt::NoModifier, Qt::Key_9},
+        ConstraintShortcutDefinition{UI::ConstraintType::Perpendicular, Qt::ShiftModifier, Qt::Key_0},
+        ConstraintShortcutDefinition{UI::ConstraintType::Tangent, Qt::ShiftModifier, Qt::Key_1},
+        ConstraintShortcutDefinition{UI::ConstraintType::Equal, Qt::ShiftModifier, Qt::Key_2},
+        ConstraintShortcutDefinition{UI::ConstraintType::Fixed, Qt::ShiftModifier, Qt::Key_3},
+        ConstraintShortcutDefinition{UI::ConstraintType::Concentric, Qt::ShiftModifier, Qt::Key_4},
+        ConstraintShortcutDefinition{UI::ConstraintType::Collinear, Qt::ShiftModifier, Qt::Key_5},
+        ConstraintShortcutDefinition{UI::ConstraintType::Midpoint, Qt::ShiftModifier, Qt::Key_6},
+        ConstraintShortcutDefinition{UI::ConstraintType::Symmetric, Qt::ShiftModifier, Qt::Key_7},
+        ConstraintShortcutDefinition{UI::ConstraintType::CurvatureG1, Qt::ShiftModifier, Qt::Key_8},
+        ConstraintShortcutDefinition{UI::ConstraintType::CurvatureG2, Qt::ShiftModifier, Qt::Key_9},
+        ConstraintShortcutDefinition{UI::ConstraintType::CurvatureG3, Qt::ControlModifier, Qt::Key_0}
+    };
+
+    static_assert(CONSTRAINT_SHORTCUTS.size() == UI::USER_CONSTRAINT_ORDER.size());
+    static_assert([] {
+        for (std::size_t index = 0; index < CONSTRAINT_SHORTCUTS.size(); ++index) {
+            bool constraintIsListed = false;
+            for (const UI::ConstraintType constraint : UI::USER_CONSTRAINT_ORDER) {
+                constraintIsListed = constraintIsListed ||
+                                     CONSTRAINT_SHORTCUTS[index].constraint == constraint;
+            }
+            if (!constraintIsListed) {
+                return false;
+            }
+            for (std::size_t otherIndex = index + 1; otherIndex < CONSTRAINT_SHORTCUTS.size(); ++otherIndex) {
+                if (CONSTRAINT_SHORTCUTS[index].constraint == CONSTRAINT_SHORTCUTS[otherIndex].constraint ||
+                    (CONSTRAINT_SHORTCUTS[index].modifier == CONSTRAINT_SHORTCUTS[otherIndex].modifier &&
+                     CONSTRAINT_SHORTCUTS[index].key == CONSTRAINT_SHORTCUTS[otherIndex].key)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }());
+}
 
 std::span<const UI::ActionDefinition> UI::actionDefinitions() {
     static constexpr ActionDefinition DEFINITIONS[]{
@@ -98,21 +154,12 @@ QString UI::actionObjectName(const SketchAction& action) {
 }
 
 QKeySequence UI::constraintShortcut(const ConstraintType constraint) {
-    const auto position = std::find(USER_CONSTRAINT_ORDER.cbegin(), USER_CONSTRAINT_ORDER.cend(), constraint);
-    if (position == USER_CONSTRAINT_ORDER.cend()) {
-        return {};
+    for (const auto& definition : CONSTRAINT_SHORTCUTS) {
+        if (definition.constraint == constraint) {
+            return QKeySequence(QKeyCombination(definition.modifier, definition.key));
+        }
     }
-    const int index = static_cast<int>(position - USER_CONSTRAINT_ORDER.cbegin());
-    constexpr int DIGIT_SHORTCUTS_PER_MODIFIER = 10;
-    constexpr int FIRST_CONTROL_SHORTCUT_INDEX = DIGIT_SHORTCUTS_PER_MODIFIER * 2;
-    const auto digit = static_cast<Qt::Key>(Qt::Key_0 + index % DIGIT_SHORTCUTS_PER_MODIFIER);
-    if (index < DIGIT_SHORTCUTS_PER_MODIFIER) {
-        return QKeySequence(QKeyCombination(digit));
-    }
-    if (index < FIRST_CONTROL_SHORTCUT_INDEX) {
-        return QKeySequence(Qt::ShiftModifier | digit);
-    }
-    return QKeySequence(Qt::ControlModifier | digit);
+    return {};
 }
 
 QString UI::constraintShortcutLabel(const ConstraintType constraint) {
