@@ -23,14 +23,6 @@
 namespace {
     constexpr qint32 WINDOW_FADE_DURATION_MS = 180;
 
-    bool supportsWindowOpacity() {
-#ifdef Q_OS_LINUX
-        return false;
-#else
-        return true;
-#endif
-    }
-
     QStringList projectFiles(const QMimeData *data) {
         QStringList paths;
         if (!data || !data->hasUrls()) {
@@ -69,8 +61,6 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
         stackLayout->setSizeConstraint(QLayout::SetNoConstraint);
     }
     setCentralWidget(pageStack_);
-    pageStack_->setAttribute(Qt::WA_TranslucentBackground);
-    pageStack_->setAutoFillBackground(false);
     setAcceptDrops(true);
     setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
                    Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
@@ -83,7 +73,7 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
 void UI::BaseWindow::present(const bool animateAppearance) {
     const bool shouldAnimateAppearance = animateAppearance && !hasBeenPresented_;
     hasBeenPresented_ = true;
-    if (shouldAnimateAppearance && supportsWindowOpacity()) {
+    if (shouldAnimateAppearance) {
         setWindowOpacity(0.0);
     }
 
@@ -112,13 +102,6 @@ void UI::BaseWindow::present(const bool animateAppearance) {
 
 void UI::BaseWindow::animateWindowOpacity(const qreal targetOpacity,
                                          std::function<void()> finished) {
-    if (!supportsWindowOpacity()) {
-        if (finished) {
-            finished();
-        }
-        return;
-    }
-
     if (windowOpacityAnimation_) {
         QPropertyAnimation *previousAnimation = windowOpacityAnimation_.data();
         windowOpacityAnimation_.clear();
@@ -171,13 +154,13 @@ void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransi
     QWidget *currentPage = pageStack_->currentWidget();
     if (currentPage == page) {
         finishPageTransition();
-        if (!fadeInAfterTransition && supportsWindowOpacity()) {
+        if (!fadeInAfterTransition) {
             setWindowOpacity(0.0);
         }
     } else if (!currentPage || !isVisible() || pageStack_->width() <= 0) {
         pageStack_->setCurrentWidget(page);
         finishPageTransition();
-        if (!fadeInAfterTransition && supportsWindowOpacity()) {
+        if (!fadeInAfterTransition) {
             setWindowOpacity(0.0);
         }
     } else {
@@ -205,7 +188,7 @@ void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransi
             }
             if (fadeInAfterTransition) {
                 animateWindowOpacity(1.0);
-            } else if (supportsWindowOpacity()) {
+            } else {
                 setWindowOpacity(0.0);
             }
         });
@@ -232,9 +215,7 @@ void UI::BaseWindow::finishPageTransition() {
             pageStack_->setCurrentWidget(pendingPage_);
         }
         pendingPage_.clear();
-        if (supportsWindowOpacity()) {
-            setWindowOpacity(1.0);
-        }
+        setWindowOpacity(1.0);
     }
 
     QWidget *currentPage = pageStack_->currentWidget();

@@ -26,7 +26,6 @@ namespace UI {
 
     public:
         explicit TabPanelWidget(QWidget *parent = nullptr);
-        ~TabPanelWidget() override;
         int collapseHeight() const;
         void setCollapseHeight(int height);
         void restoreExpandedHeightConstraints();
@@ -68,7 +67,6 @@ namespace UI {
         void dockDraggedTab();
         void detachDraggedTab();
         void moveFloatingPreview(const QPoint& globalPosition);
-        void restoreFloatingPreviewCursor();
         bool isDockPosition(const QPoint& globalPosition) const;
         void stopReorderAnimation();
         void stopFloatingPositionAnimation();
@@ -95,7 +93,6 @@ namespace UI {
         DocumentTabWidget *draggedTab_{nullptr};
         DocumentTabWidget *floatingPreview_{nullptr};
         QWidget *tabPlaceholder_{nullptr};
-        bool floatingPreviewUsesCursor_{false};
         QPointer<DocumentConfirmationPanel> deleteConfirmationPanel_;
     };
 }

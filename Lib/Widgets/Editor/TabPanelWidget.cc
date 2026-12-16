@@ -11,15 +11,12 @@
 #include <QAction>
 #include <QButtonGroup>
 #include <QApplication>
-#include <QCursor>
 #include <QEasingCurve>
 #include <QEvent>
-#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHash>
 #include <QMouseEvent>
 #include <QParallelAnimationGroup>
-#include <QPixmap>
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QPointer>
@@ -105,10 +102,6 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent)
     contentLayout()->addLayout(row);
 
     connect(addTabButton_, &QToolButton::clicked, this, &TabPanelWidget::beginNewDocumentTab);
-}
-
-UI::TabPanelWidget::~TabPanelWidget() {
-    restoreFloatingPreviewCursor();
 }
 
 int UI::TabPanelWidget::collapseHeight() const {
@@ -495,20 +488,9 @@ void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
     floatingPreview_->setPalette(previewPalette);
     const QPoint previewPosition = globalPosition - QPoint(floatingPreview_->width() / 2,
                                                             floatingPreview_->height() / 2);
-    if (QGuiApplication::platformName() == QStringLiteral("wayland")) {
-        QPixmap previewPixmap(floatingPreview_->size());
-        previewPixmap.fill(Qt::transparent);
-        floatingPreview_->render(&previewPixmap);
-        if (!previewPixmap.isNull()) {
-            QApplication::setOverrideCursor(QCursor(previewPixmap, previewPixmap.width() / 2,
-                                                     previewPixmap.height() / 2));
-            floatingPreviewUsesCursor_ = true;
-        }
-    } else {
-        floatingPreview_->move(previewPosition);
-        floatingPreview_->show();
-        floatingPreview_->raise();
-    }
+    floatingPreview_->move(previewPosition);
+    floatingPreview_->show();
+    floatingPreview_->raise();
     if (QApplication::instance()) {
         QApplication::instance()->installEventFilter(this);
     }
@@ -605,7 +587,6 @@ void UI::TabPanelWidget::dockDraggedTab() {
 
     stopFloatingPositionAnimation();
     if (floatingPreview_) {
-        restoreFloatingPreviewCursor();
         floatingPreview_->hide();
         floatingPreview_->deleteLater();
         floatingPreview_ = nullptr;
@@ -636,7 +617,6 @@ void UI::TabPanelWidget::detachDraggedTab() {
     stopReorderAnimation();
     stopFloatingPositionAnimation();
     if (floatingPreview_) {
-        restoreFloatingPreviewCursor();
         floatingPreview_->hide();
         floatingPreview_->deleteLater();
         floatingPreview_ = nullptr;
@@ -682,7 +662,7 @@ void UI::TabPanelWidget::updateAddTabSpacing() {
 }
 
 void UI::TabPanelWidget::moveFloatingPreview(const QPoint& globalPosition) {
-    if (!floatingPreview_ || floatingPreviewUsesCursor_) {
+    if (!floatingPreview_) {
         return;
     }
 
@@ -693,17 +673,19 @@ void UI::TabPanelWidget::moveFloatingPreview(const QPoint& globalPosition) {
     }
 
     stopFloatingPositionAnimation();
-    floatingPreview_->move(targetPosition);
-}
-
-void UI::TabPanelWidget::restoreFloatingPreviewCursor() {
-    if (!floatingPreviewUsesCursor_) {
-        return;
-    }
-    if (QApplication::instance()) {
-        QApplication::restoreOverrideCursor();
-    }
-    floatingPreviewUsesCursor_ = false;
+    auto *animation = new QPropertyAnimation(floatingPreview_, "pos", this);
+    floatingPositionAnimation_ = animation;
+    animation->setDuration(Metrics::DOCUMENT_TAB_FLOAT_ANIMATION_MS);
+    animation->setStartValue(floatingPreview_->pos());
+    animation->setEndValue(targetPosition);
+    animation->setEasingCurve(QEasingCurve::OutCubic);
+    connect(animation, &QPropertyAnimation::finished, this, [this, animation]() {
+        if (floatingPositionAnimation_ == animation) {
+            floatingPositionAnimation_ = nullptr;
+        }
+        animation->deleteLater();
+    });
+    animation->start();
 }
 
 bool UI::TabPanelWidget::isDockPosition(const QPoint& globalPosition) const {
@@ -796,7 +778,6 @@ void UI::TabPanelWidget::removeTabWidget(DocumentTabWidget *tab) {
     if (draggedTab_ == tab) {
         stopFloatingPositionAnimation();
         if (floatingPreview_) {
-            restoreFloatingPreviewCursor();
             floatingPreview_->hide();
             floatingPreview_->deleteLater();
             floatingPreview_ = nullptr;

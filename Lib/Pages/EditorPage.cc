@@ -14,7 +14,6 @@
 #include "../Windows/Chrome/EditorTopBar.h"
 
 #include <QAbstractAnimation>
-#include <QAction>
 #include <QEasingCurve>
 #include <QPropertyAnimation>
 
@@ -65,13 +64,6 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     constructionTreePanel_ = new ConstructionTreePanel(this);
     consolePanel_ = new ConsolePanel(this);
     aboutApplicationPanel_ = new AboutApplicationPanel(this);
-
-    if (QAction *saveAction = actionSystem_->action(ActionId::SaveDocument)) {
-        settingsPanel_->addAction(saveAction);
-        constructionTreePanel_->addAction(saveAction);
-        consolePanel_->addAction(saveAction);
-        aboutApplicationPanel_->addAction(saveAction);
-    }
 
     toolNavigation_ = new ToolNavigationWidget(this);
     toolNavigation_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT);

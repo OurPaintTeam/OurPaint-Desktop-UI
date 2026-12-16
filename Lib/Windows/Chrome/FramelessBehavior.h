@@ -8,6 +8,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QWidget>
+#include <QWindow>
 
 #include <functional>
 
@@ -41,11 +42,13 @@ namespace UI {
         void updateResizeCursor(const QPoint& position);
         void resizeFromGlobalPosition(const QPoint& position);
         bool handleMoveAreaEvent(QEvent *event);
-        bool handleManualResizeEvent(QEvent *event, const QPoint& localPosition);
+        bool handleManualResizeEvent(QEvent *event);
+        void installWindowHandleFilter();
         IWindowChrome *windowChrome() const;
 
         QPointer<QWidget> window_;
         QPointer<QWidget> moveArea_;
+        QPointer<QWindow> windowHandle_;
         std::function<IWindowChrome *()> chromeProvider_;
         ResizeMode resizeMode_;
         int resizeBorder_{0};
