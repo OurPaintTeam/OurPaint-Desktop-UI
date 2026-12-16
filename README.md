@@ -40,9 +40,3 @@ Undo and redo are host-application responsibilities. The library's buttons and s
 ## Build
 
 See the [build instructions for Windows and Linux](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/blob/build/qt-materials/README.md).
-
-## CI and releases
-
-Pull requests targeting `dev` or `main`, and pushes to those branches, run the build and test matrix for MSVC, MinGW, LLVM-MinGW, and Linux GCC. Each matrix job runs the UI and application test suites; Linux also checks that another CMake project can consume the UI library. Longer memory checks run weekly or through the separate manual [Memory checks workflow](.github/workflows/memory.yml).
-
-Static build verification can be started manually in GitHub Actions; it builds static Qt, runs the test suites, and uploads Windows EXE and Linux AppImage artifacts without publishing a release. When a `v*` version tag is pushed, the static workflow checks that stable tags point to `main` and alpha/beta tags point to `dev`, then creates or updates the GitHub Release with the Windows EXE and Linux AppImage. Dynamic Windows and Linux packages are assembled and uploaded manually by the maintainer. The standalone Windows EXE links the C++ runtime statically. The Linux AppImage uses static Qt but can still depend on system libraries such as glibc and graphics drivers.
