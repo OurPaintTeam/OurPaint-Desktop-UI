@@ -285,6 +285,7 @@ void UI::DocumentTabWidget::updateNameGeometry() {
                                             Metrics::DOCUMENT_TAB_MAXIMUM_NAME_WIDTH);
     nameButton_->setText(text);
     nameButton_->setAccessibleName(document_.name);
+    nameButton_->setToolTip(document_.path.isEmpty() ? document_.name : document_.path);
     const int nameWidth = metrics.horizontalAdvance(text) + Metrics::DOCUMENT_TAB_TOTAL_NAME_PADDING;
     nameButton_->setFixedSize(nameWidth, Metrics::DOCUMENT_TABS_HEIGHT);
     nameStack_->setFixedSize(nameWidth, Metrics::DOCUMENT_TABS_HEIGHT);

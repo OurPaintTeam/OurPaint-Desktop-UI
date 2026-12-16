@@ -35,6 +35,7 @@ namespace UI {
         void renameStartPageDocument(DocumentID documentId, const QString& newName);
         void showDocument(const DocumentInfo& document);
         void createDocumentTab(const DocumentInfo& document);
+        void updateDocumentTabInfo(const DocumentInfo& document);
         void renameDocumentTab(DocumentID documentId, const QString& newName);
         void closeDocumentTab(DocumentID documentId);
         void setConstraintButtonsVisible(QVector<ConstraintType> constraints, bool visible);

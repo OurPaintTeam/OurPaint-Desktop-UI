@@ -125,9 +125,11 @@ void UI::ActionSystem::createActions(const Scope scope) {
         }
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
         shortcutScope_->addAction(action);
-        connect(action, &QAction::triggered, this, [this, id]() {
-            dispatch({id, {}});
-        });
+        if (id != ActionId::OpenExportMenu) {
+            connect(action, &QAction::triggered, this, [this, id]() {
+                dispatch({id, {}});
+            });
+        }
         actions_.insert(id, action);
     }
 }

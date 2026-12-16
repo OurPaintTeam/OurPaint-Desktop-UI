@@ -248,6 +248,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.start.documentNameInput");
     case WidgetName::DocumentLoaderSeparator:
         return QStringLiteral("ui.start.documentLoader.separator");
+    case WidgetName::ProjectSearchInput:
+        return QStringLiteral("ui.start.documentSearchInput");
     case WidgetName::DocumentList:
         return QStringLiteral("ui.start.documentList");
     case WidgetName::DocumentListScrollArea:
@@ -258,6 +260,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.start.documentList.scrollBar");
     case WidgetName::EmptyDocumentList:
         return QStringLiteral("ui.start.documentList.empty");
+    case WidgetName::NoMatchingProjects:
+        return QStringLiteral("ui.start.documentList.noMatchingProjects");
     case WidgetName::DocumentFile:
         return QStringLiteral("ui.start.documentList.document");
     case WidgetName::DocumentFileName:

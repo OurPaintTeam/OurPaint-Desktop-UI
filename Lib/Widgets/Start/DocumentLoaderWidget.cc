@@ -17,6 +17,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPalette>
+#include <QPainter>
+#include <QPaintEvent>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStackedWidget>
@@ -45,14 +47,15 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
                                     Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     headerLayout->setSpacing(Metrics::ITEM_SPACING);
 
-    nameInput_ = new QLineEdit(this);
-    setWidgetName(*nameInput_, WidgetName::DocumentNameInput);
-    nameInput_->setMinimumHeight(Metrics::DOCUMENT_LOADER_INPUT_HEIGHT);
-    nameInput_->setTextMargins(Metrics::ITEM_SPACING, Metrics::ZERO_INSET,
-                               Metrics::ITEM_SPACING, Metrics::ZERO_INSET);
-    nameInput_->setProperty("uiSettingsInput", true);
-    TranslationManager::instance().registerPlaceholder(*nameInput_, TextId::DocumentNamePlaceholder);
-    headerLayout->addWidget(nameInput_, 1);
+    projectSearchInput_ = new QLineEdit(this);
+    setWidgetName(*projectSearchInput_, WidgetName::ProjectSearchInput);
+    projectSearchInput_->setMinimumHeight(Metrics::DOCUMENT_LOADER_INPUT_HEIGHT);
+    projectSearchInput_->setTextMargins(Metrics::ITEM_SPACING, Metrics::ZERO_INSET,
+                                        Metrics::ITEM_SPACING, Metrics::ZERO_INSET);
+    projectSearchInput_->setProperty("uiSettingsInput", true);
+    projectSearchInput_->setClearButtonEnabled(true);
+    TranslationManager::instance().registerPlaceholder(*projectSearchInput_, TextId::ProjectSearchPlaceholder);
+    headerLayout->addWidget(projectSearchInput_, 1);
 
     auto *openDirectoryButton = new ToolButton(ButtonName::OpenDirectory, this);
     openDirectoryButton->setFixedSize(Metrics::DOCUMENT_LOADER_BUTTON_SIZE,
@@ -71,10 +74,10 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
     createButton->setFocusPolicy(Qt::NoFocus);
     headerLayout->addWidget(createButton);
     const auto requestCreation = [this]() {
-        emit createFileRequested(nameInput_->text().trimmed());
+        emit createFileRequested(projectSearchInput_->text().trimmed());
     };
     connect(createButton, &QToolButton::clicked, this, requestCreation);
-    connect(nameInput_, &QLineEdit::returnPressed, this, requestCreation);
+    connect(projectSearchInput_, &QLineEdit::returnPressed, this, requestCreation);
     contentLayout()->addLayout(headerLayout);
 
     auto *separator = new QFrame(this);
@@ -84,6 +87,8 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
     separator->setFixedHeight(Metrics::DOCUMENT_LOADER_SEPARATOR_HEIGHT);
     separator->setForegroundRole(QPalette::Midlight);
     contentLayout()->addWidget(separator);
+
+    connect(projectSearchInput_, &QLineEdit::textChanged, this, &DocumentLoaderWidget::applyProjectFilter);
 
     documentStack_ = new QStackedWidget(this);
     setWidgetName(*documentStack_, WidgetName::DocumentList);
@@ -96,9 +101,20 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
     TranslationManager::instance().registerLabel(*emptyStateLabel_, TextId::EmptyDocumentList);
     documentStack_->addWidget(emptyStateLabel_);
 
+    noMatchingProjectsLabel_ = new QLabel(documentStack_);
+    setWidgetName(*noMatchingProjectsLabel_, WidgetName::NoMatchingProjects);
+    noMatchingProjectsLabel_->setAlignment(Qt::AlignCenter);
+    noMatchingProjectsLabel_->setWordWrap(true);
+    noMatchingProjectsLabel_->setForegroundRole(QPalette::PlaceholderText);
+    TranslationManager::instance().registerLabel(*noMatchingProjectsLabel_, TextId::NoMatchingProjects);
+    documentStack_->addWidget(noMatchingProjectsLabel_);
+
     documentScrollArea_ = new QScrollArea(documentStack_);
     setWidgetName(*documentScrollArea_, WidgetName::DocumentListScrollArea);
+    documentScrollArea_->setProperty("uiDocumentListScrollArea", true);
     documentScrollArea_->setFrameShape(QFrame::NoFrame);
+    documentScrollArea_->setLineWidth(Metrics::ZERO_SIZE);
+    documentScrollArea_->setMidLineWidth(Metrics::ZERO_SIZE);
     documentScrollArea_->setWidgetResizable(true);
     documentScrollArea_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     documentScrollArea_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
@@ -129,10 +145,12 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
 }
 
 void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentInfo>& documents) {
-    nameInput_->clear();
+    projectSearchInput_->clear();
     QHash<DocumentID, DocumentFileWidget *> previous;
     previous.swap(documentWidgets_);
+    documentInfos_.clear();
     documentWidgets_.reserve(documents.size());
+    documentInfos_.reserve(documents.size());
     int index = 0;
     for (const auto& document : documents) {
         if (document.id == 0 || documentWidgets_.contains(document.id)) {
@@ -152,6 +170,7 @@ void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentInfo>& documen
             }
         }
         documentWidgets_.insert(document.id, row);
+        documentInfos_.insert(document.id, document);
         ++index;
     }
     for (auto *row : previous) {
@@ -163,8 +182,7 @@ void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentInfo>& documen
         row->hide();
         row->deleteLater();
     }
-    documentStack_->setCurrentWidget(documentWidgets_.isEmpty() ? static_cast<QWidget *>(emptyStateLabel_)
-                                                                : static_cast<QWidget *>(documentScrollArea_));
+    applyProjectFilter();
 }
 
 UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentInfo& document) {
@@ -185,5 +203,42 @@ UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentInfo& 
 void UI::DocumentLoaderWidget::renameDocument(const DocumentID documentId, const QString& newName) {
     if (auto *row = documentWidgets_.value(documentId)) {
         row->setDocumentName(newName);
+        auto documentInfo = documentInfos_.value(documentId);
+        documentInfo.name = newName;
+        documentInfos_.insert(documentId, documentInfo);
+        applyProjectFilter();
     }
+}
+
+void UI::DocumentLoaderWidget::applyProjectFilter() {
+    if (documentWidgets_.isEmpty()) {
+        documentStack_->setCurrentWidget(emptyStateLabel_);
+        return;
+    }
+
+    const QString query = projectSearchInput_->text().trimmed();
+    bool hasVisibleProjects = false;
+    for (auto it = documentWidgets_.cbegin(); it != documentWidgets_.cend(); ++it) {
+        const DocumentInfo document = documentInfos_.value(it.key());
+        const bool matches = query.isEmpty() || document.name.contains(query, Qt::CaseInsensitive) ||
+                             document.path.contains(query, Qt::CaseInsensitive);
+        it.value()->setVisible(matches);
+        hasVisibleProjects = hasVisibleProjects || matches;
+    }
+
+    if (!hasVisibleProjects) {
+        documentStack_->setCurrentWidget(noMatchingProjectsLabel_);
+        return;
+    }
+    documentStack_->setCurrentWidget(documentScrollArea_);
+}
+
+void UI::DocumentLoaderWidget::paintEvent(QPaintEvent *event) {
+    QWidget::paintEvent(event);
+    if (width() <= Metrics::ZERO_SIZE || height() <= Metrics::ZERO_SIZE) {
+        return;
+    }
+    QPainter painter(this);
+    painter.fillRect(QRect(width() - Metrics::ONE_PIXEL, Metrics::ZERO_INSET,
+                           Metrics::ONE_PIXEL, height()), AppTheme::currentPalette().panelBorder);
 }

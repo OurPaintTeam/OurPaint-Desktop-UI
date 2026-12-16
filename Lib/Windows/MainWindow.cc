@@ -63,7 +63,7 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
     const auto filter = project ? TextId::ProjectFileFilter : TextId::ScriptFileFilter;
     const QString selectedPath = QFileDialog::getOpenFileName(
         this, TranslationManager::translatedText(title), directory,
-        TranslationManager::translatedText(filter), nullptr, QFileDialog::DontUseNativeDialog);
+        TranslationManager::translatedText(filter));
     if (!selectedPath.isEmpty()) {
         emit actionRequested({request.id, selectedPath});
     }
@@ -98,6 +98,10 @@ void UI::MainWindow::createDocumentTab(const DocumentInfo& document) {
     editorPage_->createDocumentTab(document);
     setCurrentPage(editorPage_);
     present();
+}
+
+void UI::MainWindow::updateDocumentTabInfo(const DocumentInfo& document) {
+    editorPage_->updateDocumentTabInfo(document);
 }
 
 void UI::MainWindow::renameDocumentTab(const DocumentID documentId, const QString& newName) {

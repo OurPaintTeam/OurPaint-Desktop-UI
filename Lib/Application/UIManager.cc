@@ -53,6 +53,10 @@ void UI::UIManager::createDocumentTab(const DocumentInfo& document) {
     mainWindow_->createDocumentTab(document);
 }
 
+void UI::UIManager::updateDocumentTabInfo(const DocumentInfo& document) {
+    mainWindow_->updateDocumentTabInfo(document);
+}
+
 void UI::UIManager::renameDocumentTab(const DocumentID documentId, const QString& newName) {
     mainWindow_->renameDocumentTab(documentId, newName);
     const auto light = lightEditorWindows_.value(documentId);

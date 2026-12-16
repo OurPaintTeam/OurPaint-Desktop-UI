@@ -103,20 +103,26 @@ void UI::ToolActionButton::setSelectionMenu(QMenu *menu) {
 }
 
 void UI::ToolActionButton::mousePressEvent(QMouseEvent *event) {
-    if (selectionMenu_ && event->button() == Qt::RightButton) {
-        selectionMenu_->popup(mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, height())));
+    if (event->button() == Qt::RightButton) {
+        if (selectionMenu_) {
+            selectionMenu_->popup(mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, height())));
+        }
         event->accept();
         return;
     }
     QToolButton::mousePressEvent(event);
 }
 
-void UI::ToolActionButton::contextMenuEvent(QContextMenuEvent *event) {
-    if (!selectionMenu_) {
-        QToolButton::contextMenuEvent(event);
+void UI::ToolActionButton::mouseReleaseEvent(QMouseEvent *event) {
+    if (event->button() == Qt::RightButton) {
+        event->accept();
         return;
     }
-    if (!selectionMenu_->isVisible()) {
+    QToolButton::mouseReleaseEvent(event);
+}
+
+void UI::ToolActionButton::contextMenuEvent(QContextMenuEvent *event) {
+    if (selectionMenu_ && !selectionMenu_->isVisible()) {
         selectionMenu_->popup(mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, height())));
     }
     event->accept();

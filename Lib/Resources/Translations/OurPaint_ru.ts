@@ -23,6 +23,8 @@
             <translation>OurPaint — Лёгкий редактор</translation>
         </message>
         <message><source>Enter file name</source><translation>Введите имя файла</translation></message>
+        <message><source>Search projects</source><translation>Поиск проектов</translation></message>
+        <message><source>No matching projects</source><translation>Проекты не найдены</translation></message>
         <message><source>Open directory</source><translation>Открыть папку</translation></message>
         <message><source>Delete document</source><translation>Удалить документ</translation></message>
         <message><source>Rename document</source><translation>Переименовать документ</translation></message>
@@ -43,7 +45,7 @@
         <message><source>Hide constraint rendering</source><translation>Скрыть отрисовку требований</translation></message>
         <message><source>Yes</source><translation>Да</translation></message>
         <message><source>No</source><translation>Нет</translation></message>
-        <message><source>No files to load yet</source><translation>Пока нет файлов для загрузки</translation></message>
+        <message><source>No projects</source><translation>Нет проектов</translation></message>
         <message>
             <source>Minimize</source>
             <translation>Свернуть</translation>

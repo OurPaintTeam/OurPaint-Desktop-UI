@@ -206,6 +206,8 @@ namespace UI {
             return QCoreApplication::translate("UI", "OurPaint Light Editor");
         case TextId::RecentProjects:
             return QCoreApplication::translate("UI", "Projects");
+        case TextId::ProjectSearchPlaceholder:
+            return QCoreApplication::translate("UI", "Search projects");
         case TextId::InvalidDocumentName:
             return QCoreApplication::translate("UI", "Choose a valid, unique document name.");
         case TextId::DocumentNamePlaceholder:
@@ -259,7 +261,9 @@ namespace UI {
         case TextId::ConfirmNo:
             return QCoreApplication::translate("UI", "No");
         case TextId::EmptyDocumentList:
-            return QCoreApplication::translate("UI", "No files to load yet");
+            return QCoreApplication::translate("UI", "No projects");
+        case TextId::NoMatchingProjects:
+            return QCoreApplication::translate("UI", "No matching projects");
         case TextId::MinimizeTooltip:
             return QCoreApplication::translate("UI", "Minimize");
         case TextId::MaximizeTooltip:

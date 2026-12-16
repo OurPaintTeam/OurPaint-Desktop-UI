@@ -9,6 +9,7 @@
 #include "../../Menus/FileMenu.h"
 #include "../../Widgets/ResponsiveToolStrip.h"
 
+#include <QAction>
 #include <QHBoxLayout>
 #include <QMenu>
 #include <QToolButton>
@@ -53,7 +54,10 @@ UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
     rightLayout()->insertWidget(0, makeButton(ActionId::ToggleSettings, this));
 
     fileMenu_ = new FileMenu(actionSystem, this);
-    exportMenu_ = new ExportMenu(actionSystem, this);
+    exportMenu_ = new ExportMenu(actionSystem, fileMenu_);
+    if (QAction *exportAction = actionSystem.action(ActionId::OpenExportMenu)) {
+        exportAction->setMenu(exportMenu_);
+    }
     aboutMenu_ = new AboutMenu(actionSystem, this);
 
     fileButton_->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -74,6 +78,3 @@ void UI::EditorTopBar::showAboutMenu() {
     aboutMenu_->popup(logoButton_->mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, logoButton_->height())));
 }
 
-void UI::EditorTopBar::showExportMenu() {
-    exportMenu_->popup(fileButton_->mapToGlobal(QPoint(fileButton_->width(), fileButton_->height())));
-}

@@ -33,6 +33,7 @@ namespace UI {
         void setSelectionMenu(QMenu *menu);
         QMenu *selectionMenu() const;
         void mousePressEvent(QMouseEvent *event) override;
+        void mouseReleaseEvent(QMouseEvent *event) override;
         void contextMenuEvent(QContextMenuEvent *event) override;
         void enterEvent(QEnterEvent *event) override;
         void leaveEvent(QEvent *event) override;

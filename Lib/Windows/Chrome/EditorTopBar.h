@@ -19,7 +19,6 @@ namespace UI {
         explicit EditorTopBar(ActionSystem& actionSystem, QWidget *parent = nullptr);
         void showFileMenu();
         void showAboutMenu();
-        void showExportMenu();
 
     private:
         QToolButton *logoButton_{nullptr};

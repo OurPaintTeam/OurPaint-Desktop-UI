@@ -10,6 +10,7 @@
 class QEvent;
 class QLabel;
 class QLineEdit;
+class QPaintEvent;
 class QScrollArea;
 class QStackedWidget;
 class QVBoxLayout;
@@ -34,15 +35,21 @@ namespace UI {
         void documentDeleteRequested(UI::DocumentID documentId);
         void documentRenameRequested(UI::DocumentID documentId, const QString& newName);
 
+    protected:
+        void paintEvent(QPaintEvent *event) override;
+
     private:
         DocumentFileWidget *createRow(const DocumentInfo& document);
+        void applyProjectFilter();
 
-        QLineEdit *nameInput_{nullptr};
+        QLineEdit *projectSearchInput_{nullptr};
         QLabel *emptyStateLabel_{nullptr};
+        QLabel *noMatchingProjectsLabel_{nullptr};
         QStackedWidget *documentStack_{nullptr};
         QScrollArea *documentScrollArea_{nullptr};
         QVBoxLayout *documentsLayout_{nullptr};
         QHash<DocumentID, DocumentFileWidget *> documentWidgets_;
+        QHash<DocumentID, DocumentInfo> documentInfos_;
         DocumentFileWidget *selectedDocumentWidget_{nullptr};
     };
 }

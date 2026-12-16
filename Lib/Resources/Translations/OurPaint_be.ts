@@ -17,6 +17,8 @@
         <message><source>OurPaint</source><translation>OurPaint</translation></message>
         <message><source>OurPaint Light Editor</source><translation>OurPaint — лёгкі рэдактар</translation></message>
         <message><source>Enter file name</source><translation>Увядзіце назву файла</translation></message>
+        <message><source>Search projects</source><translation>Пошук праектаў</translation></message>
+        <message><source>No matching projects</source><translation>Праекты не знойдзены</translation></message>
         <message><source>Open directory</source><translation>Адкрыць каталог</translation></message>
         <message><source>Delete document</source><translation>Выдаліць дакумент</translation></message>
         <message><source>Rename document</source><translation>Перайменаваць дакумент</translation></message>
@@ -37,7 +39,7 @@
         <message><source>Hide constraint rendering</source><translation>Схаваць адлюстраванне патрабаванняў</translation></message>
         <message><source>Yes</source><translation>Так</translation></message>
         <message><source>No</source><translation>Не</translation></message>
-        <message><source>No files to load yet</source><translation>Пакуль няма файлаў для загрузкі</translation></message>
+        <message><source>No projects</source><translation>Няма праектаў</translation></message>
         <message><source>Minimize</source><translation>Згарнуць</translation></message>
         <message><source>Maximize</source><translation>Разгарнуць</translation></message>
         <message><source>Restore</source><translation>Аднавіць</translation></message>

@@ -119,7 +119,7 @@ void UI::DocumentConfirmationPanel::browseForDirectory() {
     }
     const QString selectedDirectory = QFileDialog::getExistingDirectory(
         this, TranslationManager::translatedText(TextId::SettingsSelectDirectory), currentDirectory,
-        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks | QFileDialog::DontUseNativeDialog);
+        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
     if (selectedDirectory.isEmpty()) {
         return;
     }

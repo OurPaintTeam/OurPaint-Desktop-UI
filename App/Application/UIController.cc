@@ -189,6 +189,7 @@ bool AppUI::UIController::reportDocumentSaveResult(const UI::DocumentID document
         return false;
     }
     document->path = save.path;
+    uiManager_.updateDocumentTabInfo(*document);
     const bool unchangedSinceSaveStarted =
         documentRevisions_.value(documentId).current == save.documentRevision;
     if (unchangedSinceSaveStarted) {

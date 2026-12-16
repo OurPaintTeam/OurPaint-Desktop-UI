@@ -24,6 +24,7 @@ namespace UI {
         DocumentID activeDocumentId() const;
         void openDocument(const DocumentInfo& document);
         void createDocumentTab(const DocumentInfo& document);
+        void updateDocumentTabInfo(const DocumentInfo& document);
         void renameDocumentTab(DocumentID documentId, const QString& newName);
         void closeDocumentTab(DocumentID documentId);
         void setSettings(const SettingsData& settings);

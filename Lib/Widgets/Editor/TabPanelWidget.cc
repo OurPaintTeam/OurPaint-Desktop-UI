@@ -135,6 +135,15 @@ void UI::TabPanelWidget::createDocumentTab(const DocumentInfo& document) {
     addDocumentTab(document);
 }
 
+void UI::TabPanelWidget::updateDocumentTabInfo(const DocumentInfo& document) {
+    for (auto *tab : tabs_) {
+        if (tab->document().id == document.id) {
+            tab->setDocumentInfo(document);
+            return;
+        }
+    }
+}
+
 void UI::TabPanelWidget::renameDocumentTab(const DocumentID documentId, const QString& newName) {
     for (auto *tab : tabs_) {
         if (tab->document().id == documentId) {

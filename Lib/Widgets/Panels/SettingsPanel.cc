@@ -449,7 +449,7 @@ void UI::SettingsPanel::browseForDirectory(const SettingsField field, QLabel *pa
     }
     const QString selectedPath = QFileDialog::getExistingDirectory(
         this, TranslationManager::translatedText(TextId::SettingsSelectDirectory), currentPath,
-        QFileDialog::ShowDirsOnly | QFileDialog::DontUseNativeDialog);
+        QFileDialog::ShowDirsOnly);
     if (selectedPath.isEmpty()) {
         return;
     }

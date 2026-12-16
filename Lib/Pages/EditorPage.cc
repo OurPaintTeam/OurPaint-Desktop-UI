@@ -95,9 +95,6 @@ bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
     case ActionId::OpenAboutMenu:
         editorTopBar_->showAboutMenu();
         return true;
-    case ActionId::OpenExportMenu:
-        editorTopBar_->showExportMenu();
-        return true;
     case ActionId::ShowAboutApplication:
         togglePanel(aboutApplicationPanel_, Metrics::EDITOR_PANEL_ABOUT_RIGHT_INSET,
                     Metrics::EDITOR_PANEL_ABOUT_TOP_INSET);
@@ -154,6 +151,10 @@ UI::DocumentID UI::EditorPage::activeDocumentId() const {
 
 void UI::EditorPage::createDocumentTab(const DocumentInfo& document) {
     documentTabs_->createDocumentTab(document);
+}
+
+void UI::EditorPage::updateDocumentTabInfo(const DocumentInfo& document) {
+    documentTabs_->updateDocumentTabInfo(document);
 }
 
 void UI::EditorPage::renameDocumentTab(const DocumentID documentId, const QString& newName) {
