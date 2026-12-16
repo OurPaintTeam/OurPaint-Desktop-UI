@@ -32,3 +32,7 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `savePathCanceled`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
 
 Use `setMainEditorRender(QOpenGLWidget*)` and `createAndShowLightEditorWindow()` to embed OpenGL widgets. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. `setMainEditorWindowRender(QWindow*)` and `createAndShowLightEditorWindowWithRenderWindow()` are also available when a native render window is needed.
+
+## Build
+
+Detailed build instructions are available [here](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/blob/build/qt-materials/README.md).
