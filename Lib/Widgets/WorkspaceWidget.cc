@@ -1,6 +1,6 @@
 #include "WorkspaceWidget.h"
 
-#include "PainterWidget.h"
+#include "../Render/PainterWidget.h"
 
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"

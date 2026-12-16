@@ -1,5 +1,5 @@
-#ifndef OURPAINT_UI_PAINTERWIDGET_H
-#define OURPAINT_UI_PAINTERWIDGET_H
+#ifndef OURPAINT_UI_RENDER_PAINTERWIDGET_H
+#define OURPAINT_UI_RENDER_PAINTERWIDGET_H
 
 #include <QPointer>
 #include "ThemePanelWidget.h"
@@ -26,4 +26,4 @@ namespace UI {
     };
 }
 
-#endif // OURPAINT_UI_PAINTERWIDGET_H
+#endif // OURPAINT_UI_RENDER_PAINTERWIDGET_H

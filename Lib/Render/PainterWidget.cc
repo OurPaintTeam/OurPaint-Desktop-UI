@@ -1,5 +1,7 @@
 #include "PainterWidget.h"
 
+#include "UIPainter.h"
+
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 
@@ -14,6 +16,10 @@ UI::PainterWidget::PainterWidget(QWidget *parent) : ThemePanelWidget(ThemeColorR
     contentLayout()->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                                        Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     contentLayout()->setSpacing(Metrics::ZERO_SPACING);
+
+    auto *uiPainter = new UIPainter(this);
+    renderWidget_ = uiPainter;
+    contentLayout()->addWidget(uiPainter);
 }
 
 void UI::PainterWidget::setQOpenGLRender(QOpenGLWidget *newWidget) {

@@ -5,7 +5,7 @@
 #include <Widgets/Start/DocumentLoaderWidget.h>
 #include <Widgets/NotificationManager.h>
 #include <Widgets/NotificationToast.h>
-#include <Widgets/PainterWidget.h>
+#include <Render/PainterWidget.h>
 #include <Widgets/Panels/ParameterInputPanel.h>
 #include <Appearance/AppStyle.h>
 #include <Appearance/Metrics.h>

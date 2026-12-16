@@ -43,7 +43,7 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
     }
     promptLabel_->setWordWrap(operation_ != Operation::Delete);
     promptLabel_->setTextFormat(Qt::PlainText);
-    centralLayout()->addWidget(promptLabel_, 1);
+    centralLayout()->addWidget(promptLabel_, operation_ == Operation::Delete ? 0 : 1);
     if (operation_ == Operation::SavePath) {
         addPathInput();
     }

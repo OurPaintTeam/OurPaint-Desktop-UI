@@ -179,7 +179,7 @@ namespace UI::Metrics {
     inline constexpr int MODAL_PANEL_INSET_BOTTOM = FOURTEEN_PIXELS;
     inline constexpr int MODAL_PANEL_SPACING = ITEM_SPACING;
     inline constexpr int MODAL_BUTTON_MINIMUM_WIDTH = SEVENTY_SIX_PIXELS;
-    inline constexpr int DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT = 150;
+    inline constexpr int DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT = 140;
     inline constexpr int SAVE_AS_DIALOG_WIDTH = 520;
     inline constexpr int SAVE_AS_DIALOG_HEIGHT = TWO_HUNDRED_FIFTY_PIXELS;
     inline constexpr int SAVE_DIALOG_WIDTH = FOUR_HUNDRED_TWENTY_PIXELS;

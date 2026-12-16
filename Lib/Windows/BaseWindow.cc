@@ -57,8 +57,8 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
     setWidgetName(*pageStack_, WidgetName::PageStack);
     pageStack_->setFocusPolicy(Qt::StrongFocus);
     pageStack_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
-    pageStack_->setStackingMode(QStackedLayout::StackAll);
-    if (QLayout *stackLayout = pageStack_->layout()) {
+    if (QStackedLayout *stackLayout = qobject_cast<QStackedLayout *>(pageStack_->layout())) {
+        stackLayout->setStackingMode(QStackedLayout::StackAll);
         stackLayout->setSizeConstraint(QLayout::SetNoConstraint);
     }
     setCentralWidget(pageStack_);

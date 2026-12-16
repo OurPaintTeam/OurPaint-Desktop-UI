@@ -480,8 +480,11 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
         return;
     }
     const auto& colors = *currentPalette_;
-    if (widget && widget->property("uiModalButton").toBool() &&
-        element == PE_PanelButtonCommand) {
+    const bool modalButton = widget && widget->property("uiModalButton").toBool();
+    if (modalButton && (element == PE_FrameFocusRect || element == PE_FrameButtonBevel)) {
+        return;
+    }
+    if (modalButton && element == PE_PanelButtonCommand) {
         const bool enabled = option->state & State_Enabled;
         const bool hovered = option->state & State_MouseOver;
         const bool pressed = option->state & State_Sunken;
@@ -493,8 +496,11 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
         } else if (pressed) {
             background = colors.surfacePressed;
             border = colors.accent;
-        } else if (hovered || (option->state & State_HasFocus)) {
-            background = colors.surfaceHover;
+        } else if (hovered) {
+            background = colors.surfaceSelected;
+            border = colors.accent;
+        } else if (option->state & State_HasFocus) {
+            background = colors.surface;
             border = colors.accent;
         }
 

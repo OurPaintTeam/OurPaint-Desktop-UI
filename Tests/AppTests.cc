@@ -9,7 +9,7 @@
 #include <Controls/WidgetName.h>
 #include <Diagnostics/ApplicationLogger.h>
 #include <Widgets/Editor/TabPanelWidget.h>
-#include <Widgets/PainterWidget.h>
+#include <Render/PainterWidget.h>
 #include <Widgets/Editor/ToolsWidget.h>
 #include <Widgets/Panels/DocumentConfirmationPanel.h>
 #include <Widgets/Panels/ParameterInputPanel.h>

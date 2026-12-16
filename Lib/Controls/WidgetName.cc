@@ -246,6 +246,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.notification.toast");
     case WidgetName::Painter:
         return QStringLiteral("ui.workspace.painter");
+    case WidgetName::UiPainter:
+        return QStringLiteral("ui.render.uiPainter");
     case WidgetName::RenderCanvas:
         return QStringLiteral("app.render.canvas");
     case WidgetName::ResponsiveToolStrip:

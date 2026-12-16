@@ -22,6 +22,7 @@ namespace UI {
         WindowTitle,
         Workspace,
         Painter,
+        UiPainter,
         RenderCanvas,
         ResponsiveToolStrip,
         ResponsiveToolStripOverflowPanel,

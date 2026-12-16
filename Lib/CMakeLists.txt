@@ -42,6 +42,13 @@ set(UI_RESOURCE_SOURCES
         Resources/ResourceInitializer.h
 )
 
+set(UI_RENDER_SOURCES
+        Render/PainterWidget.cc
+        Render/PainterWidget.h
+        Render/UIPainter.cc
+        Render/UIPainter.h
+)
+
 set(UI_LOCALIZATION_SOURCES
         Localization/TranslationManager.cc
         Localization/TranslationManager.h
@@ -111,8 +118,6 @@ set(UI_WIDGET_SOURCES
         Widgets/ResponsiveToolStrip.h
         Widgets/ToolOverflowPanel.cc
         Widgets/ToolOverflowPanel.h
-        Widgets/PainterWidget.cc
-        Widgets/PainterWidget.h
         Widgets/ThemePanelWidget.cc
         Widgets/ThemePanelWidget.h
 )
@@ -206,6 +211,7 @@ qt_add_library(ourpaint_ui STATIC
         ${UI_DIAGNOSTIC_SOURCES}
         ${UI_CONTROL_SOURCES}
         ${UI_RESOURCE_SOURCES}
+        ${UI_RENDER_SOURCES}
         ${UI_LOCALIZATION_SOURCES}
         ${UI_SETTINGS_SOURCES}
         ${UI_APPEARANCE_SOURCES}

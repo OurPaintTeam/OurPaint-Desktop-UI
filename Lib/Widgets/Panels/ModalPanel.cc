@@ -51,6 +51,8 @@ QPushButton *UI::ModalPanel::addButtons(const TextId acceptText, const TextId ca
         assignObjectName(*button, name);
         button->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
         button->setProperty("uiModalButton", true);
+        button->setAttribute(Qt::WA_Hover, true);
+        button->setMouseTracking(true);
         button->setAutoDefault(false);
         TranslationManager::instance().registerButtonText(*button, text);
         row->addWidget(button);
