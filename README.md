@@ -32,11 +32,3 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `savePathCanceled`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
 
 Use `setMainEditorRender(QOpenGLWidget*)` and `createAndShowLightEditorWindow()` to embed OpenGL widgets. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. `setMainEditorWindowRender(QWindow*)` and `createAndShowLightEditorWindowWithRenderWindow()` are also available when a native render window is needed.
-
-The demo uses `Render::ViewportWidget`, a `QOpenGLWidget` that draws the grid with an OpenGL 3.3 core shader and vertex buffer. The controller passes it through the UI library for both the main and detached editors. Grid settings and theme colors apply to both. Middle-drag pans, right-drag orbits, and the wheel zooms. OpenGL initialization failures are logged.
-
-Undo and redo are host-application responsibilities. The library's buttons and shortcuts emit `ActionId::Undo` or `ActionId::Redo` through `actionRequested`; `UIManager::setUndoRedoEnabled()` lets the host control whether those actions are available. The demo app does not implement document history.
-
-## Build
-
-See the [build instructions for Windows and Linux](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/blob/build/qt-materials/README.md).
