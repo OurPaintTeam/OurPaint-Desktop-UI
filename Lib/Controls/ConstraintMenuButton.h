@@ -12,8 +12,12 @@ namespace UI {
     public:
         ConstraintMenuButton(ConstraintType initialConstraint, BaseConstraintMenu *menu, QWidget *parent = nullptr);
         bool setActiveAction(const SketchAction& action) override;
+        bool setConstraintEnabled(ConstraintType constraint, bool enabled);
         bool setConstraintVisible(ConstraintType constraint, bool visible);
         bool hasVisibleConstraints() const;
+
+    protected:
+        bool actionCanBeActivated() const override;
     };
 }
 

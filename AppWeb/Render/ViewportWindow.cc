@@ -39,7 +39,7 @@ void Render::ViewportWindow::paintGL() {
     const qint32 horizontalLineCount = static_cast<qint32>(std::ceil(centerY / GRID_SPACING));
 
     QPainter painter(this);
-    painter.fillRect(bounds, palette.painterBackground);
+    painter.fillRect(bounds, palette.renderBackground);
 
     for (qint32 offset = -verticalLineCount; offset <= verticalLineCount; ++offset) {
         const qreal x = centerX + static_cast<qreal>(offset) * GRID_SPACING;

@@ -22,11 +22,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-if(EMSCRIPTEN)
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets OpenGL Svg LinguistTools)
-else()
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets Svg LinguistTools)
-endif()
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets OpenGL Svg LinguistTools)
 
 get_target_property(OURPAINT_QT_LIBRARY_TYPE Qt6::Core TYPE)
 set(OURPAINT_GNU_STYLE_WINDOWS_TOOLCHAIN OFF)

@@ -51,6 +51,15 @@ namespace UI {
         QString name;
     };
 
+    struct DocumentRenameByPathPayload {
+        DocumentRenameByPathPayload(const QString& documentPath, const QString& documentName)
+            : path(documentPath), name(documentName) {
+        }
+
+        QString path;
+        QString name;
+    };
+
     struct DocumentSketchPayload {
         DocumentID documentId{0};
         SketchAction action;
@@ -63,8 +72,8 @@ namespace UI {
     };
 
     using ActionPayload = std::variant<std::monostate, QString, DocumentID,
-                                       DocumentRenamePayload, DocumentSketchPayload, SettingsChangePayload,
-                                       SketchAction>;
+                                       DocumentRenamePayload, DocumentRenameByPathPayload,
+                                       DocumentSketchPayload, SettingsChangePayload, SketchAction>;
 
     struct ActionRequest {
         ActionId id{ActionId::OpenDocumentFile};

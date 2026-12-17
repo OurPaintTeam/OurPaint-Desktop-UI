@@ -5,7 +5,7 @@
 #include <Widgets/Start/DocumentLoaderWidget.h>
 #include <Widgets/NotificationManager.h>
 #include <Widgets/NotificationToast.h>
-#include <Render/PainterWidget.h>
+#include <Render/RenderHostWidget.h>
 #include <Widgets/Panels/ParameterInputPanel.h>
 #include <Appearance/AppStyle.h>
 #include <Appearance/Metrics.h>
@@ -37,7 +37,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMimeData>
-#include <QOpenGLWidget>
 #include <QMenu>
 #include <QPushButton>
 #include <QPainter>
@@ -99,30 +98,25 @@ class UiTests final : public QObject {
     Q_OBJECT
 
 private slots:
-    void painterOwnsAndReplacesRenderWindows() {
-        UI::PainterWidget painter;
+    void renderHostOwnsAndReplacesRenderWindows() {
+        UI::RenderHostWidget renderHost;
         QPointer<QWindow> first = new QWindow;
-        painter.setQWindowRender(first);
-        painter.setQWindowRender(first);
-        painter.setQWindowRender(nullptr);
+        renderHost.setQWindowRender(first);
+        renderHost.setQWindowRender(first);
+        renderHost.setQWindowRender(nullptr);
         QVERIFY(first);
 
         QPointer<QWindow> second = new QWindow;
-        painter.setQWindowRender(second);
+        renderHost.setQWindowRender(second);
         QVERIFY(first.isNull());
         QVERIFY(second);
 
-        QPointer<QOpenGLWidget> legacy = new QOpenGLWidget;
-        painter.setQOpenGLRender(legacy);
-        QVERIFY(second.isNull());
-        QVERIFY(legacy);
-
         QPointer<QWindow> replacement = new QWindow;
-        painter.setQWindowRender(replacement);
-        QVERIFY(legacy.isNull());
-        painter.clearRender();
+        renderHost.setQWindowRender(replacement);
+        QVERIFY(second.isNull());
+        renderHost.clearRender();
         QVERIFY(replacement.isNull());
-        painter.clearRender();
+        renderHost.clearRender();
     }
 
     void managerForwardsAndOwnsRenderWindows() {
@@ -395,9 +389,9 @@ private slots:
             UI::AppTheme::applyTo(*qApp, theme);
             QApplication::processEvents();
             const auto& colors = UI::AppTheme::palette(theme);
-            auto *painter = window.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::Painter));
-            QVERIFY(painter);
-            QCOMPARE(painter->palette().color(QPalette::Window), colors.painterBackground);
+            auto *renderHost = window.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::RenderHost));
+            QVERIFY(renderHost);
+            QCOMPARE(renderHost->palette().color(QPalette::Window), colors.renderBackground);
             for (const auto name : {UI::WidgetName::Console, UI::WidgetName::ConstructionTree}) {
                 auto *widget = window.findChild<QWidget *>(UI::objectNameFor(name));
                 QVERIFY(widget);
@@ -535,8 +529,8 @@ private slots:
             }
         };
         UI::AppTheme::applyTo(*qApp, UI::ThemeVariant::Main);
-        window.setStartPageDocuments({{1, QStringLiteral("Projects/Wheel.ourp"), QStringLiteral("Wheel")},
-                                      {2, QStringLiteral("Projects/Frame.ourp"), QStringLiteral("Frame")}});
+        window.setStartPageDocuments({{QStringLiteral("Wheel"), QStringLiteral("Projects/Wheel.ourp")},
+                                      {QStringLiteral("Frame"), QStringLiteral("Projects/Frame.ourp")}});
         window.showStartPage();
         capture(window, QStringLiteral("Start"));
         window.showDocument({1, {}, QStringLiteral("Wheel")});
@@ -1157,7 +1151,7 @@ private slots:
                                         QStringLiteral("Forty two")};
         {
             UI::UIManager manager;
-            manager.createAndShowLightEditorWindow(document, nullptr);
+            manager.createAndShowLightEditorWindowWithRenderWindow(document, nullptr);
             QPointer<UI::LightEditorWindow> first = activeLightEditor();
             QVERIFY(first);
             QSignalSpy closeRequests(&manager, &UI::UIManager::lightEditorCloseRequested);
@@ -1181,25 +1175,25 @@ private slots:
             QTRY_COMPARE(title->text(), document.name);
             QCOMPARE(first->windowTitle(), QStringLiteral("OurPaint Light Editor"));
             first->showMinimized();
-            manager.createAndShowLightEditorWindow(document, nullptr);
+            manager.createAndShowLightEditorWindowWithRenderWindow(document, nullptr);
             QVERIFY(!first->isMinimized());
             QVERIFY(!first->close());
             QCOMPARE(closeRequests.size(), 1);
             QVERIFY(first->isVisible());
             manager.approveLightEditorClose(document.id);
-            manager.createAndShowLightEditorWindow(document, nullptr);
+            manager.createAndShowLightEditorWindowWithRenderWindow(document, nullptr);
             replacement = activeLightEditor();
             QVERIFY(replacement && replacement != first);
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
             QVERIFY(first.isNull());
             replacement->showMinimized();
-            manager.createAndShowLightEditorWindow(document, nullptr);
+            manager.createAndShowLightEditorWindowWithRenderWindow(document, nullptr);
             QVERIFY(!replacement->isMinimized());
             QVERIFY(!replacement->close());
             QCOMPARE(closeRequests.size(), 2);
             manager.approveLightEditorClose(document.id);
             QTRY_VERIFY(replacement.isNull());
-            manager.createAndShowLightEditorWindow(document, nullptr);
+            manager.createAndShowLightEditorWindowWithRenderWindow(document, nullptr);
             replacement = activeLightEditor();
             QVERIFY(replacement);
         }

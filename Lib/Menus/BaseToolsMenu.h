@@ -6,6 +6,7 @@
 
 #include <QHash>
 #include <QList>
+#include <optional>
 
 class QAction;
 class QEvent;
@@ -18,6 +19,12 @@ namespace UI {
         explicit BaseToolsMenu(const QList<PrimitiveType>& tools, QWidget *parent = nullptr);
         void setCurrentPrimitive(PrimitiveType type);
         bool containsPrimitive(PrimitiveType type) const;
+        bool isPrimitiveEnabled(PrimitiveType type) const;
+        bool isPrimitiveVisible(PrimitiveType type) const;
+        bool setPrimitiveEnabled(PrimitiveType type, bool enabled);
+        bool setPrimitiveVisible(PrimitiveType type, bool visible);
+        bool hasVisiblePrimitives() const;
+        std::optional<PrimitiveType> firstVisiblePrimitive() const;
 
     signals:
         void primitiveSelected(PrimitiveType type);

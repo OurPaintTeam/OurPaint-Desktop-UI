@@ -12,10 +12,9 @@
 #include <QCloseEvent>
 #include <QDir>
 #include <QFileDialog>
-#ifndef OURPAINT_WASM
-#include <QOpenGLWidget>
-#endif
+#include <QOpenGLWindow>
 #include <QStandardPaths>
+#include <QMoveEvent>
 #include <QResizeEvent>
 
 #include <utility>
@@ -99,12 +98,20 @@ void UI::MainWindow::showEditorPage() {
     presentEditorPage();
 }
 
-void UI::MainWindow::setStartPageDocuments(const QVector<DocumentInfo>& documents) {
+bool UI::MainWindow::activateDocumentTab(const DocumentID documentId) {
+    if (!editorPage_->activateDocumentTab(documentId)) {
+        return false;
+    }
+    presentEditorPage();
+    return true;
+}
+
+void UI::MainWindow::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) {
     startPage_->setDocuments(documents);
 }
 
-void UI::MainWindow::renameStartPageDocument(const DocumentID documentId, const QString& newName) {
-    startPage_->renameDocument(documentId, newName);
+void UI::MainWindow::renameStartPageDocument(const QString& path, const QString& newName) {
+    startPage_->renameDocument(path, newName);
 }
 
 void UI::MainWindow::showDocument(const DocumentInfo& document) {
@@ -139,49 +146,104 @@ void UI::MainWindow::setToolButtonsHighlighted(const QVector<SketchAction>& acti
     editorPage_->setToolButtonsHighlighted(actions, highlighted);
 }
 
+void UI::MainWindow::setActionEnabled(const ActionId actionId, const bool enabled) {
+    if (actionId == ActionId::OpenFileMenu || actionId == ActionId::OpenExportMenu ||
+        actionId == ActionId::OpenAboutMenu) {
+        editorPage_->setMenuEnabled(actionId, enabled);
+        return;
+    }
+    actions_->setEnabled(actionId, enabled);
+}
+
+void UI::MainWindow::setActionActive(const ActionId actionId, const bool active) {
+    actions_->setActive(actionId, active);
+}
+
+void UI::MainWindow::setActionVisible(const ActionId actionId, const bool visible) {
+    if (actionId == ActionId::OpenFileMenu || actionId == ActionId::OpenExportMenu ||
+        actionId == ActionId::OpenAboutMenu) {
+        editorPage_->setMenuVisible(actionId, visible);
+        return;
+    }
+    editorPage_->setActionVisible(actionId, visible);
+}
+
+void UI::MainWindow::setMenuEnabled(const ActionId menuAction, const bool enabled) {
+    editorPage_->setMenuEnabled(menuAction, enabled);
+}
+
+void UI::MainWindow::setMenuVisible(const ActionId menuAction, const bool visible) {
+    editorPage_->setMenuVisible(menuAction, visible);
+}
+
+void UI::MainWindow::setEditorPanelVisible(const EditorPanel panel, const bool visible) {
+    editorPage_->setEditorPanelVisible(panel, visible);
+}
+
+void UI::MainWindow::setDocumentTabCreationEnabled(const bool enabled) {
+    editorPage_->setDocumentTabCreationEnabled(enabled);
+}
+
+void UI::MainWindow::setDocumentTabCreationVisible(const bool visible) {
+    editorPage_->setDocumentTabCreationVisible(visible);
+}
+
+void UI::MainWindow::setSketchActionsEnabled(const QVector<SketchAction>& actions,
+                                             const bool enabled) {
+    editorPage_->setSketchActionsEnabled(actions, enabled);
+}
+
+void UI::MainWindow::setSketchActionsVisible(const QVector<SketchAction>& actions,
+                                             const bool visible) {
+    editorPage_->setSketchActionsVisible(actions, visible);
+}
+
+void UI::MainWindow::setSketchActionsActive(const QVector<SketchAction>& actions,
+                                            const bool active) {
+    editorPage_->setSketchActionsActive(actions, active);
+}
+
+void UI::MainWindow::setToolNavigationButtonEnabled(const ToolStackPage page,
+                                                    const bool enabled) {
+    editorPage_->setToolNavigationButtonEnabled(page, enabled);
+}
+
+void UI::MainWindow::setToolNavigationButtonVisible(const ToolStackPage page,
+                                                    const bool visible) {
+    editorPage_->setToolNavigationButtonVisible(page, visible);
+}
+
+void UI::MainWindow::setToolNavigationPage(const ToolStackPage page) {
+    editorPage_->setToolNavigationPage(page);
+}
+
 void UI::MainWindow::setSettings(const SettingsData& settings) {
     editorPage_->setSettings(settings);
     projectsDirectory_ = settings.defaultProjectsDirectory();
     scriptsDirectory_ = settings.defaultScriptsDirectory();
 }
 
-#ifndef OURPAINT_WASM
-void UI::MainWindow::setMainEditorRender(QOpenGLWidget *renderWidget) {
-    if (mainEditorRender_) {
-        disconnect(mainEditorRender_, &QOpenGLWidget::frameSwapped,
-                   this, &MainWindow::revealEditorPage);
-    }
-    mainEditorRender_ = renderWidget;
-    editorPage_->setQOpenGLRender(renderWidget);
-    if (mainEditorRender_) {
-        connect(mainEditorRender_, &QOpenGLWidget::frameSwapped,
-                this, &MainWindow::revealEditorPage);
-    }
-}
-#endif
-
 void UI::MainWindow::clearMainEditorRender() {
-#ifndef OURPAINT_WASM
-    if (mainEditorRender_) {
-        disconnect(mainEditorRender_, &QOpenGLWidget::frameSwapped,
+    if (auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data())) {
+        disconnect(openGLWindow, &QOpenGLWindow::frameSwapped,
                    this, &MainWindow::revealEditorPage);
     }
     mainEditorRender_.clear();
-#endif
     editorPage_->clearRender();
     revealEditorPage();
 }
 
 void UI::MainWindow::setMainEditorWindowRender(QWindow *renderWindow) {
-#ifndef OURPAINT_WASM
-    if (mainEditorRender_) {
-        disconnect(mainEditorRender_, &QOpenGLWidget::frameSwapped,
+    if (auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data())) {
+        disconnect(openGLWindow, &QOpenGLWindow::frameSwapped,
                    this, &MainWindow::revealEditorPage);
     }
-    mainEditorRender_.clear();
-#endif
+    mainEditorRender_ = renderWindow;
     editorPage_->setQWindowRender(renderWindow);
-    revealEditorPage();
+    if (auto *openGLWindow = qobject_cast<QOpenGLWindow *>(renderWindow)) {
+        connect(openGLWindow, &QOpenGLWindow::frameSwapped,
+                this, &MainWindow::revealEditorPage);
+    }
 }
 
 void UI::MainWindow::setDofValue(const quint64 value) {
@@ -240,20 +302,23 @@ void UI::MainWindow::resizeEvent(QResizeEvent *event) {
     positionNotification();
 }
 
+void UI::MainWindow::moveEvent(QMoveEvent *event) {
+    BaseWindow::moveEvent(event);
+    positionNotification();
+}
+
 void UI::MainWindow::positionNotification() {
     if (!notificationToast_) {
         return;
     }
-    notificationToast_->move(width() - notificationToast_->width() - Metrics::NOTIFICATION_CORNER_MARGIN,
-                              height() - notificationToast_->height() - Metrics::NOTIFICATION_CORNER_MARGIN);
+    const QPoint localPosition(width() - notificationToast_->width() - Metrics::NOTIFICATION_CORNER_MARGIN,
+                               height() - notificationToast_->height() - Metrics::NOTIFICATION_CORNER_MARGIN);
+    notificationToast_->move(mapToGlobal(localPosition));
 }
 
 void UI::MainWindow::presentEditorPage() {
-#ifndef OURPAINT_WASM
-    const bool waitForFirstFrame = mainEditorRender_ && !mainEditorRender_->isValid();
-#else
-    const bool waitForFirstFrame = false;
-#endif
+    const auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data());
+    const bool waitForFirstFrame = openGLWindow && !openGLWindow->isValid();
     editorRevealPending_ = waitForFirstFrame;
     if (waitForFirstFrame) {
         editorRevealTimeout_.start(EDITOR_FIRST_FRAME_TIMEOUT_MS);

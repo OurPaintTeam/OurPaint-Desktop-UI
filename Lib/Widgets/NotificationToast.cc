@@ -11,10 +11,12 @@
 
 UI::NotificationToast::NotificationToast(const QString& message, const NotificationSeverity severity,
                                          QWidget *parent)
-    : QWidget(parent), messageLabel_(new QLabel(this)) {
+    : QWidget(parent, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus),
+      messageLabel_(new QLabel(this)) {
     setWidgetName(*this, WidgetName::NotificationToast);
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_TransparentForMouseEvents);
+    setAttribute(Qt::WA_ShowWithoutActivating);
     setFocusPolicy(Qt::NoFocus);
     setFixedWidth(Metrics::NOTIFICATION_WIDTH);
 

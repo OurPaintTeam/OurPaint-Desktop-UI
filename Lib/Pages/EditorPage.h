@@ -3,6 +3,7 @@
 
 #include "BaseEditorPage.h"
 #include "../Actions/ActionSystem.h"
+#include "../Application/UIControlTypes.h"
 #include "../Documents/DocumentInfo.h"
 #include "../Settings/SettingsData.h"
 
@@ -25,6 +26,7 @@ namespace UI {
     public:
         explicit EditorPage(ActionSystem& actions, QWidget *parent = nullptr);
         DocumentID activeDocumentId() const;
+        bool activateDocumentTab(DocumentID documentId);
         void openDocument(const DocumentInfo& document);
         void createDocumentTab(const DocumentInfo& document);
         void updateDocumentTabInfo(const DocumentInfo& document);
@@ -33,6 +35,18 @@ namespace UI {
         void setSettings(const SettingsData& settings);
         void setConstraintButtonsVisible(const QVector<ConstraintType>& constraints, bool visible);
         void setToolButtonsHighlighted(const QVector<SketchAction>& actions, bool highlighted);
+        void setActionVisible(ActionId actionId, bool visible);
+        void setMenuEnabled(ActionId menuAction, bool enabled);
+        void setMenuVisible(ActionId menuAction, bool visible);
+        void setEditorPanelVisible(EditorPanel panel, bool visible);
+        void setDocumentTabCreationEnabled(bool enabled);
+        void setDocumentTabCreationVisible(bool visible);
+        void setSketchActionsEnabled(const QVector<SketchAction>& actions, bool enabled);
+        void setSketchActionsVisible(const QVector<SketchAction>& actions, bool visible);
+        void setSketchActionsActive(const QVector<SketchAction>& actions, bool active);
+        void setToolNavigationButtonEnabled(ToolStackPage page, bool enabled);
+        void setToolNavigationButtonVisible(ToolStackPage page, bool visible);
+        void setToolNavigationPage(ToolStackPage page);
         bool handleLocalAction(const ActionRequest& request);
 
     signals:
@@ -57,6 +71,8 @@ namespace UI {
         bool documentTabsExpanded_{true};
 
         void toggleDocumentTabs();
+        void setDocumentTabsVisible(bool visible);
+        void setPanelVisible(BaseFramelessPanel *panel, bool visible, int rightOffset, int topOffset);
         void togglePanel(BaseFramelessPanel *panel, int rightOffset, int topOffset);
     };
 }

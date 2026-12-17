@@ -73,6 +73,34 @@ void UI::ToolNavigationWidget::setDocumentTabsPanelVisible(const bool visible) {
     update();
 }
 
+void UI::ToolNavigationWidget::setPageButtonEnabled(const ToolStackPage page,
+                                                    const bool enabled) {
+    switch (page) {
+    case ToolStackPage::Sketching:
+        sketchingButton_->setEnabled(enabled);
+        break;
+    case ToolStackPage::Appearance:
+        appearanceButton_->setEnabled(enabled);
+        break;
+    default:
+        break;
+    }
+}
+
+void UI::ToolNavigationWidget::setPageButtonVisible(const ToolStackPage page,
+                                                    const bool visible) {
+    switch (page) {
+    case ToolStackPage::Sketching:
+        sketchingButton_->setVisible(visible);
+        break;
+    case ToolStackPage::Appearance:
+        appearanceButton_->setVisible(visible);
+        break;
+    default:
+        break;
+    }
+}
+
 void UI::ToolNavigationWidget::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
     QPainter painter(this);

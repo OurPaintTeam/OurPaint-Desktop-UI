@@ -15,7 +15,7 @@
 #include <QToolButton>
 
 UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
-    : WindowTitleBar(parent) {
+    : WindowTitleBar(parent), actionSystem_(&actionSystem) {
     setWidgetName(*this, WidgetName::EditorTopBar);
     clearTitle();
     setLeftLayoutExpanding(true);
@@ -25,11 +25,11 @@ UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
     leftLayout()->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     rightLayout()->setSpacing(Metrics::EDITOR_TOP_BAR_RIGHT_BUTTON_SPACING);
 
-    auto *leftToolStrip = new ResponsiveToolStrip(Metrics::TITLE_BAR_HEIGHT,
-                                                   Metrics::TITLE_BAR_HEIGHT, this);
-    leftLayout()->addWidget(leftToolStrip, 1);
+    leftToolStrip_ = new ResponsiveToolStrip(Metrics::TITLE_BAR_HEIGHT,
+                                              Metrics::TITLE_BAR_HEIGHT, this);
+    leftLayout()->addWidget(leftToolStrip_, 1);
 
-    const auto makeButton = [&actionSystem](const ActionId id, QWidget *parent) {
+    const auto makeButton = [this, &actionSystem](const ActionId id, QWidget *parent) {
         const auto& definition = actionDefinition(id);
         Q_ASSERT(definition.buttonName);
         auto *button = new ToolButton(definition.buttonName.value(), parent);
@@ -37,19 +37,20 @@ UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
         button->setFocusPolicy(Qt::NoFocus);
         button->setToolButtonStyle(Qt::ToolButtonIconOnly);
         actionSystem.bindButton(id, *button);
+        toolbarButtons_.insert(id, button);
         return button;
     };
 
-    logoButton_ = makeButton(ActionId::OpenAboutMenu, leftToolStrip);
-    fileButton_ = makeButton(ActionId::OpenFileMenu, leftToolStrip);
-    leftToolStrip->addItem(logoButton_, false);
-    leftToolStrip->addItem(fileButton_);
-    leftToolStrip->addItem(makeButton(ActionId::Undo, leftToolStrip));
-    leftToolStrip->addItem(makeButton(ActionId::Redo, leftToolStrip));
-    leftToolStrip->addSeparator(Metrics::EDITOR_TOP_BAR_SEPARATOR_HEIGHT);
+    logoButton_ = makeButton(ActionId::OpenAboutMenu, leftToolStrip_);
+    fileButton_ = makeButton(ActionId::OpenFileMenu, leftToolStrip_);
+    leftToolStrip_->addItem(logoButton_, false);
+    leftToolStrip_->addItem(fileButton_);
+    leftToolStrip_->addItem(makeButton(ActionId::Undo, leftToolStrip_));
+    leftToolStrip_->addItem(makeButton(ActionId::Redo, leftToolStrip_));
+    leftToolStrip_->addSeparator(Metrics::EDITOR_TOP_BAR_SEPARATOR_HEIGHT);
     for (const auto id : {ActionId::ToggleDocumentTabs, ActionId::ToggleConsole,
                           ActionId::ToggleConstructionTree}) {
-        leftToolStrip->addItem(makeButton(id, leftToolStrip));
+        leftToolStrip_->addItem(makeButton(id, leftToolStrip_));
     }
     rightLayout()->insertWidget(0, makeButton(ActionId::ToggleSettings, this));
 
@@ -76,5 +77,59 @@ void UI::EditorTopBar::showFileMenu() {
 
 void UI::EditorTopBar::showAboutMenu() {
     aboutMenu_->popup(logoButton_->mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, logoButton_->height())));
+}
+
+void UI::EditorTopBar::setActionVisible(const ActionId actionId, const bool visible) {
+    if (!visible) {
+        if (QMenu *menu = menuForAction(actionId)) {
+            menu->hide();
+        }
+    }
+    const auto button = toolbarButtons_.value(actionId);
+    if (!button) {
+        return;
+    }
+    if (button->parentWidget() == leftToolStrip_) {
+        leftToolStrip_->setItemAvailable(button, visible);
+        return;
+    }
+    button->setVisible(visible);
+}
+
+void UI::EditorTopBar::setMenuEnabled(const ActionId menuAction, const bool enabled) {
+    QMenu *menu = menuForAction(menuAction);
+    if (!menu || !actionSystem_) {
+        return;
+    }
+    actionSystem_->setEnabled(menuAction, enabled);
+    menu->setEnabled(enabled);
+    if (!enabled) {
+        menu->hide();
+    }
+}
+
+void UI::EditorTopBar::setMenuVisible(const ActionId menuAction, const bool visible) {
+    QMenu *menu = menuForAction(menuAction);
+    if (!menu || !actionSystem_) {
+        return;
+    }
+    actionSystem_->setVisible(menuAction, visible);
+    setActionVisible(menuAction, visible);
+    if (!visible) {
+        menu->hide();
+    }
+}
+
+QMenu *UI::EditorTopBar::menuForAction(const ActionId menuAction) const {
+    switch (menuAction) {
+    case ActionId::OpenFileMenu:
+        return fileMenu_;
+    case ActionId::OpenExportMenu:
+        return exportMenu_;
+    case ActionId::OpenAboutMenu:
+        return aboutMenu_;
+    default:
+        return nullptr;
+    }
 }
 

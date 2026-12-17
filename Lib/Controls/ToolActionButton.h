@@ -30,6 +30,7 @@ namespace UI {
 
     protected:
         void nextCheckState() override;
+        virtual bool actionCanBeActivated() const;
         void setSelectionMenu(QMenu *menu);
         QMenu *selectionMenu() const;
         void mousePressEvent(QMouseEvent *event) override;

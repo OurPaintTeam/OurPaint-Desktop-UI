@@ -107,9 +107,8 @@ namespace UI::Metrics {
     inline constexpr int TOOL_DIVIDER_INSET = 1;
     inline constexpr int TOOL_ACTION_SEPARATOR_HEIGHT = TOOL_ACTION_BUTTON_SIZE - TOOL_DIVIDER_INSET * 2;
     inline constexpr int WORKSPACE_CONTROL_HORIZONTAL_INSET = 10;
-    inline constexpr int PAINTER_OUTER_INSET = 10;
+    inline constexpr int RENDER_HOST_OUTER_INSET = 10;
     inline constexpr int WORKSPACE_RADIUS = 10;
-    inline constexpr int PAINTER_INSET = 10;
     inline constexpr int PANEL_PADDING = 24;
     inline constexpr int ITEM_SPACING = 8;
 
@@ -120,8 +119,7 @@ namespace UI::Metrics {
     inline constexpr int EDITOR_TOP_BAR_SEPARATOR_HEIGHT = EIGHTEEN_PIXELS;
     inline constexpr int WINDOW_CORNER_RADIUS = TEN_PIXELS;
 
-    inline constexpr int START_PAGE_LOADER_STRETCH = 35;
-    inline constexpr int START_PAGE_WELCOME_STRETCH = 65;
+    inline constexpr int START_PAGE_DOCUMENT_LOADER_WIDTH = 360;
     inline constexpr int START_PAGE_WELCOME_INSET = TWELVE_PIXELS;
     inline constexpr int START_PAGE_WELCOME_SPACING = TEN_PIXELS;
     inline constexpr int START_PAGE_WELCOME_LOGO_SIZE = 82;
@@ -197,8 +195,8 @@ namespace UI::Metrics {
     inline constexpr int SAVE_DIALOG_HEIGHT = 190;
     inline constexpr int SAVE_DIALOG_PATH_BUTTON_SIZE = THIRTY_FOUR_PIXELS;
     inline constexpr int SAVE_DIALOG_PATH_SPACING = SIX_PIXELS;
-    inline constexpr int UNSAVED_CHANGES_DIALOG_WIDTH = SAVE_AS_DIALOG_WIDTH;
-    inline constexpr int UNSAVED_CHANGES_DIALOG_HEIGHT = TWO_HUNDRED_FIFTY_PIXELS;
+    inline constexpr int UNSAVED_CHANGES_DIALOG_WIDTH = SAVE_DIALOG_WIDTH;
+    inline constexpr int UNSAVED_CHANGES_DIALOG_HEIGHT = TWO_HUNDRED_TWENTY_PIXELS;
     inline constexpr int PARAMETER_DIALOG_WIDTH = THREE_HUNDRED_SIXTY_PIXELS;
     inline constexpr int PARAMETER_DIALOG_HEIGHT = 170;
     inline constexpr int PARAMETER_INPUT_MAX_LENGTH = 32;

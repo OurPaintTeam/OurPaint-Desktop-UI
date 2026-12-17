@@ -1,7 +1,6 @@
 #include <Documents/DocumentPaths.h>
 #include <Settings/SettingsStore.h>
 #include <Application/UIController.h>
-#include <Render/ViewportWidget.h>
 #include <Render/ViewportWindow.h>
 
 #include <Actions/ActionSystem.h>
@@ -9,7 +8,6 @@
 #include <Controls/WidgetName.h>
 #include <Diagnostics/ApplicationLogger.h>
 #include <Widgets/Editor/TabPanelWidget.h>
-#include <Render/PainterWidget.h>
 #include <Widgets/Editor/ToolsWidget.h>
 #include <Widgets/Panels/DocumentConfirmationPanel.h>
 #include <Widgets/Panels/ParameterInputPanel.h>
@@ -30,6 +28,7 @@
 #include <QTemporaryDir>
 #include <QUuid>
 #include <QToolButton>
+#include <QWindow>
 #include <QtTest>
 
 #include <iostream>
@@ -66,8 +65,15 @@ namespace {
         return nullptr;
     }
 
-    QList<Render::ViewportWidget *> renderWidgets(QWidget *widget) {
-        return widget->findChildren<Render::ViewportWidget *>();
+    QList<Render::ViewportWindow *> renderWidgets(QWidget *widget) {
+        Q_UNUSED(widget);
+        QList<Render::ViewportWindow *> renderWindows;
+        for (QWindow *window : QGuiApplication::allWindows()) {
+            if (auto *renderer = qobject_cast<Render::ViewportWindow *>(window)) {
+                renderWindows.append(renderer);
+            }
+        }
+        return renderWindows;
     }
 
     class QuitOnLastWindowClosedGuard final {
@@ -121,8 +127,8 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         QCOMPARE(window.size(), requested);
 
-        auto *renderer = new Render::ViewportWidget;
-        window.setMainEditorRender(renderer);
+        auto *renderer = new Render::ViewportWindow;
+        window.setMainEditorWindowRender(renderer);
         window.showDocument({1, {}, QStringLiteral("Resize")});
         verifyEditorFrame(&window);
         QCoreApplication::processEvents();
@@ -535,9 +541,9 @@ private slots:
         constexpr qint32 TEST_HEIGHT = 320;
         const QColor background(QStringLiteral("#182430"));
         const QColor grid(QStringLiteral("#C8D2DC"));
-        AppUI::Render::ViewportWindow render;
-        QSignalSpy frames(&render, &AppUI::Render::ViewportWindow::frameRendered);
-        QSignalSpy failures(&render, &AppUI::Render::ViewportWindow::renderFailed);
+        Render::ViewportWindow render;
+        QSignalSpy frames(&render, &QOpenGLWindow::frameSwapped);
+        QSignalSpy failures(&render, &Render::ViewportWindow::renderFailed);
         render.resize(TEST_WIDTH, TEST_HEIGHT);
         render.setRenderColors(background, grid);
         render.show();
@@ -651,12 +657,12 @@ private:
     static void verifyEditorFrame(QWidget *window) {
         const auto renderers = renderWidgets(window);
         QCOMPARE(renderers.size(), 1);
-        QPointer<Render::ViewportWidget> render = renderers.front();
+        QPointer<Render::ViewportWindow> render = renderers.front();
         QVERIFY(render);
         if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
             return;
         }
-        QSignalSpy failures(render, &Render::ViewportWidget::renderFailed);
+        QSignalSpy failures(render, &Render::ViewportWindow::renderFailed);
         QTRY_VERIFY_WITH_TIMEOUT(render && render->isValid(), 4000);
         const auto frame = render->grabFramebuffer();
         QVERIFY2(failures.isEmpty(), "Native OpenGL rendering failed.");

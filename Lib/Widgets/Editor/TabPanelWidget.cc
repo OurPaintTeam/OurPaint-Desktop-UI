@@ -121,6 +121,14 @@ void UI::TabPanelWidget::restoreExpandedHeightConstraints() {
     addTabButton_->setFixedHeight(Metrics::DOCUMENT_TABS_HEIGHT);
 }
 
+void UI::TabPanelWidget::setDocumentTabCreationEnabled(const bool enabled) {
+    addTabButton_->setEnabled(enabled);
+}
+
+void UI::TabPanelWidget::setDocumentTabCreationVisible(const bool visible) {
+    addTabButton_->setVisible(visible);
+}
+
 UI::DocumentTabWidget *UI::TabPanelWidget::addDocumentTab(const DocumentInfo& document) {
     if (document.id == 0) {
         return nullptr;
@@ -202,6 +210,19 @@ void UI::TabPanelWidget::setActiveTab(DocumentTabWidget *tab) {
     tab->setActive(true);
     revealActiveTab();
     emit activeTabChanged(tab);
+}
+
+bool UI::TabPanelWidget::activateDocumentTab(const DocumentID documentId) {
+    if (documentId == 0) {
+        return false;
+    }
+    for (DocumentTabWidget *tab : tabs_) {
+        if (tab->document().id == documentId) {
+            setActiveTab(tab);
+            return activeTab_ == tab;
+        }
+    }
+    return false;
 }
 
 UI::DocumentTabWidget *UI::TabPanelWidget::activeTab() const {

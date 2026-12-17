@@ -1,7 +1,7 @@
 #ifndef OURPAINT_UI_DOCUMENTFILEWIDGET_H
 #define OURPAINT_UI_DOCUMENTFILEWIDGET_H
 
-#include "../../Documents/DocumentInfo.h"
+#include "../../Documents/DocumentFileInfo.h"
 
 #include <QWidget>
 #include <QPointer>
@@ -21,9 +21,8 @@ namespace UI {
         Q_OBJECT
 
     public:
-        explicit DocumentFileWidget(const DocumentInfo& document, QWidget *parent = nullptr);
+        explicit DocumentFileWidget(const DocumentFileInfo& document, QWidget *parent = nullptr);
 
-        DocumentID documentId() const;
         void setDocumentPath(const QString& path);
         void setDocumentName(const QString& name);
         void setSelected(bool selected);
@@ -36,9 +35,9 @@ namespace UI {
         void paintEvent(QPaintEvent *event) override;
 
     signals:
-        void activated(UI::DocumentID documentId);
-        void deleteRequested(UI::DocumentID documentId);
-        void renameRequested(UI::DocumentID documentId, const QString& newName);
+        void activated(const QString& path);
+        void deleteRequested(const QString& path);
+        void renameRequested(const QString& path, const QString& newName);
 
     private:
         void beginNameEdit();
@@ -46,7 +45,7 @@ namespace UI {
         void cancelNameEdit();
         void showDeleteConfirmation();
 
-        DocumentID documentId_{0};
+        QString documentPath_;
         QString documentName_;
         QStackedWidget *nameStack_{nullptr};
         QLabel *pathLabel_{nullptr};

@@ -7,9 +7,6 @@
 #include "../Pages/LightEditorPage.h"
 
 #include <QCloseEvent>
-#ifndef OURPAINT_WASM
-#include <QOpenGLWidget>
-#endif
 
 UI::LightEditorWindow::LightEditorWindow(const DocumentInfo& document, QWidget *parent)
     : BaseWindow(WidgetName::LightEditorWindow, TextId::LightEditorTitle, parent),
@@ -40,12 +37,6 @@ void UI::LightEditorWindow::approveClose() {
     });
 }
 
-#ifndef OURPAINT_WASM
-void UI::LightEditorWindow::setQOpenGLRender(QOpenGLWidget *renderWidget) {
-    page_->setQOpenGLRender(renderWidget);
-}
-#endif
-
 void UI::LightEditorWindow::setQWindowRender(QWindow *renderWindow) {
     page_->setQWindowRender(renderWindow);
 }
@@ -61,6 +52,16 @@ void UI::LightEditorWindow::setDocumentName(const QString& name) {
 void UI::LightEditorWindow::setDocumentActionEnabled(const ActionId actionId,
                                                       const bool enabled) {
     actions_->setEnabled(actionId, enabled);
+}
+
+void UI::LightEditorWindow::setDocumentActionActive(const ActionId actionId,
+                                                     const bool active) {
+    actions_->setActive(actionId, active);
+}
+
+void UI::LightEditorWindow::setDocumentActionVisible(const ActionId actionId,
+                                                      const bool visible) {
+    actions_->setVisible(actionId, visible);
 }
 
 void UI::LightEditorWindow::closeEvent(QCloseEvent *event) {

@@ -16,7 +16,8 @@
 #include <QVBoxLayout>
 
 UI::ToolOverflowPanel::ToolOverflowPanel(const int buttonSize, QWidget *parent)
-    : QWidget(parent), buttonSize_(qMax(Metrics::ONE_PIXEL, buttonSize)) {
+    : QWidget(parent, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus),
+      buttonSize_(qMax(Metrics::ONE_PIXEL, buttonSize)) {
     setAttribute(Qt::WA_TranslucentBackground, false);
     setAttribute(Qt::WA_StyledBackground, false);
     setBackgroundRole(QPalette::Window);

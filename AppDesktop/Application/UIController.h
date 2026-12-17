@@ -3,7 +3,7 @@
 
 #include <Settings/SettingsStore.h>
 
-#include <Render/ViewportWidget.h>
+#include <Render/ViewportWindow.h>
 #include <Application/UIManager.h>
 #include <Widgets/NotificationManager.h>
 
@@ -22,10 +22,26 @@ namespace AppUI {
     public:
         UIController();
         void start();
+        bool activateDocumentTab(UI::DocumentID documentId);
         void setDofValue(quint64 value);
         void setDofValue(UI::DocumentID documentId, quint64 value);
         void setConstraintButtonsVisible(const QVector<UI::ConstraintType>& constraints, bool visible);
         void setToolButtonsHighlighted(const QVector<UI::SketchAction>& actions, bool highlighted);
+        void setActionEnabled(UI::ActionId actionId, bool enabled);
+        void setActionActive(UI::ActionId actionId, bool active);
+        void setActionVisible(UI::ActionId actionId, bool visible);
+        void setMenuEnabled(UI::ActionId menuAction, bool enabled);
+        void setMenuVisible(UI::ActionId menuAction, bool visible);
+        void setEditorPanelVisible(UI::EditorPanel panel, bool visible);
+        void setDocumentTabCreationEnabled(bool enabled);
+        void setDocumentTabCreationVisible(bool visible);
+        void setSketchActionsEnabled(const QVector<UI::SketchAction>& actions, bool enabled);
+        void setSketchActionsVisible(const QVector<UI::SketchAction>& actions, bool visible);
+        void setSketchActionsActive(const QVector<UI::SketchAction>& actions, bool active);
+        void setToolNavigationButtonEnabled(UI::ToolStackPage page, bool enabled);
+        void setToolNavigationButtonVisible(UI::ToolStackPage page, bool visible);
+        void setToolNavigationPage(UI::ToolStackPage page);
+        void closeDocumentTab(UI::DocumentID documentId);
         bool reportDocumentSaveResult(UI::DocumentID documentId, const QString& fullPath,
                                       bool succeeded);
         void notifyUser(const QString& message,
@@ -64,7 +80,8 @@ namespace AppUI {
         };
 
         QVector<UI::DocumentInfo>::iterator findDocument(UI::DocumentID documentId);
-        QVector<UI::DocumentInfo> startPageDocumentInfos() const;
+        QVector<UI::DocumentInfo>::iterator findDocument(const QString& path);
+        QVector<UI::DocumentFileInfo> startPageDocumentInfos() const;
         bool isDocumentModified(UI::DocumentID documentId) const;
         bool isOpen(UI::DocumentID documentId) const;
         void openDocument(UI::DocumentID documentId);
@@ -104,9 +121,9 @@ namespace AppUI {
         void handleLightEditorClosed(UI::DocumentID documentId);
         void handleToolActivatedForDocument(UI::DocumentID documentId, UI::SketchAction action);
         void ensureMainRenderer();
-        ::Render::ViewportWidget *createRenderer();
+        ::Render::ViewportWindow *createRenderer();
         void handleSettingChanged(const UI::SettingsChangePayload& change);
-        void applyRenderSettings(::Render::ViewportWidget& renderer) const;
+        void applyRenderSettings(::Render::ViewportWindow& renderer) const;
         QString normalizedName(const QString& name) const;
         bool isNameAvailable(const QString& name, UI::DocumentID excludedDocumentId = 0) const;
 
@@ -114,8 +131,8 @@ namespace AppUI {
         QHash<UI::DocumentID, DocumentRevision> documentRevisions_;
         QSet<UI::DocumentID> mainEditorDocumentIds_;
         QSet<UI::DocumentID> lightEditorDocumentIds_;
-        QHash<UI::DocumentID, QPointer<::Render::ViewportWidget>> lightRenderers_;
-        QPointer<::Render::ViewportWidget> mainRenderer_;
+        QHash<UI::DocumentID, QPointer<::Render::ViewportWindow>> lightRenderers_;
+        QPointer<::Render::ViewportWindow> mainRenderer_;
         SettingsStore settingsStore_;
         UI::SettingsData settings_;
         UI::DocumentID activeMainDocumentId_{0};

@@ -23,6 +23,8 @@ namespace UI {
 
         QAction *action(ActionId id) const;
         void setEnabled(ActionId id, bool enabled);
+        void setActive(ActionId id, bool active);
+        void setVisible(ActionId id, bool visible);
         void setConstraintShortcutsEnabled(bool enabled);
         void bindButton(ActionId id, QToolButton& button);
         void renameDocument(DocumentID documentId, const QString& name);

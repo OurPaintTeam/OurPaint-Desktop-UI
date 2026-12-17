@@ -190,9 +190,12 @@ bool UI::ResponsiveToolStrip::eventFilter(QObject *watched, QEvent *event) {
             !overflowPanel_->isAncestorOf(target)) {
             overflowPanel_->hide();
         }
-    } else if (watched == overlayWindow_.data() &&
-               (event->type() == QEvent::Hide || event->type() == QEvent::WindowDeactivate)) {
-        overflowPanel_->hide();
+    } else if (watched == overlayWindow_.data()) {
+        if (event->type() == QEvent::Hide || event->type() == QEvent::WindowDeactivate) {
+            overflowPanel_->hide();
+        } else if (event->type() == QEvent::Move || event->type() == QEvent::Resize) {
+            positionOverflowPanel();
+        }
     }
     return QWidget::eventFilter(watched, event);
 }
@@ -432,7 +435,7 @@ void UI::ResponsiveToolStrip::positionOverflowPanel() {
                qMax(Metrics::ZERO_COORDINATE, rootWindow->width() - panelSize.width()));
     y = qBound(Metrics::ZERO_COORDINATE, y,
                qMax(Metrics::ZERO_COORDINATE, rootWindow->height() - panelSize.height()));
-    overflowPanel_->move(x, y);
+    overflowPanel_->move(rootWindow->mapToGlobal(QPoint(x, y)));
 }
 
 void UI::ResponsiveToolStrip::restoreOverflowItems() {

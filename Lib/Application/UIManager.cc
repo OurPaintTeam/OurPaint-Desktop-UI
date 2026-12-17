@@ -9,10 +9,6 @@
 #include "../Windows/LightEditorWindow.h"
 #include "../Windows/MainWindow.h"
 
-#ifndef OURPAINT_WASM
-#include <QOpenGLWidget>
-#endif
-
 UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
     connect(mainWindow_.get(), &MainWindow::actionRequested,
@@ -39,12 +35,16 @@ void UI::UIManager::showEditorPage() {
     mainWindow_->showEditorPage();
 }
 
-void UI::UIManager::setStartPageDocuments(const QVector<DocumentInfo>& documents) {
+bool UI::UIManager::activateDocumentTab(const DocumentID documentId) {
+    return mainWindow_->activateDocumentTab(documentId);
+}
+
+void UI::UIManager::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) {
     mainWindow_->setStartPageDocuments(documents);
 }
 
-void UI::UIManager::renameStartPageDocument(const DocumentID documentId, const QString& newName) {
-    mainWindow_->renameStartPageDocument(documentId, newName);
+void UI::UIManager::renameStartPageDocument(const QString& path, const QString& newName) {
+    mainWindow_->renameStartPageDocument(path, newName);
 }
 
 void UI::UIManager::showDocument(const DocumentInfo& document) {
@@ -81,15 +81,85 @@ void UI::UIManager::setToolButtonsHighlighted(QVector<SketchAction> actions,
     mainWindow_->setToolButtonsHighlighted(actions, highlighted);
 }
 
+void UI::UIManager::setActionEnabled(const ActionId actionId, const bool enabled) {
+    mainWindow_->setActionEnabled(actionId, enabled);
+    for (const auto& window : lightEditorWindows_) {
+        if (window && !window->isClosing()) {
+            window->setDocumentActionEnabled(actionId, enabled);
+        }
+    }
+}
+
+void UI::UIManager::setActionActive(const ActionId actionId, const bool active) {
+    mainWindow_->setActionActive(actionId, active);
+    for (const auto& window : lightEditorWindows_) {
+        if (window && !window->isClosing()) {
+            window->setDocumentActionActive(actionId, active);
+        }
+    }
+}
+
+void UI::UIManager::setActionVisible(const ActionId actionId, const bool visible) {
+    mainWindow_->setActionVisible(actionId, visible);
+    for (const auto& window : lightEditorWindows_) {
+        if (window && !window->isClosing()) {
+            window->setDocumentActionVisible(actionId, visible);
+        }
+    }
+}
+
+void UI::UIManager::setMenuEnabled(const ActionId menuAction, const bool enabled) {
+    mainWindow_->setMenuEnabled(menuAction, enabled);
+}
+
+void UI::UIManager::setMenuVisible(const ActionId menuAction, const bool visible) {
+    mainWindow_->setMenuVisible(menuAction, visible);
+}
+
+void UI::UIManager::setEditorPanelVisible(const EditorPanel panel, const bool visible) {
+    mainWindow_->setEditorPanelVisible(panel, visible);
+}
+
+void UI::UIManager::setDocumentTabCreationEnabled(const bool enabled) {
+    mainWindow_->setDocumentTabCreationEnabled(enabled);
+}
+
+void UI::UIManager::setDocumentTabCreationVisible(const bool visible) {
+    mainWindow_->setDocumentTabCreationVisible(visible);
+}
+
+void UI::UIManager::setSketchActionsEnabled(QVector<SketchAction> actions,
+                                            const bool enabled) {
+    mainWindow_->setSketchActionsEnabled(actions, enabled);
+}
+
+void UI::UIManager::setSketchActionsVisible(QVector<SketchAction> actions,
+                                            const bool visible) {
+    mainWindow_->setSketchActionsVisible(actions, visible);
+}
+
+void UI::UIManager::setSketchActionsActive(QVector<SketchAction> actions,
+                                           const bool active) {
+    mainWindow_->setSketchActionsActive(actions, active);
+}
+
+void UI::UIManager::setToolNavigationButtonEnabled(const ToolStackPage page,
+                                                   const bool enabled) {
+    mainWindow_->setToolNavigationButtonEnabled(page, enabled);
+}
+
+void UI::UIManager::setToolNavigationButtonVisible(const ToolStackPage page,
+                                                   const bool visible) {
+    mainWindow_->setToolNavigationButtonVisible(page, visible);
+}
+
+void UI::UIManager::setToolNavigationPage(const ToolStackPage page) {
+    mainWindow_->setToolNavigationPage(page);
+}
+
 void UI::UIManager::setSettings(const SettingsData& settings) {
     mainWindow_->setSettings(settings);
 }
-
-#ifndef OURPAINT_WASM
-void UI::UIManager::setMainEditorRender(QOpenGLWidget *renderWidget) {
-    mainWindow_->setMainEditorRender(renderWidget);
-}
-#endif
 
 void UI::UIManager::clearMainEditorRender() {
     mainWindow_->clearMainEditorRender();
@@ -232,16 +302,6 @@ void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId,
     setDocumentActionEnabled(documentId, ActionId::Undo, canUndo);
     setDocumentActionEnabled(documentId, ActionId::Redo, canRedo);
 }
-
-#ifndef OURPAINT_WASM
-void UI::UIManager::createAndShowLightEditorWindow(const DocumentInfo& document,
-                                                   QOpenGLWidget *renderWidget) {
-    if (auto *window = ensureLightEditorWindow(document)) {
-        window->setQOpenGLRender(renderWidget);
-        window->present();
-    }
-}
-#endif
 
 void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
                                                                   QWindow *renderWindow) {

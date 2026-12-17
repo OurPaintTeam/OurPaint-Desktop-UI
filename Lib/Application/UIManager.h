@@ -3,6 +3,8 @@
 
 #include "../Localization/LocalizationTypes.h"
 #include "../Actions/ActionTypes.h"
+#include "UIControlTypes.h"
+#include "../Documents/DocumentFileInfo.h"
 #include "../Documents/DocumentInfo.h"
 #include "../Documents/UnsavedChangesChoice.h"
 #include "../Settings/SettingsData.h"
@@ -15,9 +17,6 @@
 
 #include <memory>
 
-#ifndef OURPAINT_WASM
-class QOpenGLWidget;
-#endif
 class QWindow;
 
 namespace UI {
@@ -34,8 +33,9 @@ namespace UI {
 
         void showStartPage();
         void showEditorPage();
-        void setStartPageDocuments(const QVector<DocumentInfo>& documents);
-        void renameStartPageDocument(DocumentID documentId, const QString& newName);
+        bool activateDocumentTab(DocumentID documentId);
+        void setStartPageDocuments(const QVector<DocumentFileInfo>& documents);
+        void renameStartPageDocument(const QString& path, const QString& newName);
         void showDocument(const DocumentInfo& document);
         void createDocumentTab(const DocumentInfo& document);
         void updateDocumentTabInfo(const DocumentInfo& document);
@@ -43,12 +43,23 @@ namespace UI {
         void closeDocumentTab(DocumentID documentId);
         void setConstraintButtonsVisible(QVector<ConstraintType> constraints, bool visible);
         void setToolButtonsHighlighted(QVector<SketchAction> actions, bool highlighted);
+        void setActionEnabled(ActionId actionId, bool enabled);
+        void setActionActive(ActionId actionId, bool active);
+        void setActionVisible(ActionId actionId, bool visible);
+        void setMenuEnabled(ActionId menuAction, bool enabled);
+        void setMenuVisible(ActionId menuAction, bool visible);
+        void setEditorPanelVisible(EditorPanel panel, bool visible);
+        void setDocumentTabCreationEnabled(bool enabled);
+        void setDocumentTabCreationVisible(bool visible);
+        void setSketchActionsEnabled(QVector<SketchAction> actions, bool enabled);
+        void setSketchActionsVisible(QVector<SketchAction> actions, bool visible);
+        void setSketchActionsActive(QVector<SketchAction> actions, bool active);
+        void setToolNavigationButtonEnabled(ToolStackPage page, bool enabled);
+        void setToolNavigationButtonVisible(ToolStackPage page, bool visible);
+        void setToolNavigationPage(ToolStackPage page);
         void setSettings(const SettingsData& settings);
-#ifndef OURPAINT_WASM
         // Transfers ownership to the UI. The UI deletes the render when replaced, cleared, or
         // when its window is destroyed; the caller must not delete it after this call.
-        void setMainEditorRender(QOpenGLWidget *renderWidget);
-#endif
         void setMainEditorWindowRender(QWindow *renderWindow);
         void clearMainEditorRender();
         void setMainEditorDofValue(quint64 value);
@@ -63,11 +74,8 @@ namespace UI {
         void hideNotification();
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
         void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
-#ifndef OURPAINT_WASM
         // Transfers ownership to the UI. The UI deletes the render when replaced or when its
         // window is destroyed; the caller must not delete it after this call.
-        void createAndShowLightEditorWindow(const DocumentInfo& document, QOpenGLWidget *renderWidget);
-#endif
         void createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
                                                            QWindow *renderWindow);
         void closeLightEditorWindow(DocumentID documentId);

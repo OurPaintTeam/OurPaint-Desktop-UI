@@ -36,12 +36,6 @@ void UI::BaseEditorPage::setDofValue(const quint64 value) {
     statisticsWidget_->setDofValue(value);
 }
 
-#ifndef OURPAINT_WASM
-void UI::BaseEditorPage::setQOpenGLRender(QOpenGLWidget *renderWidget) {
-    workspaceWidget_->setQOpenGLRender(renderWidget);
-}
-#endif
-
 void UI::BaseEditorPage::clearRender() {
     workspaceWidget_->clearRender();
 }

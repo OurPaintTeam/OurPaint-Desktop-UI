@@ -144,19 +144,19 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
     documentStack_->setCurrentWidget(emptyStateLabel_);
 }
 
-void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentInfo>& documents) {
+void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentFileInfo>& documents) {
     projectSearchInput_->clear();
-    QHash<DocumentID, DocumentFileWidget *> previous;
+    QHash<QString, DocumentFileWidget *> previous;
     previous.swap(documentWidgets_);
     documentInfos_.clear();
     documentWidgets_.reserve(documents.size());
     documentInfos_.reserve(documents.size());
     int index = 0;
     for (const auto& document : documents) {
-        if (document.id == 0 || documentWidgets_.contains(document.id)) {
+        if (document.path.isEmpty() || documentWidgets_.contains(document.path)) {
             continue;
         }
-        auto *row = previous.take(document.id);
+        auto *row = previous.take(document.path);
         if (!row) {
             row = createRow(document);
             documentsLayout_->insertWidget(index, row);
@@ -169,8 +169,8 @@ void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentInfo>& documen
                 documentsLayout_->insertWidget(index, row);
             }
         }
-        documentWidgets_.insert(document.id, row);
-        documentInfos_.insert(document.id, document);
+        documentWidgets_.insert(document.path, row);
+        documentInfos_.insert(document.path, document);
         ++index;
     }
     for (auto *row : previous) {
@@ -185,27 +185,27 @@ void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentInfo>& documen
     applyProjectFilter();
 }
 
-UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentInfo& document) {
+UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentFileInfo& document) {
     auto *row = new DocumentFileWidget(document, documentScrollArea_->widget());
-    connect(row, &DocumentFileWidget::activated, this, [this, row](const DocumentID id) {
+    connect(row, &DocumentFileWidget::activated, this, [this, row](const QString& path) {
         if (selectedDocumentWidget_) {
             selectedDocumentWidget_->setSelected(false);
         }
         selectedDocumentWidget_ = row;
         row->setSelected(true);
-        emit documentSelected(id);
+        emit documentOpenRequested(path);
     });
     connect(row, &DocumentFileWidget::deleteRequested, this, &DocumentLoaderWidget::documentDeleteRequested);
     connect(row, &DocumentFileWidget::renameRequested, this, &DocumentLoaderWidget::documentRenameRequested);
     return row;
 }
 
-void UI::DocumentLoaderWidget::renameDocument(const DocumentID documentId, const QString& newName) {
-    if (auto *row = documentWidgets_.value(documentId)) {
+void UI::DocumentLoaderWidget::renameDocument(const QString& path, const QString& newName) {
+    if (auto *row = documentWidgets_.value(path)) {
         row->setDocumentName(newName);
-        auto documentInfo = documentInfos_.value(documentId);
+        auto documentInfo = documentInfos_.value(path);
         documentInfo.name = newName;
-        documentInfos_.insert(documentId, documentInfo);
+        documentInfos_.insert(path, documentInfo);
         applyProjectFilter();
     }
 }
@@ -219,7 +219,7 @@ void UI::DocumentLoaderWidget::applyProjectFilter() {
     const QString query = projectSearchInput_->text().trimmed();
     bool hasVisibleProjects = false;
     for (auto it = documentWidgets_.cbegin(); it != documentWidgets_.cend(); ++it) {
-        const DocumentInfo document = documentInfos_.value(it.key());
+        const DocumentFileInfo document = documentInfos_.value(it.key());
         const bool matches = query.isEmpty() || document.name.contains(query, Qt::CaseInsensitive) ||
                              document.path.contains(query, Qt::CaseInsensitive);
         it.value()->setVisible(matches);

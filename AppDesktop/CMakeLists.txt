@@ -1,6 +1,6 @@
 set(APP_RENDER_SOURCES
-        Render/ViewportWidget.cc
-        Render/ViewportWidget.h
+        Render/ViewportWindow.cc
+        Render/ViewportWindow.h
 )
 
 set(APP_SOURCES

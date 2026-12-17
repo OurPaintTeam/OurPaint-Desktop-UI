@@ -1,7 +1,7 @@
 #ifndef OURPAINT_UI_DOCUMENTLOADERWIDGET_H
 #define OURPAINT_UI_DOCUMENTLOADERWIDGET_H
 
-#include "../../Documents/DocumentInfo.h"
+#include "../../Documents/DocumentFileInfo.h"
 #include "../ThemePanelWidget.h"
 
 #include <QHash>
@@ -25,21 +25,21 @@ namespace UI {
     public:
         explicit DocumentLoaderWidget(QWidget *parent = nullptr);
 
-        void setDocuments(const QVector<DocumentInfo>& documents);
-        void renameDocument(DocumentID documentId, const QString& newName);
+        void setDocuments(const QVector<DocumentFileInfo>& documents);
+        void renameDocument(const QString& path, const QString& newName);
 
     signals:
         void openDocumentFileRequested();
         void createFileRequested(const QString& name);
-        void documentSelected(UI::DocumentID documentId);
-        void documentDeleteRequested(UI::DocumentID documentId);
-        void documentRenameRequested(UI::DocumentID documentId, const QString& newName);
+        void documentOpenRequested(const QString& path);
+        void documentDeleteRequested(const QString& path);
+        void documentRenameRequested(const QString& path, const QString& newName);
 
     protected:
         void paintEvent(QPaintEvent *event) override;
 
     private:
-        DocumentFileWidget *createRow(const DocumentInfo& document);
+        DocumentFileWidget *createRow(const DocumentFileInfo& document);
         void applyProjectFilter();
 
         QLineEdit *projectSearchInput_{nullptr};
@@ -48,8 +48,8 @@ namespace UI {
         QStackedWidget *documentStack_{nullptr};
         QScrollArea *documentScrollArea_{nullptr};
         QVBoxLayout *documentsLayout_{nullptr};
-        QHash<DocumentID, DocumentFileWidget *> documentWidgets_;
-        QHash<DocumentID, DocumentInfo> documentInfos_;
+        QHash<QString, DocumentFileWidget *> documentWidgets_;
+        QHash<QString, DocumentFileInfo> documentInfos_;
         DocumentFileWidget *selectedDocumentWidget_{nullptr};
     };
 }

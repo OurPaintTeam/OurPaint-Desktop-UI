@@ -141,6 +141,13 @@ bool AppUI::UIController::markDocumentModified(const UI::DocumentID documentId) 
     return true;
 }
 
+bool AppUI::UIController::activateDocumentTab(const UI::DocumentID documentId) {
+    if (!mainEditorDocumentIds_.contains(documentId)) {
+        return false;
+    }
+    return uiManager_.activateDocumentTab(documentId);
+}
+
 bool AppUI::UIController::isDocumentModified(const UI::DocumentID documentId) const {
     const auto revision = documentRevisions_.value(documentId);
     return revision.current != revision.saved;
@@ -157,6 +164,9 @@ void AppUI::UIController::setDofValue(const UI::DocumentID documentId, const qui
     }
     document->dof = value;
     if (mainEditorDocumentIds_.contains(documentId)) {
+        if (activeMainDocumentId_ != documentId) {
+            activateDocumentTab(documentId);
+        }
         if (activeMainDocumentId_ == documentId) {
             uiManager_.setMainEditorDofValue(value);
         }
@@ -175,6 +185,72 @@ void AppUI::UIController::setConstraintButtonsVisible(
 void AppUI::UIController::setToolButtonsHighlighted(const QVector<UI::SketchAction>& actions,
                                                     const bool highlighted) {
     uiManager_.setToolButtonsHighlighted(actions, highlighted);
+}
+
+void AppUI::UIController::setActionEnabled(const UI::ActionId actionId, const bool enabled) {
+    uiManager_.setActionEnabled(actionId, enabled);
+}
+
+void AppUI::UIController::setActionActive(const UI::ActionId actionId, const bool active) {
+    uiManager_.setActionActive(actionId, active);
+}
+
+void AppUI::UIController::setActionVisible(const UI::ActionId actionId, const bool visible) {
+    uiManager_.setActionVisible(actionId, visible);
+}
+
+void AppUI::UIController::setMenuEnabled(const UI::ActionId menuAction, const bool enabled) {
+    uiManager_.setMenuEnabled(menuAction, enabled);
+}
+
+void AppUI::UIController::setMenuVisible(const UI::ActionId menuAction, const bool visible) {
+    uiManager_.setMenuVisible(menuAction, visible);
+}
+
+void AppUI::UIController::setEditorPanelVisible(const UI::EditorPanel panel,
+                                                const bool visible) {
+    uiManager_.setEditorPanelVisible(panel, visible);
+}
+
+void AppUI::UIController::setDocumentTabCreationEnabled(const bool enabled) {
+    uiManager_.setDocumentTabCreationEnabled(enabled);
+}
+
+void AppUI::UIController::setDocumentTabCreationVisible(const bool visible) {
+    uiManager_.setDocumentTabCreationVisible(visible);
+}
+
+void AppUI::UIController::setSketchActionsEnabled(const QVector<UI::SketchAction>& actions,
+                                                  const bool enabled) {
+    uiManager_.setSketchActionsEnabled(actions, enabled);
+}
+
+void AppUI::UIController::setSketchActionsVisible(const QVector<UI::SketchAction>& actions,
+                                                  const bool visible) {
+    uiManager_.setSketchActionsVisible(actions, visible);
+}
+
+void AppUI::UIController::setSketchActionsActive(const QVector<UI::SketchAction>& actions,
+                                                 const bool active) {
+    uiManager_.setSketchActionsActive(actions, active);
+}
+
+void AppUI::UIController::setToolNavigationButtonEnabled(const UI::ToolStackPage page,
+                                                         const bool enabled) {
+    uiManager_.setToolNavigationButtonEnabled(page, enabled);
+}
+
+void AppUI::UIController::setToolNavigationButtonVisible(const UI::ToolStackPage page,
+                                                         const bool visible) {
+    uiManager_.setToolNavigationButtonVisible(page, visible);
+}
+
+void AppUI::UIController::setToolNavigationPage(const UI::ToolStackPage page) {
+    uiManager_.setToolNavigationPage(page);
+}
+
+void AppUI::UIController::closeDocumentTab(const UI::DocumentID documentId) {
+    closeDocument(documentId);
 }
 
 bool AppUI::UIController::reportDocumentSaveResult(const UI::DocumentID documentId,
@@ -297,6 +373,12 @@ void AppUI::UIController::handleActionRequest(const UI::ActionRequest& request) 
     case UI::ActionId::RenameDocument:
         if (const auto *renameRequest = std::get_if<UI::DocumentRenamePayload>(&request.payload)) {
             renameDocument(renameRequest->documentId, renameRequest->name);
+        } else if (const auto *pathRenameRequest =
+                       std::get_if<UI::DocumentRenameByPathPayload>(&request.payload)) {
+            const auto document = findDocument(pathRenameRequest->path);
+            if (document != documents_.end()) {
+                renameDocument(document->id, pathRenameRequest->name);
+            }
         }
         return;
     case UI::ActionId::CloseDocument:
@@ -307,6 +389,11 @@ void AppUI::UIController::handleActionRequest(const UI::ActionRequest& request) 
     case UI::ActionId::DeleteDocument:
         if (const auto *documentId = std::get_if<UI::DocumentID>(&request.payload)) {
             deleteDocument(*documentId);
+        } else if (const auto *path = std::get_if<QString>(&request.payload)) {
+            const auto document = findDocument(*path);
+            if (document != documents_.end()) {
+                deleteDocument(document->id);
+            }
         }
         return;
     case UI::ActionId::DetachDocument:
@@ -387,22 +474,22 @@ void AppUI::UIController::ensureMainRenderer() {
         return;
     }
     mainRenderer_ = createRenderer();
-    uiManager_.setMainEditorRender(mainRenderer_);
+    uiManager_.setMainEditorWindowRender(mainRenderer_);
 }
 
-::Render::ViewportWidget *AppUI::UIController::createRenderer() {
-    auto *renderer = new ::Render::ViewportWidget;
-    connect(renderer, &::Render::ViewportWidget::renderFailed, this, [](const QString& message) {
+::Render::ViewportWindow *AppUI::UIController::createRenderer() {
+    auto *renderer = new ::Render::ViewportWindow;
+    connect(renderer, &::Render::ViewportWindow::renderFailed, this, [](const QString& message) {
         qWarning().noquote() << message;
     });
     applyRenderSettings(*renderer);
     return renderer;
 }
 
-void AppUI::UIController::applyRenderSettings(::Render::ViewportWidget& renderer) const {
+void AppUI::UIController::applyRenderSettings(::Render::ViewportWindow& renderer) const {
     renderer.setGrid(settings_.gridEnabled(), settings_.gridStep());
     const auto& colors = UI::AppTheme::currentPalette();
-    renderer.setRenderColors(colors.painterBackground, colors.gridLine);
+    renderer.setRenderColors(colors.renderBackground, colors.gridLine);
 }
 
 void AppUI::UIController::handleSettingChanged(const UI::SettingsChangePayload& change) {
@@ -449,10 +536,20 @@ QVector<UI::DocumentInfo>::iterator AppUI::UIController::findDocument(const UI::
     });
 }
 
-QVector<UI::DocumentInfo> AppUI::UIController::startPageDocumentInfos() const {
-    QVector<UI::DocumentInfo> documentInfos = documents_;
-    for (auto& document : documentInfos) {
-        document.dof.reset();
+QVector<UI::DocumentInfo>::iterator AppUI::UIController::findDocument(const QString& path) {
+    const QString normalizedPath = QDir::cleanPath(path);
+    return std::find_if(documents_.begin(), documents_.end(), [&normalizedPath](const auto& document) {
+        return !document.path.isEmpty() && QDir::cleanPath(document.path) == normalizedPath;
+    });
+}
+
+QVector<UI::DocumentFileInfo> AppUI::UIController::startPageDocumentInfos() const {
+    QVector<UI::DocumentFileInfo> documentInfos;
+    documentInfos.reserve(documents_.size());
+    for (const UI::DocumentInfo& document : documents_) {
+        if (!document.path.isEmpty()) {
+            documentInfos.append({document.name, document.path});
+        }
     }
     return documentInfos;
 }
@@ -475,7 +572,7 @@ void AppUI::UIController::openDocument(const UI::DocumentID documentId) {
             renderer = createRenderer();
             lightRenderers_.insert(documentId, renderer);
         }
-        uiManager_.createAndShowLightEditorWindow(info, renderer);
+        uiManager_.createAndShowLightEditorWindowWithRenderWindow(info, renderer);
         publishDocumentActionState(documentId);
         notifyUser(UI::TextId::NotificationDocumentOpened, info.name);
         return;
@@ -489,17 +586,20 @@ void AppUI::UIController::openDocument(const UI::DocumentID documentId) {
 }
 
 void AppUI::UIController::openDocumentFile(const QString& path) {
+    const auto existingDocument = findDocument(path);
+    if (existingDocument != documents_.cend()) {
+        openDocument(existingDocument->id);
+        return;
+    }
+
     const QString canonicalPath = DocumentPaths::readableProject(path);
     if (canonicalPath.isEmpty()) {
         return;
     }
 
-    const auto existingDocument = std::find_if(documents_.cbegin(), documents_.cend(),
-                                               [&canonicalPath](const UI::DocumentInfo& document) {
-                                                   return document.path == canonicalPath;
-                                               });
-    if (existingDocument != documents_.cend()) {
-        openDocument(existingDocument->id);
+    const auto canonicalDocument = findDocument(canonicalPath);
+    if (canonicalDocument != documents_.cend()) {
+        openDocument(canonicalDocument->id);
         return;
     }
 
@@ -531,7 +631,7 @@ void AppUI::UIController::renameDocument(const UI::DocumentID documentId, const 
     }
 
     document->name = name;
-    uiManager_.renameStartPageDocument(documentId, name);
+    uiManager_.renameStartPageDocument(document->path, name);
     uiManager_.renameDocumentTab(documentId, name);
     notifyUser(UI::TextId::NotificationDocumentRenamed, name);
 }
@@ -890,7 +990,7 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
             renderer = createRenderer();
             lightRenderers_.insert(documentId, renderer);
         }
-        uiManager_.createAndShowLightEditorWindow(*document, renderer);
+        uiManager_.createAndShowLightEditorWindowWithRenderWindow(*document, renderer);
         publishDocumentActionState(documentId);
         return;
     }
@@ -902,7 +1002,7 @@ void AppUI::UIController::detachDocument(const UI::DocumentID documentId) {
     auto *renderer = createRenderer();
     lightRenderers_.insert(documentId, renderer);
     lightEditorDocumentIds_.insert(documentId);
-    uiManager_.createAndShowLightEditorWindow(*document, renderer);
+    uiManager_.createAndShowLightEditorWindowWithRenderWindow(*document, renderer);
     uiManager_.setLightEditorDofValue(documentId, document->dof.value_or(0));
     publishDocumentActionState(documentId);
 }

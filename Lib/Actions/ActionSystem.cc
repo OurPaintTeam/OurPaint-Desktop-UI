@@ -41,6 +41,19 @@ void UI::ActionSystem::setEnabled(const ActionId id, const bool enabled) {
     }
 }
 
+void UI::ActionSystem::setActive(const ActionId id, const bool active) {
+    if (QAction *target = action(id)) {
+        target->setCheckable(true);
+        target->setChecked(active);
+    }
+}
+
+void UI::ActionSystem::setVisible(const ActionId id, const bool visible) {
+    if (QAction *target = action(id)) {
+        target->setVisible(visible);
+    }
+}
+
 void UI::ActionSystem::setConstraintShortcutsEnabled(const bool enabled) {
     for (QAction *action : std::as_const(constraintActions_)) {
         action->setEnabled(enabled);
@@ -79,7 +92,8 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
         return;
     }
     if (request.id == ActionId::RenameDocument &&
-        !std::holds_alternative<DocumentRenamePayload>(request.payload)) {
+        !std::holds_alternative<DocumentRenamePayload>(request.payload) &&
+        !std::holds_alternative<DocumentRenameByPathPayload>(request.payload)) {
         return;
     }
     const auto *tool = std::get_if<SketchAction>(&request.payload);
@@ -106,10 +120,6 @@ void UI::ActionSystem::createActions(const Scope scope) {
         auto *action = new QAction(this);
         assignObjectName(*action, actionObjectName(id));
         action->setProperty("uiActionName", QString::fromLatin1(definition.objectName));
-        if (id == ActionId::Undo || id == ActionId::Redo || id == ActionId::SaveDocument ||
-            id == ActionId::OpenExportMenu || home) {
-            action->setEnabled(false);
-        }
         if (definition.buttonName) {
             const QString iconPath = buttonIconResourcePath(*definition.buttonName);
             if (!iconPath.isEmpty()) {

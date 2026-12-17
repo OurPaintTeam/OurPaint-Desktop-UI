@@ -27,7 +27,9 @@ UI::ToolActionButton::ToolActionButton(SketchAction action, QWidget *parent)
     setToolButtonStyle(Qt::ToolButtonIconOnly);
     setAction(std::move(action));
     connect(this, &QToolButton::clicked, this, [this]() {
-        emit actionActivated(action_);
+        if (actionCanBeActivated()) {
+            emit actionActivated(action_);
+        }
     });
 }
 
@@ -59,7 +61,7 @@ void UI::ToolActionButton::setAction(SketchAction action) {
 }
 
 bool UI::ToolActionButton::setActiveAction(const SketchAction& action) {
-    if (action_ != action) {
+    if (action_ != action || !isEnabled() || isHidden()) {
         return false;
     }
     setChecked(true);
@@ -67,6 +69,10 @@ bool UI::ToolActionButton::setActiveAction(const SketchAction& action) {
 }
 
 void UI::ToolActionButton::nextCheckState() {
+}
+
+bool UI::ToolActionButton::actionCanBeActivated() const {
+    return true;
 }
 
 void UI::ToolActionButton::updateToolTip() {

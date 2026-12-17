@@ -1,6 +1,6 @@
 #include "WorkspaceWidget.h"
 
-#include "../Render/PainterWidget.h"
+#include "../Render/RenderHostWidget.h"
 
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
@@ -32,12 +32,12 @@ UI::WorkspaceWidget::WorkspaceWidget(QWidget *parent) : QWidget(parent) {
     headerLayout_->setSpacing(Metrics::ZERO_SPACING);
     contentLayout_->addLayout(headerLayout_);
 
-    auto *painterLayout = new QVBoxLayout;
-    painterLayout->setContentsMargins(Metrics::PAINTER_OUTER_INSET, Metrics::PAINTER_OUTER_INSET,
-                                      Metrics::PAINTER_OUTER_INSET, Metrics::PAINTER_OUTER_INSET);
-    painterWidget_ = new PainterWidget(this);
-    painterLayout->addWidget(painterWidget_);
-    contentLayout_->addLayout(painterLayout, 1);
+    auto *renderLayout = new QVBoxLayout;
+    renderLayout->setContentsMargins(Metrics::RENDER_HOST_OUTER_INSET, Metrics::RENDER_HOST_OUTER_INSET,
+                                     Metrics::RENDER_HOST_OUTER_INSET, Metrics::RENDER_HOST_OUTER_INSET);
+    renderHostWidget_ = new RenderHostWidget(this);
+    renderLayout->addWidget(renderHostWidget_);
+    contentLayout_->addLayout(renderLayout, 1);
 }
 
 QVBoxLayout *UI::WorkspaceWidget::contentLayout() const {
@@ -52,18 +52,12 @@ QVBoxLayout *UI::WorkspaceWidget::headerLayout() const {
     return headerLayout_;
 }
 
-#ifndef OURPAINT_WASM
-void UI::WorkspaceWidget::setQOpenGLRender(QOpenGLWidget *renderWidget) {
-    painterWidget_->setQOpenGLRender(renderWidget);
-}
-#endif
-
 void UI::WorkspaceWidget::clearRender() {
-    painterWidget_->clearRender();
+    renderHostWidget_->clearRender();
 }
 
 void UI::WorkspaceWidget::setQWindowRender(QWindow *renderWindow) {
-    painterWidget_->setQWindowRender(renderWindow);
+    renderHostWidget_->setQWindowRender(renderWindow);
 }
 
 void UI::WorkspaceWidget::paintEvent(QPaintEvent *event) {

@@ -3,7 +3,10 @@ if(NOT EMSCRIPTEN)
 endif()
 
 qt_add_executable(OurPaintWebApp
+        MANUAL_FINALIZATION
         EntryPoint.cc
+        Application/WebController.cc
+        Application/WebController.h
         Render/ViewportWindow.cc
         Render/ViewportWindow.h
 )
@@ -11,3 +14,8 @@ qt_add_executable(OurPaintWebApp
 target_link_libraries(OurPaintWebApp PRIVATE OurPaint::UI Qt6::OpenGL)
 ourpaintConfigureExecutable(OurPaintWebApp)
 ourpaint_enable_warnings(OurPaintWebApp)
+qt_finalize_target(OurPaintWebApp)
+
+configure_file(OurPaintWebApp.html "${CMAKE_CURRENT_BINARY_DIR}/OurPaintWebApp.html" COPYONLY)
+configure_file("${PROJECT_SOURCE_DIR}/Lib/Resources/Icons/Logo/Logo.svg"
+        "${CMAKE_CURRENT_BINARY_DIR}/ourpaint.svg" COPYONLY)

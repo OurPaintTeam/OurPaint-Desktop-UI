@@ -26,6 +26,9 @@ namespace UI {
         bool isConstraintVisible(ConstraintType constraint) const;
         bool hasVisibleConstraints() const;
         std::optional<ConstraintType> firstVisibleConstraint() const;
+        std::optional<ConstraintType> firstEnabledVisibleConstraint() const;
+        bool isConstraintEnabled(ConstraintType constraint) const;
+        bool setConstraintEnabled(ConstraintType constraint, bool enabled);
         bool setConstraintVisible(ConstraintType constraint, bool visible);
 
     signals:

@@ -62,7 +62,8 @@ UI::BaseConstraintMenu::BaseConstraintMenu(const std::span<const ConstraintType>
 
 void UI::BaseConstraintMenu::setCurrentConstraint(const ConstraintType constraint) {
     for (auto action = actions_.cbegin(); action != actions_.cend(); ++action) {
-        action.key()->setChecked(action.value() == constraint && action.key()->isVisible());
+        action.key()->setChecked(action.value() == constraint && action.key()->isVisible() &&
+                                 action.key()->isEnabled());
     }
 }
 
@@ -95,6 +96,35 @@ std::optional<UI::ConstraintType> UI::BaseConstraintMenu::firstVisibleConstraint
         }
     }
     return std::nullopt;
+}
+
+std::optional<UI::ConstraintType> UI::BaseConstraintMenu::firstEnabledVisibleConstraint() const {
+    for (QAction *action : actionOrder_) {
+        if (action->isVisible() && action->isEnabled()) {
+            return actions_.value(action);
+        }
+    }
+    return std::nullopt;
+}
+
+bool UI::BaseConstraintMenu::isConstraintEnabled(const ConstraintType constraint) const {
+    for (auto action = actions_.cbegin(); action != actions_.cend(); ++action) {
+        if (action.value() == constraint) {
+            return action.key()->isEnabled();
+        }
+    }
+    return false;
+}
+
+bool UI::BaseConstraintMenu::setConstraintEnabled(const ConstraintType constraint,
+                                                  const bool enabled) {
+    for (auto action = actions_.begin(); action != actions_.end(); ++action) {
+        if (action.value() == constraint) {
+            action.key()->setEnabled(enabled);
+            return true;
+        }
+    }
+    return false;
 }
 
 bool UI::BaseConstraintMenu::setConstraintVisible(const ConstraintType constraint, const bool visible) {

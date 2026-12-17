@@ -16,12 +16,44 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPaintEvent>
+#include <QResizeEvent>
+#include <QSizePolicy>
 #include <QStackedWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
 
-UI::DocumentFileWidget::DocumentFileWidget(const DocumentInfo& document, QWidget *parent)
-    : QWidget(parent), documentId_(document.id), documentName_(document.name) {
+namespace UI {
+    class ElidedLabel final : public QLabel {
+    public:
+        explicit ElidedLabel(QWidget *parent = nullptr) : QLabel(parent) {
+            setTextFormat(Qt::PlainText);
+            setMinimumWidth(Metrics::ZERO_SIZE);
+            setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        }
+
+        void setFullText(const QString& text) {
+            fullText_ = text;
+            setToolTip(fullText_);
+            updateElision();
+        }
+
+    protected:
+        void resizeEvent(QResizeEvent *event) override {
+            QLabel::resizeEvent(event);
+            updateElision();
+        }
+
+    private:
+        void updateElision() {
+            setText(fontMetrics().elidedText(fullText_, Qt::ElideMiddle, contentsRect().width()));
+        }
+
+        QString fullText_;
+    };
+}
+
+UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWidget *parent)
+    : QWidget(parent), documentPath_(document.path), documentName_(document.name) {
     setWidgetName(*this, WidgetName::DocumentFile);
     setMouseTracking(true);
     setCursor(Qt::PointingHandCursor);
@@ -38,12 +70,10 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentInfo& document, QWidget
     detailsLayout->setSpacing(Metrics::TOOLBAR_BUTTON_GAP);
 
     nameStack_ = new QStackedWidget(this);
-    nameLabel_ = new QLabel(nameStack_);
-    nameLabel_->setTextFormat(Qt::PlainText);
-    nameLabel_->setText(document.name);
+    nameLabel_ = new ElidedLabel(nameStack_);
+    static_cast<ElidedLabel *>(nameLabel_)->setFullText(document.name);
     setWidgetName(*nameLabel_, WidgetName::DocumentFileName);
     nameLabel_->setForegroundRole(QPalette::WindowText);
-    nameLabel_->setWordWrap(true);
 
     nameEditor_ = new QLineEdit(nameStack_);
     setWidgetName(*nameEditor_, WidgetName::DocumentFileNameInput);
@@ -57,13 +87,11 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentInfo& document, QWidget
     nameStack_->addWidget(nameEditor_);
     nameStack_->setCurrentWidget(nameLabel_);
 
-    pathLabel_ = new QLabel(this);
-    pathLabel_->setTextFormat(Qt::PlainText);
-    pathLabel_->setText(document.path);
+    pathLabel_ = new ElidedLabel(this);
+    static_cast<ElidedLabel *>(pathLabel_)->setFullText(document.path);
     pathLabel_->setFont(AppTheme::font(TypographyRole::ToolTip));
     setWidgetName(*pathLabel_, WidgetName::DocumentFilePath);
     pathLabel_->setForegroundRole(QPalette::PlaceholderText);
-    pathLabel_->setWordWrap(true);
 
     detailsLayout->addWidget(nameStack_);
     detailsLayout->addWidget(pathLabel_);
@@ -94,12 +122,9 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentInfo& document, QWidget
     connect(nameEditor_, &QLineEdit::returnPressed, this, &DocumentFileWidget::submitNameEdit);
 }
 
-UI::DocumentID UI::DocumentFileWidget::documentId() const {
-    return documentId_;
-}
-
 void UI::DocumentFileWidget::setDocumentPath(const QString& path) {
-    pathLabel_->setText(path);
+    documentPath_ = path;
+    static_cast<ElidedLabel *>(pathLabel_)->setFullText(path);
 }
 
 void UI::DocumentFileWidget::setDocumentName(const QString& name) {
@@ -110,7 +135,7 @@ void UI::DocumentFileWidget::setDocumentName(const QString& name) {
         deleteConfirmationPanel_->close();
     }
     documentName_ = name;
-    nameLabel_->setText(name);
+    static_cast<ElidedLabel *>(nameLabel_)->setFullText(name);
     if (!nameEditing_) {
         nameEditor_->setText(name);
     }
@@ -152,7 +177,7 @@ void UI::DocumentFileWidget::submitNameEdit() {
     const QString requestedName = nameEditor_->text();
     nameEditing_ = false;
     nameStack_->setCurrentWidget(nameLabel_);
-    emit renameRequested(documentId_, requestedName);
+    emit renameRequested(documentPath_, requestedName);
 }
 
 void UI::DocumentFileWidget::cancelNameEdit() {
@@ -164,9 +189,12 @@ void UI::DocumentFileWidget::cancelNameEdit() {
 void UI::DocumentFileWidget::showDeleteConfirmation() {
     if (!deleteConfirmationPanel_ || !deleteConfirmationPanel_->isVisible()) {
         deleteConfirmationPanel_ = new DocumentConfirmationPanel(
-            DocumentConfirmationPanel::Operation::Delete, {.id = documentId_, .path = {}, .name = documentName_}, this);
+            DocumentConfirmationPanel::Operation::Delete,
+            {.id = 0, .path = documentPath_, .name = documentName_}, this);
         connect(deleteConfirmationPanel_, &DocumentConfirmationPanel::confirmed,
-                this, &DocumentFileWidget::deleteRequested);
+                this, [this](const DocumentID, const QString& path) {
+            emit deleteRequested(path);
+        });
     }
     deleteConfirmationPanel_->present();
 }
@@ -192,7 +220,7 @@ void UI::DocumentFileWidget::leaveEvent(QEvent *event) {
 
 void UI::DocumentFileWidget::mousePressEvent(QMouseEvent *event) {
     if (event->button() == Qt::LeftButton) {
-        emit activated(documentId_);
+        emit activated(documentPath_);
         event->accept();
         return;
     }

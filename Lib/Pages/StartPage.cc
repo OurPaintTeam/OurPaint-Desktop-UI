@@ -19,14 +19,12 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
     panels->setSpacing(Metrics::ZERO_SPACING);
     centerLayout()->addLayout(panels);
 
-    auto *documentLoaderLayout = new QVBoxLayout;
-    documentLoaderLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                             Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    panels->addLayout(documentLoaderLayout, Metrics::START_PAGE_LOADER_STRETCH);
     documentLoader_ = new DocumentLoaderWidget(pageContent);
-    documentLoaderLayout->addWidget(documentLoader_);
-    connect(documentLoader_, &DocumentLoaderWidget::documentSelected, &actions, [&actions](const DocumentID id) {
-        actions.dispatch({ActionId::SelectDocument, id});
+    documentLoader_->setFixedWidth(Metrics::START_PAGE_DOCUMENT_LOADER_WIDTH);
+    panels->addWidget(documentLoader_);
+    connect(documentLoader_, &DocumentLoaderWidget::documentOpenRequested, &actions,
+            [&actions](const QString& path) {
+        actions.dispatch({ActionId::OpenDocumentFile, path});
     });
     connect(documentLoader_, &DocumentLoaderWidget::openDocumentFileRequested, &actions, [&actions] {
         actions.dispatch({ActionId::OpenDocumentFile, {}});
@@ -34,12 +32,13 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
     connect(documentLoader_, &DocumentLoaderWidget::createFileRequested, &actions, [&actions](const QString& name) {
         actions.dispatch({ActionId::CreateDocument, name.isEmpty() ? ActionPayload{} : ActionPayload{name}});
     });
-    connect(documentLoader_, &DocumentLoaderWidget::documentDeleteRequested, &actions, [&actions](const DocumentID id) {
-        actions.dispatch({ActionId::DeleteDocument, id});
+    connect(documentLoader_, &DocumentLoaderWidget::documentDeleteRequested, &actions,
+            [&actions](const QString& path) {
+        actions.dispatch({ActionId::DeleteDocument, path});
     });
     connect(documentLoader_, &DocumentLoaderWidget::documentRenameRequested, &actions,
-            [&actions](const DocumentID id, const QString& name) {
-                actions.renameDocument(id, name);
+            [&actions](const QString& path, const QString& name) {
+                actions.dispatch({ActionId::RenameDocument, DocumentRenameByPathPayload{path, name}});
             });
 
     auto *welcomeLayout = new QVBoxLayout;
@@ -47,14 +46,14 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
                                       Metrics::START_PAGE_WELCOME_INSET,
                                       Metrics::START_PAGE_WELCOME_INSET,
                                       Metrics::START_PAGE_WELCOME_INSET);
-    panels->addLayout(welcomeLayout, Metrics::START_PAGE_WELCOME_STRETCH);
+    panels->addLayout(welcomeLayout, 1);
     welcomeLayout->addWidget(new WelcomeWidget(pageContent));
 }
 
-void UI::StartPage::setDocuments(const QVector<DocumentInfo>& documents) {
+void UI::StartPage::setDocuments(const QVector<DocumentFileInfo>& documents) {
     documentLoader_->setDocuments(documents);
 }
 
-void UI::StartPage::renameDocument(const DocumentID documentId, const QString& newName) {
-    documentLoader_->renameDocument(documentId, newName);
+void UI::StartPage::renameDocument(const QString& path, const QString& newName) {
+    documentLoader_->renameDocument(path, newName);
 }

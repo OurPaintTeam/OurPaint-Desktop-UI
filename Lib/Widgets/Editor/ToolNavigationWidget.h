@@ -16,6 +16,8 @@ namespace UI {
     public:
         explicit ToolNavigationWidget(QWidget *parent = nullptr);
         void setDocumentTabsPanelVisible(bool visible);
+        void setPageButtonEnabled(ToolStackPage page, bool enabled);
+        void setPageButtonVisible(ToolStackPage page, bool visible);
         void setCurrentPage(ToolStackPage page);
 
     signals:

@@ -23,15 +23,15 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 | Area | Main methods |
 | --- | --- |
 | Pages and documents | `showStartPage`, `showEditorPage`, `setStartPageDocuments`, `showDocument` |
-| Tabs and editor windows | `createDocumentTab`, `renameDocumentTab`, `closeDocumentTab`, `createAndShowLightEditorWindow`, `closeLightEditorWindow` |
-| Rendering and editor state | `setMainEditorRender`, `setMainEditorWindowRender`, `clearMainEditorRender`, `setMainEditorDofValue`, `setLightEditorDofValue`, `setUndoRedoEnabled` |
+| Tabs and editor windows | `createDocumentTab`, `renameDocumentTab`, `closeDocumentTab`, `createAndShowLightEditorWindowWithRenderWindow`, `closeLightEditorWindow` |
+| Rendering and editor state | `setMainEditorWindowRender`, `clearMainEditorRender`, `setMainEditorDofValue`, `setLightEditorDofValue`, `setUndoRedoEnabled` |
 | Settings and tools | `setSettings`, `setLanguage`, `setConstraintButtonsVisible`, `setToolButtonsHighlighted`, `setDocumentActionEnabled` |
 | Dialogs and notifications | `showSavePathDialog`, `showUnsavedChanges`, `showParameterInput`, `showNotification`, `hideNotification` |
 | Close handling | `approveApplicationClose`, `approveLightEditorClose` |
 
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `savePathCanceled`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
 
-Desktop hosts can use `setMainEditorRender(QOpenGLWidget*)`; WebAssembly builds omit that API. Both platforms can pass a window renderer through `setMainEditorWindowRender(QWindow*)`. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. The Web demo uses a `QOpenGLWindow` through this path.
+Desktop and WebAssembly hosts pass renderers through `setMainEditorWindowRender(QWindow*)`. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. Both applications use `QOpenGLWindow` renderers through this path.
 
 ## Build
 

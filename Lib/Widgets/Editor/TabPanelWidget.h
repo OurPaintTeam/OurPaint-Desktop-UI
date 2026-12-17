@@ -29,6 +29,8 @@ namespace UI {
         int collapseHeight() const;
         void setCollapseHeight(int height);
         void restoreExpandedHeightConstraints();
+        void setDocumentTabCreationEnabled(bool enabled);
+        void setDocumentTabCreationVisible(bool visible);
 
         DocumentTabWidget *addDocumentTab(const DocumentInfo& document);
         void createDocumentTab(const DocumentInfo& document);
@@ -37,6 +39,7 @@ namespace UI {
         void closeDocumentTab(DocumentID documentId);
         void detachDocumentTab(DocumentID documentId);
         void setActiveTab(DocumentTabWidget *tab);
+        bool activateDocumentTab(DocumentID documentId);
         DocumentTabWidget *activeTab() const;
 
     protected:

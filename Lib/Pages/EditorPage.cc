@@ -133,27 +133,31 @@ bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
 }
 
 void UI::EditorPage::toggleDocumentTabs() {
-    const bool shouldExpand = !documentTabsExpanded_;
+    setDocumentTabsVisible(!documentTabsExpanded_);
+}
+
+void UI::EditorPage::setDocumentTabsVisible(const bool visible) {
+    if (documentTabsExpanded_ == visible) {
+        return;
+    }
     const bool animationRunning = documentTabsAnimation_->state() == QAbstractAnimation::Running;
     const int currentHeight = animationRunning
                                   ? documentTabs_->collapseHeight()
                                   : (documentTabsExpanded_ ? documentTabs_->height() : Metrics::ZERO_SIZE);
     documentTabsAnimation_->stop();
 
-    documentTabsExpanded_ = shouldExpand;
+    documentTabsExpanded_ = visible;
     documentTabs_->setCollapseHeight(currentHeight);
-    if (shouldExpand) {
+    if (visible) {
         documentTabs_->show();
         toolNavigation_->setDocumentTabsPanelVisible(true);
     }
 
-    documentTabsAnimation_->setDuration(shouldExpand ? Metrics::DOCUMENT_TABS_EXPAND_ANIMATION_MS
-                                                     : Metrics::DOCUMENT_TABS_COLLAPSE_ANIMATION_MS);
-    documentTabsAnimation_->setEasingCurve(shouldExpand ? QEasingCurve::OutCubic
-                                                        : QEasingCurve::InCubic);
+    documentTabsAnimation_->setDuration(visible ? Metrics::DOCUMENT_TABS_EXPAND_ANIMATION_MS
+                                                : Metrics::DOCUMENT_TABS_COLLAPSE_ANIMATION_MS);
+    documentTabsAnimation_->setEasingCurve(visible ? QEasingCurve::OutCubic : QEasingCurve::InCubic);
     documentTabsAnimation_->setStartValue(currentHeight);
-    documentTabsAnimation_->setEndValue(shouldExpand ? Metrics::DOCUMENT_TABS_HEIGHT
-                                                     : Metrics::ZERO_SIZE);
+    documentTabsAnimation_->setEndValue(visible ? Metrics::DOCUMENT_TABS_HEIGHT : Metrics::ZERO_SIZE);
     documentTabsAnimation_->start();
 }
 
@@ -161,7 +165,15 @@ void UI::EditorPage::togglePanel(BaseFramelessPanel *panel, const int rightOffse
     if (!panel) {
         return;
     }
-    if (!panel->isHidden()) {
+    setPanelVisible(panel, panel->isHidden(), rightOffset, topOffset);
+}
+
+void UI::EditorPage::setPanelVisible(BaseFramelessPanel *panel, const bool visible,
+                                    const int rightOffset, const int topOffset) {
+    if (!panel) {
+        return;
+    }
+    if (!visible) {
         panel->hide();
         return;
     }
@@ -182,6 +194,10 @@ void UI::EditorPage::openDocument(const DocumentInfo& document) {
 UI::DocumentID UI::EditorPage::activeDocumentId() const {
     const auto *tab = documentTabs_->activeTab();
     return tab ? tab->document().id : 0;
+}
+
+bool UI::EditorPage::activateDocumentTab(const DocumentID documentId) {
+    return documentTabs_->activateDocumentTab(documentId);
 }
 
 void UI::EditorPage::createDocumentTab(const DocumentInfo& document) {
@@ -216,6 +232,80 @@ void UI::EditorPage::setConstraintButtonsVisible(const QVector<ConstraintType>& 
 void UI::EditorPage::setToolButtonsHighlighted(const QVector<SketchAction>& actions,
                                               const bool highlighted) {
     toolsWidget_->setToolButtonsHighlighted(actions, highlighted);
+}
+
+void UI::EditorPage::setActionVisible(const ActionId actionId, const bool visible) {
+    actionSystem_->setVisible(actionId, visible);
+    editorTopBar_->setActionVisible(actionId, visible);
+}
+
+void UI::EditorPage::setMenuEnabled(const ActionId menuAction, const bool enabled) {
+    editorTopBar_->setMenuEnabled(menuAction, enabled);
+}
+
+void UI::EditorPage::setMenuVisible(const ActionId menuAction, const bool visible) {
+    editorTopBar_->setMenuVisible(menuAction, visible);
+}
+
+void UI::EditorPage::setEditorPanelVisible(const EditorPanel panel, const bool visible) {
+    switch (panel) {
+    case EditorPanel::DocumentTabs:
+        setDocumentTabsVisible(visible);
+        break;
+    case EditorPanel::Console:
+        setPanelVisible(consolePanel_, visible, Metrics::EDITOR_PANEL_CONSOLE_RIGHT_INSET,
+                        Metrics::EDITOR_PANEL_CONSOLE_TOP_INSET);
+        break;
+    case EditorPanel::ConstructionTree:
+        setPanelVisible(constructionTreePanel_, visible, Metrics::EDITOR_PANEL_TREE_RIGHT_INSET,
+                        Metrics::EDITOR_PANEL_TREE_TOP_INSET);
+        break;
+    case EditorPanel::Settings:
+        setPanelVisible(settingsPanel_, visible, Metrics::EDITOR_PANEL_SETTINGS_RIGHT_INSET,
+                        Metrics::EDITOR_PANEL_SETTINGS_TOP_INSET);
+        break;
+    case EditorPanel::AboutApplication:
+        setPanelVisible(aboutApplicationPanel_, visible, Metrics::EDITOR_PANEL_ABOUT_RIGHT_INSET,
+                        Metrics::EDITOR_PANEL_ABOUT_TOP_INSET);
+        break;
+    }
+}
+
+void UI::EditorPage::setDocumentTabCreationEnabled(const bool enabled) {
+    documentTabs_->setDocumentTabCreationEnabled(enabled);
+}
+
+void UI::EditorPage::setDocumentTabCreationVisible(const bool visible) {
+    documentTabs_->setDocumentTabCreationVisible(visible);
+}
+
+void UI::EditorPage::setSketchActionsEnabled(const QVector<SketchAction>& actions,
+                                             const bool enabled) {
+    toolsWidget_->setSketchActionsEnabled(actions, enabled);
+}
+
+void UI::EditorPage::setSketchActionsVisible(const QVector<SketchAction>& actions,
+                                             const bool visible) {
+    toolsWidget_->setSketchActionsVisible(actions, visible);
+}
+
+void UI::EditorPage::setSketchActionsActive(const QVector<SketchAction>& actions,
+                                            const bool active) {
+    toolsWidget_->setSketchActionsActive(actions, active);
+}
+
+void UI::EditorPage::setToolNavigationButtonEnabled(const ToolStackPage page,
+                                                    const bool enabled) {
+    toolNavigation_->setPageButtonEnabled(page, enabled);
+}
+
+void UI::EditorPage::setToolNavigationButtonVisible(const ToolStackPage page,
+                                                    const bool visible) {
+    toolNavigation_->setPageButtonVisible(page, visible);
+}
+
+void UI::EditorPage::setToolNavigationPage(const ToolStackPage page) {
+    toolsWidget_->setStackPage(page);
 }
 
 void UI::EditorPage::setSettings(const SettingsData& settings) {

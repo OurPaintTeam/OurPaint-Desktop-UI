@@ -24,7 +24,7 @@ namespace UI {
 
     enum class ThemeColorRole {
         PanelBackground,
-        PainterBackground,
+        RenderBackground,
         ToolNavigationBackground,
         StatisticsBackground,
         DocumentTabsBackground,
@@ -37,7 +37,7 @@ namespace UI {
         QColor panelBorder;
         QColor panelSeparator;
         QColor workspaceBackground;
-        QColor painterBackground;
+        QColor renderBackground;
         QColor gridLine;
         QColor toolNavigationBackground;
         QColor toolNavigationWithTabsBackground;

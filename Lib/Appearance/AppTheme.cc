@@ -18,7 +18,7 @@ namespace {
             .panelBorder = QColor(QStringLiteral("#716B76")),
             .panelSeparator = QColor(QStringLiteral("#716B76")),
             .workspaceBackground = QColor(QStringLiteral("#978897")),
-            .painterBackground = QColor(Qt::white),
+            .renderBackground = QColor(Qt::white),
             .gridLine = QColor(120, 120, 120, 64),
             .toolNavigationBackground = TRANSPARENT,
             .toolNavigationWithTabsBackground = QColor(QStringLiteral("#978897")),
@@ -52,7 +52,7 @@ namespace {
             .panelBorder = QColor(QStringLiteral("#484952")),
             .panelSeparator = QColor(QStringLiteral("#4A4B54")),
             .workspaceBackground = QColor(QStringLiteral("#25262C")),
-            .painterBackground = QColor(QStringLiteral("#25262C")),
+            .renderBackground = QColor(QStringLiteral("#25262C")),
             .gridLine = QColor(213, 214, 228, 40),
             .toolNavigationBackground = TRANSPARENT,
             .toolNavigationWithTabsBackground = QColor(QStringLiteral("#25262C")),
@@ -60,7 +60,7 @@ namespace {
             .documentTabsBackground = TRANSPARENT,
             .toolsBackground = TRANSPARENT,
             .tabInactiveBackground = QColor(QStringLiteral("#3A3B42")),
-            .tabActiveBackground = QColor(QStringLiteral("#62636D")),
+            .tabActiveBackground = QColor(QStringLiteral("#25262C")),
             .tabAddBackground = QColor(QStringLiteral("#484952")),
             .surface = QColor(QStringLiteral("#292A31")),
             .surfaceHover = QColor(QStringLiteral("#41424B")),
@@ -86,7 +86,7 @@ namespace {
             .panelBorder = QColor(QStringLiteral("#C5C6CE")),
             .panelSeparator = QColor(QStringLiteral("#C5C6CE")),
             .workspaceBackground = QColor(QStringLiteral("#FFFFFF")),
-            .painterBackground = QColor(QStringLiteral("#FFFFFF")),
+            .renderBackground = QColor(QStringLiteral("#FFFFFF")),
             .gridLine = QColor(120, 120, 120, 64),
             .toolNavigationBackground = TRANSPARENT,
             .toolNavigationWithTabsBackground = QColor(QStringLiteral("#FFFFFF")),
@@ -94,7 +94,7 @@ namespace {
             .documentTabsBackground = TRANSPARENT,
             .toolsBackground = TRANSPARENT,
             .tabInactiveBackground = QColor(QStringLiteral("#D2D3D9")),
-            .tabActiveBackground = QColor(QStringLiteral("#F0F1F7")),
+            .tabActiveBackground = QColor(QStringLiteral("#FFFFFF")),
             .tabAddBackground = QColor(QStringLiteral("#DCDDE3")),
             .surface = QColor(QStringLiteral("#FFFFFF")),
             .surfaceHover = QColor(QStringLiteral("#E5E7F0")),
@@ -191,8 +191,8 @@ QFont UI::AppTheme::font(const TypographyRole role) {
 
 QColor UI::ThemePalette::color(const ThemeColorRole role) const {
     switch (role) {
-    case ThemeColorRole::PainterBackground:
-        return painterBackground;
+    case ThemeColorRole::RenderBackground:
+        return renderBackground;
     case ThemeColorRole::PanelBackground:
         return panelBackground;
     case ThemeColorRole::ToolNavigationBackground:

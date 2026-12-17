@@ -4,9 +4,6 @@
 #include "BasePage.h"
 
 class QWidget;
-#ifndef OURPAINT_WASM
-class QOpenGLWidget;
-#endif
 class QVBoxLayout;
 class QWindow;
 
@@ -16,9 +13,6 @@ namespace UI {
     class BaseEditorPage : public BasePage {
     public:
         void setDofValue(quint64 value);
-#ifndef OURPAINT_WASM
-        void setQOpenGLRender(QOpenGLWidget *renderWidget);
-#endif
         void setQWindowRender(QWindow *renderWindow);
         void clearRender();
 

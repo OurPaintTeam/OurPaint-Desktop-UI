@@ -12,6 +12,12 @@ namespace UI {
     public:
         ToolMenuButton(PrimitiveType initialTool, BaseToolsMenu *menu, QWidget *parent = nullptr);
         bool setActiveAction(const SketchAction& action) override;
+        bool setPrimitiveEnabled(PrimitiveType type, bool enabled);
+        bool setPrimitiveVisible(PrimitiveType type, bool visible);
+        bool hasVisiblePrimitives() const;
+
+    protected:
+        bool actionCanBeActivated() const override;
     };
 }
 

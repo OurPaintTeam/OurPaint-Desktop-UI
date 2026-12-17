@@ -4,14 +4,11 @@
 #include <QWidget>
 
 class QPaintEvent;
-#ifndef OURPAINT_WASM
-class QOpenGLWidget;
-#endif
 class QVBoxLayout;
 class QWindow;
 
 namespace UI {
-    class PainterWidget;
+    class RenderHostWidget;
 
     class WorkspaceWidget final : public QWidget {
     public:
@@ -19,9 +16,6 @@ namespace UI {
         QVBoxLayout *contentLayout() const;
         QVBoxLayout *controlsLayout() const;
         QVBoxLayout *headerLayout() const;
-#ifndef OURPAINT_WASM
-        void setQOpenGLRender(QOpenGLWidget *renderWidget);
-#endif
         void setQWindowRender(QWindow *renderWindow);
         void clearRender();
 
@@ -32,7 +26,7 @@ namespace UI {
         QVBoxLayout *contentLayout_{nullptr};
         QVBoxLayout *controlsLayout_{nullptr};
         QVBoxLayout *headerLayout_{nullptr};
-        PainterWidget *painterWidget_{nullptr};
+        RenderHostWidget *renderHostWidget_{nullptr};
     };
 }
 

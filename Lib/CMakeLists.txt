@@ -7,11 +7,13 @@ set(UI_ACTION_SOURCES
 )
 
 set(UI_APPLICATION_SOURCES
+        Application/UIControlTypes.h
         Application/UIManager.cc
         Application/UIManager.h
 )
 
 set(UI_DOCUMENT_HEADERS
+        Documents/DocumentFileInfo.h
         Documents/DocumentInfo.h
         Documents/UnsavedChangesChoice.h
 )
@@ -43,16 +45,9 @@ set(UI_RESOURCE_SOURCES
 )
 
 set(UI_RENDER_SOURCES
-        Render/PainterWidget.cc
-        Render/PainterWidget.h
+        Render/RenderHostWidget.cc
+        Render/RenderHostWidget.h
 )
-
-if(NOT EMSCRIPTEN)
-    list(APPEND UI_RENDER_SOURCES
-            Render/UIPainter.cc
-            Render/UIPainter.h
-    )
-endif()
 
 set(UI_LOCALIZATION_SOURCES
         Localization/TranslationManager.cc
@@ -245,8 +240,6 @@ target_link_libraries(ourpaint_ui PUBLIC Qt6::Widgets Qt6::OpenGL PRIVATE Qt6::S
 
 if(EMSCRIPTEN)
     target_compile_definitions(ourpaint_ui PUBLIC OURPAINT_WASM)
-else()
-    target_link_libraries(ourpaint_ui PUBLIC Qt6::OpenGLWidgets)
 endif()
 
 qt_add_translations(ourpaint_ui

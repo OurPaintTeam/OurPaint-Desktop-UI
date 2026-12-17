@@ -15,6 +15,8 @@
 #include <QPlainTextEdit>
 #include <QScrollBar>
 #include <QTextBlock>
+#include <QTextBlockFormat>
+#include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QVBoxLayout>
@@ -43,8 +45,9 @@ namespace UI {
             const QTextBlock lastBlock = document()->lastBlock();
             QTextCursor cursor(document());
             cursor.setPosition(lastBlock.position());
+            cursor.setBlockFormat(plainTextBlockFormat());
             cursor.setPosition(lastBlock.position() + prompt_.size(), QTextCursor::KeepAnchor);
-            cursor.insertText(newPrompt);
+            cursor.insertText(newPrompt, plainTextCharacterFormat());
             prompt_ = newPrompt;
             moveCursor(QTextCursor::End);
         }
@@ -65,9 +68,18 @@ namespace UI {
             if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
                 moveCursor(QTextCursor::End);
                 cursor = textCursor();
-                cursor.insertBlock();
-                cursor.insertText(prompt_);
+                const QTextBlockFormat blockFormat = plainTextBlockFormat();
+                const QTextCharFormat characterFormat = plainTextCharacterFormat();
+                QTextCursor currentBlockCursor = cursor;
+                currentBlockCursor.movePosition(QTextCursor::StartOfBlock);
+                currentBlockCursor.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+                currentBlockCursor.mergeCharFormat(characterFormat);
+                currentBlockCursor.setBlockFormat(blockFormat);
+                cursor.setBlockFormat(blockFormat);
+                cursor.insertBlock(blockFormat, characterFormat);
+                cursor.insertText(prompt_, characterFormat);
                 setTextCursor(cursor);
+                ensureCursorVisible();
                 event->accept();
                 return;
             }
@@ -145,6 +157,18 @@ namespace UI {
         }
 
     private:
+        QTextCharFormat plainTextCharacterFormat() const {
+            QTextCharFormat format;
+            format.setBackground(Qt::NoBrush);
+            return format;
+        }
+
+        QTextBlockFormat plainTextBlockFormat() const {
+            QTextBlockFormat format;
+            format.setBackground(Qt::NoBrush);
+            return format;
+        }
+
         int documentEnd() const {
             return qMax(0, document()->characterCount() - 1);
         }

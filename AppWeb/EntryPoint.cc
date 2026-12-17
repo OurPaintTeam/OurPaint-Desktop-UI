@@ -1,23 +1,20 @@
-#include "Render/ViewportWindow.h"
+#include "Application/WebController.h"
 
 #include <Appearance/AppTheme.h>
-#include <Application/UIManager.h>
-#include <Documents/DocumentInfo.h>
 
 #include <QApplication>
-
-#include <optional>
+#include <QIcon>
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setOrganizationName(QStringLiteral("OurPaintTeam"));
     app.setApplicationName(QStringLiteral("OurPaint"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/OurPaint/Icons/Logo/Logo.svg")));
 
     UI::AppTheme::applyTo(app, UI::ThemeVariant::Main);
 
-    UI::UIManager uiManager;
-    uiManager.setMainEditorWindowRender(new Render::ViewportWindow);
-    uiManager.createDocumentTab({1, {}, QStringLiteral("Web preview"), std::nullopt});
+    AppUI::WebController controller;
+    controller.start();
 
     return app.exec();
 }
