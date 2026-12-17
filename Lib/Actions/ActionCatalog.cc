@@ -85,10 +85,15 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
          std::nullopt, QKeySequence::UnknownKey, nullptr, ActionStyleRole::Default, true},
         {ActionId::ExportOurPaint, "ui.action.document.export.ourp", TextId::ExportOurPaint,
          std::nullopt, QKeySequence::UnknownKey, nullptr, ActionStyleRole::Default, true},
+#ifdef OURPAINT_WASM
+        {ActionId::SaveDocument, "ui.action.document.save", std::nullopt, std::nullopt},
+        {ActionId::SaveAllDocuments, "ui.action.document.saveAll", std::nullopt, std::nullopt},
+#else
         {ActionId::SaveDocument, "ui.action.document.save", TextId::FileSave,
          std::nullopt, QKeySequence::Save},
         {ActionId::SaveAllDocuments, "ui.action.document.saveAll", TextId::FileSaveAll,
          std::nullopt, QKeySequence::UnknownKey, "Ctrl+Shift+S"},
+#endif
         {ActionId::Undo, "ui.action.editor.undo", TextId::EditorUndoTooltip,
          ButtonName::EditorUndo, QKeySequence::Undo, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::Redo, "ui.action.editor.redo", TextId::EditorRedoTooltip,

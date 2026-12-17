@@ -270,6 +270,15 @@ private slots:
         window.setDocumentActionEnabled(17, UI::ActionId::SaveDocument, true);
         window.setFocus();
         QCoreApplication::processEvents();
+#ifdef OURPAINT_WASM
+        QVERIFY(!actions->action(UI::ActionId::SaveDocument));
+        QVERIFY(!actions->action(UI::ActionId::SaveAllDocuments));
+        QTest::keySequence(&window, QKeySequence::Save);
+        QTest::keySequence(&window, QKeySequence(QStringLiteral("Ctrl+Shift+S")));
+        window.dispatchAction({UI::ActionId::SaveDocument, {}});
+        window.dispatchAction({UI::ActionId::SaveAllDocuments, {}});
+        QCOMPARE(spy.size(), 0);
+#else
         QTest::keySequence(&window, QKeySequence::Save);
         QCOMPARE(spy.size(), 1);
         const auto save = spy.takeFirst().first().value<UI::ActionRequest>();
@@ -278,6 +287,7 @@ private slots:
         QTest::keySequence(&window, QKeySequence(QStringLiteral("Ctrl+Shift+S")));
         QCOMPARE(spy.size(), 1);
         QCOMPARE(spy.takeFirst().first().value<UI::ActionRequest>().id, UI::ActionId::SaveAllDocuments);
+#endif
         QVERIFY(!actions->action(UI::ActionId::Undo)->isEnabled());
         window.setDocumentActionEnabled(18, UI::ActionId::Undo, true);
         QVERIFY(!actions->action(UI::ActionId::Undo)->isEnabled());
@@ -379,11 +389,11 @@ private slots:
         window.showDocument({22, {}, QStringLiteral("Part")});
         auto *actions = window.findChild<UI::ActionSystem *>();
         QVERIFY(actions);
-        auto *save = actions->action(UI::ActionId::SaveDocument);
-        QVERIFY(save);
+        auto *action = actions->action(UI::ActionId::OpenDocumentFile);
+        QVERIFY(action);
         for (const auto language : {UI::UiLanguage::Russian, UI::UiLanguage::Belarusian, UI::UiLanguage::English}) {
             QVERIFY(UI::TranslationManager::instance().setLanguage(language));
-            QTRY_COMPARE(save->text(), UI::TranslationManager::translatedText(UI::TextId::FileSave));
+            QTRY_COMPARE(action->text(), UI::TranslationManager::translatedText(UI::TextId::FileOpen));
         }
         for (const auto theme : {UI::ThemeVariant::Main, UI::ThemeVariant::Light, UI::ThemeVariant::Dark}) {
             UI::AppTheme::applyTo(*qApp, theme);
@@ -635,7 +645,9 @@ private slots:
         QCOMPARE(requests.size(), 0);
         window.closeDocumentTab(16);
         window.closeDocumentTab(15);
+#ifndef OURPAINT_WASM
         QVERIFY(!actions->action(UI::ActionId::SaveDocument)->isEnabled());
+#endif
     }
 
     void settingsSliderGeometryAndBinding() {

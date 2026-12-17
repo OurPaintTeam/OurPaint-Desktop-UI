@@ -3,7 +3,9 @@
 #include "../Actions/ActionCatalog.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/TranslationManager.h"
+#ifndef OURPAINT_WASM
 #include "../Widgets/Panels/DocumentConfirmationPanel.h"
+#endif
 #include "../Widgets/Panels/ParameterInputPanel.h"
 #include "../Widgets/Panels/UnsavedChangesPanel.h"
 #include "../Windows/LightEditorWindow.h"
@@ -190,6 +192,7 @@ bool UI::UIManager::activateExistingModal() {
     return true;
 }
 
+#ifndef OURPAINT_WASM
 bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath,
                                        const QString& validationError) {
     if (document.id == 0 || activateExistingModal()) {
@@ -228,6 +231,7 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
     return true;
 }
 
+#endif
 bool UI::UIManager::showUnsavedChanges(const DocumentInfo& document) {
     if (document.id == 0 || activateExistingModal()) {
         return false;

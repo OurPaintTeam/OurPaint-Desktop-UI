@@ -149,8 +149,6 @@ set(UI_PANEL_SOURCES
         Widgets/Panels/SettingsPanel.h
         Widgets/Panels/ModalPanel.cc
         Widgets/Panels/ModalPanel.h
-        Widgets/Panels/FileAssociationPanel.cc
-        Widgets/Panels/FileAssociationPanel.h
         Widgets/Panels/DocumentConfirmationPanel.cc
         Widgets/Panels/DocumentConfirmationPanel.h
         Widgets/Panels/UnsavedChangesPanel.cc
@@ -202,6 +200,13 @@ set(UI_START_WIDGET_SOURCES
         Widgets/Start/WelcomeWidget.cc
         Widgets/Start/WelcomeWidget.h
 )
+
+if(NOT EMSCRIPTEN)
+    list(APPEND UI_PANEL_SOURCES
+        Widgets/Panels/FileAssociationPanel.cc
+        Widgets/Panels/FileAssociationPanel.h
+    )
+endif()
 
 set(UI_RESOURCE_FILES
         Resources/Resources_fonts.qrc

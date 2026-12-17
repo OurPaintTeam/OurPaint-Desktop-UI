@@ -64,8 +64,10 @@ namespace UI {
         void clearMainEditorRender();
         void setMainEditorDofValue(quint64 value);
         void setLightEditorDofValue(DocumentID documentId, quint64 value);
+#ifndef OURPAINT_WASM
         bool showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath = {},
                                 const QString& validationError = {});
+#endif
         bool showUnsavedChanges(const DocumentInfo& document);
         void approveLightEditorClose(DocumentID documentId);
         void approveApplicationClose();
@@ -84,7 +86,9 @@ namespace UI {
 
     signals:
         void actionRequested(UI::ActionRequest request);
+#ifndef OURPAINT_WASM
         void savePathSelected(UI::DocumentID documentId, const QString& fullPath);
+#endif
         void unsavedChangesChoice(UI::DocumentID documentId, UI::UnsavedChangesChoice choice);
         void parameterAccepted(UI::DocumentID documentId, UI::ConstraintType constraint, double value);
         void startPageShown();

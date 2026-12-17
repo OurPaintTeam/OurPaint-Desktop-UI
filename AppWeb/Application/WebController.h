@@ -41,7 +41,6 @@ namespace AppUI {
         void updateSettings(const UI::SettingsChangePayload& change);
         void handleActionRequest(const UI::ActionRequest& request);
         void handleActiveDocumentChanged(UI::DocumentID documentId);
-        void handleSavePathSelected(UI::DocumentID documentId, const QString& fullPath);
         void handleLightEditorClosed(UI::DocumentID documentId);
         void refreshStartPageDocuments();
 
@@ -50,7 +49,6 @@ namespace AppUI {
         QVector<UI::DocumentInfo> documents_;
         QHash<UI::DocumentID, QPointer<QWindow>> lightRenderWindows_;
         QSet<UI::DocumentID> detachedDocumentIds_;
-        UI::DocumentID activeDocumentId_{0};
         UI::DocumentID nextDocumentId_{1};
         bool started_{false};
     };

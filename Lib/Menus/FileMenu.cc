@@ -74,9 +74,11 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget *parent) : BaseMenu(p
     addSeparator();
     addAction(actionSystem.action(ActionId::OpenExportMenu));
     addAction(actionSystem.action(ActionId::OpenScriptFile));
+#ifndef OURPAINT_WASM
     addSeparator();
     addAction(actionSystem.action(ActionId::SaveDocument));
     addAction(actionSystem.action(ActionId::SaveAllDocuments));
+#endif
 }
 
 int UI::FileMenu::itemContentWidth(const QFont& font) const {

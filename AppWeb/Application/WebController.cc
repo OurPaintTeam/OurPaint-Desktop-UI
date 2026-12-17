@@ -43,8 +43,6 @@ AppUI::WebController::WebController() : QObject(nullptr), uiManager_() {
             this, &WebController::refreshStartPageDocuments);
     connect(&uiManager_, &UI::UIManager::activeDocumentChanged,
             this, &WebController::handleActiveDocumentChanged);
-    connect(&uiManager_, &UI::UIManager::savePathSelected,
-            this, &WebController::handleSavePathSelected);
     connect(&uiManager_, &UI::UIManager::applicationCloseRequested, this, [this]() {
         uiManager_.approveApplicationClose();
     });
@@ -339,39 +337,18 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
             updateSettings(*change);
         }
         return;
-    case UI::ActionId::SaveDocument: {
-        const auto document = findDocument(activeDocumentId_);
-        if (document != documents_.cend()) {
-            uiManager_.showSavePathDialog(*document, document->path);
-        }
-        return;
-    }
     default:
         return;
     }
 }
 
 void AppUI::WebController::handleActiveDocumentChanged(const UI::DocumentID documentId) {
-    activeDocumentId_ = documentId;
     const bool available = documentId != 0 && findDocument(documentId) != documents_.cend() &&
                            !detachedDocumentIds_.contains(documentId);
-    uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::SaveDocument, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::OpenExportMenu, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain, false);
     uiManager_.setUndoRedoEnabled(documentId, available, available);
     emit activeDocumentChanged(documentId);
-}
-
-void AppUI::WebController::handleSavePathSelected(const UI::DocumentID documentId,
-                                                  const QString& fullPath) {
-    const auto document = findDocument(documentId);
-    if (document == documents_.cend() || fullPath.trimmed().isEmpty()) {
-        return;
-    }
-
-    document->path = fullPath;
-    uiManager_.updateDocumentTabInfo(*document);
-    refreshStartPageDocuments();
 }
 
 void AppUI::WebController::handleLightEditorClosed(const UI::DocumentID documentId) {
