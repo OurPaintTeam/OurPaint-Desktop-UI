@@ -1,0 +1,44 @@
+#include "RenderHostWidget.h"
+
+#include "../Appearance/Metrics.h"
+#include "../Controls/WidgetName.h"
+
+#include <QVBoxLayout>
+#include <QWindow>
+
+UI::RenderHostWidget::RenderHostWidget(QWidget *parent)
+    : ThemePanelWidget(ThemeColorRole::RenderBackground, parent) {
+    setWidgetName(*this, WidgetName::RenderHost);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
+    contentLayout()->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
+                                       Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    contentLayout()->setSpacing(Metrics::ZERO_SPACING);
+
+}
+
+void UI::RenderHostWidget::setQWindowRender(QWindow *renderWindow) {
+    if (!renderWindow || renderWindow_ == renderWindow) {
+        return;
+    }
+
+    clearRender();
+    auto *container = QWidget::createWindowContainer(renderWindow, this);
+    assignObjectName(*container, QStringLiteral("ui.workspace.renderContainer"));
+    container->setFocusPolicy(Qt::StrongFocus);
+    renderWidget_ = container;
+    renderWindow_ = renderWindow;
+    contentLayout()->addWidget(container);
+}
+
+void UI::RenderHostWidget::clearRender() {
+    if (!renderWidget_) {
+        return;
+    }
+
+    QWidget *oldRenderWidget = renderWidget_.data();
+    contentLayout()->removeWidget(oldRenderWidget);
+    renderWidget_.clear();
+    renderWindow_.clear();
+    delete oldRenderWidget;
+}
