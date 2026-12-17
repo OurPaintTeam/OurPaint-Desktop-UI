@@ -108,7 +108,11 @@ namespace {
     private:
         bool updateDrag(const QPoint& position) {
             const QPoint delta = position - pressGlobalPosition_;
+#ifdef OURPAINT_WASM
+            constexpr bool detach = false;
+#else
             const bool detach = qAbs(delta.y()) >= UI::Metrics::DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD;
+#endif
             if (!dragging_ && !detach && qAbs(delta.x()) < QApplication::startDragDistance()) {
                 return false;
             }

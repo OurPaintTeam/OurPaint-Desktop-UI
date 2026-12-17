@@ -353,8 +353,10 @@ void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint
     QAction *closeLeftAction = addTranslatedAction(TextId::TabCloseLeft);
     QAction *closeRightAction = addTranslatedAction(TextId::TabCloseRight);
     QAction *closeAllAction = addTranslatedAction(TextId::TabCloseAll);
+#ifndef OURPAINT_WASM
     menu.addSeparator();
     QAction *detachAction = addTranslatedAction(TextId::TabDetach);
+#endif
 
     const int contextIndex = tabs_.indexOf(tab);
     closeOthersAction->setEnabled(tabs_.size() > 1);
@@ -378,10 +380,12 @@ void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint
         emit documentCloseRequested(documentId);
         return;
     }
+#ifndef OURPAINT_WASM
     if (selectedAction == detachAction) {
         detachDocumentTab(documentId);
         return;
     }
+#endif
 
     const int selectedTabIndex = tabs_.indexOf(tabGuard.data());
     QVector<DocumentID> documentIdsToClose;
