@@ -6,6 +6,7 @@
 
 class QVBoxLayout;
 class QWindow;
+class QEvent;
 
 namespace UI {
     class RenderHostWidget final : public ThemePanelWidget {
@@ -17,6 +18,9 @@ namespace UI {
         // Installing a renderer transfers its ownership to this widget.
         void setQWindowRender(QWindow *renderWindow);
         void clearRender();
+
+    protected:
+        bool eventFilter(QObject *watched, QEvent *event) override;
 
     private:
         QPointer<QWidget> renderWidget_;

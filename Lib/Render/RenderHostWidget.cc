@@ -3,6 +3,8 @@
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 
+#include <QCoreApplication>
+#include <QEvent>
 #include <QVBoxLayout>
 #include <QWindow>
 
@@ -26,6 +28,8 @@ void UI::RenderHostWidget::setQWindowRender(QWindow *renderWindow) {
     auto *container = QWidget::createWindowContainer(renderWindow, this);
     assignObjectName(*container, QStringLiteral("ui.workspace.renderContainer"));
     container->setFocusPolicy(Qt::StrongFocus);
+    container->setAcceptDrops(true);
+    container->installEventFilter(this);
     renderWidget_ = container;
     renderWindow_ = renderWindow;
     contentLayout()->addWidget(container);
@@ -41,4 +45,25 @@ void UI::RenderHostWidget::clearRender() {
     renderWidget_.clear();
     renderWindow_.clear();
     delete oldRenderWidget;
+}
+
+bool UI::RenderHostWidget::eventFilter(QObject *watched, QEvent *event) {
+    if (watched == renderWidget_.data() && event) {
+        switch (event->type()) {
+        case QEvent::DragEnter:
+        case QEvent::DragMove:
+        case QEvent::DragLeave:
+        case QEvent::Drop: {
+            QWidget *topLevelWindow = window();
+            if (topLevelWindow && topLevelWindow != this) {
+                QCoreApplication::sendEvent(topLevelWindow, event);
+                return true;
+            }
+            break;
+        }
+        default:
+            break;
+        }
+    }
+    return ThemePanelWidget::eventFilter(watched, event);
 }

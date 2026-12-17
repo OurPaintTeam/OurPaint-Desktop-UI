@@ -9,6 +9,7 @@
 
 class QPropertyAnimation;
 class QStackedWidget;
+class QDragMoveEvent;
 
 namespace UI {
     class BasePage;
@@ -32,6 +33,7 @@ namespace UI {
         bool isPageCurrent(const BasePage *page) const;
         IWindowChrome *windowChrome() const override;
         void dragEnterEvent(QDragEnterEvent *event) override;
+        void dragMoveEvent(QDragMoveEvent *event) override;
         void dropEvent(QDropEvent *event) override;
 
     private:

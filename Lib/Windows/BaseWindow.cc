@@ -7,6 +7,8 @@
 #include "Chrome/IWindowChrome.h"
 
 #include <QDragEnterEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QEasingCurve>
 #include <QLayout>
 #include <QMimeData>
@@ -44,6 +46,15 @@ namespace {
             paths.append(path);
         }
         return paths;
+    }
+
+    void acceptProjectFileDrag(QDropEvent *event) {
+        if ((event->possibleActions() & Qt::CopyAction) && !projectFiles(event->mimeData()).isEmpty()) {
+            event->setDropAction(Qt::CopyAction);
+            event->accept();
+        } else {
+            event->ignore();
+        }
     }
 }
 
@@ -241,12 +252,11 @@ UI::IWindowChrome *UI::BaseWindow::windowChrome() const {
 }
 
 void UI::BaseWindow::dragEnterEvent(QDragEnterEvent *event) {
-    if ((event->possibleActions() & Qt::CopyAction) && !projectFiles(event->mimeData()).isEmpty()) {
-        event->setDropAction(Qt::CopyAction);
-        event->accept();
-    } else {
-        event->ignore();
-    }
+    acceptProjectFileDrag(event);
+}
+
+void UI::BaseWindow::dragMoveEvent(QDragMoveEvent *event) {
+    acceptProjectFileDrag(event);
 }
 
 void UI::BaseWindow::dropEvent(QDropEvent *event) {
