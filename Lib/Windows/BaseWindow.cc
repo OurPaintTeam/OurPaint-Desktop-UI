@@ -22,6 +22,8 @@
 #include <QUrl>
 #include <QWindow>
 
+#include <utility>
+
 namespace {
     constexpr qint32 WINDOW_FADE_DURATION_MS = 180;
 
@@ -81,7 +83,7 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
     });
 }
 
-void UI::BaseWindow::present(const bool animateAppearance) {
+void UI::BaseWindow::present(const bool animateAppearance, std::function<void()> finished) {
     const bool shouldAnimateAppearance = animateAppearance && !hasBeenPresented_;
     hasBeenPresented_ = true;
     if (shouldAnimateAppearance) {
@@ -95,7 +97,9 @@ void UI::BaseWindow::present(const bool animateAppearance) {
     raise();
     activateWindow();
     if (shouldAnimateAppearance) {
-        animateWindowOpacity(1.0);
+        animateWindowOpacity(1.0, std::move(finished));
+    } else if (finished) {
+        finished();
     }
     const QPointer<BaseWindow> guard(this);
     QTimer::singleShot(0, this, [guard]() {
@@ -151,7 +155,8 @@ void UI::BaseWindow::addPage(BasePage *page) {
     }
 }
 
-void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransition) {
+void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransition,
+                                    std::function<void()> finished) {
     if (!page || pageStack_->indexOf(page) < 0) {
         return;
     }
@@ -168,16 +173,22 @@ void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransi
         if (!fadeInAfterTransition) {
             setWindowOpacity(0.0);
         }
+        if (finished) {
+            finished();
+        }
     } else if (!currentPage || !isVisible() || pageStack_->width() <= 0) {
         pageStack_->setCurrentWidget(page);
         finishPageTransition();
         if (!fadeInAfterTransition) {
             setWindowOpacity(0.0);
         }
+        if (finished) {
+            finished();
+        }
     } else {
         pendingPage_ = page;
         animateWindowOpacity(0.0, [this, page, preserveWindowSize, currentWindowSize,
-                                   fadeInAfterTransition]() {
+                                   fadeInAfterTransition, finished = std::move(finished)]() mutable {
             if (pendingPage_ != page) {
                 return;
             }
@@ -198,9 +209,12 @@ void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransi
                 resize(currentWindowSize);
             }
             if (fadeInAfterTransition) {
-                animateWindowOpacity(1.0);
+                animateWindowOpacity(1.0, std::move(finished));
             } else {
                 setWindowOpacity(0.0);
+                if (finished) {
+                    finished();
+                }
             }
         });
     }

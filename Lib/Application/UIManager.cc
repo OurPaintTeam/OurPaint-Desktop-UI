@@ -16,6 +16,8 @@ UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
     connect(mainWindow_.get(), &MainWindow::activeDocumentChanged, this, &UIManager::activeDocumentChanged);
     connect(mainWindow_.get(), &MainWindow::editorWindowClosed, this, &UIManager::editorWindowClosed);
+    connect(mainWindow_.get(), &MainWindow::notificationPresentationReady,
+            this, &UIManager::notificationPresentationReady);
     connect(mainWindow_.get(), &MainWindow::closeRequested,
             this, &UIManager::applicationCloseRequested);
 }
@@ -287,6 +289,10 @@ void UI::UIManager::hideNotification() {
     if (mainWindow_) {
         mainWindow_->hideNotification();
     }
+}
+
+bool UI::UIManager::isNotificationPresentationReady() const {
+    return mainWindow_ && mainWindow_->isNotificationPresentationReady();
 }
 
 void UI::UIManager::setDocumentActionEnabled(const DocumentID documentId,

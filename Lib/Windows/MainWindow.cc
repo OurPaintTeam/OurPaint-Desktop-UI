@@ -88,7 +88,13 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
 
 void UI::MainWindow::showStartPage() {
     editorRevealPending_ = false;
+    editorPageTransitionPending_ = false;
+    editorWindowRevealPending_ = false;
     editorRevealTimeout_.stop();
+    if (!notificationPresentationReady_) {
+        notificationPresentationReady_ = true;
+        emit notificationPresentationReady();
+    }
     setCurrentPage(startPage_);
     emit startPageShown();
     present();
@@ -273,6 +279,10 @@ void UI::MainWindow::hideNotification() {
     notificationToast_.clear();
 }
 
+bool UI::MainWindow::isNotificationPresentationReady() const {
+    return notificationPresentationReady_;
+}
+
 void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId,
                                               const ActionId actionId,
                                               const bool enabled) {
@@ -319,6 +329,12 @@ void UI::MainWindow::positionNotification() {
 void UI::MainWindow::presentEditorPage() {
     const auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data());
     const bool waitForFirstFrame = openGLWindow && !openGLWindow->isValid();
+    const bool pageAlreadyCurrent = isPageCurrent(editorPage_);
+    if (!pageAlreadyCurrent || waitForFirstFrame) {
+        notificationPresentationReady_ = false;
+    }
+    editorPageTransitionPending_ = !pageAlreadyCurrent;
+    editorWindowRevealPending_ = true;
     editorRevealPending_ = waitForFirstFrame;
     if (waitForFirstFrame) {
         editorRevealTimeout_.start(EDITOR_FIRST_FRAME_TIMEOUT_MS);
@@ -326,8 +342,14 @@ void UI::MainWindow::presentEditorPage() {
         editorRevealTimeout_.stop();
     }
 
-    setCurrentPage(editorPage_, !waitForFirstFrame);
-    present(!waitForFirstFrame);
+    setCurrentPage(editorPage_, !waitForFirstFrame, [this]() {
+        editorPageTransitionPending_ = false;
+        updateNotificationPresentationReadiness();
+    });
+    present(!waitForFirstFrame, [this]() {
+        editorWindowRevealPending_ = false;
+        updateNotificationPresentationReadiness();
+    });
 }
 
 void UI::MainWindow::revealEditorPage() {
@@ -337,7 +359,18 @@ void UI::MainWindow::revealEditorPage() {
 
     editorRevealPending_ = false;
     editorRevealTimeout_.stop();
-    animateWindowOpacity(1.0);
+    animateWindowOpacity(1.0, [this]() {
+        updateNotificationPresentationReadiness();
+    });
+}
+
+void UI::MainWindow::updateNotificationPresentationReadiness() {
+    if (notificationPresentationReady_ || editorPageTransitionPending_ || editorWindowRevealPending_ ||
+        editorRevealPending_ || !isPageCurrent(editorPage_)) {
+        return;
+    }
+    notificationPresentationReady_ = true;
+    emit notificationPresentationReady();
 }
 
 void UI::MainWindow::closeEvent(QCloseEvent *event) {

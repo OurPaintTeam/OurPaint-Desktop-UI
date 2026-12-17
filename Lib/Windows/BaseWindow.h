@@ -20,7 +20,7 @@ namespace UI {
         Q_OBJECT
 
     public:
-        void present(bool animateAppearance = true);
+        void present(bool animateAppearance = true, std::function<void()> finished = {});
 
     signals:
         void projectFileDropped(const QString& path);
@@ -28,7 +28,8 @@ namespace UI {
     protected:
         BaseWindow(WidgetName name, TextId title, QWidget *parent);
         void addPage(BasePage *page);
-        void setCurrentPage(BasePage *page, bool fadeInAfterTransition = true);
+        void setCurrentPage(BasePage *page, bool fadeInAfterTransition = true,
+                            std::function<void()> finished = {});
         void animateWindowOpacity(qreal targetOpacity, std::function<void()> finished = {});
         bool isPageCurrent(const BasePage *page) const;
         IWindowChrome *windowChrome() const override;

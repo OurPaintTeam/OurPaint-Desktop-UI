@@ -63,6 +63,7 @@ namespace UI {
         void setDofValue(quint64 value);
         void showNotification(const QString& message, NotificationSeverity severity);
         void hideNotification();
+        bool isNotificationPresentationReady() const;
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
         void approveClose();
 
@@ -77,12 +78,14 @@ namespace UI {
         void activeDocumentChanged(UI::DocumentID documentId);
         void closeRequested();
         void editorWindowClosed();
+        void notificationPresentationReady();
 
     private:
         void positionNotification();
         void routeAction(const ActionRequest& request);
         void presentEditorPage();
         void revealEditorPage();
+        void updateNotificationPresentationReadiness();
 
         ActionSystem *actions_{nullptr};
         QString projectsDirectory_;
@@ -94,6 +97,9 @@ namespace UI {
         QPointer<QWindow> mainEditorRender_;
         QTimer editorRevealTimeout_;
         bool editorRevealPending_{false};
+        bool editorPageTransitionPending_{false};
+        bool editorWindowRevealPending_{false};
+        bool notificationPresentationReady_{true};
         bool closeApproved_{false};
         bool closeAnimationRunning_{false};
     };

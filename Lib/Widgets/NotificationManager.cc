@@ -13,6 +13,8 @@ UI::NotificationManager::NotificationManager(UI::UIManager& uiManager)
         showing_ = false;
         showNext();
     });
+    QObject::connect(&uiManager_, &UIManager::notificationPresentationReady,
+                     this, &NotificationManager::showNext);
 }
 
 void UI::NotificationManager::enqueue(const QString& message, const NotificationSeverity severity) {
@@ -63,6 +65,9 @@ void UI::NotificationManager::showNext() {
     }
     if (errorQueue_.isEmpty() && (!enabled_ || queue_.isEmpty())) {
         uiManager_.hideNotification();
+        return;
+    }
+    if (!uiManager_.isNotificationPresentationReady()) {
         return;
     }
     const Notification notification = errorQueue_.isEmpty() ? queue_.dequeue() : errorQueue_.dequeue();

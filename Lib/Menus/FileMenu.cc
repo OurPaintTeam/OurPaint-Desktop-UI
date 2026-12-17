@@ -69,8 +69,8 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget *parent) : BaseMenu(p
             action->setIcon(QIcon(QString::fromLatin1(entry.resourcePath)));
         }
     }
-    addAction(actionSystem.action(ActionId::OpenDocumentFile));
     addAction(actionSystem.action(ActionId::CreateDocument));
+    addAction(actionSystem.action(ActionId::OpenDocumentFile));
     addSeparator();
     addAction(actionSystem.action(ActionId::OpenExportMenu));
     addAction(actionSystem.action(ActionId::OpenScriptFile));

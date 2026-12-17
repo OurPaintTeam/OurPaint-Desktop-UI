@@ -72,6 +72,7 @@ namespace UI {
         void showParameterInput(DocumentID documentId, ConstraintType constraint);
         void showNotification(const QString& message, NotificationSeverity severity);
         void hideNotification();
+        bool isNotificationPresentationReady() const;
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
         void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
         // Transfers ownership to the UI. The UI deletes the render when replaced or when its
@@ -91,6 +92,7 @@ namespace UI {
         void applicationCloseRequested();
         void lightEditorCloseRequested(UI::DocumentID documentId);
         void editorWindowClosed();
+        void notificationPresentationReady();
         void lightEditorClosed(UI::DocumentID documentId);
 
     private:
