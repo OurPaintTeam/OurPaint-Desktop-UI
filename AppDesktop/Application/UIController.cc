@@ -66,8 +66,6 @@ AppUI::UIController::UIController()
                      &UIController::handleMainActiveDocumentChanged);
     connect(&uiManager_, &UI::UIManager::savePathSelected,
             this, &UIController::handleSavePathSelected);
-    connect(&uiManager_, &UI::UIManager::savePathCanceled,
-            this, &UIController::handleSavePathCanceled);
     connect(&uiManager_, &UI::UIManager::unsavedChangesChoice,
             this, &UIController::handleUnsavedChangesChoice);
     connect(&uiManager_, &UI::UIManager::applicationCloseRequested,
@@ -745,11 +743,6 @@ void AppUI::UIController::handleSavePathSelected(const UI::DocumentID documentId
     }
     pendingCloseIntents_.remove(documentId);
     beginDocumentSave(documentId, target, closeIntent);
-}
-
-void AppUI::UIController::handleSavePathCanceled(const UI::DocumentID documentId) {
-    const CloseIntent closeIntent = pendingCloseIntents_.take(documentId);
-    cancelCloseIntent(closeIntent);
 }
 
 void AppUI::UIController::beginDocumentSave(const UI::DocumentID documentId,

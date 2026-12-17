@@ -897,7 +897,9 @@ void UI::AppStyle::drawComplexControl(const ComplexControl control, const QStyle
                                                         -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL),
                                  Metrics::DOCUMENT_LIST_SCROLLBAR_RADIUS,
                                  Metrics::DOCUMENT_LIST_SCROLLBAR_RADIUS);
-        painter->setBrush(DOCUMENT_SCROLLBAR_THUMB_COLOR);
+        painter->setBrush(widget->property("uiConsoleScrollBar").toBool()
+                              ? colors.secondaryText
+                              : DOCUMENT_SCROLLBAR_THUMB_COLOR);
         painter->drawRoundedRect(handle, Metrics::DOCUMENT_LIST_SCROLLBAR_RADIUS,
                                  Metrics::DOCUMENT_LIST_SCROLLBAR_RADIUS);
         painter->restore();

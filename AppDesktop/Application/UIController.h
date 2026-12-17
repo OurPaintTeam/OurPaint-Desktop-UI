@@ -95,7 +95,6 @@ namespace AppUI {
         void requestDocumentSave(UI::DocumentID documentId,
                                  CloseIntent closeIntent = CloseIntent::None);
         void handleSavePathSelected(UI::DocumentID documentId, const QString& fullPath);
-        void handleSavePathCanceled(UI::DocumentID documentId);
         void handleUnsavedChangesChoice(UI::DocumentID documentId,
                                         UI::UnsavedChangesChoice choice);
         void handleApplicationCloseRequested();

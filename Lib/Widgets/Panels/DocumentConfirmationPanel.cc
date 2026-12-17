@@ -12,6 +12,8 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFont>
+#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -42,17 +44,43 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
         setWidgetName(*promptLabel_, WidgetName::DocumentSaveConfirmationPrompt);
     }
     promptLabel_->setWordWrap(true);
+    if (operation_ == Operation::SavePath) {
+        promptLabel_->setWordWrap(false);
+    }
     promptLabel_->setTextFormat(Qt::PlainText);
     centralLayout()->addWidget(promptLabel_);
     if (operation_ == Operation::SavePath) {
+        documentNameLabel_ = new QLabel(this);
+        assignObjectName(*documentNameLabel_, QStringLiteral("ui.document.savePath.name"));
+        documentNameLabel_->setTextFormat(Qt::PlainText);
+        documentNameLabel_->setWordWrap(false);
+        QFont nameFont = documentNameLabel_->font();
+        nameFont.setWeight(QFont::DemiBold);
+        documentNameLabel_->setFont(nameFont);
+        centralLayout()->addWidget(documentNameLabel_);
+        centralLayout()->setSpacing(Metrics::SAVE_DIALOG_VERTICAL_SPACING);
         addPathInput();
     }
-    auto *yes = addButtons(TextId::ConfirmYes, TextId::ConfirmNo);
     if (operation_ == Operation::SavePath) {
-        yes->setDefault(true);
-        yes->setFocus(Qt::OtherFocusReason);
+        const auto buttons = addButtonRow(
+            {TextId::FileSave, TextId::DiscardChanges, TextId::ParameterCancel},
+            {QStringLiteral("ui.dialog.saveChanges"),
+             QStringLiteral("ui.dialog.discardChanges"),
+             QStringLiteral("ui.dialog.cancel")});
+        if (buttons.size() == 3) {
+            QPushButton *saveButton = buttons.at(0);
+            saveButton->setDefault(true);
+            saveButton->setFocus(Qt::OtherFocusReason);
+            connect(saveButton, &QPushButton::clicked, this, &DocumentConfirmationPanel::confirm);
+            connect(buttons.at(1), &QPushButton::clicked, this, &DocumentConfirmationPanel::discard);
+            connect(buttons.at(2), &QPushButton::clicked, this, &QWidget::close);
+        }
+    } else {
+        auto *confirmButton = addButtons(TextId::ConfirmYes, TextId::ConfirmNo);
+        if (confirmButton) {
+            connect(confirmButton, &QPushButton::clicked, this, &DocumentConfirmationPanel::confirm);
+        }
     }
-    connect(yes, &QPushButton::clicked, this, &DocumentConfirmationPanel::confirm);
     updatePrompt();
 }
 
@@ -146,13 +174,35 @@ void UI::DocumentConfirmationPanel::confirm() {
     emit confirmed(id, path);
 }
 
-void UI::DocumentConfirmationPanel::updatePrompt() {
-    const auto prompt = operation_ == Operation::Delete ? TextId::DeleteDocumentConfirmationPrompt
-                                                        : TextId::SaveDocumentConfirmationPrompt;
-    promptLabel_->setText(TranslationManager::translatedText(prompt).arg(document_.name));
-    if (operation_ == Operation::Delete) {
-        updateDeletePanelSize();
+void UI::DocumentConfirmationPanel::discard() {
+    if (operation_ != Operation::SavePath || confirmed_) {
+        return;
     }
+    const auto id = document_.id;
+    confirmed_ = true;
+    close();
+    emit discarded(id);
+}
+
+void UI::DocumentConfirmationPanel::updatePrompt() {
+    if (operation_ == Operation::Delete) {
+        promptLabel_->setText(TranslationManager::translatedText(
+                                  TextId::DeleteDocumentConfirmationPrompt).arg(document_.name));
+        updateDeletePanelSize();
+        return;
+    }
+
+    const int horizontalInsets = Metrics::FRAMELESS_PANEL_LAYOUT_INSET * 2 +
+                                 Metrics::MODAL_PANEL_INSET_LEFT +
+                                 Metrics::MODAL_PANEL_INSET_RIGHT;
+    const int availableWidth = qMax(Metrics::ZERO_SIZE, width() - horizontalInsets);
+    const QString prompt = TranslationManager::translatedText(TextId::SaveDocumentConfirmationPrompt);
+    promptLabel_->setText(QFontMetrics(promptLabel_->font())
+                              .elidedText(prompt, Qt::ElideRight, availableWidth));
+    promptLabel_->setToolTip(prompt);
+    documentNameLabel_->setText(QFontMetrics(documentNameLabel_->font())
+                                    .elidedText(document_.name, Qt::ElideMiddle, availableWidth));
+    documentNameLabel_->setToolTip(document_.name);
 }
 
 void UI::DocumentConfirmationPanel::updateDeletePanelSize() {

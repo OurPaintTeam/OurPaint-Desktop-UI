@@ -41,27 +41,41 @@ void UI::ModalPanel::present() {
 }
 
 QPushButton *UI::ModalPanel::addButtons(const TextId acceptText, const TextId cancelText) {
+    const auto buttons = addButtonRow(
+        {acceptText, cancelText},
+        {QStringLiteral("ui.dialog.accept"), QStringLiteral("ui.dialog.cancel")});
+    if (buttons.size() != 2) {
+        return nullptr;
+    }
+    connect(buttons.at(1), &QPushButton::clicked, this, &QWidget::close);
+    return buttons.at(0);
+}
+
+QVector<QPushButton *> UI::ModalPanel::addButtonRow(const QVector<TextId>& buttonTexts,
+                                                    const QStringList& objectNames) {
+    QVector<QPushButton *> buttons;
+    if (buttonTexts.isEmpty() || buttonTexts.size() != objectNames.size()) {
+        return buttons;
+    }
+
     auto *row = new QHBoxLayout;
     row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                             Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     row->setSpacing(Metrics::MODAL_PANEL_SPACING);
     row->addStretch(1);
-    const auto addButton = [this, row](const TextId text, const QString& name) {
+    for (qsizetype index = 0; index < buttonTexts.size(); ++index) {
         auto *button = new QPushButton(this);
-        assignObjectName(*button, name);
+        assignObjectName(*button, objectNames.at(index));
         button->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
         button->setAttribute(Qt::WA_Hover, true);
         button->setMouseTracking(true);
         button->setAutoDefault(false);
-        TranslationManager::instance().registerButtonText(*button, text);
+        TranslationManager::instance().registerButtonText(*button, buttonTexts.at(index));
         row->addWidget(button);
-        return button;
-    };
-    auto *accept = addButton(acceptText, QStringLiteral("ui.dialog.accept"));
-    auto *cancel = addButton(cancelText, QStringLiteral("ui.dialog.cancel"));
-    connect(cancel, &QPushButton::clicked, this, &QWidget::close);
+        buttons.append(button);
+    }
     centralLayout()->addLayout(row);
-    return accept;
+    return buttons;
 }
 
 void UI::ModalPanel::keyPressEvent(QKeyEvent *event) {

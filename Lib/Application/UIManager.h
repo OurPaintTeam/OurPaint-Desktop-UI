@@ -84,7 +84,6 @@ namespace UI {
     signals:
         void actionRequested(UI::ActionRequest request);
         void savePathSelected(UI::DocumentID documentId, const QString& fullPath);
-        void savePathCanceled(UI::DocumentID documentId);
         void unsavedChangesChoice(UI::DocumentID documentId, UI::UnsavedChangesChoice choice);
         void parameterAccepted(UI::DocumentID documentId, UI::ConstraintType constraint, double value);
         void startPageShown();

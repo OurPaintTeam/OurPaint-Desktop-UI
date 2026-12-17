@@ -52,6 +52,26 @@ namespace UI {
             moveCursor(QTextCursor::End);
         }
 
+        void updateTextTheme(const QColor& textColor) {
+            QTextCharFormat characterFormat = plainTextCharacterFormat();
+            characterFormat.setForeground(textColor);
+            QTextCursor documentCursor(document());
+            documentCursor.select(QTextCursor::Document);
+            documentCursor.mergeCharFormat(characterFormat);
+
+            QTextBlockFormat blockFormat;
+            blockFormat.setBackground(Qt::NoBrush);
+            for (QTextBlock block = document()->begin(); block.isValid(); block = block.next()) {
+                QTextCursor blockCursor(block);
+                blockCursor.mergeBlockFormat(blockFormat);
+            }
+
+            QTextCursor cursor = textCursor();
+            cursor.mergeCharFormat(characterFormat);
+            setTextCursor(cursor);
+            setCurrentCharFormat(characterFormat);
+        }
+
     protected:
         void keyPressEvent(QKeyEvent *event) override {
             const int inputStart = currentInputStart();
@@ -160,6 +180,7 @@ namespace UI {
         QTextCharFormat plainTextCharacterFormat() const {
             QTextCharFormat format;
             format.setBackground(Qt::NoBrush);
+            format.setForeground(palette().color(QPalette::Text));
             return format;
         }
 
@@ -230,7 +251,7 @@ void UI::ConsolePanel::setActiveTabName(const QString& name) const {
 
 void UI::ConsolePanel::changeEvent(QEvent *event) {
     BaseFramelessPanel::changeEvent(event);
-    if (event->type() == QEvent::ApplicationPaletteChange) {
+    if (event->type() == QEvent::ApplicationPaletteChange || event->type() == QEvent::PaletteChange) {
         updateConsolePalette();
     }
 }
@@ -239,14 +260,18 @@ void UI::ConsolePanel::updateConsolePalette() const {
     const auto& colors = AppTheme::currentPalette();
     QPalette palette = console_->palette();
     palette.setColor(QPalette::Base, colors.mainWidgetBackground);
+    palette.setColor(QPalette::Window, colors.mainWidgetBackground);
     palette.setColor(QPalette::Midlight, colors.panelBorder);
     palette.setColor(QPalette::Text, colors.primaryText);
+    palette.setColor(QPalette::WindowText, colors.primaryText);
     palette.setColor(QPalette::Highlight, colors.accent);
     palette.setColor(QPalette::HighlightedText, colors.highlightedText);
     console_->setPalette(palette);
 
     QPalette viewportPalette = console_->viewport()->palette();
     viewportPalette.setColor(QPalette::Base, colors.mainWidgetBackground);
+    viewportPalette.setColor(QPalette::Window, colors.mainWidgetBackground);
     console_->viewport()->setPalette(viewportPalette);
     console_->viewport()->setAutoFillBackground(true);
+    console_->updateTextTheme(colors.primaryText);
 }

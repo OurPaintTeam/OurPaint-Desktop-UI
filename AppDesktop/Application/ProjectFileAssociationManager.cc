@@ -16,13 +16,14 @@ AppUI::ProjectFileAssociationManager::ProjectFileAssociationManager(QObject *par
     : QObject(parent) {
 }
 
-void AppUI::ProjectFileAssociationManager::start() {
+void AppUI::ProjectFileAssociationManager::start(const PromptMode promptMode) {
     if (!ProjectFileAssociation::isSupported()) {
         return;
     }
-    QTimer::singleShot(0, this, [this]() {
-        if (settingsStore_.dontAskAgainForProjectAssociation() ||
-            ProjectFileAssociation::isRegistered()) {
+    QTimer::singleShot(0, this, [this, promptMode]() {
+        if (promptMode == PromptMode::IfNeeded &&
+            (settingsStore_.dontAskAgainForProjectAssociation() ||
+             ProjectFileAssociation::isRegistered())) {
             return;
         }
         presentPrompt();

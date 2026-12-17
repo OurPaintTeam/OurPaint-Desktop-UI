@@ -31,9 +31,9 @@
         <message><source>Rename document</source><translation>Переименовать документ</translation></message>
         <message><source>Are you sure you want to delete %1?</source><translation>Вы действительно хотите удалить документ «%1»?</translation></message>
         <message><source>Save document</source><translation>Сохранение документа</translation></message>
-        <message><source>Save document %1?</source><translation>Сохранить документ «%1»?</translation></message>
+        <message><source>Save document:</source><translation>Сохранить документ:</translation></message>
         <message><source>Unsaved changes</source><translation>Несохранённые изменения</translation></message>
-        <message><source>Save changes to %1 before closing?</source><translation>Сохранить изменения в документе «%1» перед закрытием?</translation></message>
+        <message><source>Save changes before closing?</source><translation>Сохранить изменения перед закрытием?</translation></message>
         <message><source>Discard</source><translation>Не сохранять</translation></message>
         <message><source>The document could not be saved.</source><translation>Не удалось сохранить документ.</translation></message>
         <message><source>Full path</source><translation>Полный путь</translation></message>

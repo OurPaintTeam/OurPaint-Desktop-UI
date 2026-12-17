@@ -24,6 +24,6 @@ int main(int argc, char *argv[]) {
     AppUI::UIController controller;
     controller.start();
     AppUI::ProjectFileAssociationManager associationManager;
-    associationManager.start();
+    associationManager.start(AppUI::ProjectFileAssociationManager::PromptMode::Always);
     return QApplication::exec();
 }

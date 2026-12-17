@@ -215,7 +215,12 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
     connect(panel, &DocumentConfirmationPanel::cancelled, this,
             [this](const DocumentID documentId) {
                 activeModal_.clear();
-                emit savePathCanceled(documentId);
+                emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
+            });
+    connect(panel, &DocumentConfirmationPanel::discarded, this,
+            [this](const DocumentID documentId) {
+                activeModal_.clear();
+                emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Discard);
             });
     panel->present();
     return true;

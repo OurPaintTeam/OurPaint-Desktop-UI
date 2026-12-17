@@ -7,6 +7,8 @@
 
 #include <QCloseEvent>
 #include <QEvent>
+#include <QFont>
+#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -17,13 +19,23 @@ UI::UnsavedChangesPanel::UnsavedChangesPanel(const DocumentInfo& document, QWidg
                        Metrics::UNSAVED_CHANGES_DIALOG_HEIGHT), parent),
       documentId_(document.id), documentName_(document.name) {
     setWidgetName(*this, WidgetName::UnsavedChangesPanel);
+    centralLayout()->setSpacing(Metrics::UNSAVED_CHANGES_CONTENT_SPACING);
 
     promptLabel_ = new QLabel(this);
     assignObjectName(*promptLabel_, QStringLiteral("ui.document.unsaved.prompt"));
-    promptLabel_->setWordWrap(true);
+    promptLabel_->setWordWrap(false);
     promptLabel_->setTextFormat(Qt::PlainText);
+    centralLayout()->addWidget(promptLabel_);
+
+    documentNameLabel_ = new QLabel(this);
+    assignObjectName(*documentNameLabel_, QStringLiteral("ui.document.unsaved.name"));
+    documentNameLabel_->setTextFormat(Qt::PlainText);
+    documentNameLabel_->setWordWrap(false);
+    QFont nameFont = documentNameLabel_->font();
+    nameFont.setWeight(QFont::DemiBold);
+    documentNameLabel_->setFont(nameFont);
+    centralLayout()->addWidget(documentNameLabel_);
     updatePrompt();
-    centralLayout()->addWidget(promptLabel_, 1);
 
     auto *buttonLayout = new QHBoxLayout;
     buttonLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
@@ -44,6 +56,8 @@ UI::UnsavedChangesPanel::UnsavedChangesPanel(const DocumentInfo& document, QWidg
     };
 
     auto *saveButton = addButton(TextId::FileSave, QStringLiteral("ui.dialog.saveChanges"));
+    saveButton->setDefault(true);
+    saveButton->setFocus(Qt::OtherFocusReason);
     auto *discardButton = addButton(TextId::DiscardChanges,
                                     QStringLiteral("ui.dialog.discardChanges"));
     auto *cancelButton = addButton(TextId::ParameterCancel, QStringLiteral("ui.dialog.cancel"));
@@ -85,6 +99,13 @@ void UI::UnsavedChangesPanel::choose(const UnsavedChangesChoice choice) {
 }
 
 void UI::UnsavedChangesPanel::updatePrompt() {
-    promptLabel_->setText(TranslationManager::translatedText(TextId::UnsavedChangesPrompt)
-                              .arg(documentName_));
+    const QString prompt = TranslationManager::translatedText(TextId::UnsavedChangesPrompt);
+    const int horizontalInsets = Metrics::FRAMELESS_PANEL_LAYOUT_INSET * 2 +
+                                 Metrics::MODAL_PANEL_INSET_LEFT +
+                                 Metrics::MODAL_PANEL_INSET_RIGHT;
+    const int availableWidth = qMax(Metrics::ZERO_SIZE, width() - horizontalInsets);
+    promptLabel_->setText(prompt);
+    documentNameLabel_->setText(QFontMetrics(documentNameLabel_->font())
+                                    .elidedText(documentName_, Qt::ElideMiddle, availableWidth));
+    documentNameLabel_->setToolTip(documentName_);
 }

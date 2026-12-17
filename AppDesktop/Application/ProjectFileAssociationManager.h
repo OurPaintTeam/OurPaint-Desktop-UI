@@ -13,8 +13,13 @@ namespace UI {
 namespace AppUI {
     class ProjectFileAssociationManager final : public QObject {
     public:
+        enum class PromptMode {
+            IfNeeded,
+            Always
+        };
+
         explicit ProjectFileAssociationManager(QObject *parent = nullptr);
-        void start();
+        void start(PromptMode promptMode = PromptMode::IfNeeded);
 
     private:
         void presentPrompt();

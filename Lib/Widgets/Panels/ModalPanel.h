@@ -3,6 +3,9 @@
 
 #include "BaseFramelessPanel.h"
 
+#include <QStringList>
+#include <QVector>
+
 class QKeyEvent;
 class QPushButton;
 
@@ -16,6 +19,8 @@ namespace UI {
     protected:
         ModalPanel(TextId title, const QSize& size, QWidget *parent);
         QPushButton *addButtons(TextId acceptText, TextId cancelText);
+        QVector<QPushButton *> addButtonRow(const QVector<TextId>& buttonTexts,
+                                            const QStringList& objectNames);
         void keyPressEvent(QKeyEvent *event) override;
     };
 }

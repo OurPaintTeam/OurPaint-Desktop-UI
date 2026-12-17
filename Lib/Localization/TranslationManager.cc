@@ -235,11 +235,11 @@ namespace UI {
         case TextId::SaveDocumentConfirmationTitle:
             return QCoreApplication::translate("UI", "Save document");
         case TextId::SaveDocumentConfirmationPrompt:
-            return QCoreApplication::translate("UI", "Save document %1?");
+            return QCoreApplication::translate("UI", "Save document:");
         case TextId::UnsavedChangesTitle:
             return QCoreApplication::translate("UI", "Unsaved changes");
         case TextId::UnsavedChangesPrompt:
-            return QCoreApplication::translate("UI", "Save changes to %1 before closing?");
+            return QCoreApplication::translate("UI", "Save changes before closing?");
         case TextId::DiscardChanges:
             return QCoreApplication::translate("UI", "Discard");
         case TextId::DocumentSaveFailed:

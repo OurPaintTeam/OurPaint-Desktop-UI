@@ -30,6 +30,7 @@ namespace UI {
         DocumentID documentId_{0};
         QString documentName_;
         QLabel *promptLabel_{nullptr};
+        QLabel *documentNameLabel_{nullptr};
         bool choiceEmitted_{false};
     };
 }

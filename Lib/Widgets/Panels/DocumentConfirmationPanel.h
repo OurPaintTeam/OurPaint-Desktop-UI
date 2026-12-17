@@ -21,6 +21,7 @@ namespace UI {
 
     signals:
         void confirmed(UI::DocumentID documentId, const QString& path);
+        void discarded(UI::DocumentID documentId);
         void cancelled(UI::DocumentID documentId);
 
     protected:
@@ -31,12 +32,14 @@ namespace UI {
         void addPathInput();
         void browseForDirectory();
         void confirm();
+        void discard();
         void updatePrompt();
         void updateDeletePanelSize();
 
         Operation operation_;
         DocumentInfo document_;
         QLabel *promptLabel_{nullptr};
+        QLabel *documentNameLabel_{nullptr};
         QLabel *errorLabel_{nullptr};
         QLineEdit *pathInput_{nullptr};
         bool confirmed_{false};
