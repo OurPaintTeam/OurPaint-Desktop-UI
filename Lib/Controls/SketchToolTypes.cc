@@ -95,33 +95,32 @@ namespace {
 
     struct ConstraintOptionDefinition {
         ConstraintOption type;
-        SettingsField field;
         const char *key;
         const char *displayName;
     };
 
     constexpr std::array CONSTRAINT_OPTION_DEFINITIONS{
-        ConstraintOptionDefinition{ConstraintOption::Coincident, SettingsField::CoincidentEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Coincident,
             "Coincident", QT_TRANSLATE_NOOP("UI", "Coincident")},
-        ConstraintOptionDefinition{ConstraintOption::Rays, SettingsField::RaysEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Rays,
             "Rays", QT_TRANSLATE_NOOP("UI", "Rays")},
-        ConstraintOptionDefinition{ConstraintOption::Concentric, SettingsField::ConcentricEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Concentric,
             "Concentric", QT_TRANSLATE_NOOP("UI", "Concentric")},
-        ConstraintOptionDefinition{ConstraintOption::Collinear, SettingsField::CollinearEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Collinear,
             "Collinear", QT_TRANSLATE_NOOP("UI", "Collinear")},
-        ConstraintOptionDefinition{ConstraintOption::Midpoint, SettingsField::MidpointEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Midpoint,
             "Midpoint", QT_TRANSLATE_NOOP("UI", "Midpoint")},
-        ConstraintOptionDefinition{ConstraintOption::Quadrants, SettingsField::QuadrantsEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Quadrants,
             "Quadrants", QT_TRANSLATE_NOOP("UI", "Quadrants")},
-        ConstraintOptionDefinition{ConstraintOption::Parallel, SettingsField::ParallelEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Parallel,
             "Parallel", QT_TRANSLATE_NOOP("UI", "Parallel")},
-        ConstraintOptionDefinition{ConstraintOption::Perpendicular, SettingsField::PerpendicularEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Perpendicular,
             "Perpendicular", QT_TRANSLATE_NOOP("UI", "Perpendicular")},
-        ConstraintOptionDefinition{ConstraintOption::Tangent, SettingsField::TangentEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Tangent,
             "Tangent", QT_TRANSLATE_NOOP("UI", "Tangent")},
-        ConstraintOptionDefinition{ConstraintOption::Horizontal, SettingsField::HorizontalEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Horizontal,
             "Horizontal", QT_TRANSLATE_NOOP("UI", "Horizontal")},
-        ConstraintOptionDefinition{ConstraintOption::Vertical, SettingsField::VerticalEnabled,
+        ConstraintOptionDefinition{ConstraintOption::Vertical,
             "Vertical", QT_TRANSLATE_NOOP("UI", "Vertical")}
     };
 
@@ -191,19 +190,6 @@ QString UI::constraintOptionDescription(const ConstraintOption) {
 QString UI::objectNameFor(const ConstraintOption type) {
     return QStringLiteral("ui.tool.constraintOption.%1")
         .arg(QString::fromLatin1(definitionFor(type, CONSTRAINT_OPTION_DEFINITIONS).key).toLower());
-}
-
-UI::SettingsField UI::settingsFieldFor(const ConstraintOption type) {
-    return definitionFor(type, CONSTRAINT_OPTION_DEFINITIONS).field;
-}
-
-std::optional<UI::ConstraintOption> UI::constraintOptionFor(const SettingsField field) {
-    for (const auto& definition : CONSTRAINT_OPTION_DEFINITIONS) {
-        if (definition.field == field) {
-            return definition.type;
-        }
-    }
-    return std::nullopt;
 }
 
 QString UI::iconResourcePath(const SketchToolType type) {

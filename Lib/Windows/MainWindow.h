@@ -52,6 +52,7 @@ namespace UI {
         void setToolButtonsHighlighted(const QVector<SketchAction>& actions, bool highlighted);
         void setActionEnabled(ActionId actionId, bool enabled);
         void setActionActive(ActionId actionId, bool active);
+        void setConstraintOptionActive(ConstraintOption option, bool active);
         void setActionVisible(ActionId actionId, bool visible);
         void setMenuEnabled(ActionId menuAction, bool enabled);
         void setMenuVisible(ActionId menuAction, bool visible);

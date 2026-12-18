@@ -277,14 +277,21 @@ void UI::ToolsWidget::setSketchActionsActive(const QVector<SketchAction>& action
     setToolButtonsHighlighted(actions, active);
 }
 
-void UI::ToolsWidget::setConstraintOptionsActive(const SettingsData& settings) {
+void UI::ToolsWidget::setConstraintOptionActive(const ConstraintOption option,
+                                                 const bool active) {
     for (ConstraintOptionToolButton *button : constraintOptionButtons_) {
-        const SettingsField field = settingsFieldFor(button->option());
-        button->setEnabled(settings.snapEnabled());
-        button->setOptionEnabled(settings.value(field).toBool());
+        if (button->option() == option) {
+            button->setOptionEnabled(active);
+            return;
+        }
     }
 }
 
+void UI::ToolsWidget::setConstraintOptionsEnabled(const bool enabled) {
+    for (ConstraintOptionToolButton *button : constraintOptionButtons_) {
+        button->setEnabled(enabled);
+    }
+}
 void UI::ToolsWidget::setStackPage(const ToolStackPage page) {
     switch (page) {
     case ToolStackPage::Sketching:

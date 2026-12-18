@@ -253,6 +253,11 @@ void UI::MainWindow::setActionActive(const ActionId actionId, const bool active)
     actions_->setActive(actionId, active);
 }
 
+void UI::MainWindow::setConstraintOptionActive(const ConstraintOption option,
+                                                   const bool active) {
+    editorPage_->setConstraintOptionActive(option, active);
+}
+
 void UI::MainWindow::setActionVisible(const ActionId actionId, const bool visible) {
     if (actionId == ActionId::OpenFileMenu || actionId == ActionId::OpenExportMenu ||
         actionId == ActionId::OpenAboutMenu) {

@@ -34,6 +34,7 @@ namespace UI {
         void renameDocumentTab(DocumentID documentId, const QString& newName);
         void closeDocumentTab(DocumentID documentId);
         void setSettings(const SettingsData& settings);
+        void setConstraintOptionActive(ConstraintOption option, bool active);
         void setConstraintButtonsVisible(const QVector<ConstraintType>& constraints, bool visible);
         void setToolButtonsHighlighted(const QVector<SketchAction>& actions, bool highlighted);
         void setActionVisible(ActionId actionId, bool visible);

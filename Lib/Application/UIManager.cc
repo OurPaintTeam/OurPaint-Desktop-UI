@@ -117,6 +117,11 @@ void UI::UIManager::setActionActive(const ActionId actionId, const bool active) 
 #endif
 }
 
+void UI::UIManager::setConstraintOptionActive(const ConstraintOption option,
+                                                    const bool active) {
+    mainWindow_->setConstraintOptionActive(option, active);
+}
+
 void UI::UIManager::setActionVisible(const ActionId actionId, const bool visible) {
     mainWindow_->setActionVisible(actionId, visible);
 #ifndef OURPAINT_WASM

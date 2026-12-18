@@ -26,17 +26,6 @@ namespace UI {
         SnapEnabled,
         SnapStep,
         AutomaticConstraintsEnabled,
-        CoincidentEnabled,
-        RaysEnabled,
-        ParallelEnabled,
-        PerpendicularEnabled,
-        TangentEnabled,
-        ConcentricEnabled,
-        CollinearEnabled,
-        MidpointEnabled,
-        QuadrantsEnabled,
-        HorizontalEnabled,
-        VerticalEnabled
     };
 
     enum class SolverAlgorithm {
@@ -78,28 +67,6 @@ namespace UI {
         void setSnapStep(double step);
         bool automaticConstraintsEnabled() const;
         void setAutomaticConstraintsEnabled(bool enabled);
-        bool coincidentEnabled() const;
-        void setCoincidentEnabled(bool enabled);
-        bool raysEnabled() const;
-        void setRaysEnabled(bool enabled);
-        bool parallelEnabled() const;
-        void setParallelEnabled(bool enabled);
-        bool perpendicularEnabled() const;
-        void setPerpendicularEnabled(bool enabled);
-        bool tangentEnabled() const;
-        void setTangentEnabled(bool enabled);
-        bool concentricEnabled() const;
-        void setConcentricEnabled(bool enabled);
-        bool collinearEnabled() const;
-        void setCollinearEnabled(bool enabled);
-        bool midpointEnabled() const;
-        void setMidpointEnabled(bool enabled);
-        bool quadrantsEnabled() const;
-        void setQuadrantsEnabled(bool enabled);
-        bool horizontalEnabled() const;
-        void setHorizontalEnabled(bool enabled);
-        bool verticalEnabled() const;
-        void setVerticalEnabled(bool enabled);
 
         QVariant value(SettingsField field) const;
         bool setFlag(SettingsField field, bool value);
@@ -120,17 +87,6 @@ namespace UI {
         bool snapEnabled_{};
         double snapStep_{};
         bool automaticConstraintsEnabled_{};
-        bool coincidentEnabled_{};
-        bool raysEnabled_{};
-        bool parallelEnabled_{};
-        bool perpendicularEnabled_{};
-        bool tangentEnabled_{};
-        bool concentricEnabled_{};
-        bool collinearEnabled_{};
-        bool midpointEnabled_{};
-        bool quadrantsEnabled_{};
-        bool horizontalEnabled_{};
-        bool verticalEnabled_{};
     };
 }
 

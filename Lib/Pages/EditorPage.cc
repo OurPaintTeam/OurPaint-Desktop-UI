@@ -92,13 +92,16 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
             [this](const ConstraintOption option, const bool enabled) {
                 const ActionId action = actionIdFor(option);
                 actionSystem_->setActive(action, enabled);
-                actionSystem_->dispatch({action, SettingsChangePayload{
-                    SettingsCategory::Snap, settingsFieldFor(option), enabled}});
+                actionSystem_->dispatch({action, enabled});
             });
     connect(toolNavigation_, &ToolNavigationWidget::pageRequested,
             toolsWidget_, &ToolsWidget::setStackPage);
     connect(toolsWidget_, &ToolsWidget::stackPageChanged,
             toolNavigation_, &ToolNavigationWidget::setCurrentPage);
+
+    for (const ConstraintOption option : CONSTRAINT_OPTIONS) {
+        setConstraintOptionActive(option, true);
+    }
 }
 
 void UI::EditorPage::showEvent(QShowEvent *event) {
@@ -329,11 +332,15 @@ void UI::EditorPage::setSettings(const SettingsData& settings) {
     }
     snapEnabled_ = settings.snapEnabled();
     if (toolsWidget_) {
-        toolsWidget_->setConstraintOptionsActive(settings);
+        toolsWidget_->setConstraintOptionsEnabled(snapEnabled_);
     }
     actionSystem_->setConstraintShortcutsEnabled(snapEnabled_ && isVisible());
-    for (const ConstraintOption option : CONSTRAINT_OPTIONS) {
-        actionSystem_->setActive(actionIdFor(option),
-                                 settings.value(settingsFieldFor(option)).toBool());
+}
+
+void UI::EditorPage::setConstraintOptionActive(const ConstraintOption option,
+                                                const bool active) {
+    actionSystem_->setActive(actionIdFor(option), active);
+    if (toolsWidget_) {
+        toolsWidget_->setConstraintOptionActive(option, active);
     }
 }

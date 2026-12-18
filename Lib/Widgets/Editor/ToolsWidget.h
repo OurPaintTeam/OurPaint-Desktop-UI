@@ -9,7 +9,6 @@
 
 namespace UI {
     class ConstraintOptionToolButton;
-    class SettingsData;
 }
 
 class QButtonGroup;
@@ -30,7 +29,8 @@ namespace UI {
         void setSketchActionsVisible(const QVector<SketchAction>& actions, bool visible);
         void setSketchActionsActive(const QVector<SketchAction>& actions, bool active);
         void setStackPage(ToolStackPage page);
-        void setConstraintOptionsActive(const SettingsData& settings);
+        void setConstraintOptionActive(ConstraintOption option, bool active);
+        void setConstraintOptionsEnabled(bool enabled);
         ToolStackPage stackPage() const;
 
     signals:

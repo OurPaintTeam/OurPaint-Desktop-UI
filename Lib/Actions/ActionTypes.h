@@ -89,7 +89,7 @@ namespace UI {
 
     using ActionPayload = std::variant<std::monostate, QString, DocumentID,
                                        DocumentRenamePayload, DocumentRenameByPathPayload,
-                                       DocumentSketchPayload, SettingsChangePayload, SketchAction>;
+                                       DocumentSketchPayload, SettingsChangePayload, SketchAction, bool>;
 
     struct ActionRequest {
         ActionId id{ActionId::OpenDocumentFile};

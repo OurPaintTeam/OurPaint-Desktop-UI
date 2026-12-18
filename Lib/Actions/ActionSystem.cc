@@ -100,13 +100,8 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
     if (request.id == ActionId::ActivateSketchAction && (!tool || !isValidSketchAction(*tool))) {
         return;
     }
-    if (const auto option = constraintOptionForAction(request.id)) {
-        const auto *change = std::get_if<SettingsChangePayload>(&request.payload);
-        if (!change || change->category != SettingsCategory::Snap ||
-            change->field != settingsFieldFor(*option) ||
-            change->value.metaType().id() != QMetaType::Bool) {
-            return;
-        }
+    if (constraintOptionForAction(request.id) && !std::holds_alternative<bool>(request.payload)) {
+        return;
     }
     const auto& definition = actionDefinition(request.id);
     ApplicationLogger::write(LogLevel::Debug, LogCategory::Input, this,
@@ -169,12 +164,11 @@ void UI::ActionSystem::createActions(const Scope scope) {
         }
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
         shortcutScope_->addAction(action);
-        if (const auto option = constraintOptionForAction(id)) {
+        if (constraintOptionForAction(id)) {
             action->setCheckable(true);
             action->setAutoRepeat(false);
             constraintOptionActions_.append(action);
-            const SettingsField field = settingsFieldFor(*option);
-            connect(action, &QAction::triggered, this, [this, id, field, action](const bool enabled) {
+            connect(action, &QAction::triggered, this, [this, id, action](const bool enabled) {
                 QWidget *focusWidget = QApplication::focusWidget();
                 if (QApplication::activePopupWidget() || qobject_cast<QLineEdit *>(focusWidget) ||
                     qobject_cast<QTextEdit *>(focusWidget) || qobject_cast<QPlainTextEdit *>(focusWidget) ||
@@ -182,7 +176,7 @@ void UI::ActionSystem::createActions(const Scope scope) {
                     action->setChecked(!enabled);
                     return;
                 }
-                dispatch({id, SettingsChangePayload{SettingsCategory::Snap, field, enabled}});
+                dispatch({id, enabled});
             });
         } else if (id != ActionId::OpenExportMenu && id != ActionId::OpenRecentFilesMenu) {
             connect(action, &QAction::triggered, this, [this, id]() {

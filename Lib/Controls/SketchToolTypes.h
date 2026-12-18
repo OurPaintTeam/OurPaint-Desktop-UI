@@ -8,8 +8,6 @@
 #include <optional>
 
 namespace UI {
-    enum class SettingsField;
-
     enum class PrimitiveType {
         Point,
         Line,
@@ -155,8 +153,6 @@ namespace UI {
     QString displayName(ConstraintOption type);
     QString constraintOptionDescription(ConstraintOption type);
     QString objectNameFor(ConstraintOption type);
-    SettingsField settingsFieldFor(ConstraintOption type);
-    std::optional<ConstraintOption> constraintOptionFor(SettingsField field);
     QString iconResourcePath(SketchToolType type);
     bool isValidSketchAction(const SketchAction& action);
     QString displayName(PrimitiveType type);
