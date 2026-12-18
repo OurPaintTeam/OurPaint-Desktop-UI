@@ -79,6 +79,7 @@ namespace UI {
         void setDocumentTabsVisible(bool visible);
         void setPanelVisible(BaseFramelessPanel *panel, bool visible, int rightOffset, int topOffset);
         void togglePanel(BaseFramelessPanel *panel, int rightOffset, int topOffset);
+        void updateShortcutContext();
     };
 }
 

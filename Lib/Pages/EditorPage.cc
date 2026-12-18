@@ -20,6 +20,7 @@
 UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     : BaseEditorPage(WidgetName::EditorPage, parent), actionSystem_(&actions) {
     actionSystem_->setConstraintShortcutsEnabled(false);
+    actionSystem_->setSketchingShortcutsEnabled(false);
 
     editorTopBar_ = new EditorTopBar(*actionSystem_, this);
     connect(editorTopBar_, &EditorTopBar::recentFilesHovered,
@@ -98,6 +99,10 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
             toolsWidget_, &ToolsWidget::setStackPage);
     connect(toolsWidget_, &ToolsWidget::stackPageChanged,
             toolNavigation_, &ToolNavigationWidget::setCurrentPage);
+    connect(toolsWidget_, &ToolsWidget::stackPageChanged, this,
+            [this](const ToolStackPage) {
+                updateShortcutContext();
+            });
 
     for (const ConstraintOption option : CONSTRAINT_OPTIONS) {
         setConstraintOptionActive(option, true);
@@ -106,11 +111,12 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
 
 void UI::EditorPage::showEvent(QShowEvent *event) {
     BaseEditorPage::showEvent(event);
-    actionSystem_->setConstraintShortcutsEnabled(snapEnabled_);
+    updateShortcutContext();
 }
 
 void UI::EditorPage::hideEvent(QHideEvent *event) {
     actionSystem_->setConstraintShortcutsEnabled(false);
+    actionSystem_->setSketchingShortcutsEnabled(false);
     BaseEditorPage::hideEvent(event);
 }
 
@@ -334,7 +340,17 @@ void UI::EditorPage::setSettings(const SettingsData& settings) {
     if (toolsWidget_) {
         toolsWidget_->setConstraintOptionsEnabled(snapEnabled_);
     }
-    actionSystem_->setConstraintShortcutsEnabled(snapEnabled_ && isVisible());
+    updateShortcutContext();
+}
+
+void UI::EditorPage::updateShortcutContext() {
+    const bool editorVisible = isVisible();
+    const bool sketchingPanelActive = toolsWidget_ &&
+        toolsWidget_->stackPage() == ToolStackPage::Sketching;
+    const bool snapPanelActive = toolsWidget_ &&
+        toolsWidget_->stackPage() == ToolStackPage::Constraints;
+    actionSystem_->setSketchingShortcutsEnabled(editorVisible && sketchingPanelActive);
+    actionSystem_->setConstraintShortcutsEnabled(editorVisible && snapEnabled_ && snapPanelActive);
 }
 
 void UI::EditorPage::setConstraintOptionActive(const ConstraintOption option,

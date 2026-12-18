@@ -68,20 +68,19 @@
         <file alias="Constraints/Tangent.svg">Icons/Constraints/Tangent.svg</file>
         <file alias="Constraints/VDistance.svg">Icons/Constraints/VDistance.svg</file>
         <file alias="Constraints/Vertical.svg">Icons/Constraints/Vertical.svg</file>
-        <file alias="ConstraintOptions/Coincident.svg">Icons/ConstraintOptions/Coincident.svg</file>
-        <file alias="ConstraintOptions/Rays.svg">Icons/ConstraintOptions/Rays.svg</file>
-        <file alias="ConstraintOptions/Concentric.svg">Icons/ConstraintOptions/Concentric.svg</file>
-        <file alias="ConstraintOptions/Collinear.svg">Icons/ConstraintOptions/Collinear.svg</file>
-        <file alias="ConstraintOptions/Midpoint.svg">Icons/ConstraintOptions/Midpoint.svg</file>
-        <file alias="ConstraintOptions/Quadrants.svg">Icons/ConstraintOptions/Quadrants.svg</file>
-        <file alias="ConstraintOptions/Parallel.svg">Icons/ConstraintOptions/Parallel.svg</file>
-        <file alias="ConstraintOptions/Perpendicular.svg">Icons/ConstraintOptions/Perpendicular.svg</file>
-        <file alias="ConstraintOptions/Tangent.svg">Icons/ConstraintOptions/Tangent.svg</file>
-        <file alias="ConstraintOptions/Horizontal.svg">Icons/ConstraintOptions/Horizontal.svg</file>
-        <file alias="ConstraintOptions/Vertical.svg">Icons/ConstraintOptions/Vertical.svg</file>
+        <file alias="Snap/Coincident.svg">Icons/Snap/Coincident.svg</file>
+        <file alias="Snap/Rays.svg">Icons/Snap/Rays.svg</file>
+        <file alias="Snap/Concentric.svg">Icons/Snap/Concentric.svg</file>
+        <file alias="Snap/Collinear.svg">Icons/Snap/Collinear.svg</file>
+        <file alias="Snap/Midpoint.svg">Icons/Snap/Midpoint.svg</file>
+        <file alias="Snap/Quadrants.svg">Icons/Snap/Quadrants.svg</file>
+        <file alias="Snap/Parallel.svg">Icons/Snap/Parallel.svg</file>
+        <file alias="Snap/Perpendicular.svg">Icons/Snap/Perpendicular.svg</file>
+        <file alias="Snap/Tangent.svg">Icons/Snap/Tangent.svg</file>
+        <file alias="Snap/Horizontal.svg">Icons/Snap/Horizontal.svg</file>
+        <file alias="Snap/Vertical.svg">Icons/Snap/Vertical.svg</file>
 
         <file alias="Tools/Construction.svg">Icons/Tools/Construction.svg</file>
-        <file alias="Tools/Appearance.svg">Icons/Tools/Appearance.svg</file>
         <file alias="Controls/Overflow.svg">Icons/Controls/Overflow.svg</file>
     </qresource>
 </RCC>

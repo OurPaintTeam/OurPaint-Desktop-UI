@@ -18,6 +18,7 @@ namespace UI::Metrics {
     inline constexpr int NINE_PIXELS = 9;
     inline constexpr int TEN_PIXELS = 10;
     inline constexpr int TWELVE_PIXELS = 12;
+    inline constexpr int THIRTEEN_PIXELS = 13;
     inline constexpr int FOURTEEN_PIXELS = 14;
     inline constexpr int FIFTEEN_PIXELS = 15;
     inline constexpr int SIXTEEN_PIXELS = 16;
@@ -99,11 +100,10 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_TAB_FLOAT_ANIMATION_MS = 70;
     inline constexpr int DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD = 48;
 #endif
-    inline constexpr int TOOL_NAVIGATION_HEIGHT = 30;
-    inline constexpr int TOOL_NAVIGATION_TOP_INSET = FIVE_PIXELS;
+    inline constexpr int TOOL_NAVIGATION_HEIGHT = 26;
+    inline constexpr int TOOL_NAVIGATION_TOP_INSET = ZERO_SIZE;
     inline constexpr int TOOL_NAVIGATION_HORIZONTAL_INSET = 10;
     inline constexpr int TOOL_NAVIGATION_BUTTON_HEIGHT = TWENTY_PIXELS;
-    inline constexpr int TOOL_NAVIGATION_BUTTON_ICON_SIZE = FOURTEEN_PIXELS;
     inline constexpr int TOOL_NAVIGATION_BUTTON_ICON_GAP = FOUR_PIXELS;
     inline constexpr int TOOL_NAVIGATION_BUTTON_HORIZONTAL_INSET = SIX_PIXELS;
     inline constexpr int TOOL_NAVIGATION_CORNER_RADIUS = TEN_PIXELS;

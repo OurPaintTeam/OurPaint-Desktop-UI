@@ -170,12 +170,12 @@ QString UI::videoResourcePath(const ConstraintType type) {
 }
 
 QString UI::iconResourcePath(const ConstraintOption type) {
-    return QStringLiteral(":/OurPaint/Icons/ConstraintOptions/%1.svg")
+    return QStringLiteral(":/OurPaint/Icons/Snap/%1.svg")
         .arg(QString::fromLatin1(definitionFor(type, CONSTRAINT_OPTION_DEFINITIONS).key));
 }
 
 QString UI::videoResourcePath(const ConstraintOption type) {
-    return QStringLiteral(":/OurPaint/Videos/ConstraintOptions/%1.gif")
+    return QStringLiteral(":/OurPaint/Videos/Snap/%1.gif")
         .arg(QString::fromLatin1(definitionFor(type, CONSTRAINT_OPTION_DEFINITIONS).key));
 }
 

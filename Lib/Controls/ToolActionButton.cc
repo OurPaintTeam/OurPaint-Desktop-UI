@@ -191,6 +191,7 @@ UI::ConstraintOptionToolButton::ConstraintOptionToolButton(
     setIconSize(QSize(Metrics::TOOL_ACTION_ICON_SIZE, Metrics::TOOL_ACTION_ICON_SIZE));
     setFixedSize(Metrics::TOOL_ACTION_BUTTON_SIZE, Metrics::TOOL_ACTION_BUTTON_SIZE);
     setAutoRaise(true);
+    setProperty("uiSnapOptionButton", true);
     setAttribute(Qt::WA_Hover);
     setFocusPolicy(Qt::StrongFocus);
     setToolButtonStyle(Qt::ToolButtonIconOnly);

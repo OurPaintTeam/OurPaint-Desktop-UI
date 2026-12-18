@@ -60,6 +60,12 @@ void UI::ActionSystem::setConstraintShortcutsEnabled(const bool enabled) {
     }
 }
 
+void UI::ActionSystem::setSketchingShortcutsEnabled(const bool enabled) {
+    for (QAction *action : std::as_const(sketchConstraintActions_)) {
+        action->setEnabled(enabled);
+    }
+}
+
 void UI::ActionSystem::bindButton(const ActionId id, QToolButton& button) {
     QAction *sharedAction = action(id);
     if (!sharedAction) {
@@ -162,7 +168,15 @@ void UI::ActionSystem::createActions(const Scope scope) {
         if (!shortcuts.isEmpty()) {
             action->setShortcuts(shortcuts);
         }
+#ifdef OURPAINT_WASM
+        const bool browserShortcut =
+            id == ActionId::CreateDocument || id == ActionId::SaveDocument ||
+            id == ActionId::SaveAllDocuments;
+        action->setShortcutContext(browserShortcut ? Qt::ApplicationShortcut
+                                                     : Qt::WidgetWithChildrenShortcut);
+#else
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+#endif
         shortcutScope_->addAction(action);
         if (constraintOptionForAction(id)) {
             action->setCheckable(true);
@@ -184,5 +198,32 @@ void UI::ActionSystem::createActions(const Scope scope) {
             });
         }
         actions_.insert(id, action);
+    }
+
+    if (scope == Scope::Main) {
+        for (const ConstraintType constraint : CONSTRAINT_TYPES) {
+            const QKeySequence shortcut = constraintShortcut(constraint);
+            if (shortcut.isEmpty()) {
+                continue;
+            }
+            auto *action = new QAction(this);
+            const QString name = actionObjectName(SketchAction{constraint});
+            assignObjectName(*action, name + QStringLiteral(".shortcut"));
+            action->setProperty("uiActionName", name);
+            action->setShortcut(shortcut);
+            action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+            action->setAutoRepeat(false);
+            shortcutScope_->addAction(action);
+            sketchConstraintActions_.append(action);
+            connect(action, &QAction::triggered, this, [this, constraint]() {
+                QWidget *focusWidget = QApplication::focusWidget();
+                if (QApplication::activePopupWidget() || qobject_cast<QLineEdit *>(focusWidget) ||
+                    qobject_cast<QTextEdit *>(focusWidget) || qobject_cast<QPlainTextEdit *>(focusWidget) ||
+                    qobject_cast<QAbstractSpinBox *>(focusWidget) || qobject_cast<QComboBox *>(focusWidget)) {
+                    return;
+                }
+                dispatch({ActionId::ActivateSketchAction, SketchAction{constraint}});
+            });
+        }
     }
 }

@@ -335,8 +335,9 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
             const bool enabled = toolButton->state & State_Enabled;
             const QColor textColor = enabled ? currentPalette_->primaryText
                                              : currentPalette_->disabledText;
-            const int iconSize = toolButton->iconSize.width();
-            const int iconTextGap = toolButton->text.isEmpty()
+            const bool hasIcon = !toolButton->icon.isNull();
+            const int iconSize = hasIcon ? toolButton->iconSize.width() : Metrics::ZERO_SPACING;
+            const int iconTextGap = !hasIcon || toolButton->text.isEmpty()
                                         ? Metrics::ZERO_SPACING
                                         : Metrics::TOOL_NAVIGATION_BUTTON_ICON_GAP;
             const int contentWidth = iconSize + iconTextGap +
@@ -814,7 +815,8 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
             background = &colors.surfacePressed;
         } else if (state & State_On) {
             background = &colors.surfaceSelected;
-        } else if (state & (State_MouseOver | State_HasFocus)) {
+        } else if ((state & (State_MouseOver | State_HasFocus)) &&
+                   !(widget && widget->property("uiSnapOptionButton").toBool())) {
             background = widget && widget->property("uiStrongHighlight").toBool()
                              ? &colors.surfaceSelected
                              : &colors.surfaceHover;

@@ -9,10 +9,8 @@
 #include <QButtonGroup>
 #include <QEvent>
 #include <QHBoxLayout>
-#include <QIcon>
 #include <QPainter>
 #include <QPainterPath>
-#include <QSize>
 #include <QToolButton>
 
 UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
@@ -38,18 +36,9 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
     sketchingButton_->setProperty("uiNavigationButton", true);
     appearanceButton_->setProperty("uiNavigationButton", true);
     constraintButton_->setProperty("uiNavigationButton", true);
-    sketchingButton_->setIcon(QIcon(QStringLiteral(":/OurPaint/Icons/Primitives/Line.svg")));
-    appearanceButton_->setIcon(QIcon(QStringLiteral(":/OurPaint/Icons/Tools/Appearance.svg")));
-    constraintButton_->setIcon(QIcon(QStringLiteral(":/OurPaint/Icons/Constraints/Coincident.svg")));
-    sketchingButton_->setIconSize(QSize(Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE,
-                                        Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE));
-    appearanceButton_->setIconSize(QSize(Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE,
-                                         Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE));
-    constraintButton_->setIconSize(QSize(Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE,
-                                         Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE));
-    sketchingButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    appearanceButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    constraintButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    sketchingButton_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    appearanceButton_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    constraintButton_->setToolButtonStyle(Qt::ToolButtonTextOnly);
     sketchingButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
     appearanceButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
     constraintButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
@@ -77,8 +66,8 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
                                          Metrics::TOOL_NAVIGATION_HORIZONTAL_INSET, 0);
     navigationLayout->setSpacing(Metrics::ZERO_SPACING);
     navigationLayout->addWidget(sketchingButton_);
-    navigationLayout->addWidget(appearanceButton_);
     navigationLayout->addWidget(constraintButton_);
+    navigationLayout->addWidget(appearanceButton_);
     navigationLayout->addStretch(1);
     contentLayout()->addLayout(navigationLayout);
 
