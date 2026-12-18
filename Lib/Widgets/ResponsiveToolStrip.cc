@@ -120,6 +120,13 @@ void UI::ResponsiveToolStrip::addItem(QWidget *item, const bool canOverflow) {
                     }
                 });
     }
+    if (auto *button = qobject_cast<QAbstractButton *>(item)) {
+        connect(button, &QAbstractButton::clicked, this, [this]() {
+            if (overflowPanel_ && overflowPanel_->isVisible()) {
+                overflowPanel_->hide();
+            }
+        });
+    }
 
     widthsByHiddenCount_.clear();
     if (isVisible()) {

@@ -81,8 +81,6 @@ set(UI_WINDOW_CHROME_SOURCES
         Windows/Chrome/IWindowChrome.h
         Windows/Chrome/WindowTitleBar.cc
         Windows/Chrome/WindowTitleBar.h
-        Windows/Chrome/TopBarLight.cc
-        Windows/Chrome/TopBarLight.h
         Windows/Chrome/TopBarStart.cc
         Windows/Chrome/TopBarStart.h
         Windows/Chrome/EditorTopBar.cc
@@ -98,18 +96,29 @@ set(UI_PAGE_SOURCES
         Pages/StartPage.h
         Pages/EditorPage.cc
         Pages/EditorPage.h
-        Pages/LightEditorPage.cc
-        Pages/LightEditorPage.h
 )
 
 set(UI_WINDOW_SOURCES
         Windows/BaseWindow.cc
         Windows/BaseWindow.h
-        Windows/LightEditorWindow.cc
-        Windows/LightEditorWindow.h
         Windows/MainWindow.cc
         Windows/MainWindow.h
 )
+
+if(NOT EMSCRIPTEN)
+    list(APPEND UI_WINDOW_CHROME_SOURCES
+            Windows/Chrome/TopBarLight.cc
+            Windows/Chrome/TopBarLight.h
+    )
+    list(APPEND UI_PAGE_SOURCES
+            Pages/LightEditorPage.cc
+            Pages/LightEditorPage.h
+    )
+    list(APPEND UI_WINDOW_SOURCES
+            Windows/LightEditorWindow.cc
+            Windows/LightEditorWindow.h
+    )
+endif()
 
 set(UI_WIDGET_SOURCES
         Widgets/WorkspaceWidget.cc

@@ -10,13 +10,19 @@ namespace UI {
     // Object names are stable identifiers for lookup and diagnostics, not user-facing text.
     enum class WidgetName {
         MainWindow,
+#ifndef OURPAINT_WASM
         LightEditorWindow,
+#endif
         PageStack,
         StartPage,
         EditorPage,
+#ifndef OURPAINT_WASM
         LightEditorPage,
+#endif
         WindowTitleBar,
+#ifndef OURPAINT_WASM
         TopBarLight,
+#endif
         TopBarStart,
         EditorTopBar,
         WindowTitle,
@@ -45,8 +51,10 @@ namespace UI {
         DocumentTabs,
         TabContextMenu,
         DocumentTab,
+#ifndef OURPAINT_WASM
         DocumentTabDragPlaceholder,
         FloatingDocumentTabPreview,
+#endif
         DocumentTabNameButton,
         DocumentTabCloseButton,
         RenameTabLineEdit,
@@ -55,8 +63,10 @@ namespace UI {
         ToolStack,
         SketchingToolsPage,
         AppearanceToolsPage,
+        ConstraintOptionsToolsPage,
         SketchingNavigationButton,
         AppearanceNavigationButton,
+        ConstraintNavigationButton,
         DofLabel,
         DofValue,
         BaseMenu,

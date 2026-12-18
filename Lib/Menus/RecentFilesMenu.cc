@@ -12,12 +12,33 @@
 #include <QEvent>
 #include <QFileInfo>
 #include <QFontMetrics>
+#include <QCursor>
+#include <QToolTip>
 #include <QMenu>
 #include <QShowEvent>
 
 UI::RecentFilesMenu::RecentFilesMenu(ActionSystem& actionSystem, QWidget *parent)
     : BaseMenu(parent), actionSystem_(&actionSystem) {
     setWidgetName(*this, WidgetName::RecentFilesMenu);
+    connect(this, &QMenu::hovered, this, [this](QAction *action) {
+        if (!action || !action->isEnabled() || action == emptyStateAction_) {
+            QToolTip::hideText();
+            return;
+        }
+        const QString path = action->data().toString();
+        const QFileInfo fileInfo(path);
+        const QString fileName = fileInfo.fileName();
+        const QString tooltip = fileInfo.isAbsolute() ? path
+            : (fileName.isEmpty() ? action->text() : fileName);
+        if (tooltip.isEmpty()) {
+            QToolTip::hideText();
+            return;
+        }
+        QToolTip::showText(QCursor::pos(), tooltip, this);
+    });
+    connect(this, &QMenu::aboutToHide, this, []() {
+        QToolTip::hideText();
+    });
     emptyStateAction_ = addAction(QString());
     emptyStateAction_->setEnabled(false);
     updateEmptyStateText();
@@ -45,7 +66,8 @@ void UI::RecentFilesMenu::setRecentFiles(const QStringList& fullPaths) {
         const QString fileName = QFileInfo(path).fileName();
         auto *action = addAction(fileName.isEmpty() ? path : fileName);
         assignObjectName(*action, QStringLiteral("ui.action.document.recentFile.%1").arg(index));
-        action->setToolTip(path);
+        const QFileInfo fileInfo(path);
+        action->setToolTip(fileInfo.isAbsolute() ? path : (fileName.isEmpty() ? action->text() : fileName));
         action->setData(path);
         connect(action, &QAction::triggered, this, [this, action]() {
             if (actionSystem_) {

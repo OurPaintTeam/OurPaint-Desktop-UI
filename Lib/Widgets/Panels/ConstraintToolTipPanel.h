@@ -22,6 +22,7 @@ namespace UI {
     public:
         explicit ConstraintToolTipPanel(QWidget *parent = nullptr);
         void showFor(ConstraintType constraint, QWidget *anchor);
+        void showFor(ConstraintOption option, QWidget *anchor);
         void showForMenuAction(ConstraintType constraint, const QRect& menuGlobalRect,
                                const QRect& actionGlobalRect);
         void scheduleHide();
@@ -41,6 +42,7 @@ namespace UI {
         void updatePaletteColors();
 
         ConstraintType constraint_{ConstraintType::Distance};
+        std::optional<ConstraintOption> option_;
         QLabel *animationLabel_{nullptr};
         QFrame *textFrame_{nullptr};
         QLabel *nameLabel_{nullptr};

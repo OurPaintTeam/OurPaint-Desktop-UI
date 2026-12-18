@@ -44,10 +44,12 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
             [this](const DocumentID documentId) {
                 actionSystem_->dispatch({ActionId::DeleteDocument, documentId});
             });
+#ifndef OURPAINT_WASM
     connect(documentTabs_, &TabPanelWidget::documentTabDetached, this,
             [this](const DocumentID documentId) {
                 actionSystem_->dispatch({ActionId::DetachDocument, documentId});
             });
+#endif
     connect(documentTabs_, &TabPanelWidget::documentTabsEmpty, this, &EditorPage::documentTabsEmpty);
     connect(documentTabs_, &TabPanelWidget::activeTabChanged, this,
             [this](DocumentTabWidget *tab) {
@@ -86,6 +88,13 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     connect(toolsWidget_, &ToolsWidget::toolActivated, this, [this](const SketchAction& action) {
         actionSystem_->dispatch({ActionId::ActivateSketchAction, action});
     });
+    connect(toolsWidget_, &ToolsWidget::constraintOptionToggled, this,
+            [this](const ConstraintOption option, const bool enabled) {
+                const ActionId action = actionIdFor(option);
+                actionSystem_->setActive(action, enabled);
+                actionSystem_->dispatch({action, SettingsChangePayload{
+                    SettingsCategory::Snap, settingsFieldFor(option), enabled}});
+            });
     connect(toolNavigation_, &ToolNavigationWidget::pageRequested,
             toolsWidget_, &ToolsWidget::setStackPage);
     connect(toolsWidget_, &ToolsWidget::stackPageChanged,
@@ -94,7 +103,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
 
 void UI::EditorPage::showEvent(QShowEvent *event) {
     BaseEditorPage::showEvent(event);
-    actionSystem_->setConstraintShortcutsEnabled(true);
+    actionSystem_->setConstraintShortcutsEnabled(snapEnabled_);
 }
 
 void UI::EditorPage::hideEvent(QHideEvent *event) {
@@ -317,5 +326,14 @@ void UI::EditorPage::setToolNavigationPage(const ToolStackPage page) {
 void UI::EditorPage::setSettings(const SettingsData& settings) {
     if (settingsPanel_) {
         settingsPanel_->setSettings(settings);
+    }
+    snapEnabled_ = settings.snapEnabled();
+    if (toolsWidget_) {
+        toolsWidget_->setConstraintOptionsActive(settings);
+    }
+    actionSystem_->setConstraintShortcutsEnabled(snapEnabled_ && isVisible());
+    for (const ConstraintOption option : CONSTRAINT_OPTIONS) {
+        actionSystem_->setActive(actionIdFor(option),
+                                 settings.value(settingsFieldFor(option)).toBool());
     }
 }

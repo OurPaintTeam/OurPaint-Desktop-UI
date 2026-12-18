@@ -40,7 +40,7 @@ namespace UI {
         QHBoxLayout *mainLayout_{nullptr};
         QSpacerItem *leftSpacer_{nullptr};
         QLabel *title_{nullptr};
-        ToolButton *maximizeButton_;
+        ToolButton *maximizeButton_{nullptr};
         QMetaObject::Connection titleConnection_;
         bool followsWindowTitle_{true};
     };

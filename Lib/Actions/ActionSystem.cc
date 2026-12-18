@@ -13,6 +13,7 @@
 #include <QCoreApplication>
 #include <QIcon>
 #include <QLineEdit>
+#include <QMetaType>
 #include <QList>
 #include <QKeySequence>
 #include <QPlainTextEdit>
@@ -28,7 +29,6 @@ UI::ActionSystem::ActionSystem(QWidget *shortcutScope, QObject *parent,
     assignObjectName(*this, QStringLiteral("ui.actionSystem.window"));
     initializeResources();
     createActions(scope);
-    createConstraintShortcuts();
 }
 
 QAction *UI::ActionSystem::action(const ActionId id) const {
@@ -55,7 +55,7 @@ void UI::ActionSystem::setVisible(const ActionId id, const bool visible) {
 }
 
 void UI::ActionSystem::setConstraintShortcutsEnabled(const bool enabled) {
-    for (QAction *action : std::as_const(constraintActions_)) {
+    for (QAction *action : std::as_const(constraintOptionActions_)) {
         action->setEnabled(enabled);
     }
 }
@@ -100,6 +100,14 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
     if (request.id == ActionId::ActivateSketchAction && (!tool || !isValidSketchAction(*tool))) {
         return;
     }
+    if (const auto option = constraintOptionForAction(request.id)) {
+        const auto *change = std::get_if<SettingsChangePayload>(&request.payload);
+        if (!change || change->category != SettingsCategory::Snap ||
+            change->field != settingsFieldFor(*option) ||
+            change->value.metaType().id() != QMetaType::Bool) {
+            return;
+        }
+    }
     const auto& definition = actionDefinition(request.id);
     ApplicationLogger::write(LogLevel::Debug, LogCategory::Input, this,
                              QString::fromLatin1(definition.objectName));
@@ -107,20 +115,32 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
 }
 
 void UI::ActionSystem::createActions(const Scope scope) {
+#ifdef OURPAINT_WASM
+    static_cast<void>(scope);
+#endif
     if (!shortcutScope_) {
         return;
     }
     for (const auto& definition : actionDefinitions()) {
         const auto id = definition.id;
 #ifndef OURPAINT_WASM
+        if (scope == Scope::LightEditor && constraintOptionForAction(id)) {
+            continue;
+        }
+#endif
+#ifndef OURPAINT_WASM
         if (id == ActionId::DownloadDocument || id == ActionId::DownloadAllDocuments) {
             continue;
         }
 #endif
-        const bool home = id == ActionId::ReturnDocumentToMain;
+#ifdef OURPAINT_WASM
+        if (!definition.textId) {
+#else
         const bool shortcut = definition.standardShortcut != QKeySequence::UnknownKey || definition.customShortcut;
         const bool sharedMenu = id == ActionId::OpenRecentFilesMenu;
+        const bool home = id == ActionId::ReturnDocumentToMain;
         if (!definition.textId || (scope == Scope::Main ? home : !home && !shortcut && !sharedMenu)) {
+#endif
             continue;
         }
         auto *action = new QAction(this);
@@ -149,47 +169,26 @@ void UI::ActionSystem::createActions(const Scope scope) {
         }
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
         shortcutScope_->addAction(action);
-        if (id != ActionId::OpenExportMenu && id != ActionId::OpenRecentFilesMenu) {
+        if (const auto option = constraintOptionForAction(id)) {
+            action->setCheckable(true);
+            action->setAutoRepeat(false);
+            constraintOptionActions_.append(action);
+            const SettingsField field = settingsFieldFor(*option);
+            connect(action, &QAction::triggered, this, [this, id, field, action](const bool enabled) {
+                QWidget *focusWidget = QApplication::focusWidget();
+                if (QApplication::activePopupWidget() || qobject_cast<QLineEdit *>(focusWidget) ||
+                    qobject_cast<QTextEdit *>(focusWidget) || qobject_cast<QPlainTextEdit *>(focusWidget) ||
+                    qobject_cast<QAbstractSpinBox *>(focusWidget) || qobject_cast<QComboBox *>(focusWidget)) {
+                    action->setChecked(!enabled);
+                    return;
+                }
+                dispatch({id, SettingsChangePayload{SettingsCategory::Snap, field, enabled}});
+            });
+        } else if (id != ActionId::OpenExportMenu && id != ActionId::OpenRecentFilesMenu) {
             connect(action, &QAction::triggered, this, [this, id]() {
                 dispatch({id, {}});
             });
         }
         actions_.insert(id, action);
-    }
-}
-
-void UI::ActionSystem::createConstraintShortcuts() {
-    if (!shortcutScope_) {
-        return;
-    }
-    for (const ConstraintType constraint : USER_CONSTRAINT_ORDER) {
-        const QKeySequence sequence = constraintShortcut(constraint);
-        if (sequence.isEmpty()) {
-            continue;
-        }
-        auto *shortcut = new QAction(this);
-        const auto name = actionObjectName(SketchAction{constraint});
-        assignObjectName(*shortcut, QStringLiteral("ui.shortcut.requirement.%1")
-                                        .arg(name.section(QLatin1Char('.'), -1)));
-        shortcut->setProperty("uiActionName", name);
-        shortcut->setShortcut(sequence);
-        shortcut->setAutoRepeat(false);
-        shortcut->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-        shortcutScope_->addAction(shortcut);
-        connect(shortcut, &QAction::triggered, this, [this, constraint]() {
-            if (QApplication::activePopupWidget()) {
-                return;
-            }
-            QWidget *focusWidget = QApplication::focusWidget();
-            if (qobject_cast<QLineEdit *>(focusWidget) ||
-                qobject_cast<QTextEdit *>(focusWidget) ||
-                qobject_cast<QPlainTextEdit *>(focusWidget) ||
-                qobject_cast<QAbstractSpinBox *>(focusWidget) ||
-                qobject_cast<QComboBox *>(focusWidget)) {
-                return;
-            }
-            dispatch({ActionId::ActivateSketchAction, SketchAction{constraint}});
-        });
-        constraintActions_.append(shortcut);
     }
 }

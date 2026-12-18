@@ -6,7 +6,9 @@
 #include "../Widgets/Panels/DocumentConfirmationPanel.h"
 #include "../Widgets/Panels/ParameterInputPanel.h"
 #include "../Widgets/Panels/UnsavedChangesPanel.h"
+#ifndef OURPAINT_WASM
 #include "../Windows/LightEditorWindow.h"
+#endif
 #include "../Windows/MainWindow.h"
 
 UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
@@ -25,10 +27,12 @@ UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
 }
 
 UI::UIManager::~UIManager() {
+#ifndef OURPAINT_WASM
     const auto windows = lightEditorWindows_.values();
     for (const auto& window : windows) {
         delete window.data();
     }
+#endif
 }
 
 void UI::UIManager::showStartPage() {
@@ -69,10 +73,12 @@ void UI::UIManager::updateDocumentTabInfo(const DocumentInfo& document) {
 
 void UI::UIManager::renameDocumentTab(const DocumentID documentId, const QString& newName) {
     mainWindow_->renameDocumentTab(documentId, newName);
+#ifndef OURPAINT_WASM
     const auto light = lightEditorWindows_.value(documentId);
     if (light && !light->isClosing()) {
         light->setDocumentName(newName);
     }
+#endif
 }
 
 void UI::UIManager::closeDocumentTab(const DocumentID documentId) {
@@ -91,29 +97,35 @@ void UI::UIManager::setToolButtonsHighlighted(QVector<SketchAction> actions,
 
 void UI::UIManager::setActionEnabled(const ActionId actionId, const bool enabled) {
     mainWindow_->setActionEnabled(actionId, enabled);
+#ifndef OURPAINT_WASM
     for (const auto& window : lightEditorWindows_) {
         if (window && !window->isClosing()) {
             window->setDocumentActionEnabled(actionId, enabled);
         }
     }
+#endif
 }
 
 void UI::UIManager::setActionActive(const ActionId actionId, const bool active) {
     mainWindow_->setActionActive(actionId, active);
+#ifndef OURPAINT_WASM
     for (const auto& window : lightEditorWindows_) {
         if (window && !window->isClosing()) {
             window->setDocumentActionActive(actionId, active);
         }
     }
+#endif
 }
 
 void UI::UIManager::setActionVisible(const ActionId actionId, const bool visible) {
     mainWindow_->setActionVisible(actionId, visible);
+#ifndef OURPAINT_WASM
     for (const auto& window : lightEditorWindows_) {
         if (window && !window->isClosing()) {
             window->setDocumentActionVisible(actionId, visible);
         }
     }
+#endif
 }
 
 void UI::UIManager::setMenuEnabled(const ActionId menuAction, const bool enabled) {
@@ -181,12 +193,14 @@ void UI::UIManager::setMainEditorDofValue(const quint64 value) {
     mainWindow_->setDofValue(value);
 }
 
+#ifndef OURPAINT_WASM
 void UI::UIManager::setLightEditorDofValue(const DocumentID documentId, const quint64 value) {
     const auto window = lightEditorWindows_.value(documentId);
     if (window && !window->isClosing()) {
         window->setDofValue(value);
     }
 }
+#endif
 
 bool UI::UIManager::activateExistingModal() {
     if (!activeModal_ || !activeModal_->isVisible()) {
@@ -208,10 +222,12 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
         return false;
     }
     QWidget *owner = mainWindow_.get();
+#ifndef OURPAINT_WASM
     const auto light = lightEditorWindows_.value(document.id);
     if (light && !light->isClosing()) {
         owner = light;
     }
+#endif
     const DocumentInfo target{document.id,
                               suggestedPath.isEmpty() ? document.path : suggestedPath,
                               document.name};
@@ -246,10 +262,12 @@ bool UI::UIManager::showDownloadDialog(const DocumentInfo& document) {
         return false;
     }
     QWidget *owner = mainWindow_.get();
+#ifndef OURPAINT_WASM
     const auto light = lightEditorWindows_.value(document.id);
     if (light && !light->isClosing()) {
         owner = light;
     }
+#endif
     auto *panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::Download,
                                                 document, owner);
     activeModal_ = panel;
@@ -272,10 +290,12 @@ bool UI::UIManager::showUnsavedChanges(const DocumentInfo& document) {
         return false;
     }
     QWidget *owner = mainWindow_.get();
+#ifndef OURPAINT_WASM
     const auto light = lightEditorWindows_.value(document.id);
     if (light && !light->isClosing()) {
         owner = light;
     }
+#endif
     auto *panel = new UnsavedChangesPanel(document, owner);
     activeModal_ = panel;
     connect(panel, &UnsavedChangesPanel::choiceMade, this,
@@ -287,19 +307,23 @@ bool UI::UIManager::showUnsavedChanges(const DocumentInfo& document) {
     return true;
 }
 
+#ifndef OURPAINT_WASM
 void UI::UIManager::approveLightEditorClose(const DocumentID documentId) {
     const auto window = lightEditorWindows_.value(documentId);
     if (window && !window->isClosing()) {
         window->approveClose();
     }
 }
+#endif
 
 void UI::UIManager::approveApplicationClose() {
+#ifndef OURPAINT_WASM
     for (const auto& window : lightEditorWindows_) {
         if (window && !window->isClosing()) {
             window->approveClose();
         }
     }
+#endif
     mainWindow_->approveClose();
 }
 
@@ -308,10 +332,12 @@ void UI::UIManager::showParameterInput(const DocumentID documentId, const Constr
         return;
     }
     QWidget *owner = mainWindow_.get();
+#ifndef OURPAINT_WASM
     const auto light = lightEditorWindows_.value(documentId);
     if (light && !light->isClosing()) {
         owner = light;
     }
+#endif
     auto *panel = new ParameterInputPanel(documentId, constraint, owner);
     activeModal_ = panel;
     connect(panel, &ParameterInputPanel::parameterAccepted, this, &UIManager::parameterAccepted);
@@ -340,10 +366,12 @@ void UI::UIManager::setDocumentActionEnabled(const DocumentID documentId,
     if (mainWindow_) {
         mainWindow_->setDocumentActionEnabled(documentId, actionId, enabled);
     }
+#ifndef OURPAINT_WASM
     const auto lightEditor = lightEditorWindows_.value(documentId);
     if (lightEditor && !lightEditor->isClosing()) {
         lightEditor->setDocumentActionEnabled(actionId, enabled);
     }
+#endif
 }
 
 void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId,
@@ -353,6 +381,7 @@ void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId,
     setDocumentActionEnabled(documentId, ActionId::Redo, canRedo);
 }
 
+#ifndef OURPAINT_WASM
 void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
                                                                   QWindow *renderWindow) {
     if (auto *window = ensureLightEditorWindow(document)) {
@@ -416,6 +445,7 @@ void UI::UIManager::closeLightEditorWindow(const DocumentID documentId) {
         window->approveClose();
     }
 }
+#endif
 
 bool UI::UIManager::setLanguage(const UiLanguage language) {
     return TranslationManager::instance().setLanguage(language);

@@ -38,7 +38,27 @@ UI::MainWindow::MainWindow(QWidget *parent)
     addPage(startPage_);
     addPage(editorPage_);
     connect(this, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
+#ifdef OURPAINT_WASM
+        QFile droppedFile(path);
+        if (!droppedFile.open(QIODevice::ReadOnly)) {
+            ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
+                                     QStringLiteral("Could not read the dropped project file."));
+            return;
+        }
+        const QByteArray contents = droppedFile.readAll();
+        if (droppedFile.error() != QFile::NoError) {
+            ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
+                                     QStringLiteral("Could not read the dropped project file."));
+            return;
+        }
+        const QString temporaryPath = createTemporaryFileCopy(QFileInfo(path).fileName(), contents);
+        if (temporaryPath.isEmpty()) {
+            return;
+        }
+        dispatchAction({ActionId::OpenDocumentFile, temporaryPath});
+#else
         dispatchAction({ActionId::OpenDocumentFile, path});
+#endif
     });
     connect(actions_, &ActionSystem::actionRequested, this, &MainWindow::routeAction);
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
@@ -78,10 +98,22 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         return;
     }
 #ifdef OURPAINT_WASM
-    QString directory = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    const auto filter = project ? TextId::ProjectFileFilter : TextId::ScriptFileFilter;
+    QFileDialog::getOpenFileContent(
+        TranslationManager::translatedText(filter),
+        [this, request](const QString& fileName, const QByteArray& contents) {
+            if (fileName.isEmpty()) {
+                return;
+            }
+            const QString filePath = createTemporaryFileCopy(QFileInfo(fileName).fileName(), contents);
+            if (filePath.isEmpty()) {
+                return;
+            }
+            emit actionRequested({request.id, filePath});
+        },
+        this);
 #else
     QString directory = project ? projectsDirectory_ : scriptsDirectory_;
-#endif
     if (directory.isEmpty() || !QDir(directory).exists()) {
         directory = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
         if (directory.isEmpty() || !QDir(directory).exists()) {
@@ -94,32 +126,10 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         this, TranslationManager::translatedText(title), directory,
         TranslationManager::translatedText(filter));
     if (!selectedPath.isEmpty()) {
-#ifdef OURPAINT_WASM
-        QFile selectedFile(selectedPath);
-        const auto logCategory = project ? LogCategory::Documents : LogCategory::General;
-        const QString fileType = project ? QStringLiteral("project") : QStringLiteral("script");
-        if (!selectedFile.open(QIODevice::ReadOnly)) {
-            ApplicationLogger::write(LogLevel::Warning, logCategory, this,
-                                     QStringLiteral("Could not open the selected %1 file.").arg(fileType));
-            return;
-        }
-        const QByteArray contents = selectedFile.readAll();
-        if (selectedFile.error() != QFile::NoError) {
-            ApplicationLogger::write(LogLevel::Warning, logCategory, this,
-                                     QStringLiteral("Could not read the selected %1 file.").arg(fileType));
-            return;
-        }
-        const QString filePath = createTemporaryFileCopy(QFileInfo(selectedPath).fileName(), contents);
-        if (filePath.isEmpty()) {
-            return;
-        }
-        emit actionRequested({request.id, filePath});
-        return;
-#endif
         emit actionRequested({request.id, selectedPath});
     }
+#endif
 }
-
 #ifdef OURPAINT_WASM
 QString UI::MainWindow::createTemporaryFileCopy(const QString& fileName,
                                                const QByteArray& contents) {

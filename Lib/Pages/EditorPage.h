@@ -72,6 +72,7 @@ namespace UI {
         ActionSystem *actionSystem_{nullptr};
         QPropertyAnimation *documentTabsAnimation_{nullptr};
         bool documentTabsExpanded_{true};
+        bool snapEnabled_{false};
 
         void toggleDocumentTabs();
         void setDocumentTabsVisible(bool visible);

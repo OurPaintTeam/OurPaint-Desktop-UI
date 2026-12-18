@@ -54,6 +54,7 @@ namespace {
 
     constexpr FileMenuIcon FILE_MENU_ICONS[]{
         {UI::ActionId::OpenDocumentFile, ":/OurPaint/Icons/FileMenu/FileOpen.svg"},
+        {UI::ActionId::OpenRecentFilesMenu, ":/OurPaint/Icons/FileMenu/RecentFiles.svg"},
         {UI::ActionId::CreateDocument, ":/OurPaint/Icons/FileMenu/FileCreate.svg"},
         {UI::ActionId::OpenScriptFile, ":/OurPaint/Icons/FileMenu/Script.svg"},
         {UI::ActionId::OpenExportMenu, ":/OurPaint/Icons/FileMenu/Export.svg"},

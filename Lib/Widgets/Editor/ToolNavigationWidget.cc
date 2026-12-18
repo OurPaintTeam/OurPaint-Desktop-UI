@@ -16,34 +16,46 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
     : ThemePanelWidget(ThemeColorRole::ToolNavigationBackground, parent),
       buttonGroup_(new QButtonGroup(this)),
       sketchingButton_(new QToolButton(this)),
-      appearanceButton_(new QToolButton(this)) {
+      appearanceButton_(new QToolButton(this)),
+      constraintButton_(new QToolButton(this)) {
     setWidgetName(*this, WidgetName::ToolNavigation);
     setAutoFillBackground(false);
     buttonGroup_->setExclusive(true);
 
     setWidgetName(*sketchingButton_, WidgetName::SketchingNavigationButton);
     setWidgetName(*appearanceButton_, WidgetName::AppearanceNavigationButton);
+    setWidgetName(*constraintButton_, WidgetName::ConstraintNavigationButton);
     sketchingButton_->setCheckable(true);
     appearanceButton_->setCheckable(true);
+    constraintButton_->setCheckable(true);
     sketchingButton_->setAutoRaise(true);
     appearanceButton_->setAutoRaise(true);
+    constraintButton_->setAutoRaise(true);
     sketchingButton_->setProperty("uiNavigationButton", true);
     appearanceButton_->setProperty("uiNavigationButton", true);
+    constraintButton_->setProperty("uiNavigationButton", true);
     sketchingButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
     appearanceButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
+    constraintButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
     sketchingButton_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     appearanceButton_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    constraintButton_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     sketchingButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT -
                                      Metrics::TOOL_NAVIGATION_TOP_INSET);
     appearanceButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT -
                                       Metrics::TOOL_NAVIGATION_TOP_INSET);
+    constraintButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT -
+                                      Metrics::TOOL_NAVIGATION_TOP_INSET);
     TranslationManager::instance().registerButtonText(*sketchingButton_, TextId::SketchingTools);
     TranslationManager::instance().registerButtonText(*appearanceButton_, TextId::AppearanceTools);
+    TranslationManager::instance().registerButtonText(*constraintButton_, TextId::ConstraintTools);
     TranslationManager::instance().registerToolTip(*sketchingButton_, TextId::SketchingTools);
     TranslationManager::instance().registerToolTip(*appearanceButton_, TextId::AppearanceTools);
+    TranslationManager::instance().registerToolTip(*constraintButton_, TextId::ConstraintTools);
 
     buttonGroup_->addButton(sketchingButton_, static_cast<int>(ToolStackPage::Sketching));
     buttonGroup_->addButton(appearanceButton_, static_cast<int>(ToolStackPage::Appearance));
+    buttonGroup_->addButton(constraintButton_, static_cast<int>(ToolStackPage::Constraints));
     sketchingButton_->setChecked(true);
 
     auto *navigationLayout = new QHBoxLayout;
@@ -53,6 +65,7 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
     navigationLayout->setSpacing(Metrics::ZERO_SPACING);
     navigationLayout->addWidget(sketchingButton_);
     navigationLayout->addWidget(appearanceButton_);
+    navigationLayout->addWidget(constraintButton_);
     navigationLayout->addStretch(1);
     contentLayout()->addLayout(navigationLayout);
 
@@ -61,6 +74,9 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
     });
     connect(appearanceButton_, &QToolButton::clicked, this, [this]() {
         emit pageRequested(ToolStackPage::Appearance);
+    });
+    connect(constraintButton_, &QToolButton::clicked, this, [this]() {
+        emit pageRequested(ToolStackPage::Constraints);
     });
 }
 
@@ -82,6 +98,9 @@ void UI::ToolNavigationWidget::setPageButtonEnabled(const ToolStackPage page,
     case ToolStackPage::Appearance:
         appearanceButton_->setEnabled(enabled);
         break;
+    case ToolStackPage::Constraints:
+        constraintButton_->setEnabled(enabled);
+        break;
     default:
         break;
     }
@@ -95,6 +114,9 @@ void UI::ToolNavigationWidget::setPageButtonVisible(const ToolStackPage page,
         break;
     case ToolStackPage::Appearance:
         appearanceButton_->setVisible(visible);
+        break;
+    case ToolStackPage::Constraints:
+        constraintButton_->setVisible(visible);
         break;
     default:
         break;
@@ -146,6 +168,9 @@ void UI::ToolNavigationWidget::setCurrentPage(const ToolStackPage page) {
         break;
     case ToolStackPage::Appearance:
         appearanceButton_->setChecked(true);
+        break;
+    case ToolStackPage::Constraints:
+        constraintButton_->setChecked(true);
         break;
     default:
         break;

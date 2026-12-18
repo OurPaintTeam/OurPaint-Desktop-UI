@@ -204,8 +204,10 @@ namespace UI {
             return QCoreApplication::translate("UI", "OurPaint");
         case TextId::AboutApplicationTagline:
             return QCoreApplication::translate("UI", "OurPaint - the best CAD system in the world");
+#ifndef OURPAINT_WASM
         case TextId::LightEditorTitle:
             return QCoreApplication::translate("UI", "OurPaint Light Editor");
+#endif
         case TextId::RecentProjects:
             return QCoreApplication::translate("UI", "Projects");
         case TextId::ProjectSearchPlaceholder:
@@ -290,8 +292,10 @@ namespace UI {
             return QCoreApplication::translate("UI", "Settings");
         case TextId::NewTabTooltip:
             return QCoreApplication::translate("UI", "New tab");
+#ifndef OURPAINT_WASM
         case TextId::ReturnToMainTooltip:
             return QCoreApplication::translate("UI", "Return to main window");
+#endif
         case TextId::TabRename:
             return QCoreApplication::translate("UI", "Rename");
         case TextId::TabDelete:
@@ -306,12 +310,16 @@ namespace UI {
             return QCoreApplication::translate("UI", "Close tabs to the right");
         case TextId::TabCloseAll:
             return QCoreApplication::translate("UI", "Close all tabs");
+#ifndef OURPAINT_WASM
         case TextId::TabDetach:
             return QCoreApplication::translate("UI", "Detach");
+#endif
         case TextId::SketchingTools:
             return QCoreApplication::translate("UI", "Sketching");
         case TextId::AppearanceTools:
             return QCoreApplication::translate("UI", "Appearance");
+        case TextId::ConstraintTools:
+            return QCoreApplication::translate("UI", "Constraint options");
         case TextId::SettingsGeneralCategory:
             return QCoreApplication::translate("UI", "General");
         case TextId::SettingsSnapCategory:

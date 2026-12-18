@@ -18,7 +18,9 @@ namespace UI {
         EditorConstructionTree,
         EditorSettings,
         NewDocumentTab,
+#ifndef OURPAINT_WASM
         LightEditorHome,
+#endif
         CreateDocument,
         OpenDirectory,
         SettingsScriptsDirectory,

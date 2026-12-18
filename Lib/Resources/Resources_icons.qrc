@@ -17,7 +17,7 @@
         <file alias="FileMenu/DownloadAll.svg">Icons/FileMenu/DownloadAll.svg</file>
         <file alias="FileMenu/Script.svg">Icons/FileMenu/Script.svg</file>
         <file alias="Unused/Database.svg">Icons/Unused/Database.svg</file>
-        <file alias="Unused/FileLines.svg">Icons/Unused/FileLines.svg</file>
+        <file alias="FileMenu/RecentFiles.svg">Icons/FileMenu/RecentFiles.svg</file>
         <file alias="EditorTopBar/File.svg">Icons/EditorTopBar/File.svg</file>
         <file alias="EditorTopBar/Undo.svg">Icons/EditorTopBar/Undo.svg</file>
         <file alias="EditorTopBar/Redo.svg">Icons/EditorTopBar/Redo.svg</file>
@@ -32,8 +32,6 @@
         <file alias="StartPage/EditDocument.svg">Icons/StartPage/EditDocument.svg</file>
         <file alias="StartPage/DownloadDocument.svg">Icons/StartPage/DownloadDocument.svg</file>
         <file alias="LightEditor/Home.svg">Icons/LightEditor/Home.svg</file>
-
-
         <file alias="Primitives/Point.svg">Icons/Primitives/Point.svg</file>
         <file alias="Primitives/Line.svg">Icons/Primitives/Line.svg</file>
         <file alias="Primitives/Arc3Points.svg">Icons/Primitives/Arc3Points.svg</file>
@@ -70,6 +68,17 @@
         <file alias="Constraints/Tangent.svg">Icons/Constraints/Tangent.svg</file>
         <file alias="Constraints/VDistance.svg">Icons/Constraints/VDistance.svg</file>
         <file alias="Constraints/Vertical.svg">Icons/Constraints/Vertical.svg</file>
+        <file alias="ConstraintOptions/Coincident.svg">Icons/ConstraintOptions/Coincident.svg</file>
+        <file alias="ConstraintOptions/Rays.svg">Icons/ConstraintOptions/Rays.svg</file>
+        <file alias="ConstraintOptions/Concentric.svg">Icons/ConstraintOptions/Concentric.svg</file>
+        <file alias="ConstraintOptions/Collinear.svg">Icons/ConstraintOptions/Collinear.svg</file>
+        <file alias="ConstraintOptions/Midpoint.svg">Icons/ConstraintOptions/Midpoint.svg</file>
+        <file alias="ConstraintOptions/Quadrants.svg">Icons/ConstraintOptions/Quadrants.svg</file>
+        <file alias="ConstraintOptions/Parallel.svg">Icons/ConstraintOptions/Parallel.svg</file>
+        <file alias="ConstraintOptions/Perpendicular.svg">Icons/ConstraintOptions/Perpendicular.svg</file>
+        <file alias="ConstraintOptions/Tangent.svg">Icons/ConstraintOptions/Tangent.svg</file>
+        <file alias="ConstraintOptions/Horizontal.svg">Icons/ConstraintOptions/Horizontal.svg</file>
+        <file alias="ConstraintOptions/Vertical.svg">Icons/ConstraintOptions/Vertical.svg</file>
 
         <file alias="Tools/Construction.svg">Icons/Tools/Construction.svg</file>
         <file alias="Controls/Overflow.svg">Icons/Controls/Overflow.svg</file>

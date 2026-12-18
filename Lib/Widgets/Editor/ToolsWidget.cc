@@ -3,6 +3,8 @@
 #include "../../Appearance/Metrics.h"
 #include "../../Appearance/AppTheme.h"
 #include "../../Controls/ConstraintMenuButton.h"
+#include "../../Controls/ToolActionButton.h"
+#include "../../Actions/ActionCatalog.h"
 #include "../../Controls/ToolMenuButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Menus/ArcMenu.h"
@@ -117,6 +119,21 @@ UI::ToolsWidget::ToolsWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole:
     appearancePage->contentLayout()->addWidget(message);
     setWidgetName(*appearancePage, WidgetName::AppearanceToolsPage);
     pageStack_->addWidget(appearancePage);
+
+    auto *constraintOptionsPage = new ThemePanelWidget(ThemeColorRole::ToolsBackground, pageStack_);
+    setWidgetName(*constraintOptionsPage, WidgetName::ConstraintOptionsToolsPage);
+    auto *constraintOptionsStrip = new ResponsiveToolStrip(Metrics::TOOLS_BAR_HEIGHT,
+                                                            Metrics::TOOL_ACTION_BUTTON_SIZE,
+                                                            constraintOptionsPage);
+    constraintOptionsPage->contentLayout()->addWidget(constraintOptionsStrip);
+    for (const ConstraintOption option : CONSTRAINT_OPTIONS) {
+        auto *button = new ConstraintOptionToolButton(option, constraintOptionsStrip);
+        constraintOptionButtons_.append(button);
+        constraintOptionsStrip->addItem(button);
+        connect(button, &ConstraintOptionToolButton::optionToggled,
+                this, &ToolsWidget::constraintOptionToggled);
+    }
+    pageStack_->addWidget(constraintOptionsPage);
     contentLayout()->addWidget(pageStack_);
 }
 
@@ -260,6 +277,14 @@ void UI::ToolsWidget::setSketchActionsActive(const QVector<SketchAction>& action
     setToolButtonsHighlighted(actions, active);
 }
 
+void UI::ToolsWidget::setConstraintOptionsActive(const SettingsData& settings) {
+    for (ConstraintOptionToolButton *button : constraintOptionButtons_) {
+        const SettingsField field = settingsFieldFor(button->option());
+        button->setEnabled(settings.snapEnabled());
+        button->setOptionEnabled(settings.value(field).toBool());
+    }
+}
+
 void UI::ToolsWidget::setStackPage(const ToolStackPage page) {
     switch (page) {
     case ToolStackPage::Sketching:
@@ -274,6 +299,12 @@ void UI::ToolsWidget::setStackPage(const ToolStackPage page) {
         }
         pageStack_->setCurrentIndex(1);
         break;
+    case ToolStackPage::Constraints:
+        if (pageStack_->currentIndex() == 2) {
+            return;
+        }
+        pageStack_->setCurrentIndex(2);
+        break;
     default:
         return;
     }
@@ -281,5 +312,8 @@ void UI::ToolsWidget::setStackPage(const ToolStackPage page) {
 }
 
 UI::ToolStackPage UI::ToolsWidget::stackPage() const {
-    return pageStack_->currentIndex() == 1 ? ToolStackPage::Appearance : ToolStackPage::Sketching;
+    if (pageStack_->currentIndex() == 1) {
+        return ToolStackPage::Appearance;
+    }
+    return pageStack_->currentIndex() == 2 ? ToolStackPage::Constraints : ToolStackPage::Sketching;
 }

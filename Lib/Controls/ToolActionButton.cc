@@ -13,6 +13,8 @@
 #include <QIcon>
 #include <QEvent>
 #include <QTimer>
+#include <QEnterEvent>
+#include <QSignalBlocker>
 
 #include <utility>
 
@@ -179,5 +181,81 @@ void UI::ToolActionButton::changeEvent(QEvent *event) {
     QToolButton::changeEvent(event);
     if (event->type() == QEvent::LanguageChange) {
         updateToolTip();
+    }
+}
+
+UI::ConstraintOptionToolButton::ConstraintOptionToolButton(
+    const ConstraintOption option, QWidget *parent)
+    : QToolButton(parent), option_(option) {
+    initializeResources();
+    setIconSize(QSize(Metrics::TOOL_ACTION_ICON_SIZE, Metrics::TOOL_ACTION_ICON_SIZE));
+    setFixedSize(Metrics::TOOL_ACTION_BUTTON_SIZE, Metrics::TOOL_ACTION_BUTTON_SIZE);
+    setAutoRaise(true);
+    setAttribute(Qt::WA_Hover);
+    setFocusPolicy(Qt::StrongFocus);
+    setToolButtonStyle(Qt::ToolButtonIconOnly);
+    setCheckable(true);
+    setIcon(QIcon(iconResourcePath(option_)));
+    assignObjectName(*this, objectNameFor(option_));
+    setProperty("uiActionName", objectNameFor(option_));
+    setToolTip(QString());
+    updateOptionText();
+    connect(this, &QToolButton::toggled, this, [this](const bool enabled) {
+        emit optionToggled(option_, enabled);
+    });
+}
+
+UI::ConstraintOption UI::ConstraintOptionToolButton::option() const {
+    return option_;
+}
+
+void UI::ConstraintOptionToolButton::setOptionEnabled(const bool enabled) {
+    const QSignalBlocker blocker(this);
+    setChecked(enabled);
+}
+
+void UI::ConstraintOptionToolButton::updateOptionText() {
+    setAccessibleName(displayName(option_));
+}
+
+void UI::ConstraintOptionToolButton::enterEvent(QEnterEvent *event) {
+    QToolButton::enterEvent(event);
+    if (!constraintToolTipShowTimer_) {
+        constraintToolTipShowTimer_ = new QTimer(this);
+        constraintToolTipShowTimer_->setSingleShot(true);
+        constraintToolTipShowTimer_->setInterval(Metrics::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
+        connect(constraintToolTipShowTimer_, &QTimer::timeout,
+                this, &ConstraintOptionToolButton::showConstraintToolTip);
+    }
+    if (constraintToolTip_) {
+        constraintToolTip_->cancelHide();
+    }
+    constraintToolTipShowTimer_->start();
+}
+
+void UI::ConstraintOptionToolButton::leaveEvent(QEvent *event) {
+    if (constraintToolTipShowTimer_) {
+        constraintToolTipShowTimer_->stop();
+    }
+    if (constraintToolTip_) {
+        constraintToolTip_->scheduleHide();
+    }
+    QToolButton::leaveEvent(event);
+}
+
+void UI::ConstraintOptionToolButton::showConstraintToolTip() {
+    if (!underMouse()) {
+        return;
+    }
+    if (!constraintToolTip_) {
+        constraintToolTip_ = new ConstraintToolTipPanel(this);
+    }
+    constraintToolTip_->showFor(option_, this);
+}
+
+void UI::ConstraintOptionToolButton::changeEvent(QEvent *event) {
+    QToolButton::changeEvent(event);
+    if (event->type() == QEvent::LanguageChange) {
+        updateOptionText();
     }
 }

@@ -31,7 +31,9 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
                      : QSize(Metrics::SAVE_DIALOG_WIDTH,
                              operation == Operation::Delete
                                  ? Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT
-                                 : Metrics::SAVE_DIALOG_HEIGHT), parent),
+                                 : (operation == Operation::Download
+                                        ? Metrics::DOWNLOAD_DIALOG_HEIGHT
+                                        : Metrics::SAVE_DIALOG_HEIGHT)), parent),
       operation_(operation), document_(document) {
     switch (operation_) {
     case Operation::Delete:

@@ -48,6 +48,30 @@ namespace UI {
         ConstraintToolTipPanel *constraintToolTip_{nullptr};
         QTimer *constraintToolTipShowTimer_{nullptr};
     };
+
+    class ConstraintOptionToolButton final : public QToolButton {
+        Q_OBJECT
+
+    public:
+        explicit ConstraintOptionToolButton(ConstraintOption option, QWidget *parent = nullptr);
+        ConstraintOption option() const;
+        void setOptionEnabled(bool enabled);
+
+    signals:
+        void optionToggled(UI::ConstraintOption option, bool enabled);
+
+    protected:
+        void enterEvent(QEnterEvent *event) override;
+        void leaveEvent(QEvent *event) override;
+        void changeEvent(QEvent *event) override;
+
+    private:
+        void updateOptionText();
+        void showConstraintToolTip();
+        ConstraintOption option_;
+        ConstraintToolTipPanel *constraintToolTip_{nullptr};
+        QTimer *constraintToolTipShowTimer_{nullptr};
+    };
 }
 
 #endif // OURPAINT_UI_TOOLACTIONBUTTON_H

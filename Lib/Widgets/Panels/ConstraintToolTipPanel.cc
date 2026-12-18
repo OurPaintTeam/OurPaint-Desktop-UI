@@ -96,7 +96,20 @@ void UI::ConstraintToolTipPanel::showFor(const ConstraintType constraint, QWidge
     if (!anchor) {
         return;
     }
+    option_.reset();
     constraint_ = constraint;
+    updateContent();
+    updatePosition(anchor);
+    cancelHide();
+    show();
+    raise();
+}
+
+void UI::ConstraintToolTipPanel::showFor(const ConstraintOption option, QWidget *anchor) {
+    if (!anchor) {
+        return;
+    }
+    option_ = option;
     updateContent();
     updatePosition(anchor);
     cancelHide();
@@ -107,6 +120,7 @@ void UI::ConstraintToolTipPanel::showFor(const ConstraintType constraint, QWidge
 void UI::ConstraintToolTipPanel::showForMenuAction(const ConstraintType constraint,
                                                    const QRect& menuGlobalRect,
                                                    const QRect& actionGlobalRect) {
+    option_.reset();
     constraint_ = constraint;
     updateContent();
     updateMenuActionPosition(menuGlobalRect, actionGlobalRect);
@@ -179,9 +193,14 @@ void UI::ConstraintToolTipPanel::updatePaletteColors() {
 }
 
 void UI::ConstraintToolTipPanel::updateContent() {
-    nameLabel_->setText(displayName(constraint_));
-    descriptionLabel_->setText(constraintDescription(constraint_));
-    shortcutValueLabel_->setText(constraintShortcutLabel(constraint_));
+    nameLabel_->setText(option_ ? displayName(*option_) : displayName(constraint_));
+    descriptionLabel_->setText(option_ ? constraintOptionDescription(*option_)
+                                       : constraintDescription(constraint_));
+    const QString shortcut = option_ ? constraintOptionShortcutLabel(*option_)
+                                      : constraintShortcutLabel(constraint_);
+    shortcutTitleLabel_->setVisible(!shortcut.isEmpty());
+    shortcutValueLabel_->setVisible(!shortcut.isEmpty());
+    shortcutValueLabel_->setText(shortcut);
 
     if (movie_) {
         animationLabel_->setMovie(nullptr);
@@ -191,7 +210,8 @@ void UI::ConstraintToolTipPanel::updateContent() {
     }
     animationLabel_->clear();
 
-    auto *movie = new QMovie(videoResourcePath(constraint_), QByteArrayLiteral("gif"), this);
+    const QString videoPath = option_ ? videoResourcePath(*option_) : videoResourcePath(constraint_);
+    auto *movie = new QMovie(videoPath, QByteArrayLiteral("gif"), this);
     if (movie->isValid()) {
         movie->setScaledSize(QSize(Metrics::CONSTRAINT_TOOLTIP_PREVIEW_WIDTH,
                                    Metrics::CONSTRAINT_TOOLTIP_PREVIEW_HEIGHT));
@@ -200,7 +220,9 @@ void UI::ConstraintToolTipPanel::updateContent() {
         movie_->start();
     } else {
         delete movie;
-        animationLabel_->setPixmap(QIcon(iconResourcePath(constraint_)).pixmap(Metrics::CONSTRAINT_TOOLTIP_ICON_SIZE, Metrics::CONSTRAINT_TOOLTIP_ICON_SIZE));
+        const QString iconPath = option_ ? iconResourcePath(*option_) : iconResourcePath(constraint_);
+        animationLabel_->setPixmap(QIcon(iconPath).pixmap(Metrics::CONSTRAINT_TOOLTIP_ICON_SIZE,
+                                                          Metrics::CONSTRAINT_TOOLTIP_ICON_SIZE));
     }
 }
 

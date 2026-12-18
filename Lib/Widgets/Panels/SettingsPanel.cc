@@ -14,7 +14,6 @@
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QFrame>
-#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListView>
@@ -634,45 +633,6 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
     constraintSettingsLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET,
                                                  Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
     constraintSettingsLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
-    auto *constraintOptions = new SettingsCard(constraintSettings_);
-    setWidgetName(*constraintOptions, WidgetName::SettingsConstraintOptionsCard);
-    auto *constraintsLayout = new QGridLayout(constraintOptions);
-    constraintsLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET,
-                                          Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
-    constraintsLayout->setHorizontalSpacing(Metrics::SETTINGS_CONSTRAINT_COLUMN_SPACING);
-    constraintsLayout->setVerticalSpacing(Metrics::SETTINGS_ROW_SPACING);
-    constexpr int CONSTRAINT_COLUMN_COUNT = 2;
-    int constraintIndex = 0;
-    const auto addConstraint = [this, constraintOptions, constraintsLayout, &constraintIndex](
-        const TextId textId, const WidgetName name, const SettingsField field) {
-        const int row = constraintIndex / CONSTRAINT_COLUMN_COUNT;
-        const int column = constraintIndex % CONSTRAINT_COLUMN_COUNT;
-        constraintsLayout->addWidget(createFlag(field, name, textId, constraintOptions), row, column);
-        ++constraintIndex;
-    };
-    addConstraint(TextId::SettingsCoincident, WidgetName::SettingsCoincidentCheckBox,
-                  SettingsField::CoincidentEnabled);
-    addConstraint(TextId::SettingsRays, WidgetName::SettingsRaysCheckBox,
-                  SettingsField::RaysEnabled);
-    addConstraint(TextId::SettingsConcentric, WidgetName::SettingsConcentricCheckBox,
-                  SettingsField::ConcentricEnabled);
-    addConstraint(TextId::SettingsCollinear, WidgetName::SettingsCollinearCheckBox,
-                  SettingsField::CollinearEnabled);
-    addConstraint(TextId::SettingsMidpoint, WidgetName::SettingsMidpointCheckBox,
-                  SettingsField::MidpointEnabled);
-    addConstraint(TextId::SettingsQuadrants, WidgetName::SettingsQuadrantsCheckBox,
-                  SettingsField::QuadrantsEnabled);
-    addConstraint(TextId::SettingsParallel, WidgetName::SettingsParallelCheckBox,
-                  SettingsField::ParallelEnabled);
-    addConstraint(TextId::SettingsPerpendicular, WidgetName::SettingsPerpendicularCheckBox,
-                  SettingsField::PerpendicularEnabled);
-    addConstraint(TextId::SettingsTangent, WidgetName::SettingsTangentCheckBox,
-                  SettingsField::TangentEnabled);
-    addConstraint(TextId::SettingsHorizontal, WidgetName::SettingsHorizontalCheckBox,
-                  SettingsField::HorizontalEnabled);
-    addConstraint(TextId::SettingsVertical, WidgetName::SettingsVerticalCheckBox,
-                  SettingsField::VerticalEnabled);
-    constraintSettingsLayout->addWidget(constraintOptions);
     constraintSettingsLayout->addWidget(createFlag(
         SettingsField::AutomaticConstraintsEnabled, WidgetName::SettingsAutoConstraintsCheckBox,
         TextId::SettingsAutoConstraints, constraintSettings_, nullptr, false));

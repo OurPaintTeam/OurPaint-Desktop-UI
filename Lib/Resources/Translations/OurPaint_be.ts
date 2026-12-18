@@ -77,6 +77,8 @@
         <message><source>Detach</source><translation>Адлучыць</translation></message>
         <message><source>Sketching</source><translation>Эскіз</translation></message>
         <message><source>Appearance</source><translation>Афармленне</translation></message>
+        <message><source>Constraint options</source><translation>Прывязка</translation></message>
+        <message><source>Toggle whether this automatic constraint is available.</source><translation>Уключыць або выключыць аўтаматычнае дадаванне гэтага абмежавання.</translation></message>
         <message><source>General</source><translation>Агульныя</translation></message>
         <message><source>Snap</source><translation>Прывязка</translation></message>
         <message><source>Notifications</source><translation>Апавяшчэнні</translation></message>
@@ -156,7 +158,7 @@
         <message><source>Keep selected points or segments on one straight line.</source><translation>Размяшчае выбраныя пункты або адрэзкі на адной прамой.</translation></message>
         <message><source>Keep selected circles or arcs centered at the same point.</source><translation>Сумяшчае цэнтры выбраных акружнасцей або дуг.</translation></message>
         <message><source>Join curves with matching tangent direction.</source><translation>Злучае крывыя з аднолькавым напрамкам датычнай.</translation></message>
-        <message><source>Join curves with matching tangent direction and curvature.</source><translation>Злучае крывыя з аднолькавымі напрамкам датычнай і крывізной.</translation></message>
+        <message><source>Match tangent and curvature.</source><translation>Супаставіць датычную і крывізну.</translation></message>
         <message><source>Join curves with matching curvature and curvature change.</source><translation>Злучае крывыя з аднолькавымі крывізной і яе змяненнем.</translation></message>
         <message><source>Set a fixed distance between selected geometry.</source><translation>Задае адлегласць паміж выбранымі аб'ектамі.</translation></message>
         <message><source>Set a fixed diameter for a circle or arc.</source><translation>Задае дыяметр акружнасці або дугі.</translation></message>

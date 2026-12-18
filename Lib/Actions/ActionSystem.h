@@ -16,7 +16,11 @@ namespace UI {
         Q_OBJECT
 
     public:
-        enum class Scope { Main, LightEditor };
+        enum class Scope { Main
+#ifndef OURPAINT_WASM
+            , LightEditor
+#endif
+        };
 
         explicit ActionSystem(QWidget *shortcutScope, QObject *parent = nullptr,
                               Scope scope = Scope::Main);
@@ -35,11 +39,10 @@ namespace UI {
 
     private:
         void createActions(Scope scope);
-        void createConstraintShortcuts();
 
         QPointer<QWidget> shortcutScope_;
         QHash<ActionId, QAction *> actions_;
-        QList<QAction *> constraintActions_;
+        QList<QAction *> constraintOptionActions_;
     };
 }
 

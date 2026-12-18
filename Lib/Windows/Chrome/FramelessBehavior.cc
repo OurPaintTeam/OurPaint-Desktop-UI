@@ -197,22 +197,26 @@ void UI::FramelessBehavior::resizeFromGlobalPosition(const QPoint& position) {
 }
 
 bool UI::FramelessBehavior::handleMoveAreaEvent(QEvent *event) {
-#ifdef OURPAINT_WASM
-    static_cast<void>(event);
-    return false;
-#else
     if (!event || !window_) {
         return false;
     }
+#ifdef OURPAINT_WASM
+    // The main app stays anchored to the browser canvas; utility panels use Manual mode.
+    if (resizeMode_ != ResizeMode::Manual) {
+        return false;
+    }
+#endif
     if (event->type() == QEvent::MouseButtonPress) {
         auto *mouse = static_cast<QMouseEvent *>(event);
         if (mouse->button() != Qt::LeftButton) {
             return false;
         }
+#ifndef OURPAINT_WASM
         if (QWindow *handle = window_->windowHandle(); handle && handle->startSystemMove()) {
             mouse->accept();
             return true;
         }
+#endif
         moving_ = true;
         moveOffset_ = mouse->globalPosition().toPoint() - window_->frameGeometry().topLeft();
         mouse->accept();
@@ -230,7 +234,6 @@ bool UI::FramelessBehavior::handleMoveAreaEvent(QEvent *event) {
         return true;
     }
     return false;
-#endif
 }
 
 bool UI::FramelessBehavior::handleManualResizeEvent(QEvent *event) {

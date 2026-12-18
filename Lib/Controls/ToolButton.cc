@@ -58,9 +58,11 @@ namespace UI {
             case ButtonName::NewDocumentTab:
                 return {"ui.button.documentTabs.add", ":/OurPaint/Icons/DocumentTabs/Add.svg",
                         TextId::NewTabTooltip, u'+'};
+#ifndef OURPAINT_WASM
             case ButtonName::LightEditorHome:
                 return {"ui.button.lightEditor.home", ":/OurPaint/Icons/LightEditor/Home.svg",
                         TextId::ReturnToMainTooltip, u'\u2302'};
+#endif
             case ButtonName::CreateDocument:
                 return {"ui.button.start.createDocument", ":/OurPaint/Icons/StartPage/CreateDocument.svg",
                         TextId::FileCreate, u'+'};

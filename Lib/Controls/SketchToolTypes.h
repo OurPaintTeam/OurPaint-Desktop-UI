@@ -5,8 +5,11 @@
 #include <QString>
 #include <array>
 #include <variant>
+#include <optional>
 
 namespace UI {
+    enum class SettingsField;
+
     enum class PrimitiveType {
         Point,
         Line,
@@ -48,13 +51,26 @@ namespace UI {
         Vertical
     };
 
+    enum class ConstraintOption {
+        Coincident, Rays, Concentric, Collinear, Midpoint, Quadrants,
+        Parallel, Perpendicular, Tangent, Horizontal, Vertical
+    };
+
+    inline constexpr std::array CONSTRAINT_OPTIONS{
+        ConstraintOption::Coincident, ConstraintOption::Rays, ConstraintOption::Concentric,
+        ConstraintOption::Collinear, ConstraintOption::Midpoint, ConstraintOption::Quadrants,
+        ConstraintOption::Parallel, ConstraintOption::Perpendicular, ConstraintOption::Tangent,
+        ConstraintOption::Horizontal, ConstraintOption::Vertical
+    };
+
     enum class SketchToolType {
         Construction
     };
 
     enum class ToolStackPage {
         Sketching,
-        Appearance
+        Appearance,
+        Constraints
     };
 
     using SketchAction = std::variant<PrimitiveType, ConstraintType, SketchToolType>;
@@ -134,6 +150,13 @@ namespace UI {
     QString iconResourcePath(PrimitiveType type);
     QString iconResourcePath(ConstraintType type);
     QString videoResourcePath(ConstraintType type);
+    QString iconResourcePath(ConstraintOption type);
+    QString videoResourcePath(ConstraintOption type);
+    QString displayName(ConstraintOption type);
+    QString constraintOptionDescription(ConstraintOption type);
+    QString objectNameFor(ConstraintOption type);
+    SettingsField settingsFieldFor(ConstraintOption type);
+    std::optional<ConstraintOption> constraintOptionFor(SettingsField field);
     QString iconResourcePath(SketchToolType type);
     bool isValidSketchAction(const SketchAction& action);
     QString displayName(PrimitiveType type);

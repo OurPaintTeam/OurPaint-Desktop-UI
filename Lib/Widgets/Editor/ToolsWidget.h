@@ -7,6 +7,11 @@
 
 #include <QVector>
 
+namespace UI {
+    class ConstraintOptionToolButton;
+    class SettingsData;
+}
+
 class QButtonGroup;
 class QStackedWidget;
 
@@ -25,16 +30,19 @@ namespace UI {
         void setSketchActionsVisible(const QVector<SketchAction>& actions, bool visible);
         void setSketchActionsActive(const QVector<SketchAction>& actions, bool active);
         void setStackPage(ToolStackPage page);
+        void setConstraintOptionsActive(const SettingsData& settings);
         ToolStackPage stackPage() const;
 
     signals:
         void stackPageChanged(ToolStackPage page);
         void toolActivated(SketchAction action);
+        void constraintOptionToggled(UI::ConstraintOption option, bool enabled);
 
     private:
         QButtonGroup *buttonGroup_{nullptr};
         QStackedWidget *pageStack_{nullptr};
         ResponsiveToolStrip *sketchingToolStrip_{nullptr};
+        QVector<ConstraintOptionToolButton *> constraintOptionButtons_;
     };
 }
 

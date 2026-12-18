@@ -36,13 +36,26 @@ namespace UI {
         RenameDocument,
         CloseDocument,
         DeleteDocument,
+#ifndef OURPAINT_WASM
         DetachDocument,
         ReturnDocumentToMain,
+#endif
         ActivateSketchAction,
         UpdateSettings,
         OpenRecentFilesMenu,
         DownloadDocument,
-        DownloadAllDocuments
+        DownloadAllDocuments,
+        ToggleCoincidentConstraintOption,
+        ToggleRaysConstraintOption,
+        ToggleConcentricConstraintOption,
+        ToggleCollinearConstraintOption,
+        ToggleMidpointConstraintOption,
+        ToggleQuadrantsConstraintOption,
+        ToggleParallelConstraintOption,
+        TogglePerpendicularConstraintOption,
+        ToggleTangentConstraintOption,
+        ToggleHorizontalConstraintOption,
+        ToggleVerticalConstraintOption
     };
 
     struct DocumentRenamePayload {

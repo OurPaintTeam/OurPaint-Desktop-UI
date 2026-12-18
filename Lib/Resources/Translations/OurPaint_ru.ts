@@ -101,6 +101,8 @@
             <source>Appearance</source>
             <translation>Оформление</translation>
         </message>
+        <message><source>Constraint options</source><translation>Привязка</translation></message>
+        <message><source>Toggle whether this automatic constraint is available.</source><translation>Включить или отключить автоматическое добавление этого ограничения.</translation></message>
         <message><source>General</source><translation>Общие</translation></message>
         <message><source>Snap</source><translation>Привязка</translation></message>
         <message><source>Notifications</source><translation>Уведомления</translation></message>
@@ -213,7 +215,7 @@
         <message><source>Keep selected points or segments on one straight line.</source><translation>Располагает выбранные точки или отрезки на одной прямой.</translation></message>
         <message><source>Keep selected circles or arcs centered at the same point.</source><translation>Совмещает центры выбранных окружностей или дуг.</translation></message>
         <message><source>Join curves with matching tangent direction.</source><translation>Соединяет кривые с одинаковым направлением касательной.</translation></message>
-        <message><source>Join curves with matching tangent direction and curvature.</source><translation>Соединяет кривые с одинаковым направлением касательной и кривизной.</translation></message>
+        <message><source>Match tangent and curvature.</source><translation>Согласовать касательную и кривизну.</translation></message>
         <message><source>Join curves with matching curvature and curvature change.</source><translation>Соединяет кривые с совпадающими кривизной и её изменением.</translation></message>
         <message><source>Set a fixed distance between selected geometry.</source><translation>Задаёт расстояние между выбранными объектами.</translation></message>
         <message><source>Set a fixed diameter for a circle or arc.</source><translation>Задаёт диаметр окружности или дуги.</translation></message>

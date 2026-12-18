@@ -21,5 +21,16 @@
         <file alias="Constraints/Tangent.gif">Videos/Constraints/Tangent.gif</file>
         <file alias="Constraints/VerticalDistance.gif">Videos/Constraints/VerticalDistance.gif</file>
         <file alias="Constraints/Vertical.gif">Videos/Constraints/Vertical.gif</file>
+        <file alias="ConstraintOptions/Coincident.gif">Videos/ConstraintOptions/Coincident.gif</file>
+        <file alias="ConstraintOptions/Rays.gif">Videos/ConstraintOptions/Rays.gif</file>
+        <file alias="ConstraintOptions/Concentric.gif">Videos/ConstraintOptions/Concentric.gif</file>
+        <file alias="ConstraintOptions/Collinear.gif">Videos/ConstraintOptions/Collinear.gif</file>
+        <file alias="ConstraintOptions/Midpoint.gif">Videos/ConstraintOptions/Midpoint.gif</file>
+        <file alias="ConstraintOptions/Quadrants.gif">Videos/ConstraintOptions/Quadrants.gif</file>
+        <file alias="ConstraintOptions/Parallel.gif">Videos/ConstraintOptions/Parallel.gif</file>
+        <file alias="ConstraintOptions/Perpendicular.gif">Videos/ConstraintOptions/Perpendicular.gif</file>
+        <file alias="ConstraintOptions/Tangent.gif">Videos/ConstraintOptions/Tangent.gif</file>
+        <file alias="ConstraintOptions/Horizontal.gif">Videos/ConstraintOptions/Horizontal.gif</file>
+        <file alias="ConstraintOptions/Vertical.gif">Videos/ConstraintOptions/Vertical.gif</file>
     </qresource>
 </RCC>

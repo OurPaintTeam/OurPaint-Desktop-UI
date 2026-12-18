@@ -5,7 +5,9 @@ namespace UI {
     enum class TextId {
         ApplicationName,
         AboutApplicationTagline,
+#ifndef OURPAINT_WASM
         LightEditorTitle,
+#endif
         DocumentNamePlaceholder,
         ProjectSearchPlaceholder,
         RecentProjects,
@@ -48,7 +50,9 @@ namespace UI {
         EditorConstructionTreeTooltip,
         EditorSettingsTooltip,
         NewTabTooltip,
+#ifndef OURPAINT_WASM
         ReturnToMainTooltip,
+#endif
         TabRename,
         TabDelete,
         TabClose,
@@ -56,9 +60,12 @@ namespace UI {
         TabCloseLeft,
         TabCloseRight,
         TabCloseAll,
+#ifndef OURPAINT_WASM
         TabDetach,
+#endif
         SketchingTools,
         AppearanceTools,
+        ConstraintTools,
         SettingsGeneralCategory,
         SettingsSnapCategory,
         SettingsNotifications,

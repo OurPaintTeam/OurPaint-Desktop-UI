@@ -95,8 +95,10 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_TAB_CLOSE_BUTTON_SIZE = 24;
     inline constexpr int DOCUMENT_TAB_CLOSE_ICON_SIZE = 18;
     inline constexpr int DOCUMENT_TAB_REORDER_ANIMATION_MS = 140;
+#ifndef OURPAINT_WASM
     inline constexpr int DOCUMENT_TAB_FLOAT_ANIMATION_MS = 70;
     inline constexpr int DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD = 48;
+#endif
     inline constexpr int TOOL_NAVIGATION_HEIGHT = 30;
     inline constexpr int TOOL_NAVIGATION_TOP_INSET = 5;
     inline constexpr int TOOL_NAVIGATION_HORIZONTAL_INSET = 10;
@@ -194,6 +196,7 @@ namespace UI::Metrics {
     inline constexpr int SAVE_AS_DIALOG_HEIGHT = TWO_HUNDRED_TEN_PIXELS;
     inline constexpr int SAVE_DIALOG_WIDTH = FOUR_HUNDRED_TWENTY_PIXELS;
     inline constexpr int SAVE_DIALOG_HEIGHT = 190;
+    inline constexpr int DOWNLOAD_DIALOG_HEIGHT = 160;
     inline constexpr int SAVE_DIALOG_PATH_BUTTON_SIZE = THIRTY_FOUR_PIXELS;
     inline constexpr int SAVE_DIALOG_PATH_SPACING = SIX_PIXELS;
     inline constexpr int SAVE_DIALOG_VERTICAL_SPACING = FOUR_PIXELS;
