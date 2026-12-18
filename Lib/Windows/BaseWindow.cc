@@ -4,7 +4,6 @@
 #include "../Controls/WidgetName.h"
 #include "../Localization/TranslationManager.h"
 #include "../Pages/BasePage.h"
-#include "Chrome/IWindowChrome.h"
 
 #ifndef OURPAINT_WASM
 #include <QDragEnterEvent>
@@ -71,7 +70,13 @@ namespace {
 }
 
 UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *parent)
+#ifdef OURPAINT_WASM
+    : QMainWindow(parent, Qt::Window | Qt::FramelessWindowHint),
+      pageStack_(new QStackedWidget(this)) {
+    resize(Metrics::APPLICATION_WINDOW_DEFAULT_WIDTH, Metrics::APPLICATION_WINDOW_DEFAULT_HEIGHT);
+#else
     : FramelessWindow(parent), pageStack_(new QStackedWidget(this)) {
+#endif
     setWidgetName(*this, name);
     TranslationManager::instance().registerWindowTitle(*this, title);
     setFocusPolicy(Qt::StrongFocus);
@@ -90,9 +95,11 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
     setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
                    Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
 
+#ifndef OURPAINT_WASM
     connect(pageStack_, &QStackedWidget::currentChanged, this, [this]() {
         refreshChrome();
     });
+#endif
 }
 
 void UI::BaseWindow::present(const bool animateAppearance, std::function<void()> finished) {
@@ -272,12 +279,12 @@ bool UI::BaseWindow::isPageCurrent(const BasePage *page) const {
     return page && pageStack_->currentWidget() == page;
 }
 
+#ifndef OURPAINT_WASM
 UI::IWindowChrome *UI::BaseWindow::windowChrome() const {
     const auto *page = qobject_cast<BasePage *>(pageStack_->currentWidget());
     return page ? page->windowChrome() : nullptr;
 }
 
-#ifndef OURPAINT_WASM
 void UI::BaseWindow::dragEnterEvent(QDragEnterEvent *event) {
     acceptProjectFileDrag(event);
 }

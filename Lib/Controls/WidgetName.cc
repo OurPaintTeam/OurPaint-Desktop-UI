@@ -120,6 +120,7 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.categories.scrollBar");
     case WidgetName::SettingsInformationScrollBar:
         return QStringLiteral("ui.panel.settings.information.scrollBar");
+#ifndef OURPAINT_WASM
     case WidgetName::SettingsScriptsDirectoryTitle:
         return QStringLiteral("ui.panel.settings.scriptsDirectory.title");
     case WidgetName::SettingsProjectsDirectoryTitle:
@@ -136,6 +137,7 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.scriptsDirectory.openDirectory");
     case WidgetName::SettingsProjectsDirectoryButton:
         return QStringLiteral("ui.panel.settings.projectsDirectory.openDirectory");
+#endif
     case WidgetName::SettingsNotificationsCheckBox:
         return QStringLiteral("ui.panel.settings.notifications");
     case WidgetName::SettingsHideConstraintRenderingCheckBox:
@@ -204,14 +206,17 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.constraints.horizontal");
     case WidgetName::SettingsVerticalCheckBox:
         return QStringLiteral("ui.panel.settings.constraints.vertical");
+#ifndef OURPAINT_WASM
     case WidgetName::DocumentDeleteConfirmationPanel:
         return QStringLiteral("ui.panel.documentDeleteConfirmation");
+#endif
 #ifdef OURPAINT_WASM
     case WidgetName::DownloadConfirmationPanel:
         return QStringLiteral("ui.panel.downloadConfirmation");
     case WidgetName::DownloadConfirmationPrompt:
         return QStringLiteral("ui.panel.downloadConfirmation.prompt");
 #endif
+#ifndef OURPAINT_WASM
     case WidgetName::DocumentSaveConfirmationPrompt:
         return QStringLiteral("ui.panel.documentSaveConfirmation.prompt");
     case WidgetName::DocumentSavePathPanel:
@@ -238,6 +243,7 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.fileAssociation.register");
     case WidgetName::FileAssociationNotNowButton:
         return QStringLiteral("ui.panel.fileAssociation.notNow");
+#endif
     case WidgetName::ConstraintToolTipPanel:
         return QStringLiteral("ui.tooltip.constraint");
     case WidgetName::ConstraintToolTipPreview:
@@ -326,10 +332,12 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.start.documentList.document");
     case WidgetName::DocumentFileName:
         return QStringLiteral("ui.start.documentList.document.name");
+#ifndef OURPAINT_WASM
     case WidgetName::DocumentFileNameInput:
         return QStringLiteral("ui.start.documentList.document.nameInput");
     case WidgetName::DocumentFilePath:
         return QStringLiteral("ui.start.documentList.document.path");
+#endif
     }
 
     qFatal("Unknown widget name");

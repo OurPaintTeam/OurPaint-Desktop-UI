@@ -34,10 +34,12 @@ UI::BasePage::BasePage(const WidgetName name, QWidget *parent) : QWidget(parent)
     pageLayout->addLayout(centerLayout_, 1);
 }
 
+#ifndef OURPAINT_WASM
 UI::IWindowChrome *UI::BasePage::windowChrome() const {
     return titleBar_;
 }
 
+#endif
 QVBoxLayout *UI::BasePage::centerLayout() const {
     return centerLayout_;
 }

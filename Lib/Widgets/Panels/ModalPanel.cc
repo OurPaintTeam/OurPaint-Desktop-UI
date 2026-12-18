@@ -12,7 +12,9 @@
 
 UI::ModalPanel::ModalPanel(const TextId title, const QSize& size, QWidget *parent)
     : BaseFramelessPanel(title, parent) {
+#ifndef OURPAINT_WASM
     setResizeEnabled(false);
+#endif
     setFixedSize(size);
     setWindowModality(Qt::ApplicationModal);
     setAttribute(Qt::WA_DeleteOnClose);

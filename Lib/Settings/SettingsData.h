@@ -14,8 +14,10 @@ namespace UI {
     };
 
     enum class SettingsField {
+#ifndef OURPAINT_WASM
         DefaultScriptsDirectory,
         DefaultProjectsDirectory,
+#endif
         NotificationsEnabled,
         HideConstraintRendering,
         Solver,
@@ -53,10 +55,12 @@ namespace UI {
         static constexpr double MAXIMUM_STEP = 20.0;
         bool operator==(const SettingsData&) const = default;
 
+#ifndef OURPAINT_WASM
         QString defaultScriptsDirectory() const;
         void setDefaultScriptsDirectory(const QString& path);
         QString defaultProjectsDirectory() const;
         void setDefaultProjectsDirectory(const QString& path);
+#endif
         bool notificationsEnabled() const;
         void setNotificationsEnabled(bool enabled);
         bool hideConstraintRendering() const;
@@ -108,8 +112,10 @@ namespace UI {
         }
 
     private:
+#ifndef OURPAINT_WASM
         QString defaultScriptsDirectory_;
         QString defaultProjectsDirectory_;
+#endif
         bool notificationsEnabled_{};
         bool hideConstraintRendering_{};
         SolverAlgorithm solver_{};

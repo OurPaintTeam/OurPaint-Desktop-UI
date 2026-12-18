@@ -73,11 +73,6 @@ set(UI_APPEARANCE_SOURCES
 )
 
 set(UI_WINDOW_CHROME_SOURCES
-        Windows/Chrome/FramelessWindow.cc
-        Windows/Chrome/FramelessWindow.h
-        Windows/Chrome/FramelessBehavior.cc
-        Windows/Chrome/FramelessBehavior.h
-        Windows/Chrome/IWindowChrome.h
         Windows/Chrome/WindowTitleBar.cc
         Windows/Chrome/WindowTitleBar.h
         Windows/Chrome/TopBarStart.cc
@@ -197,6 +192,11 @@ if(EMSCRIPTEN)
     )
 else()
     list(APPEND UI_WINDOW_CHROME_SOURCES
+        Windows/Chrome/FramelessWindow.cc
+        Windows/Chrome/FramelessWindow.h
+        Windows/Chrome/FramelessBehavior.cc
+        Windows/Chrome/FramelessBehavior.h
+        Windows/Chrome/IWindowChrome.h
         Windows/Chrome/TopBarLight.cc
         Windows/Chrome/TopBarLight.h
     )
@@ -227,8 +227,10 @@ set(UI_RESOURCE_FILES
         Resources/Resources_videos.qrc
 )
 
-if(NOT EMSCRIPTEN)
-    list(APPEND UI_RESOURCE_FILES Resources/Resources_light_editor.qrc)
+if(EMSCRIPTEN)
+    list(APPEND UI_RESOURCE_FILES Resources/Resources_icons_web.qrc)
+else()
+    list(APPEND UI_RESOURCE_FILES Resources/Resources_icons_desktop.qrc)
 endif()
 
 qt_add_library(ourpaint_ui STATIC
@@ -264,12 +266,28 @@ if(EMSCRIPTEN)
     target_compile_definitions(ourpaint_ui PUBLIC OURPAINT_WASM)
 endif()
 
-qt_add_translations(ourpaint_ui
-        TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_ru.ts"
-                "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_be.ts"
-        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TranslationManager.cc"
+set(translation_manager "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TranslationManager.cc")
+set(translation_catalogs
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_ru.ts"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_be.ts"
+)
+qt_add_lupdate(ourpaint_ui
+        TS_FILES ${translation_catalogs}
+        SOURCES "${translation_manager}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Controls/SketchToolTypes.cc"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Models/ConstructionTreeModel.cc"
+)
+
+include(Localization/PlatformTranslations.cmake)
+set(platform_catalogs)
+foreach(catalog IN LISTS translation_catalogs)
+    get_filename_component(name "${catalog}" NAME)
+    set(filtered "${CMAKE_CURRENT_BINARY_DIR}/Translations/${name}")
+    ourpaint_filter_translations("${translation_manager}" "${catalog}" "${filtered}" "${EMSCRIPTEN}")
+    list(APPEND platform_catalogs "${filtered}")
+endforeach()
+qt_add_lrelease(ourpaint_ui
+        TS_FILES ${platform_catalogs}
         QM_FILES_OUTPUT_VARIABLE OURPAINT_UI_TRANSLATION_QM_FILES
 )
 

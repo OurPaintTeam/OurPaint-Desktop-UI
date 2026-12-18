@@ -161,12 +161,6 @@ void AppUI::WebController::updateSettings(const UI::SettingsChangePayload& chang
     const int intValue = change.value.toInt();
     const double doubleValue = change.value.toDouble();
     switch (change.field) {
-    case UI::SettingsField::DefaultScriptsDirectory:
-        updatedSettings.setDefaultScriptsDirectory(change.value.toString());
-        break;
-    case UI::SettingsField::DefaultProjectsDirectory:
-        updatedSettings.setDefaultProjectsDirectory(change.value.toString());
-        break;
     case UI::SettingsField::Solver:
         valid = intValue >= MINIMUM_SOLVER_VALUE && intValue <= MAXIMUM_SOLVER_VALUE;
         if (valid) {

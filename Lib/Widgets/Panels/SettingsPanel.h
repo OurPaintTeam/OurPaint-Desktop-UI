@@ -37,7 +37,9 @@ namespace UI {
                                        QVBoxLayout *layout);
         QWidget *createGeneralSettingsPage();
         QWidget *createSnapSettingsPage();
+#ifndef OURPAINT_WASM
         void browseForDirectory(SettingsField field, QLabel *pathLabel);
+#endif
         QCheckBox *createFlag(SettingsField field, WidgetName name, TextId text,
                               QWidget *parent, QWidget *dependent = nullptr, bool card = true);
         void commitChange(SettingsField field);
@@ -55,8 +57,10 @@ namespace UI {
 
         SettingsData settingsData_{};
         QLabel *informationTitle_{nullptr};
+#ifndef OURPAINT_WASM
         QLabel *scriptsPathLabel_{nullptr};
         QLabel *projectsPathLabel_{nullptr};
+#endif
         QStackedWidget *settingsPages_{nullptr};
         QWidget *constraintSettings_{nullptr};
         QComboBox *solverCombo_{nullptr};

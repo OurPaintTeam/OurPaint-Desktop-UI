@@ -19,6 +19,7 @@ namespace UI {
 
         ButtonDefinition definitionFor(const ButtonName name) {
             switch (name) {
+#ifndef OURPAINT_WASM
             case ButtonName::MinimizeWindow:
                 return {"ui.button.minimizeWindow", ":/OurPaint/Icons/WindowControls/Minimize.svg",
                         TextId::MinimizeTooltip, u'\u2212'};
@@ -28,6 +29,7 @@ namespace UI {
             case ButtonName::RestoreWindow:
                 return {"ui.button.restoreWindow", ":/OurPaint/Icons/WindowControls/Restore.svg",
                         TextId::RestoreTooltip, u'\u2750'};
+#endif
             case ButtonName::CloseWindow:
                 return {"ui.button.closeWindow", ":/OurPaint/Icons/WindowControls/Close.svg",
                         TextId::CloseTooltip, u'\u00D7'};
@@ -74,13 +76,13 @@ namespace UI {
                 return {"ui.button.start.openDirectory", ":/OurPaint/Icons/StartPage/OpenDirectory.svg",
                         TextId::OpenDirectoryTooltip, u'\u25A3'};
 #endif
+#ifndef OURPAINT_WASM
             case ButtonName::SettingsScriptsDirectory:
                 return {"ui.button.settings.scriptsDirectory", ":/OurPaint/Icons/StartPage/OpenDirectory.svg",
                         TextId::SettingsSelectDirectory, u'\u25A3'};
             case ButtonName::SettingsProjectsDirectory:
                 return {"ui.button.settings.projectsDirectory", ":/OurPaint/Icons/StartPage/OpenDirectory.svg",
                         TextId::SettingsSelectDirectory, u'\u25A3'};
-#ifndef OURPAINT_WASM
             case ButtonName::DeleteDocument:
                 return {"ui.button.document.delete", ":/OurPaint/Icons/StartPage/DeleteDocument.svg",
                         TextId::DeleteDocumentTooltip, u'\u232B'};

@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/OurPaint/Icons">
+        <file alias="FileMenu/Download.svg">Icons/FileMenu/Download.svg</file>
+        <file alias="FileMenu/DownloadAll.svg">Icons/FileMenu/DownloadAll.svg</file>
+    </qresource>
+</RCC>

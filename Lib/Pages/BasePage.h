@@ -7,7 +7,9 @@ class QVBoxLayout;
 class QHBoxLayout;
 
 namespace UI {
+#ifndef OURPAINT_WASM
     class IWindowChrome;
+#endif
     class WindowTitleBar;
     enum class WidgetName;
 
@@ -15,7 +17,9 @@ namespace UI {
         Q_OBJECT
 
     public:
+#ifndef OURPAINT_WASM
         IWindowChrome *windowChrome() const;
+#endif
 
     protected:
         explicit BasePage(WidgetName name, QWidget *parent = nullptr);

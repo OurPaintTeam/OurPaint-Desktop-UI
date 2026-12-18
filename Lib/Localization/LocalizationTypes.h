@@ -12,9 +12,13 @@ namespace UI {
         ProjectSearchPlaceholder,
         RecentProjects,
         InvalidDocumentName,
+
+#ifndef OURPAINT_WASM
         OpenDirectoryTooltip,
+#endif
         OpenProjectTitle,
         ProjectFileFilter,
+#ifndef OURPAINT_WASM
         OpenScriptTitle,
         ScriptFileFilter,
         DeleteDocumentTooltip,
@@ -29,6 +33,7 @@ namespace UI {
         DocumentSaveFailed,
         SaveDocumentPathLabel,
         InvalidSaveDocumentPath,
+#endif
         ParameterTitle,
         ParameterApply,
         ParameterCancel,
@@ -38,9 +43,11 @@ namespace UI {
         ConfirmNo,
         EmptyDocumentList,
         NoMatchingProjects,
+#ifndef OURPAINT_WASM
         MinimizeTooltip,
         MaximizeTooltip,
         RestoreTooltip,
+#endif
         CloseTooltip,
         EditorFileTooltip,
         EditorUndoTooltip,
@@ -54,7 +61,9 @@ namespace UI {
         ReturnToMainTooltip,
 #endif
         TabRename,
+#ifndef OURPAINT_WASM
         TabDelete,
+#endif
         TabClose,
         TabCloseOthers,
         TabCloseLeft,
@@ -78,8 +87,10 @@ namespace UI {
         SettingsThemeMain,
         SettingsThemeDark,
         SettingsThemeLight,
+#ifndef OURPAINT_WASM
         SettingsDefaultScriptsDirectory,
         SettingsDefaultProjectsDirectory,
+#endif
         SettingsGrid,
         SettingsSnap,
         SettingsGridStep,
@@ -96,14 +107,17 @@ namespace UI {
         SettingsQuadrants,
         SettingsHorizontal,
         SettingsVertical,
+#ifndef OURPAINT_WASM
         SettingsSelectDirectory,
+#endif
         FileOpen,
         FileCreate,
         FileExport,
+#ifndef OURPAINT_WASM
         FileScript,
         FileSave,
         FileSaveAll,
-#ifdef OURPAINT_WASM
+#else
         FileDownload,
         FileDownloadAll,
         DownloadDocumentPrompt,
@@ -119,17 +133,21 @@ namespace UI {
         NotificationToolSelected,
         NotificationDocumentOpened,
         NotificationDocumentCreated,
+#ifndef OURPAINT_WASM
         NotificationDocumentRemoved,
+#endif
         NotificationDocumentRenamed,
         NotificationDocumentClosed,
         NotificationUndoRequested,
         NotificationRedoRequested,
+#ifndef OURPAINT_WASM
         FileAssociationTitle,
         FileAssociationPrompt,
         FileAssociationDontAskAgain,
         FileAssociationRegister,
         FileAssociationNotNow,
         FileAssociationFailed
+#endif
     };
 
     enum class UiLanguage {

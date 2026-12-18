@@ -44,8 +44,10 @@ namespace UI {
         NoMatchingProjects,
         DocumentFile,
         DocumentFileName,
+#ifndef OURPAINT_WASM
         DocumentFileNameInput,
         DocumentFilePath,
+#endif
         PageMainWidget,
         StatisticsPanel,
         DocumentTabs,
@@ -90,6 +92,7 @@ namespace UI {
         SettingsSnapPage,
         SettingsCategoriesScrollBar,
         SettingsInformationScrollBar,
+#ifndef OURPAINT_WASM
         SettingsScriptsDirectoryTitle,
         SettingsProjectsDirectoryTitle,
         SettingsScriptsDirectoryCard,
@@ -98,6 +101,7 @@ namespace UI {
         SettingsProjectsPathLabel,
         SettingsScriptsDirectoryButton,
         SettingsProjectsDirectoryButton,
+#endif
         SettingsNotificationsCheckBox,
         SettingsHideConstraintRenderingCheckBox,
         SettingsSolverLabel,
@@ -132,11 +136,14 @@ namespace UI {
         SettingsQuadrantsCheckBox,
         SettingsHorizontalCheckBox,
         SettingsVerticalCheckBox,
+#ifndef OURPAINT_WASM
         DocumentDeleteConfirmationPanel,
+#endif
 #ifdef OURPAINT_WASM
         DownloadConfirmationPanel,
         DownloadConfirmationPrompt,
 #endif
+#ifndef OURPAINT_WASM
         DocumentSaveConfirmationPrompt,
         DocumentSavePathPanel,
         UnsavedChangesPanel,
@@ -150,6 +157,7 @@ namespace UI {
         DocumentSavePathInput,
         DocumentSavePathDirectoryButton,
         DocumentSavePathError,
+#endif
         ConstraintToolTipPanel,
         ConstraintToolTipPreview,
         ConstraintToolTipContent,

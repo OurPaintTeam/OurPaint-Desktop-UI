@@ -1,5 +1,6 @@
 #include "SettingsData.h"
 
+#ifndef OURPAINT_WASM
 QString UI::SettingsData::defaultScriptsDirectory() const {
     return defaultScriptsDirectory_;
 }
@@ -16,6 +17,7 @@ void UI::SettingsData::setDefaultProjectsDirectory(const QString& path) {
     defaultProjectsDirectory_ = path;
 }
 
+#endif
 bool UI::SettingsData::notificationsEnabled() const {
     return notificationsEnabled_;
 }
@@ -242,10 +244,12 @@ bool UI::SettingsData::setFlag(const SettingsField field, const bool value) {
 
 QVariant UI::SettingsData::value(const SettingsField field) const {
     switch (field) {
+#ifndef OURPAINT_WASM
     case SettingsField::DefaultScriptsDirectory:
         return defaultScriptsDirectory_;
     case SettingsField::DefaultProjectsDirectory:
         return defaultProjectsDirectory_;
+#endif
     case SettingsField::NotificationsEnabled:
         return notificationsEnabled_;
     case SettingsField::HideConstraintRendering:

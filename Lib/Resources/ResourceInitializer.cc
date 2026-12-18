@@ -7,8 +7,10 @@
 // Q_INIT_RESOURCE must resolve the generated symbols in the global namespace.
 static void registerResources() {
     Q_INIT_RESOURCE(Resources_icons);
-#ifndef OURPAINT_WASM
-    Q_INIT_RESOURCE(Resources_light_editor);
+#ifdef OURPAINT_WASM
+    Q_INIT_RESOURCE(Resources_icons_web);
+#else
+    Q_INIT_RESOURCE(Resources_icons_desktop);
 #endif
     Q_INIT_RESOURCE(Resources_videos);
     Q_INIT_RESOURCE(Resources_fonts);

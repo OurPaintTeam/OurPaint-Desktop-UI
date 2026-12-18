@@ -1,3 +1,4 @@
+#include <Actions/ActionCatalog.h>
 #include <Actions/ActionSystem.h>
 #include <Resources/ResourceInitializer.h>
 #include <Widgets/ToolOverflowPanel.h>
@@ -50,6 +51,7 @@
 #include <QTemporaryDir>
 #include <QToolButton>
 #include <QTimer>
+#include <QTranslator>
 #include <QWindow>
 #include <QtTest>
 
@@ -102,6 +104,53 @@ class UiTests final : public QObject {
     Q_OBJECT
 
 private slots:
+    void platformSpecificAssetsAndActions() {
+        UI::initializeResources();
+#ifdef OURPAINT_WASM
+        constexpr bool isWeb = true;
+#else
+        constexpr bool isWeb = false;
+#endif
+        const auto hasIcon = [](const char *name) {
+            return QFile::exists(QStringLiteral(":/OurPaint/Icons/") + QString::fromLatin1(name));
+        };
+        QVERIFY(hasIcon("WindowControls/Close.svg"));  // Settings and other panels still close.
+        QVERIFY(hasIcon("FileMenu/FileOpen.svg"));
+        QCOMPARE(hasIcon("FileMenu/Download.svg"), isWeb);
+        QCOMPARE(hasIcon("FileMenu/DownloadAll.svg"), isWeb);
+        QCOMPARE(hasIcon("FileMenu/Save.svg"), !isWeb);
+        QCOMPARE(hasIcon("FileMenu/SaveAll.svg"), !isWeb);
+        QCOMPARE(hasIcon("FileMenu/Script.svg"), !isWeb);
+        QCOMPARE(hasIcon("LightEditor/Home.svg"), !isWeb);
+        QCOMPARE(hasIcon("WindowControls/Minimize.svg"), !isWeb);
+        QCOMPARE(hasIcon("WindowControls/Maximize.svg"), !isWeb);
+        QCOMPARE(hasIcon("WindowControls/Restore.svg"), !isWeb);
+        QCOMPARE(hasIcon("StartPage/EditDocument.svg"), !isWeb);
+        QCOMPARE(hasIcon("StartPage/DeleteDocument.svg"), !isWeb);
+
+        const auto hasAction = [](const char *name) {
+            const auto definitions = UI::actionDefinitions();
+            return std::any_of(definitions.begin(), definitions.end(), [name](const auto& action) {
+                return QByteArray(action.objectName) == name;
+            });
+        };
+        QCOMPARE(hasAction("ui.action.script.open"), !isWeb);
+        QCOMPARE(hasAction("ui.action.document.detach"), !isWeb);
+        QCOMPARE(hasAction("ui.action.document.delete"), !isWeb);
+        QCOMPARE(hasAction("ui.action.document.save"), !isWeb);
+        QCOMPARE(hasAction("ui.action.document.download"), isWeb);
+
+        for (const auto *language : {"ru", "be"}) {
+            QTranslator catalog;
+            QVERIFY(catalog.load(QStringLiteral(":/OurPaint/Translations/OurPaint_%1.qm")
+                                     .arg(QString::fromLatin1(language))));
+            QVERIFY(!catalog.translate("UI", "Close").isEmpty());
+            QCOMPARE(!catalog.translate("UI", "Save all").isEmpty(), !isWeb);
+            QCOMPARE(!catalog.translate("UI", "Download all").isEmpty(), isWeb);
+            QCOMPARE(!catalog.translate("UI", "OurPaint Light Editor").isEmpty(), !isWeb);
+        }
+    }
+
     void renderHostOwnsAndReplacesRenderWindows() {
         UI::RenderHostWidget renderHost;
         QPointer<QWindow> first = new QWindow;
@@ -681,10 +730,12 @@ private slots:
         capture(window, QStringLiteral("Editor"));
         auto *settings = window.findChild<UI::SettingsPanel *>();
         QVERIFY(settings);
+#ifndef OURPAINT_WASM
         auto demoSettings = settings->getSettings();
         demoSettings.setDefaultProjectsDirectory(QStringLiteral("Projects"));
         demoSettings.setDefaultScriptsDirectory(QStringLiteral("Projects/Scripts"));
         settings->setSettings(demoSettings);
+#endif
         settings->show();
         capture(*settings, QStringLiteral("Settings"));
         auto *snap = settings->findChild<QPushButton *>(UI::objectNameFor(UI::WidgetName::SettingsSnapCategoryButton));
@@ -992,7 +1043,7 @@ private slots:
                                           firstTab->nameButton()->rect().center()));
         QApplication::sendEvent(firstTab->nameButton(), &contextMenu);
         QVERIFY(menuSeen);
-        QVERIFY(!actions.contains(UI::TranslationManager::translatedText(UI::TextId::TabDelete)));
+        QVERIFY(!actions.contains(QCoreApplication::translate("UI", "Delete tab")));
         QVERIFY(actions.contains(UI::TranslationManager::translatedText(UI::TextId::TabClose)));
 #else
         // Confirming delete requests controller removal; the UI removes the tab after that response.
@@ -1399,8 +1450,12 @@ private slots:
             QCOMPARE(&colors, &UI::AppTheme::currentPalette());
             QCOMPARE(QApplication::palette().color(QPalette::Button), colors.surface);
             QTRY_COMPARE(button.palette().color(QPalette::Button), colors.surface);
-            for (auto name : {UI::ButtonName::MinimizeWindow, UI::ButtonName::MaximizeWindow,
-                              UI::ButtonName::RestoreWindow, UI::ButtonName::CloseWindow}) {
+            for (auto name : {
+#ifndef OURPAINT_WASM
+                     UI::ButtonName::MinimizeWindow, UI::ButtonName::MaximizeWindow,
+                     UI::ButtonName::RestoreWindow,
+#endif
+                     UI::ButtonName::CloseWindow}) {
                 button.setButtonName(name);
                 button.setAttribute(Qt::WA_UnderMouse, false);
                 const QPixmap rendered = button.grab();

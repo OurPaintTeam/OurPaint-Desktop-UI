@@ -84,7 +84,9 @@ namespace {
 UI::ConstructionTreePanel::ConstructionTreePanel(QWidget *parent)
     : BaseFramelessPanel(TextId::EditorConstructionTreeTooltip, parent) {
     setWidgetName(*this, WidgetName::ConstructionTreePanel);
+#ifndef OURPAINT_WASM
     setResizeEnabled(false);
+#endif
     setFixedSize(Metrics::CONSTRUCTION_TREE_PANEL_WIDTH, Metrics::CONSTRUCTION_TREE_PANEL_HEIGHT);
 
     treeView_ = new QTreeView(this);

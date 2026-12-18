@@ -1,0 +1,14 @@
+<RCC>
+    <qresource prefix="/OurPaint/Icons">
+        <file alias="WindowControls/Minimize.svg">Icons/WindowControls/Minimize.svg</file>
+        <file alias="WindowControls/Maximize.svg">Icons/WindowControls/Maximize.svg</file>
+        <file alias="WindowControls/Restore.svg">Icons/WindowControls/Restore.svg</file>
+        <file alias="Logo/Logo.ico">Icons/Logo/Logo.ico</file>
+        <file alias="FileMenu/Save.svg">Icons/FileMenu/Save.svg</file>
+        <file alias="FileMenu/SaveAll.svg">Icons/FileMenu/SaveAll.svg</file>
+        <file alias="FileMenu/Script.svg">Icons/FileMenu/Script.svg</file>
+        <file alias="StartPage/DeleteDocument.svg">Icons/StartPage/DeleteDocument.svg</file>
+        <file alias="StartPage/EditDocument.svg">Icons/StartPage/EditDocument.svg</file>
+        <file alias="LightEditor/Home.svg">Icons/LightEditor/Home.svg</file>
+    </qresource>
+</RCC>

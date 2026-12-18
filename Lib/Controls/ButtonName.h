@@ -5,9 +5,11 @@
 
 namespace UI {
     enum class ButtonName {
+#ifndef OURPAINT_WASM
         MinimizeWindow,
         MaximizeWindow,
         RestoreWindow,
+#endif
         CloseWindow,
         EditorLogo,
         EditorFile,
@@ -23,9 +25,10 @@ namespace UI {
 #endif
         CreateDocument,
         OpenDirectory,
+
+#ifndef OURPAINT_WASM
         SettingsScriptsDirectory,
         SettingsProjectsDirectory,
-#ifndef OURPAINT_WASM
         DeleteDocument,
         EditDocument,
 #endif

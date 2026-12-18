@@ -13,7 +13,9 @@
 namespace UI {
     enum class ActionId {
         OpenDocumentFile,
+#ifndef OURPAINT_WASM
         OpenScriptFile,
+#endif
         OpenFileMenu,
         OpenAboutMenu,
         CreateDocument,
@@ -76,7 +78,11 @@ namespace UI {
 
     struct SettingsChangePayload {
         SettingsCategory category{SettingsCategory::General};
+#ifdef OURPAINT_WASM
+        SettingsField field{SettingsField::NotificationsEnabled};
+#else
         SettingsField field{SettingsField::DefaultProjectsDirectory};
+#endif
         QVariant value;
     };
 

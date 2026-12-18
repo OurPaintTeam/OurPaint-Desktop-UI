@@ -11,7 +11,9 @@
 
 #include <QCloseEvent>
 #ifndef OURPAINT_WASM
+#ifndef OURPAINT_WASM
 #include <QDir>
+#endif
 #endif
 #include <QFileDialog>
 #ifdef OURPAINT_WASM
@@ -19,7 +21,9 @@
 #endif
 #include <QOpenGLWindow>
 #ifndef OURPAINT_WASM
+#ifndef OURPAINT_WASM
 #include <QStandardPaths>
+#endif
 #endif
 #include <QMoveEvent>
 #include <QResizeEvent>

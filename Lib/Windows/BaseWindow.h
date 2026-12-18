@@ -1,7 +1,11 @@
 #ifndef OURPAINT_UI_BASEWINDOW_H
 #define OURPAINT_UI_BASEWINDOW_H
 
+#ifdef OURPAINT_WASM
+#include <QMainWindow>
+#else
 #include "Chrome/FramelessWindow.h"
+#endif
 
 #include <QPointer>
 
@@ -18,7 +22,11 @@ namespace UI {
     enum class WidgetName;
     enum class TextId;
 
+#ifdef OURPAINT_WASM
+    class BaseWindow : public QMainWindow {
+#else
     class BaseWindow : public FramelessWindow {
+#endif
         Q_OBJECT
 
     public:
@@ -37,8 +45,8 @@ namespace UI {
                             std::function<void()> finished = {});
         void animateWindowOpacity(qreal targetOpacity, std::function<void()> finished = {});
         bool isPageCurrent(const BasePage *page) const;
-        IWindowChrome *windowChrome() const override;
 #ifndef OURPAINT_WASM
+        IWindowChrome *windowChrome() const override;
         void dragEnterEvent(QDragEnterEvent *event) override;
         void dragMoveEvent(QDragMoveEvent *event) override;
         void dropEvent(QDropEvent *event) override;

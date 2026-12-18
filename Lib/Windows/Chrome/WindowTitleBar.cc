@@ -1,16 +1,24 @@
 #include "WindowTitleBar.h"
 
 #include "../../Appearance/Metrics.h"
+#ifndef OURPAINT_WASM
 #include "../../Controls/ToolButton.h"
+#endif
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
 #include "../../Localization/TranslationManager.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
+#ifndef OURPAINT_WASM
 #include <QMouseEvent>
+#endif
 
-UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent), maximizeButton_(nullptr) {
+UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent)
+#ifndef OURPAINT_WASM
+    , maximizeButton_(nullptr)
+#endif
+{
     setWidgetName(*this, WidgetName::WindowTitleBar);
     setFixedHeight(Metrics::TITLE_BAR_HEIGHT);
     setAutoFillBackground(false);
@@ -115,6 +123,7 @@ void UI::WindowTitleBar::setTitleText(const QString& title) {
     title_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 }
 
+#ifndef OURPAINT_WASM
 UI::IWindowChrome::HitTest UI::WindowTitleBar::hitTest(const QPoint& posInWindow) const {
     const QPoint local = mapFrom(window(), posInWindow);
     if (!rect().contains(local)) {
@@ -173,6 +182,7 @@ void UI::WindowTitleBar::mouseDoubleClickEvent(QMouseEvent *event) {
     QWidget::mouseDoubleClickEvent(event);
 }
 
+#endif
 void UI::WindowTitleBar::showEvent(QShowEvent *event) {
     QWidget::showEvent(event);
     auto *host = window();
@@ -184,6 +194,8 @@ void UI::WindowTitleBar::showEvent(QShowEvent *event) {
 
 void UI::WindowTitleBar::hideEvent(QHideEvent *event) {
     disconnect(titleConnection_);
+#ifndef OURPAINT_WASM
     setMaximizeHovered(false);
+#endif
     QWidget::hideEvent(event);
 }
