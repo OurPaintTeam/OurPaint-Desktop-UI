@@ -112,11 +112,7 @@ void UI::ActionSystem::createActions(const Scope scope) {
     }
     for (const auto& definition : actionDefinitions()) {
         const auto id = definition.id;
-#ifdef OURPAINT_WASM
-        if (id == ActionId::SaveDocument || id == ActionId::SaveAllDocuments) {
-            continue;
-        }
-#else
+#ifndef OURPAINT_WASM
         if (id == ActionId::DownloadDocument || id == ActionId::DownloadAllDocuments) {
             continue;
         }

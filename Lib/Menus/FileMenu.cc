@@ -84,12 +84,12 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget *parent)
     addAction(actionSystem.action(ActionId::OpenExportMenu));
     addAction(actionSystem.action(ActionId::OpenScriptFile));
     addSeparator();
-#ifdef OURPAINT_WASM
-    addAction(actionSystem.action(ActionId::DownloadDocument));
-    addAction(actionSystem.action(ActionId::DownloadAllDocuments));
-#else
     addAction(actionSystem.action(ActionId::SaveDocument));
     addAction(actionSystem.action(ActionId::SaveAllDocuments));
+#ifdef OURPAINT_WASM
+    addSeparator();
+    addAction(actionSystem.action(ActionId::DownloadDocument));
+    addAction(actionSystem.action(ActionId::DownloadAllDocuments));
 #endif
 
     recentFilesTimer_.setSingleShot(true);

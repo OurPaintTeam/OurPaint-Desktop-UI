@@ -115,9 +115,9 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
         {ActionId::OpenRecentFilesMenu, "ui.action.document.recentFiles", TextId::FileRecentFiles,
          std::nullopt},
         {ActionId::DownloadDocument, "ui.action.document.download", TextId::FileDownload,
-         std::nullopt, QKeySequence::UnknownKey, "Ctrl+S"},
+         std::nullopt, QKeySequence::UnknownKey, "Ctrl+Alt+D"},
         {ActionId::DownloadAllDocuments, "ui.action.document.downloadAll", TextId::FileDownloadAll,
-         std::nullopt, QKeySequence::UnknownKey, "Ctrl+Shift+S"}
+         std::nullopt, QKeySequence::UnknownKey, "Ctrl+Alt+Shift+D"}
     };
     static_assert(std::size(DEFINITIONS) == static_cast<std::size_t>(ActionId::DownloadAllDocuments) + 1);
     static_assert([] {

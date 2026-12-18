@@ -64,6 +64,10 @@ void UI::LightEditorWindow::setDocumentActionVisible(const ActionId actionId,
     actions_->setVisible(actionId, visible);
 }
 
+bool UI::LightEditorWindow::acceptsProjectFileDrops() const {
+    return false;
+}
+
 void UI::LightEditorWindow::closeEvent(QCloseEvent *event) {
     if (!closeApproved_) {
         event->ignore();

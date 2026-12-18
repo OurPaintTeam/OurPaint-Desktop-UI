@@ -33,6 +33,7 @@ namespace UI {
 
     protected:
         void closeEvent(QCloseEvent *event) override;
+        bool acceptsProjectFileDrops() const override;
 
     private:
         DocumentID documentId_{0};

@@ -201,7 +201,8 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
 #ifdef OURPAINT_WASM
     static_cast<void>(suggestedPath);
     static_cast<void>(validationError);
-    return showDownloadDialog(document);
+    static_cast<void>(document);
+    return false;
 #else
     if (document.id == 0 || activateExistingModal()) {
         return false;

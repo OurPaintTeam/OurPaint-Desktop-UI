@@ -33,6 +33,7 @@ namespace UI {
         void animateWindowOpacity(qreal targetOpacity, std::function<void()> finished = {});
         bool isPageCurrent(const BasePage *page) const;
         IWindowChrome *windowChrome() const override;
+        virtual bool acceptsProjectFileDrops() const;
         void dragEnterEvent(QDragEnterEvent *event) override;
         void dragMoveEvent(QDragMoveEvent *event) override;
         void dropEvent(QDropEvent *event) override;

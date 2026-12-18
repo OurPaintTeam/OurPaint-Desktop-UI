@@ -265,15 +265,31 @@ UI::IWindowChrome *UI::BaseWindow::windowChrome() const {
     return page ? page->windowChrome() : nullptr;
 }
 
+bool UI::BaseWindow::acceptsProjectFileDrops() const {
+    return true;
+}
+
 void UI::BaseWindow::dragEnterEvent(QDragEnterEvent *event) {
+    if (!acceptsProjectFileDrops()) {
+        event->ignore();
+        return;
+    }
     acceptProjectFileDrag(event);
 }
 
 void UI::BaseWindow::dragMoveEvent(QDragMoveEvent *event) {
+    if (!acceptsProjectFileDrops()) {
+        event->ignore();
+        return;
+    }
     acceptProjectFileDrag(event);
 }
 
 void UI::BaseWindow::dropEvent(QDropEvent *event) {
+    if (!acceptsProjectFileDrops()) {
+        event->ignore();
+        return;
+    }
     const auto paths = projectFiles(event->mimeData());
     if (!(event->possibleActions() & Qt::CopyAction) || paths.isEmpty()) {
         event->ignore();

@@ -547,12 +547,21 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
         }
         return;
     case UI::ActionId::SaveDocument: {
-        const auto document = findDocument(activeDocumentId_);
+        UI::DocumentID documentId = activeDocumentId_;
+        if (const auto *requestedDocumentId = std::get_if<UI::DocumentID>(&request.payload)) {
+            documentId = *requestedDocumentId;
+        }
+        const auto document = findDocument(documentId);
         if (document != documents_.cend()) {
-            uiManager_.showSavePathDialog(*document, document->path);
+            persistDocument(*document);
         }
         return;
     }
+    case UI::ActionId::SaveAllDocuments:
+        for (const UI::DocumentInfo& document : std::as_const(documents_)) {
+            persistDocument(document);
+        }
+        return;
     case UI::ActionId::DownloadDocument: {
         UI::DocumentID documentId = activeDocumentId_;
         if (const auto *path = std::get_if<QString>(&request.payload)) {
@@ -615,6 +624,7 @@ void AppUI::WebController::refreshStartPageDocuments() {
     }
     uiManager_.setStartPageDocuments(documentFiles);
     uiManager_.setRecentFiles(recentFilePaths_);
+    uiManager_.setActionEnabled(UI::ActionId::SaveAllDocuments, !documents_.isEmpty());
     uiManager_.setActionEnabled(UI::ActionId::DownloadAllDocuments, !documents_.isEmpty());
 }
 
