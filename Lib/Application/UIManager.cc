@@ -13,8 +13,6 @@ UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
     connect(mainWindow_.get(), &MainWindow::actionRequested,
             this, &UIManager::actionRequested);
-    connect(mainWindow_.get(), &MainWindow::documentFileOpened,
-            this, &UIManager::documentFileOpened);
     connect(mainWindow_.get(), &MainWindow::recentFilesHovered,
             this, &UIManager::recentFilesHovered);
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
@@ -375,10 +373,6 @@ UI::LightEditorWindow *UI::UIManager::ensureLightEditorWindow(const DocumentInfo
         connect(window, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
             mainWindow_->dispatchAction({ActionId::OpenDocumentFile, path});
         });
-#ifdef OURPAINT_WASM
-        connect(window, &BaseWindow::documentFileDropped, this,
-                &UIManager::documentFileOpened);
-#endif
         connect(window, &LightEditorWindow::actionRequested, this,
                 [this, documentId](ActionRequest request) {
                     if ((request.id == ActionId::OpenDocumentFile ||

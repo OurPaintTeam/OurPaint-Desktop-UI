@@ -15,6 +15,7 @@
 #include <QStringList>
 
 #ifdef OURPAINT_WASM
+#include <QByteArray>
 #include <QTemporaryDir>
 #endif
 
@@ -80,7 +81,6 @@ namespace UI {
 
     signals:
         void actionRequested(UI::ActionRequest request);
-        void documentFileOpened(const QString& fileName, const QByteArray& contents);
         void recentFilesHovered();
         void startPageShown();
         void activeDocumentChanged(UI::DocumentID documentId);
@@ -91,6 +91,9 @@ namespace UI {
     private:
         void positionNotification();
         void routeAction(const ActionRequest& request);
+#ifdef OURPAINT_WASM
+        QString createTemporaryFileCopy(const QString& fileName, const QByteArray& contents);
+#endif
         void presentEditorPage();
         void revealEditorPage();
         void updateNotificationPresentationReadiness();
@@ -99,7 +102,7 @@ namespace UI {
         QString projectsDirectory_;
         QString scriptsDirectory_;
 #ifdef OURPAINT_WASM
-        QTemporaryDir importedScriptsDirectory_;
+        QTemporaryDir importedFilesDirectory_;
 #endif
 
         StartPage *startPage_{nullptr};

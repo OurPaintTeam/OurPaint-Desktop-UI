@@ -3,9 +3,11 @@
 #include "../Render/ViewportWindow.h"
 
 #include <Appearance/AppTheme.h>
+#include <Diagnostics/ApplicationLogger.h>
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QFile>
 #include <QFileInfo>
 #include <QWindow>
 
@@ -163,8 +165,6 @@ AppUI::WebController::WebController() : QObject(nullptr), uiManager_() {
     WEB_CONTROLLER = this;
     connect(&uiManager_, &UI::UIManager::actionRequested,
             this, &WebController::handleActionRequest);
-    connect(&uiManager_, &UI::UIManager::documentFileOpened,
-            this, &WebController::handleDocumentFileOpened);
     connect(&uiManager_, &UI::UIManager::documentDownloadConfirmed,
             this, &WebController::handleDownloadConfirmed);
     connect(&uiManager_, &UI::UIManager::recentFilesHovered, this, [this]() {
@@ -469,7 +469,22 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
             });
             if (document != documents_.cend()) {
                 openDocument(document->id);
+                return;
             }
+
+            QFile file(*path);
+            if (!file.open(QIODevice::ReadOnly)) {
+                UI::ApplicationLogger::write(UI::LogLevel::Warning, UI::LogCategory::Documents,
+                                             this, QStringLiteral("Could not open the selected project file."));
+                return;
+            }
+            const QByteArray contents = file.readAll();
+            if (file.error() != QFile::NoError) {
+                UI::ApplicationLogger::write(UI::LogLevel::Warning, UI::LogCategory::Documents,
+                                             this, QStringLiteral("Could not read the selected project file."));
+                return;
+            }
+            importDocument(QFileInfo(*path).fileName(), contents);
         }
         return;
     case UI::ActionId::CreateDocument:
@@ -601,11 +616,6 @@ void AppUI::WebController::refreshStartPageDocuments() {
     uiManager_.setStartPageDocuments(documentFiles);
     uiManager_.setRecentFiles(recentFilePaths_);
     uiManager_.setActionEnabled(UI::ActionId::DownloadAllDocuments, !documents_.isEmpty());
-}
-
-void AppUI::WebController::handleDocumentFileOpened(const QString& fileName,
-                                                    const QByteArray& contents) {
-    importDocument(fileName, contents);
 }
 
 void AppUI::WebController::handleDownloadConfirmed(const UI::DocumentID documentId) {

@@ -3,7 +3,6 @@
 
 #include "Chrome/FramelessWindow.h"
 
-#include <QByteArray>
 #include <QPointer>
 
 #include <functional>
@@ -25,7 +24,6 @@ namespace UI {
 
     signals:
         void projectFileDropped(const QString& path);
-        void documentFileDropped(const QString& fileName, const QByteArray& contents);
 
     protected:
         BaseWindow(WidgetName name, TextId title, QWidget *parent);

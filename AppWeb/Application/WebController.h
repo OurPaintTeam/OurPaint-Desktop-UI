@@ -48,7 +48,6 @@ namespace AppUI {
         void handleActionRequest(const UI::ActionRequest& request);
         void handleActiveDocumentChanged(UI::DocumentID documentId);
         void handleSavePathSelected(UI::DocumentID documentId, const QString& fullPath);
-        void handleDocumentFileOpened(const QString& fileName, const QByteArray& contents);
         void handleDownloadConfirmed(UI::DocumentID documentId);
         void downloadDocument(UI::DocumentID documentId);
         void downloadAllDocuments();

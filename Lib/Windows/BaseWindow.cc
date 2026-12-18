@@ -1,7 +1,6 @@
 #include "BaseWindow.h"
 
 #include "../Appearance/Metrics.h"
-#include "../Diagnostics/ApplicationLogger.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/TranslationManager.h"
 #include "../Pages/BasePage.h"
@@ -10,8 +9,6 @@
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
-#include <QFile>
-#include <QFileInfo>
 #include <QEasingCurve>
 #include <QLayout>
 #include <QMimeData>
@@ -286,23 +283,7 @@ void UI::BaseWindow::dropEvent(QDropEvent *event) {
     event->accept();
     const QPointer<BaseWindow> guard(this);
     for (const auto& path : paths) {
-#ifdef OURPAINT_WASM
-        QFile file(path);
-        if (file.open(QIODevice::ReadOnly)) {
-            const QByteArray contents = file.readAll();
-            if (file.error() == QFile::NoError) {
-                emit documentFileDropped(QFileInfo(path).fileName(), contents);
-            } else {
-                ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
-                                         QStringLiteral("Could not read a dropped project file."));
-            }
-        } else {
-            ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
-                                     QStringLiteral("Could not open a dropped project file."));
-        }
-#else
         emit projectFileDropped(path);
-#endif
         if (!guard) {
             return;
         }

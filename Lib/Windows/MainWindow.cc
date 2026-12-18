@@ -43,10 +43,6 @@ UI::MainWindow::MainWindow(QWidget *parent)
     connect(actions_, &ActionSystem::actionRequested, this, &MainWindow::routeAction);
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
     connect(editorPage_, &EditorPage::recentFilesHovered, this, &MainWindow::recentFilesHovered);
-    connect(this, &BaseWindow::documentFileDropped, this,
-            [this](const QString& fileName, const QByteArray& contents) {
-        emit documentFileOpened(fileName, contents);
-    });
     connect(editorPage_, &EditorPage::documentTabsEmpty, this, &MainWindow::showStartPage);
     editorRevealTimeout_.setSingleShot(true);
     connect(&editorRevealTimeout_, &QTimer::timeout, this, [this]() {
@@ -113,49 +109,56 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
                                      QStringLiteral("Could not read the selected %1 file.").arg(fileType));
             return;
         }
-        const QString fileName = QFileInfo(selectedPath).fileName();
-        if (project) {
-            emit documentFileOpened(fileName, contents);
-        } else {
-            if (!importedScriptsDirectory_.isValid() || fileName.isEmpty() ||
-                fileName == QStringLiteral(".") || fileName == QStringLiteral("..") ||
-                fileName.contains(QChar::Null) || fileName.contains(QLatin1Char('/')) ||
-                fileName.contains(QLatin1Char('\\'))) {
-                ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
-                                         QStringLiteral("Could not prepare the selected script file."));
-                return;
-            }
-
-            const QString scriptDirectory = QDir(importedScriptsDirectory_.path())
-                .filePath(QUuid::createUuid().toString(QUuid::WithoutBraces));
-            if (!QDir().mkpath(scriptDirectory)) {
-                ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
-                                         QStringLiteral("Could not prepare the selected script file."));
-                return;
-            }
-
-            const QString scriptPath = QDir(scriptDirectory).filePath(fileName);
-            QFile scriptCopy(scriptPath);
-            if (!scriptCopy.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
-                ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
-                                         QStringLiteral("Could not store the selected script file."));
-                return;
-            }
-            if (scriptCopy.write(contents) != contents.size() || !scriptCopy.flush()) {
-                scriptCopy.close();
-                QFile::remove(scriptPath);
-                ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
-                                         QStringLiteral("Could not store the selected script file."));
-                return;
-            }
-            scriptCopy.close();
-            emit actionRequested({request.id, scriptPath});
+        const QString filePath = createTemporaryFileCopy(QFileInfo(selectedPath).fileName(), contents);
+        if (filePath.isEmpty()) {
+            return;
         }
+        emit actionRequested({request.id, filePath});
         return;
 #endif
         emit actionRequested({request.id, selectedPath});
     }
 }
+
+#ifdef OURPAINT_WASM
+QString UI::MainWindow::createTemporaryFileCopy(const QString& fileName,
+                                               const QByteArray& contents) {
+    if (!importedFilesDirectory_.isValid() || fileName.isEmpty() ||
+        fileName == QStringLiteral(".") || fileName == QStringLiteral("..") ||
+        fileName.contains(QChar::Null) || fileName.contains(QLatin1Char('/')) ||
+        fileName.contains(QLatin1Char('\\'))) {
+        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
+                                 QStringLiteral("Could not prepare the selected file."));
+        return {};
+    }
+
+    const QString fileDirectory = QDir(importedFilesDirectory_.path())
+        .filePath(QUuid::createUuid().toString(QUuid::WithoutBraces));
+    if (!QDir().mkpath(fileDirectory)) {
+        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
+                                 QStringLiteral("Could not prepare the selected file."));
+        return {};
+    }
+
+    const QString filePath = QDir(fileDirectory).filePath(fileName);
+    QFile fileCopy(filePath);
+    if (!fileCopy.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
+                                 QStringLiteral("Could not store the selected file."));
+        return {};
+    }
+    if (fileCopy.write(contents) != contents.size() || !fileCopy.flush()) {
+        fileCopy.close();
+        QFile::remove(filePath);
+        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
+                                 QStringLiteral("Could not store the selected file."));
+        return {};
+    }
+
+    fileCopy.close();
+    return filePath;
+}
+#endif
 
 void UI::MainWindow::showStartPage() {
     editorRevealPending_ = false;

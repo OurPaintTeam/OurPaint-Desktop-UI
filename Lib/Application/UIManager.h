@@ -11,7 +11,6 @@
 #include "../Widgets/NotificationSeverity.h"
 
 #include <QHash>
-#include <QByteArray>
 #include <QObject>
 #include <QPointer>
 #include <QStringList>
@@ -88,7 +87,6 @@ namespace UI {
 
     signals:
         void actionRequested(UI::ActionRequest request);
-        void documentFileOpened(const QString& fileName, const QByteArray& contents);
         void recentFilesHovered();
         void documentDownloadConfirmed(UI::DocumentID documentId);
         void savePathSelected(UI::DocumentID documentId, const QString& fullPath);
