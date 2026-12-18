@@ -89,9 +89,6 @@ namespace UI {
     signals:
         void actionRequested(UI::ActionRequest request);
         void documentFileOpened(const QString& fileName, const QByteArray& contents);
-#ifdef OURPAINT_WASM
-        void scriptFileOpened(const QString& fileName, const QByteArray& contents);
-#endif
         void recentFilesHovered();
         void documentDownloadConfirmed(UI::DocumentID documentId);
         void savePathSelected(UI::DocumentID documentId, const QString& fullPath);

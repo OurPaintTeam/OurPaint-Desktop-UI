@@ -14,6 +14,10 @@
 #include <QTimer>
 #include <QStringList>
 
+#ifdef OURPAINT_WASM
+#include <QTemporaryDir>
+#endif
+
 class QCloseEvent;
 class QMoveEvent;
 class QResizeEvent;
@@ -77,9 +81,6 @@ namespace UI {
     signals:
         void actionRequested(UI::ActionRequest request);
         void documentFileOpened(const QString& fileName, const QByteArray& contents);
-#ifdef OURPAINT_WASM
-        void scriptFileOpened(const QString& fileName, const QByteArray& contents);
-#endif
         void recentFilesHovered();
         void startPageShown();
         void activeDocumentChanged(UI::DocumentID documentId);
@@ -97,6 +98,9 @@ namespace UI {
         ActionSystem *actions_{nullptr};
         QString projectsDirectory_;
         QString scriptsDirectory_;
+#ifdef OURPAINT_WASM
+        QTemporaryDir importedScriptsDirectory_;
+#endif
 
         StartPage *startPage_{nullptr};
         EditorPage *editorPage_{nullptr};

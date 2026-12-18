@@ -20,6 +20,10 @@
 #include <QMoveEvent>
 #include <QResizeEvent>
 
+#ifdef OURPAINT_WASM
+#include <QUuid>
+#endif
+
 #include <utility>
 
 namespace {
@@ -113,7 +117,39 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         if (project) {
             emit documentFileOpened(fileName, contents);
         } else {
-            emit scriptFileOpened(fileName, contents);
+            if (!importedScriptsDirectory_.isValid() || fileName.isEmpty() ||
+                fileName == QStringLiteral(".") || fileName == QStringLiteral("..") ||
+                fileName.contains(QChar::Null) || fileName.contains(QLatin1Char('/')) ||
+                fileName.contains(QLatin1Char('\\'))) {
+                ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
+                                         QStringLiteral("Could not prepare the selected script file."));
+                return;
+            }
+
+            const QString scriptDirectory = QDir(importedScriptsDirectory_.path())
+                .filePath(QUuid::createUuid().toString(QUuid::WithoutBraces));
+            if (!QDir().mkpath(scriptDirectory)) {
+                ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
+                                         QStringLiteral("Could not prepare the selected script file."));
+                return;
+            }
+
+            const QString scriptPath = QDir(scriptDirectory).filePath(fileName);
+            QFile scriptCopy(scriptPath);
+            if (!scriptCopy.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+                ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
+                                         QStringLiteral("Could not store the selected script file."));
+                return;
+            }
+            if (scriptCopy.write(contents) != contents.size() || !scriptCopy.flush()) {
+                scriptCopy.close();
+                QFile::remove(scriptPath);
+                ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
+                                         QStringLiteral("Could not store the selected script file."));
+                return;
+            }
+            scriptCopy.close();
+            emit actionRequested({request.id, scriptPath});
         }
         return;
 #endif

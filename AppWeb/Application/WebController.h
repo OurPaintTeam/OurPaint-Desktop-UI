@@ -27,7 +27,7 @@ namespace AppUI {
         void activeDocumentChanged(UI::DocumentID documentId);
         void constraintParameterAccepted(UI::DocumentID documentId,
                                          UI::ConstraintType constraint, double value);
-        void scriptFileOpenRequested(const QString& fileName, const QByteArray& contents);
+        void scriptFileOpenRequested(const QString& path);
 
     private:
         using DocumentIterator = QVector<UI::DocumentInfo>::iterator;

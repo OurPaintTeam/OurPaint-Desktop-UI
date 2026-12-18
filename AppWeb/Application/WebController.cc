@@ -165,8 +165,6 @@ AppUI::WebController::WebController() : QObject(nullptr), uiManager_() {
             this, &WebController::handleActionRequest);
     connect(&uiManager_, &UI::UIManager::documentFileOpened,
             this, &WebController::handleDocumentFileOpened);
-    connect(&uiManager_, &UI::UIManager::scriptFileOpened,
-            this, &WebController::scriptFileOpenRequested);
     connect(&uiManager_, &UI::UIManager::documentDownloadConfirmed,
             this, &WebController::handleDownloadConfirmed);
     connect(&uiManager_, &UI::UIManager::recentFilesHovered, this, [this]() {
@@ -458,6 +456,11 @@ void AppUI::WebController::updateSettings(const UI::SettingsChangePayload& chang
 
 void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request) {
     switch (request.id) {
+    case UI::ActionId::OpenScriptFile:
+        if (const auto *path = std::get_if<QString>(&request.payload)) {
+            emit scriptFileOpenRequested(*path);
+        }
+        return;
     case UI::ActionId::OpenDocumentFile:
         if (const auto *path = std::get_if<QString>(&request.payload)) {
             const auto document = std::find_if(documents_.cbegin(), documents_.cend(),
