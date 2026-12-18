@@ -167,6 +167,13 @@ set(UI_PANEL_SOURCES
         Widgets/Panels/AboutApplicationPanel.h
 )
 
+if(EMSCRIPTEN)
+    list(REMOVE_ITEM UI_PANEL_SOURCES
+            Widgets/Panels/FileAssociationPanel.cc
+            Widgets/Panels/FileAssociationPanel.h
+    )
+endif()
+
 set(UI_MENU_SOURCES
         Menus/BaseMenu.cc
         Menus/BaseMenu.h
