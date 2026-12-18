@@ -315,8 +315,6 @@ QString UI::objectNameFor(const WidgetName widgetName) {
 #ifndef OURPAINT_WASM
     case WidgetName::DocumentLoader:
         return QStringLiteral("ui.start.documentLoader");
-    case WidgetName::DocumentNameInput:
-        return QStringLiteral("ui.start.documentNameInput");
     case WidgetName::DocumentLoaderSeparator:
         return QStringLiteral("ui.start.documentLoader.separator");
     case WidgetName::ProjectSearchInput:

@@ -36,7 +36,6 @@ namespace UI {
         ResponsiveToolStripSeparator,
 #ifndef OURPAINT_WASM
         DocumentLoader,
-        DocumentNameInput,
         DocumentLoaderSeparator,
         ProjectSearchInput,
         DocumentList,

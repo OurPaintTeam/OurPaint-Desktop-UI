@@ -334,7 +334,7 @@ private slots:
 #else
         window.showStartPage();
         QTRY_VERIFY(window.isActiveWindow());
-        auto *input = window.findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::DocumentNameInput));
+        auto *input = window.findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::ProjectSearchInput));
         QVERIFY(input);
         input->setFocus();
         QTest::keyClicks(input, "50");

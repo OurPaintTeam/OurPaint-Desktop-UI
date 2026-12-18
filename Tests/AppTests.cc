@@ -293,8 +293,7 @@ private slots:
         auto *window = visibleWindow<UI::MainWindow>();
         QVERIFY(window);
         auto *tabs = window->findChild<UI::TabPanelWidget *>();
-        auto *input = window->findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::DocumentNameInput));
-        QVERIFY(tabs && input);
+        QVERIFY(tabs);
         window->dispatchAction({UI::ActionId::CreateDocument, QStringLiteral("Sketch")});
         auto *sketchTab = tabs->activeTab();
         QVERIFY(sketchTab);
@@ -304,8 +303,7 @@ private slots:
             window->dispatchAction({UI::ActionId::CreateDocument, invalid});
             QCOMPARE(tabs->activeTab(), sketchTab);
         }
-        input->setText(QStringLiteral("  My project  "));
-        QTest::keyClick(input, Qt::Key_Return);
+        window->dispatchAction({UI::ActionId::CreateDocument, QStringLiteral("  My project  ")});
         QVERIFY(tabs->activeTab());
         QCOMPARE(tabs->activeTab()->title(), QStringLiteral("My project"));
         QCOMPARE(tabs->activeTab()->document().id, UI::DocumentID{12});
