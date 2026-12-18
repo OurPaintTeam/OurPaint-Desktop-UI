@@ -36,6 +36,8 @@ AppUI::WebController::WebController() : QObject(nullptr), uiManager_() {
             this, &WebController::handleActionRequest);
     connect(&uiManager_, &UI::UIManager::documentFileOpenRequested,
             this, &WebController::openDocumentFile);
+    connect(&uiManager_, &UI::UIManager::scriptFileOpenRequested,
+            this, &WebController::scriptFileOpenRequested);
     connect(&uiManager_, &UI::UIManager::startPageShown,
             this, &WebController::refreshStartPageDocuments);
     connect(&uiManager_, &UI::UIManager::activeDocumentChanged,

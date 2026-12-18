@@ -21,6 +21,8 @@ UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
 #ifdef OURPAINT_WASM
     connect(mainWindow_.get(), &MainWindow::documentFileOpenRequested,
             this, &UIManager::documentFileOpenRequested);
+    connect(mainWindow_.get(), &MainWindow::scriptFileOpenRequested,
+            this, &UIManager::scriptFileOpenRequested);
     connect(mainWindow_.get(), &MainWindow::actionRequested, this, [this](ActionRequest request) {
         if (request.id == ActionId::DownloadDocument &&
             std::holds_alternative<std::monostate>(request.payload)) {

@@ -104,6 +104,7 @@ namespace UI {
         void actionRequested(UI::ActionRequest request);
 #ifdef OURPAINT_WASM
         void documentFileOpenRequested(const QString& name, const QByteArray& contents);
+        void scriptFileOpenRequested(const QString& name, const QByteArray& contents);
 #endif
 #ifndef OURPAINT_WASM
         void savePathSelected(UI::DocumentID documentId, const QString& fullPath);

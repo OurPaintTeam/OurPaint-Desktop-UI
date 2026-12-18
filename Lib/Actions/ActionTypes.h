@@ -13,9 +13,7 @@
 namespace UI {
     enum class ActionId {
         OpenDocumentFile,
-#ifndef OURPAINT_WASM
         OpenScriptFile,
-#endif
         OpenFileMenu,
         OpenAboutMenu,
         CreateDocument,

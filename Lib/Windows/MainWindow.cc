@@ -78,6 +78,13 @@ void UI::MainWindow::acceptBrowserFile(const QString& name, const QByteArray& co
         emit documentFileOpenRequested(fileName, contents);
     }
 }
+
+void UI::MainWindow::acceptBrowserScript(const QString& name, const QByteArray& contents) {
+    const QString fileName = QFileInfo(name).fileName();
+    if (fileName.endsWith(QStringLiteral(".txt"), Qt::CaseInsensitive)) {
+        emit scriptFileOpenRequested(fileName, contents);
+    }
+}
 #endif
 
 void UI::MainWindow::dispatchAction(ActionRequest request) {
@@ -100,7 +107,8 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         return;
     }
 #ifdef OURPAINT_WASM
-    if (request.id != ActionId::OpenDocumentFile) {
+    const bool project = request.id == ActionId::OpenDocumentFile;
+    if (!project && request.id != ActionId::OpenScriptFile) {
         emit actionRequested(request);
         return;
     }
@@ -108,12 +116,18 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         return;
     }
 
+    const auto filter = project ? TextId::ProjectFileFilter : TextId::ScriptFileFilter;
     const QPointer<MainWindow> window(this);
     QFileDialog::getOpenFileContent(
-        TranslationManager::translatedText(TextId::ProjectFileFilter),
-        [window](const QString& fileName, const QByteArray& contents) {
-            if (window) {
+        TranslationManager::translatedText(filter),
+        [window, project](const QString& fileName, const QByteArray& contents) {
+            if (!window) {
+                return;
+            }
+            if (project) {
                 window->acceptBrowserFile(fileName, contents);
+            } else {
+                window->acceptBrowserScript(fileName, contents);
             }
         });
 #else

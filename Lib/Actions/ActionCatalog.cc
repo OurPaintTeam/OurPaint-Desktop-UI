@@ -65,9 +65,7 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
     static constexpr ActionDefinition DEFINITIONS[]{
         {ActionId::OpenDocumentFile, "ui.action.document.open", TextId::FileOpen,
          ButtonName::OpenDirectory, QKeySequence::Open},
-#ifndef OURPAINT_WASM
         {ActionId::OpenScriptFile, "ui.action.script.open", TextId::FileScript, std::nullopt},
-#endif
         {ActionId::OpenFileMenu, "ui.action.menu.file.open", TextId::EditorFileTooltip,
          ButtonName::EditorFile, QKeySequence::UnknownKey, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::OpenAboutMenu, "ui.action.menu.about.open", TextId::ApplicationName,

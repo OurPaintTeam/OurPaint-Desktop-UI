@@ -20,7 +20,9 @@ namespace UI {
         ProjectFileFilter,
 #ifndef OURPAINT_WASM
         OpenScriptTitle,
+#endif
         ScriptFileFilter,
+#ifndef OURPAINT_WASM
         DeleteDocumentTooltip,
         EditDocumentTooltip,
         DeleteDocumentConfirmationTitle,
@@ -113,8 +115,8 @@ namespace UI {
         FileOpen,
         FileCreate,
         FileExport,
-#ifndef OURPAINT_WASM
         FileScript,
+#ifndef OURPAINT_WASM
         FileSave,
         FileSaveAll,
 #else

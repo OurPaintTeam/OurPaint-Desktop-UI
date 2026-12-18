@@ -223,8 +223,10 @@ namespace UI {
 #ifndef OURPAINT_WASM
         case TextId::OpenScriptTitle:
             return QCoreApplication::translate("UI", "Open script file");
+#endif
         case TextId::ScriptFileFilter:
             return QCoreApplication::translate("UI", "Text scripts (*.txt)");
+#ifndef OURPAINT_WASM
         case TextId::OpenDirectoryTooltip:
             return QCoreApplication::translate("UI", "Open directory");
         case TextId::DeleteDocumentTooltip:
@@ -398,9 +400,9 @@ namespace UI {
             return QCoreApplication::translate("UI", "Create file");
         case TextId::FileExport:
             return QCoreApplication::translate("UI", "Export");
-#ifndef OURPAINT_WASM
         case TextId::FileScript:
             return QCoreApplication::translate("UI", "Open script");
+#ifndef OURPAINT_WASM
         case TextId::FileSave:
             return QCoreApplication::translate("UI", "Save");
         case TextId::FileSaveAll:

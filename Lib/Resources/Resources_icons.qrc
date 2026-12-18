@@ -58,5 +58,6 @@
 
         <file alias="Tools/Construction.svg">Icons/Tools/Construction.svg</file>
         <file alias="Controls/Overflow.svg">Icons/Controls/Overflow.svg</file>
+        <file alias="FileMenu/Script.svg">Icons/FileMenu/Script.svg</file>
     </qresource>
 </RCC>

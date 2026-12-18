@@ -17,6 +17,7 @@ namespace AppUI {
         void start();
 
     signals:
+        void scriptFileOpenRequested(const QString& name, const QByteArray& contents);
         void activeDocumentChanged(UI::DocumentID documentId);
         void constraintParameterAccepted(UI::DocumentID documentId,
                                          UI::ConstraintType constraint, double value);

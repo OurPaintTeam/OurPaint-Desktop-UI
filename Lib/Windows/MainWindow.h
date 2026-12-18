@@ -35,6 +35,7 @@ namespace UI {
 #ifdef OURPAINT_WASM
         ~MainWindow() override;
         void acceptBrowserFile(const QString& name, const QByteArray& contents);
+        void acceptBrowserScript(const QString& name, const QByteArray& contents);
 #endif
 
         void dispatchAction(ActionRequest request);
@@ -90,6 +91,7 @@ namespace UI {
         void actionRequested(UI::ActionRequest request);
 #ifdef OURPAINT_WASM
         void documentFileOpenRequested(const QString& name, const QByteArray& contents);
+        void scriptFileOpenRequested(const QString& name, const QByteArray& contents);
 #endif
         void startPageShown();
         void activeDocumentChanged(UI::DocumentID documentId);

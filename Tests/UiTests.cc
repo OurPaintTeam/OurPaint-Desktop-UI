@@ -120,7 +120,7 @@ private slots:
         QCOMPARE(hasIcon("FileMenu/DownloadAll.svg"), isWeb);
         QCOMPARE(hasIcon("FileMenu/Save.svg"), !isWeb);
         QCOMPARE(hasIcon("FileMenu/SaveAll.svg"), !isWeb);
-        QCOMPARE(hasIcon("FileMenu/Script.svg"), !isWeb);
+        QVERIFY(hasIcon("FileMenu/Script.svg"));
         QCOMPARE(hasIcon("LightEditor/Home.svg"), !isWeb);
         QCOMPARE(hasIcon("WindowControls/Minimize.svg"), !isWeb);
         QCOMPARE(hasIcon("WindowControls/Maximize.svg"), !isWeb);
@@ -134,7 +134,7 @@ private slots:
                 return QByteArray(action.objectName) == name;
             });
         };
-        QCOMPARE(hasAction("ui.action.script.open"), !isWeb);
+        QVERIFY(hasAction("ui.action.script.open"));
         QCOMPARE(hasAction("ui.action.document.detach"), !isWeb);
         QCOMPARE(hasAction("ui.action.document.delete"), !isWeb);
         QCOMPARE(hasAction("ui.action.document.save"), !isWeb);
@@ -145,6 +145,8 @@ private slots:
             QVERIFY(catalog.load(QStringLiteral(":/OurPaint/Translations/OurPaint_%1.qm")
                                      .arg(QString::fromLatin1(language))));
             QVERIFY(!catalog.translate("UI", "Close").isEmpty());
+            QVERIFY(!catalog.translate("UI", "Open script").isEmpty());
+            QVERIFY(!catalog.translate("UI", "Text scripts (*.txt)").isEmpty());
             QCOMPARE(!catalog.translate("UI", "Save all").isEmpty(), !isWeb);
             QCOMPARE(!catalog.translate("UI", "Download all").isEmpty(), isWeb);
             QCOMPARE(!catalog.translate("UI", "OurPaint Light Editor").isEmpty(), !isWeb);
@@ -1524,6 +1526,19 @@ private slots:
         QCOMPARE(opened.count(), 1);
         QCOMPARE(opened.first().at(0).toString(), name);
         QCOMPARE(opened.first().at(1).toByteArray(), bytes);
+        QCOMPARE(actions.count(), 0);
+
+        QSignalSpy scripts(&manager, &UI::UIManager::scriptFileOpenRequested);
+        window->dispatchAction({UI::ActionId::OpenScriptFile, QStringLiteral("/local/Sketch.txt")});
+        window->acceptBrowserScript({}, bytes);
+        window->acceptBrowserScript(name, bytes);
+        QCOMPARE(scripts.count(), 0);
+        const QString scriptName = QStringLiteral("Sketch.TXT");
+        window->acceptBrowserScript(QStringLiteral("/ignored/") + scriptName, bytes);
+        QCOMPARE(scripts.count(), 1);
+        QCOMPARE(scripts.first().at(0).toString(), scriptName);
+        QCOMPARE(scripts.first().at(1).toByteArray(), bytes);
+        QCOMPARE(opened.count(), 1);
         QCOMPARE(actions.count(), 0);
 
         manager.setStartPageDocuments({{name, 7}});
