@@ -11,9 +11,7 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDir>
 #include <QDoubleSpinBox>
-#include <QFileDialog>
 #include <QFormLayout>
 #include <QFrame>
 #include <QGridLayout>
@@ -32,7 +30,11 @@
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStyleOptionButton>
+#ifndef OURPAINT_WASM
+#include <QDir>
+#include <QFileDialog>
 #include <QStandardPaths>
+#endif
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -158,12 +160,14 @@ namespace {
         }
     }
 
+#ifndef OURPAINT_WASM
     QString pathLabelFullPath(const QLabel *label) {
         if (const auto *settingsPathLabel = dynamic_cast<const SettingsPathLabel *>(label)) {
             return settingsPathLabel->fullPath();
         }
         return label ? label->text() : QString();
     }
+#endif
 
     class SettingsComboBox final : public QComboBox {
     public:
@@ -409,10 +413,13 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
                                Metrics::SETTINGS_SECTION_INSET, Metrics::SETTINGS_SECTION_INSET);
     layout->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
 
-    const auto addDirectoryField = [this, layout, page](const SettingsField field, const TextId titleId,
-                                                         const WidgetName titleName, const WidgetName cardName,
-                                                         const WidgetName pathName,
-                                                         const WidgetName buttonName, const ButtonName iconButtonName) {
+    const auto addDirectoryField = [
+#ifndef OURPAINT_WASM
+        this,
+#endif
+        layout, page](const SettingsField field, const TextId titleId,
+       const WidgetName titleName, const WidgetName cardName, const WidgetName pathName,
+       const WidgetName buttonName, const ButtonName iconButtonName) {
         auto *card = new SettingsCard(page);
         setWidgetName(*card, cardName);
         auto *cardLayout = new QVBoxLayout(card);
@@ -439,6 +446,11 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         pathLabel->setForegroundRole(QPalette::PlaceholderText);
         row->addWidget(pathLabel, 1);
 
+#ifdef OURPAINT_WASM
+        static_cast<void>(field);
+        static_cast<void>(buttonName);
+        static_cast<void>(iconButtonName);
+#else
         auto *openDirectoryButton = new ToolButton(iconButtonName, card);
         setWidgetName(*openDirectoryButton, buttonName);
         openDirectoryButton->setIconSize(QSize(Metrics::SETTINGS_PATH_ICON_SIZE, Metrics::SETTINGS_PATH_ICON_SIZE));
@@ -449,6 +461,7 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         connect(openDirectoryButton, &QToolButton::clicked, this, [this, pathLabel, field] {
             browseForDirectory(field, pathLabel);
         });
+#endif
         cardLayout->addLayout(row);
         layout->addWidget(card);
         return pathLabel;
@@ -670,6 +683,7 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
     return page;
 }
 
+#ifndef OURPAINT_WASM
 void UI::SettingsPanel::browseForDirectory(const SettingsField field, QLabel *pathLabel) {
     if (!pathLabel) {
         return;
@@ -699,6 +713,7 @@ void UI::SettingsPanel::browseForDirectory(const SettingsField field, QLabel *pa
     }
     commitChange(field);
 }
+#endif
 
 void UI::SettingsPanel::commitChange(const SettingsField field) {
     const auto category = SettingsData::categoryFor(field);
