@@ -34,8 +34,8 @@ namespace UI {
         void documentOpenRequested(const QString& path);
 #ifndef OURPAINT_WASM
         void documentDeleteRequested(const QString& path);
-#endif
         void documentRenameRequested(const QString& path, const QString& newName);
+#endif
 
     protected:
         void paintEvent(QPaintEvent *event) override;

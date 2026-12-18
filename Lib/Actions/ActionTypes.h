@@ -58,6 +58,7 @@ namespace UI {
         QString name;
     };
 
+#ifndef OURPAINT_WASM
     struct DocumentRenameByPathPayload {
         DocumentRenameByPathPayload(const QString& documentPath, const QString& documentName)
             : path(documentPath), name(documentName) {
@@ -66,6 +67,7 @@ namespace UI {
         QString path;
         QString name;
     };
+#endif
 
     struct DocumentSketchPayload {
         DocumentID documentId{0};
@@ -79,7 +81,10 @@ namespace UI {
     };
 
     using ActionPayload = std::variant<std::monostate, QString, DocumentID,
-                                       DocumentRenamePayload, DocumentRenameByPathPayload,
+                                       DocumentRenamePayload,
+#ifndef OURPAINT_WASM
+                                       DocumentRenameByPathPayload,
+#endif
                                        DocumentSketchPayload, SettingsChangePayload, SketchAction>;
 
     struct ActionRequest {

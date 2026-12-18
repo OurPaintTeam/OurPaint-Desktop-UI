@@ -2,26 +2,27 @@
 
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics.h"
-#include "../../Controls/ButtonName.h"
-#include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #ifndef OURPAINT_WASM
+#include "../../Controls/ButtonName.h"
+#include "../../Controls/ToolButton.h"
 #include "../Panels/DocumentConfirmationPanel.h"
+
+#include <QEvent>
+#include <QKeyEvent>
+#include <QLineEdit>
+#include <QStackedWidget>
+#include <QToolButton>
 #endif
 
 #include <QEnterEvent>
-#include <QEvent>
 #include <QHBoxLayout>
-#include <QKeyEvent>
 #include <QLabel>
-#include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPaintEvent>
 #include <QResizeEvent>
 #include <QSizePolicy>
-#include <QStackedWidget>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace UI {
@@ -71,12 +72,17 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
                                       Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     detailsLayout->setSpacing(Metrics::TOOLBAR_BUTTON_GAP);
 
+#ifdef OURPAINT_WASM
+    nameLabel_ = new ElidedLabel(this);
+#else
     nameStack_ = new QStackedWidget(this);
     nameLabel_ = new ElidedLabel(nameStack_);
+#endif
     static_cast<ElidedLabel *>(nameLabel_)->setFullText(document.name);
     setWidgetName(*nameLabel_, WidgetName::DocumentFileName);
     nameLabel_->setForegroundRole(QPalette::WindowText);
 
+#ifndef OURPAINT_WASM
     nameEditor_ = new QLineEdit(nameStack_);
     setWidgetName(*nameEditor_, WidgetName::DocumentFileNameInput);
     nameEditor_->setFrame(false);
@@ -88,6 +94,7 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
     nameStack_->addWidget(nameLabel_);
     nameStack_->addWidget(nameEditor_);
     nameStack_->setCurrentWidget(nameLabel_);
+#endif
 
     pathLabel_ = new ElidedLabel(this);
     static_cast<ElidedLabel *>(pathLabel_)->setFullText(document.path);
@@ -95,10 +102,15 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
     setWidgetName(*pathLabel_, WidgetName::DocumentFilePath);
     pathLabel_->setForegroundRole(QPalette::PlaceholderText);
 
+#ifdef OURPAINT_WASM
+    detailsLayout->addWidget(nameLabel_);
+#else
     detailsLayout->addWidget(nameStack_);
+#endif
     detailsLayout->addWidget(pathLabel_);
     layout->addLayout(detailsLayout, 1);
 
+#ifndef OURPAINT_WASM
     auto *actionsLayout = new QHBoxLayout;
     actionsLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                                       Metrics::ZERO_INSET, Metrics::ZERO_INSET);
@@ -111,7 +123,6 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
     editButton->setFocusPolicy(Qt::NoFocus);
     actionsLayout->addWidget(editButton, 0, Qt::AlignTop);
 
-#ifndef OURPAINT_WASM
     auto *deleteButton = new ToolButton(ButtonName::DeleteDocument, this);
     deleteButton->setFixedSize(Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE,
                               Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE);
@@ -119,13 +130,11 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
                                   Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE));
     deleteButton->setFocusPolicy(Qt::NoFocus);
     actionsLayout->addWidget(deleteButton, 0, Qt::AlignTop);
-#endif
     layout->addLayout(actionsLayout, 0);
     connect(editButton, &QToolButton::clicked, this, &DocumentFileWidget::beginNameEdit);
-#ifndef OURPAINT_WASM
     connect(deleteButton, &QToolButton::clicked, this, &DocumentFileWidget::showDeleteConfirmation);
-#endif
     connect(nameEditor_, &QLineEdit::returnPressed, this, &DocumentFileWidget::submitNameEdit);
+#endif
 }
 
 void UI::DocumentFileWidget::setDocumentPath(const QString& path) {
@@ -144,11 +153,14 @@ void UI::DocumentFileWidget::setDocumentName(const QString& name) {
 #endif
     documentName_ = name;
     static_cast<ElidedLabel *>(nameLabel_)->setFullText(name);
+#ifndef OURPAINT_WASM
     if (!nameEditing_) {
         nameEditor_->setText(name);
     }
+#endif
 }
 
+#ifndef OURPAINT_WASM
 bool UI::DocumentFileWidget::eventFilter(QObject *watched, QEvent *event) {
     if (watched == nameEditor_) {
         if (event->type() == QEvent::KeyPress) {
@@ -194,7 +206,6 @@ void UI::DocumentFileWidget::cancelNameEdit() {
     nameStack_->setCurrentWidget(nameLabel_);
 }
 
-#ifndef OURPAINT_WASM
 void UI::DocumentFileWidget::showDeleteConfirmation() {
     if (!deleteConfirmationPanel_ || !deleteConfirmationPanel_->isVisible()) {
         deleteConfirmationPanel_ = new DocumentConfirmationPanel(

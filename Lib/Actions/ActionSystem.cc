@@ -92,8 +92,11 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
         return;
     }
     if (request.id == ActionId::RenameDocument &&
-        !std::holds_alternative<DocumentRenamePayload>(request.payload) &&
-        !std::holds_alternative<DocumentRenameByPathPayload>(request.payload)) {
+        !std::holds_alternative<DocumentRenamePayload>(request.payload)
+#ifndef OURPAINT_WASM
+        && !std::holds_alternative<DocumentRenameByPathPayload>(request.payload)
+#endif
+    ) {
         return;
     }
     const auto *tool = std::get_if<SketchAction>(&request.payload);

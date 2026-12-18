@@ -37,11 +37,11 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
             [&actions](const QString& path) {
         actions.dispatch({ActionId::DeleteDocument, path});
     });
-#endif
     connect(documentLoader_, &DocumentLoaderWidget::documentRenameRequested, &actions,
             [&actions](const QString& path, const QString& name) {
                 actions.dispatch({ActionId::RenameDocument, DocumentRenameByPathPayload{path, name}});
             });
+#endif
 
     auto *welcomeLayout = new QVBoxLayout;
     welcomeLayout->setContentsMargins(Metrics::START_PAGE_WELCOME_INSET,

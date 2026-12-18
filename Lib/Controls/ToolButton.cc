@@ -77,10 +77,10 @@ namespace UI {
             case ButtonName::DeleteDocument:
                 return {"ui.button.document.delete", ":/OurPaint/Icons/StartPage/DeleteDocument.svg",
                         TextId::DeleteDocumentTooltip, u'\u232B'};
-#endif
             case ButtonName::EditDocument:
                 return {"ui.button.document.edit", ":/OurPaint/Icons/StartPage/EditDocument.svg",
                         TextId::EditDocumentTooltip, u'\u270E'};
+#endif
             case ButtonName::OverflowButtons:
                 return {"ui.button.overflow", ":/OurPaint/Icons/Controls/Overflow.svg",
                         TextId::OverflowButtonsTooltip, u'\u203A'};

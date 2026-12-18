@@ -561,11 +561,25 @@ private slots:
         const auto rows = loader.findChildren<UI::DocumentFileWidget *>();
         QCOMPARE(rows.size(), 2);
 #ifdef OURPAINT_WASM
-        for (auto *row : rows) {
-            QVERIFY(!row->findChild<UI::ToolButton *>(QStringLiteral("ui.button.document.delete")));
-            QVERIFY(row->findChild<UI::ToolButton *>(QStringLiteral("ui.button.document.edit")));
-        }
+        QVERIFY(loader.metaObject()->indexOfSignal("documentRenameRequested(QString,QString)") < 0);
+        QVERIFY(loader.metaObject()->indexOfSignal("documentDeleteRequested(QString)") < 0);
 #endif
+        for (auto *row : rows) {
+            const auto *deleteButton = row->findChild<UI::ToolButton *>(
+                QStringLiteral("ui.button.document.delete"));
+            const auto *editButton = row->findChild<UI::ToolButton *>(
+                QStringLiteral("ui.button.document.edit"));
+#ifdef OURPAINT_WASM
+            QVERIFY(!deleteButton);
+            QVERIFY(!editButton);
+            QVERIFY(!row->findChild<QLineEdit *>());
+            QVERIFY(row->metaObject()->indexOfSignal("renameRequested(QString,QString)") < 0);
+            QVERIFY(row->metaObject()->indexOfSignal("deleteRequested(QString)") < 0);
+#else
+            QVERIFY(deleteButton);
+            QVERIFY(editButton);
+#endif
+        }
         QPointer<UI::DocumentFileWidget> first = rows.first();
         QPointer<UI::DocumentFileWidget> second = rows.last();
         loader.setDocuments({{2, QStringLiteral("Projects/A.ourp"), QStringLiteral("Updated")},

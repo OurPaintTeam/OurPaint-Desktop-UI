@@ -279,15 +279,6 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
     case UI::ActionId::RenameDocument:
         if (const auto *renameRequest = std::get_if<UI::DocumentRenamePayload>(&request.payload)) {
             renameDocument(*renameRequest);
-        } else if (const auto *pathRenameRequest =
-                       std::get_if<UI::DocumentRenameByPathPayload>(&request.payload)) {
-            const auto document = std::find_if(documents_.cbegin(), documents_.cend(),
-                                               [pathRenameRequest](const UI::DocumentInfo& candidate) {
-                return candidate.path == pathRenameRequest->path;
-            });
-            if (document != documents_.cend()) {
-                renameDocument({document->id, pathRenameRequest->name});
-            }
         }
         return;
     case UI::ActionId::CloseDocument:
