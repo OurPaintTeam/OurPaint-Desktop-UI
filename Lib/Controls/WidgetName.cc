@@ -66,10 +66,14 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.editor.tools.sketching");
     case WidgetName::AppearanceToolsPage:
         return QStringLiteral("ui.editor.tools.appearance");
+    case WidgetName::ConstraintOptionsToolsPage:
+        return QStringLiteral("ui.editor.tools.constraints");
     case WidgetName::SketchingNavigationButton:
         return QStringLiteral("ui.editor.toolNavigation.sketching");
     case WidgetName::AppearanceNavigationButton:
         return QStringLiteral("ui.editor.toolNavigation.appearance");
+    case WidgetName::ConstraintNavigationButton:
+        return QStringLiteral("ui.editor.toolNavigation.constraints");
     case WidgetName::DofLabel:
         return QStringLiteral("ui.editor.statistics.dofLabel");
     case WidgetName::DofValue:
