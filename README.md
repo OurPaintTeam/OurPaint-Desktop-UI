@@ -1,6 +1,6 @@
 # OurPaint UI
 
-Requires Qt 6.4+, CMake 3.22+, and C++20.
+Requires CMake 3.22+, C++20, and Qt 6.4+ with Widgets, OpenGL, Svg, and LinguistTools. Building the tests also requires Qt Test.
 
 `Lib` is the reusable UI library for OurPaint. It exposes the CMake target `OurPaint::UI` and supports desktop and WebAssembly builds.
 
@@ -15,6 +15,17 @@ UI behavior is centralized:
 - `WidgetName` and `ButtonName` provide consistent Qt object names.
 - `AppTheme`, `AppStyle`, and `Metrics` define shared colors, styles, and dimensions.
 - Icons, fonts, translations, and previews are bundled as Qt resources.
+
+## Integrate the library
+
+Add the checkout as a CMake subdirectory and link the public target to your existing Qt application:
+
+```cmake
+add_subdirectory(third_party/UI)
+target_link_libraries(my_app PRIVATE OurPaint::UI)
+```
+
+Include `<Application/UIManager.h>` and create a `UI::UIManager` after creating your `QApplication`. Connect `UIManager::actionRequested` to your application's controller, then call `showStartPage()` or `showEditorPage()`. The application owns the document model, file I/O, and renderer creation; the library provides the UI.
 
 ## UIManager API
 
@@ -43,4 +54,13 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The `EMSCRIPTEN` toolchain variable enables the Web-specific `Lib` API and sources.
+### WebAssembly
+
+Use a [Qt for WebAssembly kit and its matching Emscripten SDK](https://doc.qt.io/qt-6.5/wasm.html). Configure with the kit's `qt-cmake` (`qt-cmake.bat` on Windows):
+
+```sh
+/path/to/qt-wasm/bin/qt-cmake -S . -B build-wasm -DBUILD_TESTING=OFF
+cmake --build build-wasm --target ourpaint_ui
+```
+
+Emscripten sets the CMake variable `EMSCRIPTEN`. When it is set, the library selects its Web-specific sources and exports the C++ macro `OURPAINT_WASM` to targets linked against `OurPaint::UI`. Do not pass either as a manual substitute for the WebAssembly toolchain. This builds only a static library; the host application supplies its own executable entry point and browser page. Its public UI entry point is still `UI::UIManager`. For browser downloads, `showDownloadDialog()` and `documentDownloadConfirmed` handle confirmation; the host performs the download.
