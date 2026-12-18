@@ -29,7 +29,7 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 | Dialogs and notifications | `showSavePathDialog`, `showUnsavedChanges`, `showParameterInput`, `showNotification`, `hideNotification` |
 | Close handling | `approveApplicationClose`, `approveLightEditorClose` |
 
-Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
+Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`. The save-path and unsaved-changes dialogs and their signals are desktop-only.
 
 Desktop and WebAssembly hosts pass renderers through `setMainEditorWindowRender(QWindow*)`. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. Both applications use `QOpenGLWindow` renderers through this path.
 

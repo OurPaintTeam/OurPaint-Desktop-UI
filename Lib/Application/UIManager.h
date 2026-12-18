@@ -6,7 +6,9 @@
 #include "UIControlTypes.h"
 #include "../Documents/DocumentFileInfo.h"
 #include "../Documents/DocumentInfo.h"
+#ifndef OURPAINT_WASM
 #include "../Documents/UnsavedChangesChoice.h"
+#endif
 #include "../Settings/SettingsData.h"
 #include "../Widgets/NotificationSeverity.h"
 
@@ -67,8 +69,8 @@ namespace UI {
 #ifndef OURPAINT_WASM
         bool showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath = {},
                                 const QString& validationError = {});
-#endif
         bool showUnsavedChanges(const DocumentInfo& document);
+#endif
         void approveLightEditorClose(DocumentID documentId);
         void approveApplicationClose();
         void showParameterInput(DocumentID documentId, ConstraintType constraint);
@@ -88,8 +90,8 @@ namespace UI {
         void actionRequested(UI::ActionRequest request);
 #ifndef OURPAINT_WASM
         void savePathSelected(UI::DocumentID documentId, const QString& fullPath);
-#endif
         void unsavedChangesChoice(UI::DocumentID documentId, UI::UnsavedChangesChoice choice);
+#endif
         void parameterAccepted(UI::DocumentID documentId, UI::ConstraintType constraint, double value);
         void startPageShown();
         void activeDocumentChanged(UI::DocumentID documentId);

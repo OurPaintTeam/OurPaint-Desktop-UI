@@ -5,9 +5,9 @@
 #include "../Localization/TranslationManager.h"
 #ifndef OURPAINT_WASM
 #include "../Widgets/Panels/DocumentConfirmationPanel.h"
+#include "../Widgets/Panels/UnsavedChangesPanel.h"
 #endif
 #include "../Widgets/Panels/ParameterInputPanel.h"
-#include "../Widgets/Panels/UnsavedChangesPanel.h"
 #include "../Windows/LightEditorWindow.h"
 #include "../Windows/MainWindow.h"
 
@@ -231,7 +231,6 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
     return true;
 }
 
-#endif
 bool UI::UIManager::showUnsavedChanges(const DocumentInfo& document) {
     if (document.id == 0 || activateExistingModal()) {
         return false;
@@ -251,6 +250,7 @@ bool UI::UIManager::showUnsavedChanges(const DocumentInfo& document) {
     panel->present();
     return true;
 }
+#endif
 
 void UI::UIManager::approveLightEditorClose(const DocumentID documentId) {
     const auto window = lightEditorWindows_.value(documentId);

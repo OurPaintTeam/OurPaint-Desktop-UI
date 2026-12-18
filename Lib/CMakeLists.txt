@@ -15,7 +15,6 @@ set(UI_APPLICATION_SOURCES
 set(UI_DOCUMENT_HEADERS
         Documents/DocumentFileInfo.h
         Documents/DocumentInfo.h
-        Documents/UnsavedChangesChoice.h
 )
 
 set(UI_DIAGNOSTIC_SOURCES
@@ -151,8 +150,6 @@ set(UI_PANEL_SOURCES
         Widgets/Panels/ModalPanel.h
         Widgets/Panels/DocumentConfirmationPanel.cc
         Widgets/Panels/DocumentConfirmationPanel.h
-        Widgets/Panels/UnsavedChangesPanel.cc
-        Widgets/Panels/UnsavedChangesPanel.h
         Widgets/Panels/ParameterInputPanel.cc
         Widgets/Panels/ParameterInputPanel.h
         Widgets/Panels/ConstraintToolTipPanel.cc
@@ -202,9 +199,14 @@ set(UI_START_WIDGET_SOURCES
 )
 
 if(NOT EMSCRIPTEN)
+    list(APPEND UI_DOCUMENT_HEADERS
+        Documents/UnsavedChangesChoice.h
+    )
     list(APPEND UI_PANEL_SOURCES
         Widgets/Panels/FileAssociationPanel.cc
         Widgets/Panels/FileAssociationPanel.h
+        Widgets/Panels/UnsavedChangesPanel.cc
+        Widgets/Panels/UnsavedChangesPanel.h
     )
 endif()
 
