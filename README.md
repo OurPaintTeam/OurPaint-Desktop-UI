@@ -1,6 +1,6 @@
 # OurPaint UI
 
-Requires CMake 3.22+, C++20, and Qt 6.4+ with Widgets, OpenGL, Svg, and LinguistTools. Building the tests also requires Qt Test.
+Requires CMake 3.22+, C++20, and Qt 6.4+ with Widgets, OpenGL, Svg, and LinguistTools.
 
 `Lib` is the reusable UI library for OurPaint. It exposes the CMake target `OurPaint::UI` and supports desktop and WebAssembly builds.
 
@@ -46,12 +46,11 @@ Desktop and WebAssembly hosts pass renderers through `setMainEditorWindowRender(
 
 ## Build
 
-CMake builds the `OurPaint::UI` library by default. To build and run the test suite as well:
+Build the static UI library:
 
 ```sh
-cmake -S . -B build -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH=/path/to/Qt/kit
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
+cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/kit
+cmake --build build --config Release --target ourpaint_ui
 ```
 
 ### WebAssembly
@@ -59,7 +58,7 @@ ctest --test-dir build -C Release --output-on-failure
 Use a [Qt for WebAssembly kit and its matching Emscripten SDK](https://doc.qt.io/qt-6.5/wasm.html). Configure with the kit's `qt-cmake` (`qt-cmake.bat` on Windows):
 
 ```sh
-/path/to/qt-wasm/bin/qt-cmake -S . -B build-wasm -DBUILD_TESTING=OFF
+/path/to/qt-wasm/bin/qt-cmake -S . -B build-wasm
 cmake --build build-wasm --target ourpaint_ui
 ```
 

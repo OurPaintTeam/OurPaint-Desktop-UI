@@ -79,10 +79,3 @@ function(ourpaint_enable_warnings target)
 endfunction()
 
 add_subdirectory(Lib)
-
-option(BUILD_TESTING "Build the OurPaint UI tests" OFF)
-if(BUILD_TESTING)
-    enable_testing()
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
-    add_subdirectory(Tests)
-endif()

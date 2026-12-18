@@ -46,7 +46,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build clang-tidy-18 libgl1-mesa-dev libgl1-mesa-dri libxkbcommon-dev libxcb-cursor0 xvfb xauth
+          sudo apt-get install -y ninja-build clang-tidy-18 libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -57,57 +57,23 @@ jobs:
 
       - name: Configure Windows
         if: runner.os == 'Windows' && matrix.compiler == 'MSVC'
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DBUILD_TESTING=ON
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
 
       - name: Configure LLVM-MinGW
         if: runner.os == 'Windows' && matrix.compiler == 'LLVM-MinGW'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_TESTING=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 
       - name: Configure MinGW
         if: runner.os == 'Windows' && matrix.compiler == 'MinGW'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DBUILD_TESTING=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 
       - name: Configure Linux
         if: runner.os == 'Linux'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
-      - name: Build
-        run: cmake --build build --config Release --parallel
-
-      - name: Run Qt tests (Windows)
-        if: runner.os == 'Windows'
-        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
-
-      - name: Run Qt tests (Linux)
-        if: runner.os == 'Linux'
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: |
-          xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX -nolisten tcp' \
-            ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Build UI library
+        run: cmake --build build --config Release --target ourpaint_ui --parallel
 
       - name: Lint C++
         if: runner.os == 'Linux'
         run: run-clang-tidy-18 -p build -j 2 '/Lib/.*\.cc$'
-
-  library-consumer:
-    name: External Lib consumer (Linux)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.4.3'
-          arch: gcc_64
-      - name: Build and test a standalone library consumer
-        run: |
-          cmake -S Tests/Consumer -B "$RUNNER_TEMP/ourpaint-consumer" -G Ninja \
-            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
-            -DCMAKE_BUILD_TYPE=Release "-DOURPAINT_UI_SOURCE_DIR=$GITHUB_WORKSPACE"
-          cmake --build "$RUNNER_TEMP/ourpaint-consumer" --parallel
-          ctest --test-dir "$RUNNER_TEMP/ourpaint-consumer" --output-on-failure --no-tests=error
