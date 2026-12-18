@@ -22,10 +22,17 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
     documentLoader_ = new DocumentLoaderWidget(pageContent);
     documentLoader_->setFixedWidth(Metrics::START_PAGE_DOCUMENT_LOADER_WIDTH);
     panels->addWidget(documentLoader_);
+#ifdef OURPAINT_WASM
+    connect(documentLoader_, &DocumentLoaderWidget::documentOpenRequested, &actions,
+            [&actions](const DocumentID documentId) {
+        actions.dispatch({ActionId::SelectDocument, documentId});
+    });
+#else
     connect(documentLoader_, &DocumentLoaderWidget::documentOpenRequested, &actions,
             [&actions](const QString& path) {
         actions.dispatch({ActionId::OpenDocumentFile, path});
     });
+#endif
     connect(documentLoader_, &DocumentLoaderWidget::openDocumentFileRequested, &actions, [&actions] {
         actions.dispatch({ActionId::OpenDocumentFile, {}});
     });
@@ -56,6 +63,12 @@ void UI::StartPage::setDocuments(const QVector<DocumentFileInfo>& documents) {
     documentLoader_->setDocuments(documents);
 }
 
+#ifdef OURPAINT_WASM
+void UI::StartPage::renameDocument(const DocumentID documentId, const QString& newName) {
+    documentLoader_->renameDocument(documentId, newName);
+}
+#else
 void UI::StartPage::renameDocument(const QString& path, const QString& newName) {
     documentLoader_->renameDocument(path, newName);
 }
+#endif

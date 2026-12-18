@@ -56,7 +56,11 @@ namespace UI {
 }
 
 UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWidget *parent)
+#ifdef OURPAINT_WASM
+    : QWidget(parent), documentName_(document.name) {
+#else
     : QWidget(parent), documentPath_(document.path), documentName_(document.name) {
+#endif
     setWidgetName(*this, WidgetName::DocumentFile);
     setMouseTracking(true);
     setCursor(Qt::PointingHandCursor);
@@ -96,18 +100,22 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
     nameStack_->setCurrentWidget(nameLabel_);
 #endif
 
+#ifndef OURPAINT_WASM
     pathLabel_ = new ElidedLabel(this);
     static_cast<ElidedLabel *>(pathLabel_)->setFullText(document.path);
     pathLabel_->setFont(AppTheme::font(TypographyRole::ToolTip));
     setWidgetName(*pathLabel_, WidgetName::DocumentFilePath);
     pathLabel_->setForegroundRole(QPalette::PlaceholderText);
+#endif
 
 #ifdef OURPAINT_WASM
     detailsLayout->addWidget(nameLabel_);
 #else
     detailsLayout->addWidget(nameStack_);
 #endif
+#ifndef OURPAINT_WASM
     detailsLayout->addWidget(pathLabel_);
+#endif
     layout->addLayout(detailsLayout, 1);
 
 #ifndef OURPAINT_WASM
@@ -137,10 +145,12 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
 #endif
 }
 
+#ifndef OURPAINT_WASM
 void UI::DocumentFileWidget::setDocumentPath(const QString& path) {
     documentPath_ = path;
     static_cast<ElidedLabel *>(pathLabel_)->setFullText(path);
 }
+#endif
 
 void UI::DocumentFileWidget::setDocumentName(const QString& name) {
     if (documentName_ == name) {
@@ -241,7 +251,11 @@ void UI::DocumentFileWidget::leaveEvent(QEvent *event) {
 
 void UI::DocumentFileWidget::mousePressEvent(QMouseEvent *event) {
     if (event->button() == Qt::LeftButton) {
+#ifdef OURPAINT_WASM
+        emit activated();
+#else
         emit activated(documentPath_);
+#endif
         event->accept();
         return;
     }

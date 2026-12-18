@@ -19,6 +19,8 @@
 UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
 #ifdef OURPAINT_WASM
+    connect(mainWindow_.get(), &MainWindow::documentFileOpenRequested,
+            this, &UIManager::documentFileOpenRequested);
     connect(mainWindow_.get(), &MainWindow::actionRequested, this, [this](ActionRequest request) {
         if (request.id == ActionId::DownloadDocument &&
             std::holds_alternative<std::monostate>(request.payload)) {
@@ -66,9 +68,15 @@ void UI::UIManager::setStartPageDocuments(const QVector<DocumentFileInfo>& docum
     mainWindow_->setStartPageDocuments(documents);
 }
 
+#ifdef OURPAINT_WASM
+void UI::UIManager::renameStartPageDocument(const DocumentID documentId, const QString& newName) {
+    mainWindow_->renameStartPageDocument(documentId, newName);
+}
+#else
 void UI::UIManager::renameStartPageDocument(const QString& path, const QString& newName) {
     mainWindow_->renameStartPageDocument(path, newName);
 }
+#endif
 
 void UI::UIManager::showDocument(const DocumentInfo& document) {
     mainWindow_->showDocument(document);

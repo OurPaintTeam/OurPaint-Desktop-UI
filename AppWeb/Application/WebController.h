@@ -3,6 +3,8 @@
 
 #include <Application/UIManager.h>
 
+#include <QByteArray>
+#include <QHash>
 #include <QObject>
 #include <QVector>
 
@@ -28,6 +30,7 @@ namespace AppUI {
         void createDemoDocuments();
         void createDocument(const QString& requestedName = {});
         void openDocument(UI::DocumentID documentId);
+        void openDocumentFile(const QString& fileName, const QByteArray& contents);
         void closeDocument(UI::DocumentID documentId);
         void renameDocument(const UI::DocumentRenamePayload& request);
         void updateSettings(const UI::SettingsChangePayload& change);
@@ -38,6 +41,7 @@ namespace AppUI {
         UI::UIManager uiManager_;
         UI::SettingsData settings_;
         QVector<UI::DocumentInfo> documents_;
+        QHash<UI::DocumentID, QByteArray> importedDocuments_;
         UI::DocumentID nextDocumentId_{1};
         bool started_{false};
     };

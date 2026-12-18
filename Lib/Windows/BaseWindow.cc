@@ -6,20 +6,28 @@
 #include "../Pages/BasePage.h"
 #include "Chrome/IWindowChrome.h"
 
+#ifndef OURPAINT_WASM
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
+#endif
 #include <QEasingCurve>
 #include <QLayout>
+#ifndef OURPAINT_WASM
 #include <QMimeData>
+#endif
 #include <QPropertyAnimation>
 #include <QPointer>
+#ifndef OURPAINT_WASM
 #include <QSet>
+#endif
 #include <QSizePolicy>
 #include <QStackedLayout>
 #include <QStackedWidget>
 #include <QTimer>
+#ifndef OURPAINT_WASM
 #include <QUrl>
+#endif
 #include <QWindow>
 
 #include <utility>
@@ -27,6 +35,7 @@
 namespace {
     constexpr qint32 WINDOW_FADE_DURATION_MS = 180;
 
+#ifndef OURPAINT_WASM
     QStringList projectFiles(const QMimeData *data) {
         QStringList paths;
         if (!data || !data->hasUrls()) {
@@ -58,6 +67,7 @@ namespace {
             event->ignore();
         }
     }
+#endif
 }
 
 UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *parent)
@@ -74,7 +84,9 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
         stackLayout->setSizeConstraint(QLayout::SetNoConstraint);
     }
     setCentralWidget(pageStack_);
+#ifndef OURPAINT_WASM
     setAcceptDrops(true);
+#endif
     setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
                    Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
 
@@ -265,6 +277,7 @@ UI::IWindowChrome *UI::BaseWindow::windowChrome() const {
     return page ? page->windowChrome() : nullptr;
 }
 
+#ifndef OURPAINT_WASM
 void UI::BaseWindow::dragEnterEvent(QDragEnterEvent *event) {
     acceptProjectFileDrag(event);
 }
@@ -289,3 +302,4 @@ void UI::BaseWindow::dropEvent(QDropEvent *event) {
         }
     }
 }
+#endif

@@ -17,6 +17,9 @@
 #endif
 #include <QObject>
 #include <QPointer>
+#ifdef OURPAINT_WASM
+#include <QByteArray>
+#endif
 #include <QVector>
 
 #include <memory>
@@ -42,7 +45,11 @@ namespace UI {
         void showEditorPage();
         bool activateDocumentTab(DocumentID documentId);
         void setStartPageDocuments(const QVector<DocumentFileInfo>& documents);
+#ifdef OURPAINT_WASM
+        void renameStartPageDocument(DocumentID documentId, const QString& newName);
+#else
         void renameStartPageDocument(const QString& path, const QString& newName);
+#endif
         void showDocument(const DocumentInfo& document);
         void createDocumentTab(const DocumentInfo& document);
         void updateDocumentTabInfo(const DocumentInfo& document);
@@ -95,6 +102,9 @@ namespace UI {
 
     signals:
         void actionRequested(UI::ActionRequest request);
+#ifdef OURPAINT_WASM
+        void documentFileOpenRequested(const QString& name, const QByteArray& contents);
+#endif
 #ifndef OURPAINT_WASM
         void savePathSelected(UI::DocumentID documentId, const QString& fullPath);
         void unsavedChangesChoice(UI::DocumentID documentId, UI::UnsavedChangesChoice choice);

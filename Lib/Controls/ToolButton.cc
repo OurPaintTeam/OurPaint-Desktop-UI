@@ -67,8 +67,13 @@ namespace UI {
                 return {"ui.button.start.createDocument", ":/OurPaint/Icons/StartPage/CreateDocument.svg",
                         TextId::FileCreate, u'+'};
             case ButtonName::OpenDirectory:
+#ifdef OURPAINT_WASM
+                return {"ui.button.start.openDirectory", ":/OurPaint/Icons/StartPage/OpenDirectory.svg",
+                        TextId::OpenProjectTitle, u'\u25A3'};
+#else
                 return {"ui.button.start.openDirectory", ":/OurPaint/Icons/StartPage/OpenDirectory.svg",
                         TextId::OpenDirectoryTooltip, u'\u25A3'};
+#endif
             case ButtonName::SettingsScriptsDirectory:
                 return {"ui.button.settings.scriptsDirectory", ":/OurPaint/Icons/StartPage/OpenDirectory.svg",
                         TextId::SettingsSelectDirectory, u'\u25A3'};

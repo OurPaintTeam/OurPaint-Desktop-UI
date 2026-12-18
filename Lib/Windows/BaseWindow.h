@@ -9,7 +9,9 @@
 
 class QPropertyAnimation;
 class QStackedWidget;
+#ifndef OURPAINT_WASM
 class QDragMoveEvent;
+#endif
 
 namespace UI {
     class BasePage;
@@ -22,8 +24,11 @@ namespace UI {
     public:
         void present(bool animateAppearance = true, std::function<void()> finished = {});
 
+
+#ifndef OURPAINT_WASM
     signals:
         void projectFileDropped(const QString& path);
+#endif
 
     protected:
         BaseWindow(WidgetName name, TextId title, QWidget *parent);
@@ -33,9 +38,11 @@ namespace UI {
         void animateWindowOpacity(qreal targetOpacity, std::function<void()> finished = {});
         bool isPageCurrent(const BasePage *page) const;
         IWindowChrome *windowChrome() const override;
+#ifndef OURPAINT_WASM
         void dragEnterEvent(QDragEnterEvent *event) override;
         void dragMoveEvent(QDragMoveEvent *event) override;
         void dropEvent(QDropEvent *event) override;
+#endif
 
     private:
         void finishPageTransition();

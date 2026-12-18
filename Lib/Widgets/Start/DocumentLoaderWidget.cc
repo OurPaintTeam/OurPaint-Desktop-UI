@@ -146,31 +146,49 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
 
 void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentFileInfo>& documents) {
     projectSearchInput_->clear();
+#ifdef OURPAINT_WASM
+    QHash<DocumentID, DocumentFileWidget *> previous;
+#else
     QHash<QString, DocumentFileWidget *> previous;
+#endif
     previous.swap(documentWidgets_);
     documentInfos_.clear();
     documentWidgets_.reserve(documents.size());
     documentInfos_.reserve(documents.size());
     int index = 0;
     for (const auto& document : documents) {
+#ifdef OURPAINT_WASM
+        if (document.id == 0 || documentWidgets_.contains(document.id)) {
+            continue;
+        }
+        auto *row = previous.take(document.id);
+#else
         if (document.path.isEmpty() || documentWidgets_.contains(document.path)) {
             continue;
         }
         auto *row = previous.take(document.path);
+#endif
         if (!row) {
             row = createRow(document);
             documentsLayout_->insertWidget(index, row);
         } else {
             row->setDocumentName(document.name);
+#ifndef OURPAINT_WASM
             row->setDocumentPath(document.path);
+#endif
             auto *item = documentsLayout_->itemAt(index);
             if (!item || item->widget() != row) {
                 documentsLayout_->removeWidget(row);
                 documentsLayout_->insertWidget(index, row);
             }
         }
+#ifdef OURPAINT_WASM
+        documentWidgets_.insert(document.id, row);
+        documentInfos_.insert(document.id, document);
+#else
         documentWidgets_.insert(document.path, row);
         documentInfos_.insert(document.path, document);
+#endif
         ++index;
     }
     for (auto *row : previous) {
@@ -187,13 +205,21 @@ void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentFileInfo>& doc
 
 UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentFileInfo& document) {
     auto *row = new DocumentFileWidget(document, documentScrollArea_->widget());
+#ifdef OURPAINT_WASM
+    connect(row, &DocumentFileWidget::activated, this, [this, row, id = document.id]() {
+#else
     connect(row, &DocumentFileWidget::activated, this, [this, row](const QString& path) {
+#endif
         if (selectedDocumentWidget_) {
             selectedDocumentWidget_->setSelected(false);
         }
         selectedDocumentWidget_ = row;
         row->setSelected(true);
+#ifdef OURPAINT_WASM
+        emit documentOpenRequested(id);
+#else
         emit documentOpenRequested(path);
+#endif
     });
 #ifndef OURPAINT_WASM
     connect(row, &DocumentFileWidget::deleteRequested, this, &DocumentLoaderWidget::documentDeleteRequested);
@@ -202,6 +228,17 @@ UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentFileIn
     return row;
 }
 
+#ifdef OURPAINT_WASM
+void UI::DocumentLoaderWidget::renameDocument(const DocumentID documentId, const QString& newName) {
+    if (auto *row = documentWidgets_.value(documentId)) {
+        row->setDocumentName(newName);
+        auto documentInfo = documentInfos_.value(documentId);
+        documentInfo.name = newName;
+        documentInfos_.insert(documentId, documentInfo);
+        applyProjectFilter();
+    }
+}
+#else
 void UI::DocumentLoaderWidget::renameDocument(const QString& path, const QString& newName) {
     if (auto *row = documentWidgets_.value(path)) {
         row->setDocumentName(newName);
@@ -211,6 +248,7 @@ void UI::DocumentLoaderWidget::renameDocument(const QString& path, const QString
         applyProjectFilter();
     }
 }
+#endif
 
 void UI::DocumentLoaderWidget::applyProjectFilter() {
     if (documentWidgets_.isEmpty()) {
@@ -222,8 +260,12 @@ void UI::DocumentLoaderWidget::applyProjectFilter() {
     bool hasVisibleProjects = false;
     for (auto it = documentWidgets_.cbegin(); it != documentWidgets_.cend(); ++it) {
         const DocumentFileInfo document = documentInfos_.value(it.key());
+#ifdef OURPAINT_WASM
+        const bool matches = query.isEmpty() || document.name.contains(query, Qt::CaseInsensitive);
+#else
         const bool matches = query.isEmpty() || document.name.contains(query, Qt::CaseInsensitive) ||
                              document.path.contains(query, Qt::CaseInsensitive);
+#endif
         it.value()->setVisible(matches);
         hasVisibleProjects = hasVisibleProjects || matches;
     }

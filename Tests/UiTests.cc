@@ -569,7 +569,12 @@ private slots:
 
     void refreshKeepsProjectRows() {
         UI::DocumentLoaderWidget loader;
-        loader.setDocuments({{1, {}, QStringLiteral("One")}, {2, {}, QStringLiteral("Two")}});
+#ifdef OURPAINT_WASM
+        loader.setDocuments({{QStringLiteral("One"), 1}, {QStringLiteral("Two"), 2}});
+#else
+        loader.setDocuments({{QStringLiteral("One"), QStringLiteral("Projects/A.ourp")},
+                             {QStringLiteral("Two"), QStringLiteral("Projects/B.ourp")}});
+#endif
         const auto rows = loader.findChildren<UI::DocumentFileWidget *>();
         QCOMPARE(rows.size(), 2);
 #ifdef OURPAINT_WASM
@@ -594,21 +599,32 @@ private slots:
         }
         QPointer<UI::DocumentFileWidget> first = rows.first();
         QPointer<UI::DocumentFileWidget> second = rows.last();
-        loader.setDocuments({{2, QStringLiteral("Projects/A.ourp"), QStringLiteral("Updated")},
-                             {2, {}, QStringLiteral("Duplicate")}, {0, {}, {}}});
+#ifdef OURPAINT_WASM
+        loader.setDocuments({{QStringLiteral("Updated"), 2}, {QStringLiteral("Duplicate"), 2}, {}});
+#else
+        loader.setDocuments({{QStringLiteral("Updated"), QStringLiteral("Projects/B.ourp")},
+                             {QStringLiteral("Duplicate"), QStringLiteral("Projects/B.ourp")}, {}});
+#endif
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         QVERIFY(!first);
         QVERIFY(second);
         QCOMPARE(loader.findChildren<UI::DocumentFileWidget *>().size(), 1);
-        auto *path = second->findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::DocumentFilePath));
-        auto *name = second->findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::DocumentFileName));
-        QVERIFY(path && name);
-        QCOMPARE(path->text(), QStringLiteral("Projects/A.ourp"));
+        const auto *name = second->findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::DocumentFileName));
+        QVERIFY(name);
         QCOMPARE(name->text(), QStringLiteral("Updated"));
-        QSignalSpy selected(&loader, &UI::DocumentLoaderWidget::documentSelected);
+#ifndef OURPAINT_WASM
+        const auto *path = second->findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::DocumentFilePath));
+        QVERIFY(path);
+        QCOMPARE(path->text(), QStringLiteral("Projects/B.ourp"));
+#endif
+        QSignalSpy selected(&loader, &UI::DocumentLoaderWidget::documentOpenRequested);
         QTest::mouseClick(second, Qt::LeftButton);
         QCOMPARE(selected.count(), 1);
+#ifdef OURPAINT_WASM
         QCOMPARE(selected.first()[0].toULongLong(), 2);
+#else
+        QCOMPARE(selected.first()[0].toString(), QStringLiteral("Projects/B.ourp"));
+#endif
     }
 
     void notificationSequence() {
@@ -648,8 +664,13 @@ private slots:
             }
         };
         UI::AppTheme::applyTo(*qApp, UI::ThemeVariant::Main);
+#ifdef OURPAINT_WASM
+        window.setStartPageDocuments({{QStringLiteral("Wheel"), 1},
+                                      {QStringLiteral("Frame"), 2}});
+#else
         window.setStartPageDocuments({{QStringLiteral("Wheel"), QStringLiteral("Projects/Wheel.ourp")},
                                       {QStringLiteral("Frame"), QStringLiteral("Projects/Frame.ourp")}});
+#endif
         window.showStartPage();
         capture(window, QStringLiteral("Start"));
         window.showDocument({1, {}, QStringLiteral("Wheel")});
@@ -1421,6 +1442,42 @@ private slots:
         }
     }
 
+#ifdef OURPAINT_WASM
+    void webOpenForwardsBytesAndNeverForwardsALocalPath() {
+        UI::UIManager manager;
+        manager.showStartPage();
+        UI::MainWindow *window = nullptr;
+        for (auto *widget : QApplication::topLevelWidgets()) {
+            if (auto *main = qobject_cast<UI::MainWindow *>(widget); main && main->isVisible()) {
+                window = main;
+                break;
+            }
+        }
+        QVERIFY(window);
+        QSignalSpy opened(&manager, &UI::UIManager::documentFileOpenRequested);
+        QSignalSpy actions(&manager, &UI::UIManager::actionRequested);
+        window->dispatchAction({UI::ActionId::OpenDocumentFile, QStringLiteral("/local/Part.ourp")});
+        QCOMPARE(actions.count(), 0);
+        QCOMPARE(opened.count(), 0);
+
+        const QString name = QStringLiteral("Part.ourp");
+        const QByteArray bytes("a\0b", 3);
+        emit window->documentFileOpenRequested(name, bytes);
+        QCOMPARE(opened.count(), 1);
+        QCOMPARE(opened.first().at(0).toString(), name);
+        QCOMPARE(opened.first().at(1).toByteArray(), bytes);
+        QCOMPARE(actions.count(), 0);
+
+        manager.setStartPageDocuments({{name, 7}});
+        auto *row = window->findChild<UI::DocumentFileWidget *>();
+        QVERIFY(row);
+        QTest::mouseClick(row, Qt::LeftButton);
+        QCOMPARE(actions.count(), 1);
+        const auto request = actions.first().first().value<UI::ActionRequest>();
+        QCOMPARE(request.id, UI::ActionId::SelectDocument);
+        QCOMPARE(std::get<UI::DocumentID>(request.payload), UI::DocumentID{7});
+    }
+#else
     void onlyLocalUrlsAreDropped() {
         UI::MainWindow window;
         window.showEditorPage();
@@ -1454,6 +1511,7 @@ private slots:
         QCOMPARE(dropped.count(), 1);
         QCOMPARE(dropped.first().first().toString(), QFileInfo(project).canonicalFilePath());
     }
+#endif
 };
 
 QTEST_MAIN(UiTests)

@@ -10,10 +10,17 @@
 #include "../Widgets/NotificationToast.h"
 
 #include <QCloseEvent>
+#ifndef OURPAINT_WASM
 #include <QDir>
+#endif
 #include <QFileDialog>
+#ifdef OURPAINT_WASM
+#include <QFileInfo>
+#endif
 #include <QOpenGLWindow>
+#ifndef OURPAINT_WASM
 #include <QStandardPaths>
+#endif
 #include <QMoveEvent>
 #include <QResizeEvent>
 
@@ -30,9 +37,11 @@ UI::MainWindow::MainWindow(QWidget *parent)
       editorPage_(new EditorPage(*actions_, this)) {
     addPage(startPage_);
     addPage(editorPage_);
+#ifndef OURPAINT_WASM
     connect(this, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
         dispatchAction({ActionId::OpenDocumentFile, path});
     });
+#endif
     connect(actions_, &ActionSystem::actionRequested, this, &MainWindow::routeAction);
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
     connect(editorPage_, &EditorPage::documentTabsEmpty, this, &MainWindow::showStartPage);
@@ -68,6 +77,24 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
                isExportAction(request.id)) {
         return;
     }
+#ifdef OURPAINT_WASM
+    if (request.id != ActionId::OpenDocumentFile) {
+        emit actionRequested(request);
+        return;
+    }
+    if (!std::holds_alternative<std::monostate>(request.payload)) {
+        return;
+    }
+
+    const QPointer<MainWindow> window(this);
+    QFileDialog::getOpenFileContent(
+        TranslationManager::translatedText(TextId::ProjectFileFilter),
+        [window](const QString& fileName, const QByteArray& contents) {
+            if (window && !fileName.isEmpty()) {
+                emit window->documentFileOpenRequested(QFileInfo(fileName).fileName(), contents);
+            }
+        });
+#else
     const bool project = request.id == ActionId::OpenDocumentFile;
     if ((!project && request.id != ActionId::OpenScriptFile) ||
         !std::holds_alternative<std::monostate>(request.payload)) {
@@ -89,6 +116,7 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
     if (!selectedPath.isEmpty()) {
         emit actionRequested({request.id, selectedPath});
     }
+#endif
 }
 
 void UI::MainWindow::showStartPage() {
@@ -121,9 +149,15 @@ void UI::MainWindow::setStartPageDocuments(const QVector<DocumentFileInfo>& docu
     startPage_->setDocuments(documents);
 }
 
+#ifdef OURPAINT_WASM
+void UI::MainWindow::renameStartPageDocument(const DocumentID documentId, const QString& newName) {
+    startPage_->renameDocument(documentId, newName);
+}
+#else
 void UI::MainWindow::renameStartPageDocument(const QString& path, const QString& newName) {
     startPage_->renameDocument(path, newName);
 }
+#endif
 
 void UI::MainWindow::showDocument(const DocumentInfo& document) {
     editorPage_->openDocument(document);
@@ -230,8 +264,10 @@ void UI::MainWindow::setToolNavigationPage(const ToolStackPage page) {
 
 void UI::MainWindow::setSettings(const SettingsData& settings) {
     editorPage_->setSettings(settings);
+#ifndef OURPAINT_WASM
     projectsDirectory_ = settings.defaultProjectsDirectory();
     scriptsDirectory_ = settings.defaultScriptsDirectory();
+#endif
 }
 
 void UI::MainWindow::clearMainEditorRender() {

@@ -33,7 +33,9 @@ namespace UI {
     public:
         explicit DocumentFileWidget(const DocumentFileInfo& document, QWidget *parent = nullptr);
 
+#ifndef OURPAINT_WASM
         void setDocumentPath(const QString& path);
+#endif
         void setDocumentName(const QString& name);
         void setSelected(bool selected);
 
@@ -47,7 +49,11 @@ namespace UI {
         void paintEvent(QPaintEvent *event) override;
 
     signals:
+#ifdef OURPAINT_WASM
+        void activated();
+#else
         void activated(const QString& path);
+#endif
 #ifndef OURPAINT_WASM
         void deleteRequested(const QString& path);
         void renameRequested(const QString& path, const QString& newName);
@@ -61,12 +67,16 @@ namespace UI {
         void showDeleteConfirmation();
 #endif
 
+#ifndef OURPAINT_WASM
         QString documentPath_;
+#endif
         QString documentName_;
 #ifndef OURPAINT_WASM
         QStackedWidget *nameStack_{nullptr};
 #endif
+#ifndef OURPAINT_WASM
         QLabel *pathLabel_{nullptr};
+#endif
         QLabel *nameLabel_{nullptr};
 #ifndef OURPAINT_WASM
         QLineEdit *nameEditor_{nullptr};

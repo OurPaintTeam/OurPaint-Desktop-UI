@@ -29,6 +29,11 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 | Dialogs and notifications | `showSavePathDialog`, `showUnsavedChanges`, `showParameterInput`, `showNotification`, `hideNotification` |
 | Close handling | `approveApplicationClose`, `approveLightEditorClose` |
 
+On desktop, opening a project delivers an `OpenDocumentFile` action with its path. On WebAssembly,
+the same Open command opens the browser picker and `UIManager::documentFileOpenRequested(name, contents)`
+delivers the filename and raw `QByteArray` without a local path. Selecting a recent web document
+uses its `DocumentID`. The host application is responsible for decoding the contents.
+
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`. The save-path and unsaved-changes dialogs and their signals are desktop-only, as are document deletion, renaming recent files from the start page, and the separate Light Editor window (including detach and return actions).
 
 WebAssembly uses `DownloadDocument` and `DownloadAllDocuments` instead of the desktop save actions. Both are emitted through `actionRequested` only after confirmation; the host handles the actual file download.

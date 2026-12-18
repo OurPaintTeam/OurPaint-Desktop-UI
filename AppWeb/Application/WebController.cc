@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QFileInfo>
 
 #include <algorithm>
 #include <cmath>
@@ -28,16 +29,13 @@ namespace {
         return QStringLiteral("Web Document %1").arg(documentId, DOCUMENT_ID_WIDTH,
                                                        DOCUMENT_ID_BASE, QLatin1Char('0'));
     }
-
-    QString documentPath(const UI::DocumentID documentId) {
-        return QStringLiteral("/web/documents/Document_%1.ourp")
-            .arg(documentId, DOCUMENT_ID_WIDTH, DOCUMENT_ID_BASE, QLatin1Char('0'));
-    }
 }
 
 AppUI::WebController::WebController() : QObject(nullptr), uiManager_() {
     connect(&uiManager_, &UI::UIManager::actionRequested,
             this, &WebController::handleActionRequest);
+    connect(&uiManager_, &UI::UIManager::documentFileOpenRequested,
+            this, &WebController::openDocumentFile);
     connect(&uiManager_, &UI::UIManager::startPageShown,
             this, &WebController::refreshStartPageDocuments);
     connect(&uiManager_, &UI::UIManager::activeDocumentChanged,
@@ -98,7 +96,7 @@ AppUI::WebController::ConstDocumentIterator AppUI::WebController::findDocument(
 void AppUI::WebController::createDemoDocuments() {
     documents_.reserve(static_cast<qsizetype>(DEMO_DOCUMENT_COUNT));
     for (UI::DocumentID documentId = 1; documentId <= DEMO_DOCUMENT_COUNT; ++documentId) {
-        documents_.append({documentId, documentPath(documentId), documentName(documentId),
+        documents_.append({documentId, {}, documentName(documentId),
                            std::nullopt});
     }
     nextDocumentId_ = DEMO_DOCUMENT_COUNT + 1;
@@ -109,7 +107,7 @@ void AppUI::WebController::createDocument(const QString& requestedName) {
     const QString name = requestedName.trimmed().isEmpty()
                              ? documentName(documentId)
                              : requestedName.trimmed();
-    const UI::DocumentInfo document{documentId, documentPath(documentId), name, std::nullopt};
+    const UI::DocumentInfo document{documentId, {}, name, std::nullopt};
     documents_.append(document);
     uiManager_.createDocumentTab(document);
     refreshStartPageDocuments();
@@ -121,6 +119,16 @@ void AppUI::WebController::openDocument(const UI::DocumentID documentId) {
         return;
     }
     uiManager_.showDocument(*document);
+}
+
+void AppUI::WebController::openDocumentFile(const QString& fileName, const QByteArray& contents) {
+    // The standalone demo retains imported bytes; the CAD host decodes them.
+    const UI::DocumentID documentId = nextDocumentId_++;
+    const UI::DocumentInfo document{documentId, {}, QFileInfo(fileName).completeBaseName(), std::nullopt};
+    importedDocuments_.insert(documentId, contents);
+    documents_.append(document);
+    uiManager_.showDocument(document);
+    refreshStartPageDocuments();
 }
 
 void AppUI::WebController::closeDocument(const UI::DocumentID documentId) {
@@ -139,7 +147,7 @@ void AppUI::WebController::renameDocument(const UI::DocumentRenamePayload& reque
     }
     document->name = name;
     uiManager_.renameDocumentTab(document->id, name);
-    uiManager_.renameStartPageDocument(document->path, name);
+    uiManager_.renameStartPageDocument(document->id, name);
 }
 
 void AppUI::WebController::updateSettings(const UI::SettingsChangePayload& change) {
@@ -211,17 +219,6 @@ void AppUI::WebController::updateSettings(const UI::SettingsChangePayload& chang
 
 void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request) {
     switch (request.id) {
-    case UI::ActionId::OpenDocumentFile:
-        if (const auto *path = std::get_if<QString>(&request.payload)) {
-            const auto document = std::find_if(documents_.cbegin(), documents_.cend(),
-                                               [path](const UI::DocumentInfo& candidate) {
-                return candidate.path == *path;
-            });
-            if (document != documents_.cend()) {
-                openDocument(document->id);
-            }
-        }
-        return;
     case UI::ActionId::CreateDocument:
         if (const auto *name = std::get_if<QString>(&request.payload)) {
             createDocument(*name);
@@ -267,9 +264,7 @@ void AppUI::WebController::refreshStartPageDocuments() {
     QVector<UI::DocumentFileInfo> documentFiles;
     documentFiles.reserve(documents_.size());
     for (const UI::DocumentInfo& document : std::as_const(documents_)) {
-        if (!document.path.isEmpty()) {
-            documentFiles.append({document.name, document.path});
-        }
+        documentFiles.append({document.name, document.id});
     }
     uiManager_.setStartPageDocuments(documentFiles);
 }
