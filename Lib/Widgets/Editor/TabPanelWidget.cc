@@ -12,12 +12,16 @@
 
 #include <QAction>
 #include <QButtonGroup>
+#ifndef OURPAINT_WASM
 #include <QApplication>
+#endif
 #include <QEasingCurve>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QHash>
+#ifndef OURPAINT_WASM
 #include <QMouseEvent>
+#endif
 #include <QParallelAnimationGroup>
 #include <QPropertyAnimation>
 #include <QPushButton>
@@ -190,6 +194,7 @@ void UI::TabPanelWidget::closeDocumentTab(const DocumentID documentId) {
     }
 }
 
+#ifndef OURPAINT_WASM
 void UI::TabPanelWidget::detachDocumentTab(const DocumentID documentId) {
     for (auto *tab : tabs_) {
         if (tab->document().id != documentId || documentId == 0) {
@@ -200,6 +205,7 @@ void UI::TabPanelWidget::detachDocumentTab(const DocumentID documentId) {
         return;
     }
 }
+#endif
 
 void UI::TabPanelWidget::setActiveTab(DocumentTabWidget *tab) {
     if (!tab || !tabs_.contains(tab) || activeTab_ == tab) {
@@ -238,7 +244,11 @@ void UI::TabPanelWidget::revealActiveTab() {
     revealPending_ = true;
     QTimer::singleShot(0, this, [this] {
         revealPending_ = false;
+#ifdef OURPAINT_WASM
+        if (activeTab_) {
+#else
         if (activeTab_ && !draggedTab_) {
+#endif
             tabViewport_->ensureWidgetVisible(activeTab_, 0, 0);
         }
     });
@@ -248,6 +258,7 @@ bool UI::TabPanelWidget::eventFilter(QObject *watched, QEvent *event) {
     if (event && event->type() == QEvent::Resize && watched == tabViewport_->viewport()) {
         revealActiveTab();
     }
+#ifndef OURPAINT_WASM
     if (!draggedTab_ || !event || watched == draggedTab_->nameButton()) {
         return ThemePanelWidget::eventFilter(watched, event);
     }
@@ -266,6 +277,7 @@ bool UI::TabPanelWidget::eventFilter(QObject *watched, QEvent *event) {
             return true;
         }
     }
+#endif
     return ThemePanelWidget::eventFilter(watched, event);
 }
 
@@ -277,8 +289,15 @@ UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo& d
     tab->show();
 
     connect(tab, &DocumentTabWidget::activated, this, &TabPanelWidget::setActiveTab);
+#ifdef OURPAINT_WASM
+    connect(tab, &DocumentTabWidget::dragMoved, this,
+            [this](DocumentTabWidget *target, const QPoint& position) {
+                reorderTab(target, position.x());
+            });
+#else
     connect(tab, &DocumentTabWidget::dragMoved, this, &TabPanelWidget::handleTabDragMoved);
     connect(tab, &DocumentTabWidget::dragFinished, this, &TabPanelWidget::handleTabDragFinished);
+#endif
     connect(tab, &DocumentTabWidget::contextMenuRequested, this, &TabPanelWidget::showTabContextMenu);
     connect(tab, &DocumentTabWidget::nameSubmitted, this,
             [this](const DocumentID documentId, const QString& name) {
@@ -451,6 +470,7 @@ void UI::TabPanelWidget::reorderTab(DocumentTabWidget *tab, const int globalX) {
     animateTabStripShift(startingGeometries, animatedWidgets, tab);
 }
 
+#ifndef OURPAINT_WASM
 void UI::TabPanelWidget::handleTabDragMoved(DocumentTabWidget *tab, const QPoint& globalPosition,
                                             const bool detached) {
     if (detached) {
@@ -666,6 +686,7 @@ void UI::TabPanelWidget::detachDraggedTab() {
     removeTabWidget(tab);
     emit documentTabDetached(documentId);
 }
+#endif
 
 void UI::TabPanelWidget::rebuildTabStripLayout() {
     while (tabsLayout_->count() > 0) {
@@ -674,12 +695,14 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
     }
 
     for (auto *tab : tabs_) {
+#ifndef OURPAINT_WASM
         if (tab == draggedTab_) {
             if (tabPlaceholder_) {
                 tabsLayout_->addWidget(tabPlaceholder_);
             }
             continue;
         }
+#endif
         tabsLayout_->addWidget(tab);
     }
 
@@ -694,6 +717,7 @@ void UI::TabPanelWidget::updateAddTabSpacing() {
     addTabSpacing_->setFixedWidth(tabs_.isEmpty() ? Metrics::ZERO_SIZE : Metrics::DOCUMENT_TAB_SPACING);
 }
 
+#ifndef OURPAINT_WASM
 void UI::TabPanelWidget::moveFloatingPreview(const QPoint& globalPosition) {
     if (!floatingPreview_) {
         return;
@@ -724,6 +748,7 @@ void UI::TabPanelWidget::moveFloatingPreview(const QPoint& globalPosition) {
 bool UI::TabPanelWidget::isDockPosition(const QPoint& globalPosition) const {
     return isVisible() && rect().contains(mapFromGlobal(globalPosition));
 }
+#endif
 
 void UI::TabPanelWidget::stopReorderAnimation() {
     if (!reorderAnimation_) {
@@ -739,6 +764,7 @@ void UI::TabPanelWidget::stopReorderAnimation() {
     contentLayout()->activate();
 }
 
+#ifndef OURPAINT_WASM
 void UI::TabPanelWidget::stopFloatingPositionAnimation() {
     if (!floatingPositionAnimation_) {
         return;
@@ -747,6 +773,7 @@ void UI::TabPanelWidget::stopFloatingPositionAnimation() {
     floatingPositionAnimation_->deleteLater();
     floatingPositionAnimation_ = nullptr;
 }
+#endif
 
 QHash<QWidget *, QRect> UI::TabPanelWidget::captureTabStripGeometries() const {
     QHash<QWidget *, QRect> geometries;
@@ -808,6 +835,7 @@ void UI::TabPanelWidget::removeTabWidget(DocumentTabWidget *tab) {
     }
 
     stopReorderAnimation();
+#ifndef OURPAINT_WASM
     if (draggedTab_ == tab) {
         stopFloatingPositionAnimation();
         if (floatingPreview_) {
@@ -825,6 +853,7 @@ void UI::TabPanelWidget::removeTabWidget(DocumentTabWidget *tab) {
         }
         draggedTab_ = nullptr;
     }
+#endif
 
     buttonGroup_->removeButton(tab->nameButton());
     tabsLayout_->removeWidget(tab);

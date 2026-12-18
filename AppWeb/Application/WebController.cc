@@ -6,7 +6,6 @@
 
 #include <QApplication>
 #include <QCoreApplication>
-#include <QWindow>
 
 #include <algorithm>
 #include <cmath>
@@ -46,12 +45,8 @@ AppUI::WebController::WebController() : QObject(nullptr), uiManager_() {
     connect(&uiManager_, &UI::UIManager::applicationCloseRequested, this, [this]() {
         uiManager_.approveApplicationClose();
     });
-    connect(&uiManager_, &UI::UIManager::lightEditorCloseRequested,
-            &uiManager_, &UI::UIManager::approveLightEditorClose);
     connect(&uiManager_, &UI::UIManager::editorWindowClosed,
             QCoreApplication::instance(), &QCoreApplication::quit);
-    connect(&uiManager_, &UI::UIManager::lightEditorClosed,
-            this, &WebController::handleLightEditorClosed);
     connect(&uiManager_, &UI::UIManager::parameterAccepted,
             this, &WebController::constraintParameterAccepted);
 }
@@ -125,47 +120,10 @@ void AppUI::WebController::openDocument(const UI::DocumentID documentId) {
     if (document == documents_.cend()) {
         return;
     }
-    if (detachedDocumentIds_.contains(documentId)) {
-        returnDocumentToMain(documentId);
-        return;
-    }
     uiManager_.showDocument(*document);
 }
 
-void AppUI::WebController::detachDocument(const UI::DocumentID documentId) {
-    const auto document = findDocument(documentId);
-    if (document == documents_.cend()) {
-        return;
-    }
-
-    QPointer<QWindow> renderWindow = lightRenderWindows_.value(documentId);
-    if (!renderWindow) {
-        renderWindow = new Render::ViewportWindow;
-        lightRenderWindows_.insert(documentId, renderWindow);
-    }
-    detachedDocumentIds_.insert(documentId);
-    uiManager_.createAndShowLightEditorWindowWithRenderWindow(*document, renderWindow);
-    uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain, true);
-}
-
-void AppUI::WebController::returnDocumentToMain(const UI::DocumentID documentId) {
-    const auto document = findDocument(documentId);
-    if (document == documents_.cend()) {
-        return;
-    }
-
-    detachedDocumentIds_.remove(documentId);
-    uiManager_.createDocumentTab(*document);
-    uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain, false);
-    uiManager_.closeLightEditorWindow(documentId);
-}
-
 void AppUI::WebController::closeDocument(const UI::DocumentID documentId) {
-    if (detachedDocumentIds_.contains(documentId)) {
-        detachedDocumentIds_.remove(documentId);
-        uiManager_.closeLightEditorWindow(documentId);
-        return;
-    }
     uiManager_.closeDocumentTab(documentId);
 }
 
@@ -286,16 +244,6 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
             closeDocument(*documentId);
         }
         return;
-    case UI::ActionId::DetachDocument:
-        if (const auto *documentId = std::get_if<UI::DocumentID>(&request.payload)) {
-            detachDocument(*documentId);
-        }
-        return;
-    case UI::ActionId::ReturnDocumentToMain:
-        if (const auto *documentId = std::get_if<UI::DocumentID>(&request.payload)) {
-            returnDocumentToMain(*documentId);
-        }
-        return;
     case UI::ActionId::UpdateSettings:
         if (const auto *change = std::get_if<UI::SettingsChangePayload>(&request.payload)) {
             updateSettings(*change);
@@ -307,19 +255,12 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
 }
 
 void AppUI::WebController::handleActiveDocumentChanged(const UI::DocumentID documentId) {
-    const bool available = documentId != 0 && findDocument(documentId) != documents_.cend() &&
-                           !detachedDocumentIds_.contains(documentId);
+    const bool available = documentId != 0 && findDocument(documentId) != documents_.cend();
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::DownloadDocument, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::DownloadAllDocuments, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::OpenExportMenu, available);
-    uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain, false);
     uiManager_.setUndoRedoEnabled(documentId, available, available);
     emit activeDocumentChanged(documentId);
-}
-
-void AppUI::WebController::handleLightEditorClosed(const UI::DocumentID documentId) {
-    detachedDocumentIds_.remove(documentId);
-    lightRenderWindows_.remove(documentId);
 }
 
 void AppUI::WebController::refreshStartPageDocuments() {

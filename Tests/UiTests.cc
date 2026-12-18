@@ -24,7 +24,9 @@
 #include <Pages/EditorPage.h>
 #include <Localization/TranslationManager.h>
 #include <Windows/Chrome/EditorTopBar.h>
+#ifndef OURPAINT_WASM
 #include <Windows/LightEditorWindow.h>
+#endif
 #include <Windows/MainWindow.h>
 
 #include <QApplication>
@@ -54,6 +56,7 @@
 #include <algorithm>
 
 namespace {
+#ifndef OURPAINT_WASM
     UI::LightEditorWindow *activeLightEditor() {
         const auto windows = QApplication::topLevelWidgets();
         for (auto *widget : windows) {
@@ -64,6 +67,7 @@ namespace {
         }
         return nullptr;
     }
+#endif
 
     QList<QWidget *> visibleStripItems(QWidget *strip) {
         QList<QWidget *> items;
@@ -126,6 +130,7 @@ private slots:
         manager.clearMainEditorRender();
         QVERIFY(mainRender.isNull());
 
+#ifndef OURPAINT_WASM
         QPointer<QWindow> lightRender = new QWindow;
         const UI::DocumentInfo document{1, {}, QStringLiteral("Native window")};
         manager.createAndShowLightEditorWindowWithRenderWindow(document, lightRender);
@@ -133,6 +138,7 @@ private slots:
         QVERIFY(lightRender);
         manager.closeLightEditorWindow(document.id);
         QTRY_VERIFY(lightRender.isNull());
+#endif
     }
 
     void catalogNamesAreUniqueAcrossActionsAndTools() {
@@ -441,12 +447,18 @@ private slots:
         const QSize expectedMinimum(UI::Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
                                     UI::Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
         UI::MainWindow mainWindow;
+#ifndef OURPAINT_WASM
         UI::LightEditorWindow lightEditor({29, {}, QStringLiteral("Part")});
+#endif
 
         QCOMPARE(mainWindow.size(), expectedDefault);
+#ifndef OURPAINT_WASM
         QCOMPARE(lightEditor.size(), expectedDefault);
+#endif
         QCOMPARE(mainWindow.minimumSize(), expectedMinimum);
+#ifndef OURPAINT_WASM
         QCOMPARE(lightEditor.minimumSize(), expectedMinimum);
+#endif
     }
 
     void translationsUpdateActionsAndPanels() {
@@ -1030,7 +1042,11 @@ private slots:
         QTRY_VERIFY(newTabGuard.isNull());
     }
 
+#ifdef OURPAINT_WASM
+    void dragReordersWithoutDetaching() {
+#else
     void dragReordersDocksAndDetaches() {
+#endif
         UI::TabPanelWidget panel;
         panel.resize(680, UI::Metrics::DOCUMENT_TABS_HEIGHT);
         auto *first = panel.addDocumentTab({1, {}, QStringLiteral("First")});
@@ -1046,6 +1062,18 @@ private slots:
         QTest::mouseRelease(button, Qt::LeftButton, Qt::NoModifier, button->mapFromGlobal(end));
         QTRY_VERIFY(second->x() < first->x());
         QCOMPARE(panel.activeTab(), first);
+#ifdef OURPAINT_WASM
+        const QPoint center = button->rect().center();
+        const QPoint outside = button->mapToGlobal(center) + QPoint(0, 140);
+        QTest::mousePress(button, Qt::LeftButton, Qt::NoModifier, center);
+        QMouseEvent move(QEvent::MouseMove, button->mapFromGlobal(outside), outside,
+                         Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(button, &move);
+        QTest::mouseRelease(button, Qt::LeftButton, Qt::NoModifier, button->mapFromGlobal(outside));
+        QVERIFY(!first->isHidden());
+        QCOMPARE(panel.activeTab(), first);
+        QCOMPARE(panel.findChildren<UI::DocumentTabWidget *>().size(), 2);
+#else
         QSignalSpy detached(&panel, &UI::TabPanelWidget::documentTabDetached);
         const QPoint outside = panel.mapToGlobal(QPoint(50, panel.height() + 140));
         const auto dragOutside = [&] {
@@ -1067,6 +1095,7 @@ private slots:
         QCOMPARE(detached.first()[0].toULongLong(), 1);
         QCOMPARE(panel.activeTab(), second);
         QTRY_VERIFY(add->x() < rightEdge);
+#endif
     }
 
     void manyTabsKeepAddButtonVisible() {
@@ -1277,6 +1306,7 @@ private slots:
         QVERIFY(!window.isMinimized());
     }
 
+#ifndef OURPAINT_WASM
     void lightEditorLifetime() {
         QPointer<UI::LightEditorWindow> replacement;
         const UI::DocumentInfo document{42, QStringLiteral("/projects/forty-two.ourp"),
@@ -1331,6 +1361,7 @@ private slots:
         }
         QVERIFY(replacement.isNull());
     }
+#endif
 
     void themeUpdatesExistingButtons() {
         UI::ToolButton button(UI::ButtonName::CloseWindow);

@@ -115,10 +115,10 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
         {ActionId::CloseDocument, "ui.action.document.close", std::nullopt, std::nullopt},
 #ifndef OURPAINT_WASM
         {ActionId::DeleteDocument, "ui.action.document.delete", std::nullopt, std::nullopt},
-#endif
         {ActionId::DetachDocument, "ui.action.document.detach", std::nullopt, std::nullopt},
         {ActionId::ReturnDocumentToMain, "ui.action.document.returnToMain", TextId::ReturnToMainTooltip,
          ButtonName::LightEditorHome},
+#endif
         {ActionId::ActivateSketchAction, "ui.action.sketch.activate", std::nullopt, std::nullopt},
         {ActionId::UpdateSettings, "ui.action.settings.update", std::nullopt, std::nullopt}
     };

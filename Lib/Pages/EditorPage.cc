@@ -44,10 +44,12 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
                 actionSystem_->dispatch({ActionId::DeleteDocument, documentId});
             });
 #endif
+#ifndef OURPAINT_WASM
     connect(documentTabs_, &TabPanelWidget::documentTabDetached, this,
             [this](const DocumentID documentId) {
                 actionSystem_->dispatch({ActionId::DetachDocument, documentId});
             });
+#endif
     connect(documentTabs_, &TabPanelWidget::documentTabsEmpty, this, &EditorPage::documentTabsEmpty);
     connect(documentTabs_, &TabPanelWidget::activeTabChanged, this,
             [this](DocumentTabWidget *tab) {

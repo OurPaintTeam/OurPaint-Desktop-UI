@@ -16,7 +16,12 @@ namespace UI {
         Q_OBJECT
 
     public:
-        enum class Scope { Main, LightEditor };
+        enum class Scope {
+            Main,
+#ifndef OURPAINT_WASM
+            LightEditor
+#endif
+        };
 
         explicit ActionSystem(QWidget *shortcutScope, QObject *parent = nullptr,
                               Scope scope = Scope::Main);

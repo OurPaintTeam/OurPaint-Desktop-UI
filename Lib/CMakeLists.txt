@@ -80,8 +80,6 @@ set(UI_WINDOW_CHROME_SOURCES
         Windows/Chrome/IWindowChrome.h
         Windows/Chrome/WindowTitleBar.cc
         Windows/Chrome/WindowTitleBar.h
-        Windows/Chrome/TopBarLight.cc
-        Windows/Chrome/TopBarLight.h
         Windows/Chrome/TopBarStart.cc
         Windows/Chrome/TopBarStart.h
         Windows/Chrome/EditorTopBar.cc
@@ -97,15 +95,11 @@ set(UI_PAGE_SOURCES
         Pages/StartPage.h
         Pages/EditorPage.cc
         Pages/EditorPage.h
-        Pages/LightEditorPage.cc
-        Pages/LightEditorPage.h
 )
 
 set(UI_WINDOW_SOURCES
         Windows/BaseWindow.cc
         Windows/BaseWindow.h
-        Windows/LightEditorWindow.cc
-        Windows/LightEditorWindow.h
         Windows/MainWindow.cc
         Windows/MainWindow.h
 )
@@ -202,6 +196,18 @@ if(EMSCRIPTEN)
         Widgets/Panels/DownloadConfirmationPanel.h
     )
 else()
+    list(APPEND UI_WINDOW_CHROME_SOURCES
+        Windows/Chrome/TopBarLight.cc
+        Windows/Chrome/TopBarLight.h
+    )
+    list(APPEND UI_PAGE_SOURCES
+        Pages/LightEditorPage.cc
+        Pages/LightEditorPage.h
+    )
+    list(APPEND UI_WINDOW_SOURCES
+        Windows/LightEditorWindow.cc
+        Windows/LightEditorWindow.h
+    )
     list(APPEND UI_DOCUMENT_HEADERS
         Documents/UnsavedChangesChoice.h
     )
@@ -220,6 +226,10 @@ set(UI_RESOURCE_FILES
         Resources/Resources_icons.qrc
         Resources/Resources_videos.qrc
 )
+
+if(NOT EMSCRIPTEN)
+    list(APPEND UI_RESOURCE_FILES Resources/Resources_light_editor.qrc)
+endif()
 
 qt_add_library(ourpaint_ui STATIC
         ${UI_ACTION_SOURCES}

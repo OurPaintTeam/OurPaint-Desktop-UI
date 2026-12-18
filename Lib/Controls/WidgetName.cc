@@ -6,20 +6,26 @@ QString UI::objectNameFor(const WidgetName widgetName) {
     switch (widgetName) {
     case WidgetName::MainWindow:
         return QStringLiteral("ui.window.main");
+#ifndef OURPAINT_WASM
     case WidgetName::LightEditorWindow:
         return QStringLiteral("ui.window.lightEditor");
+#endif
     case WidgetName::PageStack:
         return QStringLiteral("ui.window.pages");
     case WidgetName::StartPage:
         return QStringLiteral("ui.page.start");
     case WidgetName::EditorPage:
         return QStringLiteral("ui.page.editor");
+#ifndef OURPAINT_WASM
     case WidgetName::LightEditorPage:
         return QStringLiteral("ui.page.lightEditor");
+#endif
     case WidgetName::WindowTitleBar:
         return QStringLiteral("ui.window.titleBar");
+#ifndef OURPAINT_WASM
     case WidgetName::TopBarLight:
         return QStringLiteral("ui.lightEditor.topBar");
+#endif
     case WidgetName::TopBarStart:
         return QStringLiteral("ui.start.topBar");
     case WidgetName::EditorTopBar:
@@ -38,10 +44,12 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.menu.documentTabs.context");
     case WidgetName::DocumentTab:
         return QStringLiteral("ui.editor.documentTab");
+#ifndef OURPAINT_WASM
     case WidgetName::DocumentTabDragPlaceholder:
         return QStringLiteral("ui.editor.documentTab.dragPlaceholder");
     case WidgetName::FloatingDocumentTabPreview:
         return QStringLiteral("ui.editor.documentTab.floatingPreview");
+#endif
     case WidgetName::DocumentTabNameButton:
         return QStringLiteral("ui.editor.documentTab.name");
     case WidgetName::DocumentTabCloseButton:

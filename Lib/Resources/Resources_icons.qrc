@@ -30,7 +30,6 @@
         <file alias="StartPage/OpenDirectory.svg">Icons/StartPage/OpenDirectory.svg</file>
         <file alias="StartPage/DeleteDocument.svg">Icons/StartPage/DeleteDocument.svg</file>
         <file alias="StartPage/EditDocument.svg">Icons/StartPage/EditDocument.svg</file>
-        <file alias="LightEditor/Home.svg">Icons/LightEditor/Home.svg</file>
 
 
         <file alias="Primitives/Point.svg">Icons/Primitives/Point.svg</file>

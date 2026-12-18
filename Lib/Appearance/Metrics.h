@@ -95,8 +95,10 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_TAB_CLOSE_BUTTON_SIZE = 24;
     inline constexpr int DOCUMENT_TAB_CLOSE_ICON_SIZE = 18;
     inline constexpr int DOCUMENT_TAB_REORDER_ANIMATION_MS = 140;
+#ifndef OURPAINT_WASM
     inline constexpr int DOCUMENT_TAB_FLOAT_ANIMATION_MS = 70;
     inline constexpr int DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD = 48;
+#endif
     inline constexpr int TOOL_NAVIGATION_HEIGHT = 30;
     inline constexpr int TOOL_NAVIGATION_TOP_INSET = 5;
     inline constexpr int TOOL_NAVIGATION_HORIZONTAL_INSET = 10;

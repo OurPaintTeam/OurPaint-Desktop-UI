@@ -42,9 +42,9 @@ namespace UI {
         CloseDocument,
 #ifndef OURPAINT_WASM
         DeleteDocument,
-#endif
         DetachDocument,
         ReturnDocumentToMain,
+#endif
         ActivateSketchAction,
         UpdateSettings
     };

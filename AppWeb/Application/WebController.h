@@ -3,13 +3,8 @@
 
 #include <Application/UIManager.h>
 
-#include <QHash>
 #include <QObject>
-#include <QPointer>
-#include <QSet>
 #include <QVector>
-
-class QWindow;
 
 namespace AppUI {
     class WebController final : public QObject {
@@ -33,21 +28,16 @@ namespace AppUI {
         void createDemoDocuments();
         void createDocument(const QString& requestedName = {});
         void openDocument(UI::DocumentID documentId);
-        void detachDocument(UI::DocumentID documentId);
-        void returnDocumentToMain(UI::DocumentID documentId);
         void closeDocument(UI::DocumentID documentId);
         void renameDocument(const UI::DocumentRenamePayload& request);
         void updateSettings(const UI::SettingsChangePayload& change);
         void handleActionRequest(const UI::ActionRequest& request);
         void handleActiveDocumentChanged(UI::DocumentID documentId);
-        void handleLightEditorClosed(UI::DocumentID documentId);
         void refreshStartPageDocuments();
 
         UI::UIManager uiManager_;
         UI::SettingsData settings_;
         QVector<UI::DocumentInfo> documents_;
-        QHash<UI::DocumentID, QPointer<QWindow>> lightRenderWindows_;
-        QSet<UI::DocumentID> detachedDocumentIds_;
         UI::DocumentID nextDocumentId_{1};
         bool started_{false};
     };

@@ -36,8 +36,12 @@ namespace UI {
         void renameCanceled(UI::DocumentID documentId);
         void closeRequested(UI::DocumentID documentId);
         void contextMenuRequested(UI::DocumentTabWidget *tab, QPoint globalPosition);
+#ifdef OURPAINT_WASM
+        void dragMoved(UI::DocumentTabWidget *tab, QPoint globalPosition);
+#else
         void dragMoved(UI::DocumentTabWidget *tab, QPoint globalPosition, bool detached);
         void dragFinished(UI::DocumentTabWidget *tab, QPoint globalPosition, bool detached);
+#endif
 
     private:
         void contextMenuEvent(QContextMenuEvent *event) override;

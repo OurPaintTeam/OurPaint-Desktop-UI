@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/OurPaint/Icons">
+        <file alias="LightEditor/Home.svg">Icons/LightEditor/Home.svg</file>
+    </qresource>
+</RCC>

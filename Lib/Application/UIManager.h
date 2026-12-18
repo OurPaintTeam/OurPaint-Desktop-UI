@@ -12,7 +12,9 @@
 #include "../Settings/SettingsData.h"
 #include "../Widgets/NotificationSeverity.h"
 
+#ifndef OURPAINT_WASM
 #include <QHash>
+#endif
 #include <QObject>
 #include <QPointer>
 #include <QVector>
@@ -23,7 +25,9 @@ class QWindow;
 class QWidget;
 
 namespace UI {
+#ifndef OURPAINT_WASM
     class LightEditorWindow;
+#endif
     class MainWindow;
     class ModalPanel;
 
@@ -66,13 +70,13 @@ namespace UI {
         void setMainEditorWindowRender(QWindow *renderWindow);
         void clearMainEditorRender();
         void setMainEditorDofValue(quint64 value);
-        void setLightEditorDofValue(DocumentID documentId, quint64 value);
 #ifndef OURPAINT_WASM
+        void setLightEditorDofValue(DocumentID documentId, quint64 value);
         bool showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath = {},
                                 const QString& validationError = {});
         bool showUnsavedChanges(const DocumentInfo& document);
-#endif
         void approveLightEditorClose(DocumentID documentId);
+#endif
         void approveApplicationClose();
         void showParameterInput(DocumentID documentId, ConstraintType constraint);
         void showNotification(const QString& message, NotificationSeverity severity);
@@ -80,11 +84,13 @@ namespace UI {
         bool isNotificationPresentationReady() const;
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
         void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
+#ifndef OURPAINT_WASM
         // Transfers ownership to the UI. The UI deletes the render when replaced or when its
         // window is destroyed; the caller must not delete it after this call.
         void createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
                                                            QWindow *renderWindow);
         void closeLightEditorWindow(DocumentID documentId);
+#endif
         bool setLanguage(UiLanguage language);
 
     signals:
@@ -97,20 +103,28 @@ namespace UI {
         void startPageShown();
         void activeDocumentChanged(UI::DocumentID documentId);
         void applicationCloseRequested();
+#ifndef OURPAINT_WASM
         void lightEditorCloseRequested(UI::DocumentID documentId);
+#endif
         void editorWindowClosed();
         void notificationPresentationReady();
+#ifndef OURPAINT_WASM
         void lightEditorClosed(UI::DocumentID documentId);
+#endif
 
     private:
+#ifndef OURPAINT_WASM
         LightEditorWindow *ensureLightEditorWindow(const DocumentInfo& document);
+#endif
         bool activateExistingModal();
 #ifdef OURPAINT_WASM
-        bool confirmDownload(const ActionRequest& request, QWidget *owner);
+        bool confirmDownload(const ActionRequest& request);
 #endif
         QPointer<ModalPanel> activeModal_;
         std::unique_ptr<MainWindow> mainWindow_;
+#ifndef OURPAINT_WASM
         QHash<DocumentID, QPointer<LightEditorWindow>> lightEditorWindows_;
+#endif
     };
 }
 
