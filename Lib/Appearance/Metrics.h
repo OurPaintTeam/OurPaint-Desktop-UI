@@ -84,6 +84,8 @@ namespace UI::Metrics {
     inline constexpr int WORKSPACE_PAGE_INSET = 3;
     inline constexpr int STATISTICS_PANEL_HEIGHT = 20;
     inline constexpr int DOCUMENT_TABS_HEIGHT = TITLE_BAR_HEIGHT;
+    inline constexpr int DOCUMENT_TAB_INACTIVE_HEIGHT = DOCUMENT_TABS_HEIGHT - FIVE_PIXELS;
+    inline constexpr int DOCUMENT_TAB_TOP_RADIUS = TEN_PIXELS;
     inline constexpr int DOCUMENT_TABS_COLLAPSE_ANIMATION_MS = 190;
     inline constexpr int DOCUMENT_TABS_EXPAND_ANIMATION_MS = 220;
     inline constexpr int DOCUMENT_TABS_RIGHT_INSET = THREE_PIXELS;

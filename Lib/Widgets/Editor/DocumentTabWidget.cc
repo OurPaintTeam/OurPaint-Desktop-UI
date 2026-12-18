@@ -15,6 +15,7 @@
 #include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QToolButton>
@@ -139,7 +140,7 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo& document, QWidget *
     : QWidget(parent), document_(document) {
     initializeResources();
     setWidgetName(*this, WidgetName::DocumentTab);
-    setFixedHeight(Metrics::DOCUMENT_TABS_HEIGHT);
+    setFixedHeight(Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 
     auto *layout = new QHBoxLayout(this);
@@ -232,8 +233,8 @@ QPushButton *UI::DocumentTabWidget::nameButton() const {
 void UI::DocumentTabWidget::beginRename() {
     renameEditor_->setCancelOnFocusOut(document_.id == 0);
     const int editorWidth = qMax(Metrics::DOCUMENT_TAB_MINIMUM_RENAME_WIDTH, nameButton_->width());
-    nameStack_->setFixedSize(editorWidth, Metrics::DOCUMENT_TABS_HEIGHT);
-    renameEditor_->setFixedSize(editorWidth, Metrics::DOCUMENT_TABS_HEIGHT);
+    nameStack_->setFixedSize(editorWidth, tabHeight());
+    renameEditor_->setFixedSize(editorWidth, tabHeight());
     setFixedWidth(editorWidth + closeButton_->width() + Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET);
     renameEditor_->setText(document_.id == 0 ? QStringLiteral("Name") : document_.name);
     nameStack_->setCurrentWidget(renameEditor_);
@@ -263,6 +264,8 @@ void UI::DocumentTabWidget::setActive(const bool active) {
     }
     active_ = active;
     nameButton_->setChecked(active);
+    setFixedHeight(tabHeight());
+    updateNameGeometry();
     update();
 }
 
@@ -279,8 +282,29 @@ void UI::DocumentTabWidget::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
 
     QPainter painter(this);
-    painter.fillRect(rect(), active_ ? AppTheme::currentPalette().tabActiveBackground
-                                     : AppTheme::currentPalette().tabInactiveBackground);
+    if (active_) {
+        painter.fillRect(rect(), AppTheme::currentPalette().tabActiveBackground);
+        return;
+    }
+
+    const QRectF tabRect(rect());
+    const qreal radius = qMin(static_cast<qreal>(Metrics::DOCUMENT_TAB_TOP_RADIUS),
+                              qMin(tabRect.width() / 2.0, tabRect.height()));
+    QPainterPath path;
+    path.moveTo(tabRect.left(), tabRect.bottom());
+    path.lineTo(tabRect.left(), tabRect.top() + radius);
+    path.quadTo(tabRect.topLeft(), QPointF(tabRect.left() + radius, tabRect.top()));
+    path.lineTo(tabRect.right() - radius, tabRect.top());
+    path.quadTo(tabRect.topRight(), QPointF(tabRect.right(), tabRect.top() + radius));
+    path.lineTo(tabRect.right(), tabRect.bottom());
+    path.closeSubpath();
+
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.fillPath(path, AppTheme::currentPalette().tabInactiveBackground);
+}
+
+int UI::DocumentTabWidget::tabHeight() const {
+    return active_ ? Metrics::DOCUMENT_TABS_HEIGHT : Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT;
 }
 
 void UI::DocumentTabWidget::updateNameGeometry() {
@@ -291,8 +315,8 @@ void UI::DocumentTabWidget::updateNameGeometry() {
     nameButton_->setAccessibleName(document_.name);
     nameButton_->setToolTip(document_.path.isEmpty() ? document_.name : document_.path);
     const int nameWidth = metrics.horizontalAdvance(text) + Metrics::DOCUMENT_TAB_TOTAL_NAME_PADDING;
-    nameButton_->setFixedSize(nameWidth, Metrics::DOCUMENT_TABS_HEIGHT);
-    nameStack_->setFixedSize(nameWidth, Metrics::DOCUMENT_TABS_HEIGHT);
-    renameEditor_->setFixedSize(nameWidth, Metrics::DOCUMENT_TABS_HEIGHT);
+    nameButton_->setFixedSize(nameWidth, tabHeight());
+    nameStack_->setFixedSize(nameWidth, tabHeight());
+    renameEditor_->setFixedSize(nameWidth, tabHeight());
     setFixedWidth(nameWidth + closeButton_->width() + Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET);
 }

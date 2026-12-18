@@ -43,6 +43,7 @@ namespace UI {
         void contextMenuEvent(QContextMenuEvent *event) override;
         void paintEvent(QPaintEvent *event) override;
         void updateNameGeometry();
+        int tabHeight() const;
 
         DocumentInfo document_;
         QStackedWidget *nameStack_{nullptr};

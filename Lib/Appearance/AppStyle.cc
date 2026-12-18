@@ -144,6 +144,30 @@ namespace {
         painter.restore();
     }
 
+    void drawTopRoundedButtonPanel(QPainter& painter, const QRect& rect, const QColor& color,
+                                   const int radius) {
+        const QRectF panelRect(rect);
+        const qreal cornerRadius = qMin(static_cast<qreal>(radius),
+                                        qMin(panelRect.width() / 2.0, panelRect.height()));
+        QPainterPath path;
+        path.moveTo(panelRect.left(), panelRect.bottom());
+        path.lineTo(panelRect.left(), panelRect.top() + cornerRadius);
+        path.quadTo(panelRect.topLeft(),
+                    QPointF(panelRect.left() + cornerRadius, panelRect.top()));
+        path.lineTo(panelRect.right() - cornerRadius, panelRect.top());
+        path.quadTo(panelRect.topRight(),
+                    QPointF(panelRect.right(), panelRect.top() + cornerRadius));
+        path.lineTo(panelRect.right(), panelRect.bottom());
+        path.closeSubpath();
+
+        painter.save();
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        painter.drawPath(path);
+        painter.restore();
+    }
+
     bool isFramelessPanelActionButton(const QWidget *widget) {
         if (!qobject_cast<const QPushButton *>(widget) ||
             widget->property("uiSettingsCategoryButton").toBool()) {
@@ -1037,7 +1061,7 @@ void UI::AppStyle::drawComplexControl(const ComplexControl control, const QStyle
         const QColor& background = pressed ? colors.surfacePressed
                                            : tool->state & State_MouseOver ? colors.surfaceSelected
                                                                            : colors.tabAddBackground;
-        drawButtonPanel(*painter, tool->rect, background, Metrics::ZERO_RADIUS, false);
+        drawTopRoundedButtonPanel(*painter, tool->rect, background, Metrics::DOCUMENT_TAB_TOP_RADIUS);
     } else if (danger) {
         const int radius = button && button->property("uiSquareButton").toBool()
                                ? Metrics::ZERO_RADIUS

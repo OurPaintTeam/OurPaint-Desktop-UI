@@ -94,10 +94,10 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent)
     row->addWidget(addTabSpacing_);
 
     addTabButton_ = new ToolButton(ButtonName::NewDocumentTab, this);
-    addTabButton_->setFixedSize(Metrics::DOCUMENT_TABS_HEIGHT, Metrics::DOCUMENT_TABS_HEIGHT);
+    addTabButton_->setFixedSize(Metrics::DOCUMENT_TABS_HEIGHT, Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT);
     addTabButton_->setProperty("uiCreateTabButton", true);
     addTabButton_->setFocusPolicy(Qt::NoFocus);
-    row->addWidget(addTabButton_);
+    row->addWidget(addTabButton_, 0, Qt::AlignBottom);
     row->addStretch();
     contentLayout()->addLayout(row);
 
@@ -113,12 +113,12 @@ void UI::TabPanelWidget::setCollapseHeight(const int height) {
     setMinimumHeight(Metrics::ZERO_SIZE);
     setMaximumHeight(boundedHeight);
     addTabButton_->setMinimumHeight(Metrics::ZERO_SIZE);
-    addTabButton_->setMaximumHeight(boundedHeight);
+    addTabButton_->setMaximumHeight(qMin(boundedHeight, Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT));
 }
 
 void UI::TabPanelWidget::restoreExpandedHeightConstraints() {
     setFixedHeight(Metrics::DOCUMENT_TABS_HEIGHT);
-    addTabButton_->setFixedHeight(Metrics::DOCUMENT_TABS_HEIGHT);
+    addTabButton_->setFixedHeight(Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT);
 }
 
 void UI::TabPanelWidget::setDocumentTabCreationEnabled(const bool enabled) {
@@ -695,7 +695,7 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
             continue;
         }
 #endif
-        tabsLayout_->addWidget(tab);
+        tabsLayout_->addWidget(tab, 0, Qt::AlignBottom);
     }
 
     updateAddTabSpacing();
