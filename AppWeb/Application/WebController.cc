@@ -165,6 +165,8 @@ AppUI::WebController::WebController() : QObject(nullptr), uiManager_() {
             this, &WebController::handleActionRequest);
     connect(&uiManager_, &UI::UIManager::documentFileOpened,
             this, &WebController::handleDocumentFileOpened);
+    connect(&uiManager_, &UI::UIManager::scriptFileOpened,
+            this, &WebController::scriptFileOpenRequested);
     connect(&uiManager_, &UI::UIManager::documentDownloadConfirmed,
             this, &WebController::handleDownloadConfirmed);
     connect(&uiManager_, &UI::UIManager::recentFilesHovered, this, [this]() {

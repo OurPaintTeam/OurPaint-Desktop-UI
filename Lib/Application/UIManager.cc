@@ -15,6 +15,10 @@ UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
             this, &UIManager::actionRequested);
     connect(mainWindow_.get(), &MainWindow::documentFileOpened,
             this, &UIManager::documentFileOpened);
+#ifdef OURPAINT_WASM
+    connect(mainWindow_.get(), &MainWindow::scriptFileOpened,
+            this, &UIManager::scriptFileOpened);
+#endif
     connect(mainWindow_.get(), &MainWindow::recentFilesHovered,
             this, &UIManager::recentFilesHovered);
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);

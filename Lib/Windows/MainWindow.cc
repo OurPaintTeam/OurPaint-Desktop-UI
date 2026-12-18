@@ -77,7 +77,11 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         emit actionRequested(request);
         return;
     }
+#ifdef OURPAINT_WASM
+    QString directory = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+#else
     QString directory = project ? projectsDirectory_ : scriptsDirectory_;
+#endif
     if (directory.isEmpty() || !QDir(directory).exists()) {
         directory = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
         if (directory.isEmpty() || !QDir(directory).exists()) {
@@ -91,22 +95,27 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         TranslationManager::translatedText(filter));
     if (!selectedPath.isEmpty()) {
 #ifdef OURPAINT_WASM
-        if (project) {
-            QFile selectedFile(selectedPath);
-            if (selectedFile.open(QIODevice::ReadOnly)) {
-                const QByteArray contents = selectedFile.readAll();
-                if (selectedFile.error() == QFile::NoError) {
-                    emit documentFileOpened(QFileInfo(selectedPath).fileName(), contents);
-                } else {
-                    ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
-                                             QStringLiteral("Could not read the selected project file."));
-                }
-            } else {
-                ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
-                                         QStringLiteral("Could not open the selected project file."));
-            }
+        QFile selectedFile(selectedPath);
+        const auto logCategory = project ? LogCategory::Documents : LogCategory::General;
+        const QString fileType = project ? QStringLiteral("project") : QStringLiteral("script");
+        if (!selectedFile.open(QIODevice::ReadOnly)) {
+            ApplicationLogger::write(LogLevel::Warning, logCategory, this,
+                                     QStringLiteral("Could not open the selected %1 file.").arg(fileType));
             return;
         }
+        const QByteArray contents = selectedFile.readAll();
+        if (selectedFile.error() != QFile::NoError) {
+            ApplicationLogger::write(LogLevel::Warning, logCategory, this,
+                                     QStringLiteral("Could not read the selected %1 file.").arg(fileType));
+            return;
+        }
+        const QString fileName = QFileInfo(selectedPath).fileName();
+        if (project) {
+            emit documentFileOpened(fileName, contents);
+        } else {
+            emit scriptFileOpened(fileName, contents);
+        }
+        return;
 #endif
         emit actionRequested({request.id, selectedPath});
     }
