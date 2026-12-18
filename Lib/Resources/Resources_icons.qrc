@@ -81,6 +81,7 @@
         <file alias="ConstraintOptions/Vertical.svg">Icons/ConstraintOptions/Vertical.svg</file>
 
         <file alias="Tools/Construction.svg">Icons/Tools/Construction.svg</file>
+        <file alias="Tools/Appearance.svg">Icons/Tools/Appearance.svg</file>
         <file alias="Controls/Overflow.svg">Icons/Controls/Overflow.svg</file>
     </qresource>
 </RCC>

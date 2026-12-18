@@ -65,7 +65,7 @@ namespace UI {
 #endif
         SketchingTools,
         AppearanceTools,
-        ConstraintTools,
+        SnapTools,
         SettingsGeneralCategory,
         SettingsSnapCategory,
         SettingsNotifications,

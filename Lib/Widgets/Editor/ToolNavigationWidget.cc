@@ -4,12 +4,15 @@
 #include "../../Appearance/Metrics.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
+#include "../../Resources/ResourceInitializer.h"
 
 #include <QButtonGroup>
 #include <QEvent>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QPainter>
 #include <QPainterPath>
+#include <QSize>
 #include <QToolButton>
 
 UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
@@ -18,6 +21,7 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
       sketchingButton_(new QToolButton(this)),
       appearanceButton_(new QToolButton(this)),
       constraintButton_(new QToolButton(this)) {
+    initializeResources();
     setWidgetName(*this, WidgetName::ToolNavigation);
     setAutoFillBackground(false);
     buttonGroup_->setExclusive(true);
@@ -34,24 +38,33 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
     sketchingButton_->setProperty("uiNavigationButton", true);
     appearanceButton_->setProperty("uiNavigationButton", true);
     constraintButton_->setProperty("uiNavigationButton", true);
+    sketchingButton_->setIcon(QIcon(QStringLiteral(":/OurPaint/Icons/Primitives/Line.svg")));
+    appearanceButton_->setIcon(QIcon(QStringLiteral(":/OurPaint/Icons/Tools/Appearance.svg")));
+    constraintButton_->setIcon(QIcon(QStringLiteral(":/OurPaint/Icons/Constraints/Coincident.svg")));
+    sketchingButton_->setIconSize(QSize(Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE,
+                                        Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE));
+    appearanceButton_->setIconSize(QSize(Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE,
+                                         Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE));
+    constraintButton_->setIconSize(QSize(Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE,
+                                         Metrics::TOOL_NAVIGATION_BUTTON_ICON_SIZE));
+    sketchingButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    appearanceButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    constraintButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     sketchingButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
     appearanceButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
     constraintButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
-    sketchingButton_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    appearanceButton_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    constraintButton_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    sketchingButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT -
-                                     Metrics::TOOL_NAVIGATION_TOP_INSET);
-    appearanceButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT -
-                                      Metrics::TOOL_NAVIGATION_TOP_INSET);
-    constraintButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT -
-                                      Metrics::TOOL_NAVIGATION_TOP_INSET);
+    sketchingButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    appearanceButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    constraintButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    sketchingButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
+    appearanceButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
+    constraintButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
     TranslationManager::instance().registerButtonText(*sketchingButton_, TextId::SketchingTools);
     TranslationManager::instance().registerButtonText(*appearanceButton_, TextId::AppearanceTools);
-    TranslationManager::instance().registerButtonText(*constraintButton_, TextId::ConstraintTools);
+    TranslationManager::instance().registerButtonText(*constraintButton_, TextId::SnapTools);
     TranslationManager::instance().registerToolTip(*sketchingButton_, TextId::SketchingTools);
     TranslationManager::instance().registerToolTip(*appearanceButton_, TextId::AppearanceTools);
-    TranslationManager::instance().registerToolTip(*constraintButton_, TextId::ConstraintTools);
+    TranslationManager::instance().registerToolTip(*constraintButton_, TextId::SnapTools);
 
     buttonGroup_->addButton(sketchingButton_, static_cast<int>(ToolStackPage::Sketching));
     buttonGroup_->addButton(appearanceButton_, static_cast<int>(ToolStackPage::Appearance));

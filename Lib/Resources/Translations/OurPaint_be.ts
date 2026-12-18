@@ -77,10 +77,9 @@
         <message><source>Detach</source><translation>Адлучыць</translation></message>
         <message><source>Sketching</source><translation>Эскіз</translation></message>
         <message><source>Appearance</source><translation>Афармленне</translation></message>
-        <message><source>Constraint options</source><translation>Прывязка</translation></message>
+        <message><source>Snap</source><translation>Прывязка</translation></message>
         <message><source>Toggle whether this automatic constraint is available.</source><translation>Уключыць або выключыць аўтаматычнае дадаванне гэтага абмежавання.</translation></message>
         <message><source>General</source><translation>Агульныя</translation></message>
-        <message><source>Snap</source><translation>Прывязка</translation></message>
         <message><source>Notifications</source><translation>Апавяшчэнні</translation></message>
         <message><source>Solver</source><translation>Рашальнік</translation></message>
         <message><source>Language</source><translation>Мова</translation></message>

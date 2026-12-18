@@ -72,7 +72,7 @@ namespace UI::Metrics {
 
     inline constexpr int TITLE_BAR_HEIGHT = 35;
     inline constexpr int FONT_BODY_PIXEL_SIZE = 14;
-    inline constexpr int FONT_NAVIGATION_PIXEL_SIZE = 15;
+    inline constexpr int FONT_NAVIGATION_PIXEL_SIZE = TWELVE_PIXELS;
     inline constexpr int FONT_TOOLTIP_PIXEL_SIZE = 12;
     inline constexpr int FONT_SECTION_TITLE_PIXEL_SIZE = 18;
     inline constexpr int FONT_DISPLAY_TITLE_PIXEL_SIZE = 26;
@@ -100,8 +100,12 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD = 48;
 #endif
     inline constexpr int TOOL_NAVIGATION_HEIGHT = 30;
-    inline constexpr int TOOL_NAVIGATION_TOP_INSET = 5;
+    inline constexpr int TOOL_NAVIGATION_TOP_INSET = FIVE_PIXELS;
     inline constexpr int TOOL_NAVIGATION_HORIZONTAL_INSET = 10;
+    inline constexpr int TOOL_NAVIGATION_BUTTON_HEIGHT = TWENTY_PIXELS;
+    inline constexpr int TOOL_NAVIGATION_BUTTON_ICON_SIZE = FOURTEEN_PIXELS;
+    inline constexpr int TOOL_NAVIGATION_BUTTON_ICON_GAP = FOUR_PIXELS;
+    inline constexpr int TOOL_NAVIGATION_BUTTON_HORIZONTAL_INSET = SIX_PIXELS;
     inline constexpr int TOOL_NAVIGATION_CORNER_RADIUS = TEN_PIXELS;
     inline constexpr int TOOLS_BAR_HEIGHT = FORTY_PIXELS + ONE_PIXEL;
     inline constexpr int TOOL_ACTION_BUTTON_SIZE = 38;
@@ -264,6 +268,7 @@ namespace UI::Metrics {
     inline constexpr int MENU_HOVER_VERTICAL_INSET = ONE_PIXEL;
     inline constexpr int MENU_ICON_LEFT_INSET = EIGHT_PIXELS;
     inline constexpr int MENU_FILE_ICON_SIZE = SIXTEEN_PIXELS;
+    inline constexpr int MENU_RECENT_FILES_ICON_SIZE = TWELVE_PIXELS;
     inline constexpr int MENU_ICON_SIZE = TWENTY_PIXELS;
     inline constexpr int MENU_ICON_VERTICAL_INSET = TEN_PIXELS;
     inline constexpr int MENU_TEXT_LEFT_INSET = THIRTY_SIX_PIXELS;

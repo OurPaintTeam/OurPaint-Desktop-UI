@@ -179,7 +179,6 @@ void UI::ToolsWidget::setToolButtonsHighlighted(const QVector<SketchAction>& act
             for (QAbstractButton *item : buttons) {
                 auto *button = qobject_cast<ToolActionButton *>(item);
                 if (button && !button->isHidden() && button->setActiveAction(action)) {
-                    setStackPage(ToolStackPage::Sketching);
                     break;
                 }
             }

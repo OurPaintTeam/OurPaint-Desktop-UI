@@ -52,7 +52,11 @@ UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
                           ActionId::ToggleConstructionTree}) {
         leftToolStrip_->addItem(makeButton(id, leftToolStrip_));
     }
+#ifdef OURPAINT_WASM
+    leftToolStrip_->addItem(makeButton(ActionId::ToggleSettings, leftToolStrip_));
+#else
     rightLayout()->insertWidget(0, makeButton(ActionId::ToggleSettings, this));
+#endif
 
     fileMenu_ = new FileMenu(actionSystem, this);
     connect(fileMenu_, &FileMenu::recentFilesHovered, this, &EditorTopBar::recentFilesHovered);

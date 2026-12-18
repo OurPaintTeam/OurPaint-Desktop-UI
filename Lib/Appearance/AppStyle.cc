@@ -8,6 +8,8 @@
 #include "../Menus/BaseToolsMenu.h"
 #include "../Menus/ExportMenu.h"
 #include "../Menus/RecentFilesMenu.h"
+#include "../Localization/LocalizationTypes.h"
+#include "../Localization/TranslationManager.h"
 
 #include <QAction>
 #include <QIcon>
@@ -330,10 +332,33 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
         const auto *toolButton = qstyleoption_cast<const QStyleOptionToolButton *>(option);
         if (toolButton) {
             painter->save();
-            painter->setPen(toolButton->state & State_Enabled ? currentPalette_->primaryText
-                                                               : currentPalette_->disabledText);
+            const bool enabled = toolButton->state & State_Enabled;
+            const QColor textColor = enabled ? currentPalette_->primaryText
+                                             : currentPalette_->disabledText;
+            const int iconSize = toolButton->iconSize.width();
+            const int iconTextGap = toolButton->text.isEmpty()
+                                        ? Metrics::ZERO_SPACING
+                                        : Metrics::TOOL_NAVIGATION_BUTTON_ICON_GAP;
+            const int contentWidth = iconSize + iconTextGap +
+                                     toolButton->fontMetrics.horizontalAdvance(toolButton->text);
+            const int availableWidth = toolButton->rect.width() -
+                                       Metrics::TWO_PIXELS *
+                                           Metrics::TOOL_NAVIGATION_BUTTON_HORIZONTAL_INSET;
+            const int left = toolButton->rect.left() + Metrics::TOOL_NAVIGATION_BUTTON_HORIZONTAL_INSET +
+                             (availableWidth - contentWidth) / 2;
+            const QRect iconRect(left, toolButton->rect.center().y() - iconSize / 2,
+                                 iconSize, iconSize);
+            if (!toolButton->icon.isNull()) {
+                toolButton->icon.paint(painter, iconRect, Qt::AlignCenter,
+                                       enabled ? QIcon::Normal : QIcon::Disabled,
+                                       toolButton->state & State_On ? QIcon::On : QIcon::Off);
+            }
+            painter->setPen(textColor);
             painter->setFont(toolButton->font);
-            painter->drawText(toolButton->rect, Qt::AlignVCenter | Qt::AlignLeft, toolButton->text);
+            const QRect textRect(left + iconSize + iconTextGap, toolButton->rect.top(),
+                                 toolButton->rect.right() - left - iconSize - iconTextGap + 1,
+                                 toolButton->rect.height());
+            painter->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft, toolButton->text);
             painter->restore();
             return;
         }
@@ -373,9 +398,14 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
                                                  -Metrics::MENU_HOVER_HORIZONTAL_INSET,
                                                  -Metrics::MENU_HOVER_VERTICAL_INSET), colors.surfaceHover);
     }
-    const int menuIconSize = isFileMenu ? Metrics::MENU_FILE_ICON_SIZE : Metrics::MENU_ICON_SIZE;
+    const MenuItemText text = menuItemText(item->text);
+    const bool isRecentFilesAction = isFileMenu &&
+        text.label == TranslationManager::translatedText(TextId::FileRecentFiles);
+    const int menuIconSize = isRecentFilesAction ? Metrics::MENU_RECENT_FILES_ICON_SIZE
+                                                  : (isFileMenu ? Metrics::MENU_FILE_ICON_SIZE
+                                                                : Metrics::MENU_ICON_SIZE);
     const int menuIconVerticalInset = isFileMenu
-                                          ? Metrics::MENU_FILE_ICON_SIZE / Metrics::TWO_PIXELS
+                                          ? menuIconSize / Metrics::TWO_PIXELS
                                           : Metrics::MENU_ICON_VERTICAL_INSET;
     const QRect iconRect(menuItemRect.left() + Metrics::MENU_ICON_LEFT_INSET,
                          menuItemRect.center().y() - menuIconVerticalInset,
@@ -385,7 +415,6 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
                                        QIcon::Normal, colors);
         painter->drawPixmap(iconRect, pixmap);
     }
-    const MenuItemText text = menuItemText(item->text);
     const int textLeftInset = isFileMenu ? Metrics::MENU_FILE_TEXT_LEFT_INSET
                                          : ((exportMenu || recentFilesMenu) ? Metrics::MENU_EXPORT_TEXT_LEFT_INSET
                                                        : (isTabContextMenu

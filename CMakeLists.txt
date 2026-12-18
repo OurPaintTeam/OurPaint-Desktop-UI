@@ -79,3 +79,9 @@ function(ourpaint_enable_warnings target)
 endfunction()
 
 add_subdirectory(Lib)
+
+include(CTest)
+if(BUILD_TESTING AND NOT EMSCRIPTEN)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+    add_subdirectory(Tests)
+endif()

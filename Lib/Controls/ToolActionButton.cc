@@ -201,6 +201,7 @@ UI::ConstraintOptionToolButton::ConstraintOptionToolButton(
     setToolTip(QString());
     updateOptionText();
     connect(this, &QToolButton::toggled, this, [this](const bool enabled) {
+        repaint();
         emit optionToggled(option_, enabled);
     });
 }
@@ -212,6 +213,7 @@ UI::ConstraintOption UI::ConstraintOptionToolButton::option() const {
 void UI::ConstraintOptionToolButton::setOptionEnabled(const bool enabled) {
     const QSignalBlocker blocker(this);
     setChecked(enabled);
+    repaint();
 }
 
 void UI::ConstraintOptionToolButton::updateOptionText() {

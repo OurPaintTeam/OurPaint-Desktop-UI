@@ -101,10 +101,9 @@
             <source>Appearance</source>
             <translation>Оформление</translation>
         </message>
-        <message><source>Constraint options</source><translation>Привязка</translation></message>
+        <message><source>Snap</source><translation>Привязка</translation></message>
         <message><source>Toggle whether this automatic constraint is available.</source><translation>Включить или отключить автоматическое добавление этого ограничения.</translation></message>
         <message><source>General</source><translation>Общие</translation></message>
-        <message><source>Snap</source><translation>Привязка</translation></message>
         <message><source>Notifications</source><translation>Уведомления</translation></message>
         <message><source>Solver</source><translation>Решатель</translation></message>
         <message><source>Language</source><translation>Язык</translation></message>

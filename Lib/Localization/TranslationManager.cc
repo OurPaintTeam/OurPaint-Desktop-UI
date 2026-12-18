@@ -318,8 +318,8 @@ namespace UI {
             return QCoreApplication::translate("UI", "Sketching");
         case TextId::AppearanceTools:
             return QCoreApplication::translate("UI", "Appearance");
-        case TextId::ConstraintTools:
-            return QCoreApplication::translate("UI", "Constraint options");
+        case TextId::SnapTools:
+            return QCoreApplication::translate("UI", "Snap");
         case TextId::SettingsGeneralCategory:
             return QCoreApplication::translate("UI", "General");
         case TextId::SettingsSnapCategory:
