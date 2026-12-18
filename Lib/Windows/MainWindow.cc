@@ -1,5 +1,9 @@
 #include "MainWindow.h"
 
+#ifdef Q_OS_WASM
+#include "WebFileDrop.h"
+#endif
+
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Actions/ActionSystem.h"
@@ -11,9 +15,7 @@
 
 #include <QCloseEvent>
 #ifndef OURPAINT_WASM
-#ifndef OURPAINT_WASM
 #include <QDir>
-#endif
 #endif
 #include <QFileDialog>
 #ifdef OURPAINT_WASM
@@ -21,9 +23,7 @@
 #endif
 #include <QOpenGLWindow>
 #ifndef OURPAINT_WASM
-#ifndef OURPAINT_WASM
 #include <QStandardPaths>
-#endif
 #endif
 #include <QMoveEvent>
 #include <QResizeEvent>
@@ -60,7 +60,25 @@ UI::MainWindow::MainWindow(QWidget *parent)
         }
         revealEditorPage();
     });
+#ifdef Q_OS_WASM
+    installWebFileDrop(*this);
+#endif
 }
+
+#ifdef OURPAINT_WASM
+UI::MainWindow::~MainWindow() {
+#ifdef Q_OS_WASM
+    removeWebFileDrop(*this);
+#endif
+}
+
+void UI::MainWindow::acceptBrowserFile(const QString& name, const QByteArray& contents) {
+    const QString fileName = QFileInfo(name).fileName();
+    if (fileName.endsWith(QStringLiteral(".ourp"), Qt::CaseInsensitive)) {
+        emit documentFileOpenRequested(fileName, contents);
+    }
+}
+#endif
 
 void UI::MainWindow::dispatchAction(ActionRequest request) {
     actions_->dispatch(std::move(request));
@@ -94,8 +112,8 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
     QFileDialog::getOpenFileContent(
         TranslationManager::translatedText(TextId::ProjectFileFilter),
         [window](const QString& fileName, const QByteArray& contents) {
-            if (window && !fileName.isEmpty()) {
-                emit window->documentFileOpenRequested(QFileInfo(fileName).fileName(), contents);
+            if (window) {
+                window->acceptBrowserFile(fileName, contents);
             }
         });
 #else

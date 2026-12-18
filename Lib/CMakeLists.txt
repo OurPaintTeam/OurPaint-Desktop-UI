@@ -186,6 +186,10 @@ set(UI_START_WIDGET_SOURCES
 )
 
 if(EMSCRIPTEN)
+    list(APPEND UI_WINDOW_SOURCES
+        Windows/WebFileDrop.cc
+        Windows/WebFileDrop.h
+    )
     list(APPEND UI_PANEL_SOURCES
         Widgets/Panels/DownloadConfirmationPanel.cc
         Widgets/Panels/DownloadConfirmationPanel.h

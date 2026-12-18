@@ -1517,7 +1517,10 @@ private slots:
 
         const QString name = QStringLiteral("Part.ourp");
         const QByteArray bytes("a\0b", 3);
-        emit window->documentFileOpenRequested(name, bytes);
+        window->acceptBrowserFile({}, bytes);
+        window->acceptBrowserFile(QStringLiteral("not-a-project.txt"), bytes);
+        QCOMPARE(opened.count(), 0);
+        window->acceptBrowserFile(QStringLiteral("/ignored/") + name, bytes);
         QCOMPARE(opened.count(), 1);
         QCOMPARE(opened.first().at(0).toString(), name);
         QCOMPARE(opened.first().at(1).toByteArray(), bytes);

@@ -32,6 +32,10 @@ namespace UI {
 
     public:
         explicit MainWindow(QWidget *parent = nullptr);
+#ifdef OURPAINT_WASM
+        ~MainWindow() override;
+        void acceptBrowserFile(const QString& name, const QByteArray& contents);
+#endif
 
         void dispatchAction(ActionRequest request);
         void showStartPage();
