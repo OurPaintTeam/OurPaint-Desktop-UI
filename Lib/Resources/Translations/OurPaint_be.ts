@@ -26,6 +26,8 @@
         <message><source>Are you sure you want to delete %1?</source><translation>Вы сапраўды хочаце выдаліць дакумент «%1»?</translation></message>
         <message><source>Save document</source><translation>Захаванне дакумента</translation></message>
         <message><source>Save document:</source><translation>Захаваць дакумент:</translation></message>
+        <message><source>Download document</source><translation>Спампаваць дакумент</translation></message>
+        <message><source>Download this document:</source><translation>Спампаваць гэты дакумент:</translation></message>
         <message><source>Unsaved changes</source><translation>Незахаваныя змены</translation></message>
         <message><source>Save changes before closing?</source><translation>Захаваць змены перад закрыццём?</translation></message>
         <message><source>Discard</source><translation>Не захоўваць</translation></message>
@@ -103,6 +105,10 @@
         <message><source>Open script</source><translation>Адкрыць сцэнар</translation></message>
         <message><source>Save</source><translation>Захаваць</translation></message>
         <message><source>Save all</source><translation>Захаваць усё</translation></message>
+        <message><source>Recent files</source><translation>Нядаўнія файлы</translation></message>
+        <message><source>Download</source><translation>Спампаваць</translation></message>
+        <message><source>Download all</source><translation>Спампаваць усё</translation></message>
+        <message><source>No recent files</source><translation>Няма нядаўніх файлаў</translation></message>
         <message><source>PNG (*.png)</source><translation>PNG (*.png)</translation></message>
         <message><source>JPG (*.jpg)</source><translation>JPG (*.jpg)</translation></message>
         <message><source>PDF (*.pdf)</source><translation>PDF (*.pdf)</translation></message>

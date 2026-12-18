@@ -34,6 +34,7 @@ namespace UI {
         void documentOpenRequested(const QString& path);
         void documentDeleteRequested(const QString& path);
         void documentRenameRequested(const QString& path, const QString& newName);
+        void documentDownloadRequested(const QString& path);
 
     protected:
         void paintEvent(QPaintEvent *event) override;

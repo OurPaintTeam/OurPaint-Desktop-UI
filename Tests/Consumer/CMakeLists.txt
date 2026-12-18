@@ -7,7 +7,6 @@ if(NOT EXISTS "${OURPAINT_UI_SOURCE_DIR}/Lib/CMakeLists.txt")
 endif()
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets)
-set(OURPAINT_BUILD_DEMO OFF)
 set(BUILD_TESTING OFF)
 add_subdirectory("${OURPAINT_UI_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/ourpaint" EXCLUDE_FROM_ALL)
 if(TARGET OurPaintApp OR TARGET ourpaint_demo)

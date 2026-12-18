@@ -11,8 +11,10 @@
 #include "../Widgets/NotificationSeverity.h"
 
 #include <QHash>
+#include <QByteArray>
 #include <QObject>
 #include <QPointer>
+#include <QStringList>
 #include <QVector>
 
 #include <memory>
@@ -35,6 +37,7 @@ namespace UI {
         void showEditorPage();
         bool activateDocumentTab(DocumentID documentId);
         void setStartPageDocuments(const QVector<DocumentFileInfo>& documents);
+        void setRecentFiles(const QStringList& fullPaths);
         void renameStartPageDocument(const QString& path, const QString& newName);
         void showDocument(const DocumentInfo& document);
         void createDocumentTab(const DocumentInfo& document);
@@ -66,6 +69,7 @@ namespace UI {
         void setLightEditorDofValue(DocumentID documentId, quint64 value);
         bool showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath = {},
                                 const QString& validationError = {});
+        bool showDownloadDialog(const DocumentInfo& document);
         bool showUnsavedChanges(const DocumentInfo& document);
         void approveLightEditorClose(DocumentID documentId);
         void approveApplicationClose();
@@ -84,6 +88,9 @@ namespace UI {
 
     signals:
         void actionRequested(UI::ActionRequest request);
+        void documentFileOpened(const QString& fileName, const QByteArray& contents);
+        void recentFilesHovered();
+        void documentDownloadConfirmed(UI::DocumentID documentId);
         void savePathSelected(UI::DocumentID documentId, const QString& fullPath);
         void unsavedChangesChoice(UI::DocumentID documentId, UI::UnsavedChangesChoice choice);
         void parameterAccepted(UI::DocumentID documentId, UI::ConstraintType constraint, double value);

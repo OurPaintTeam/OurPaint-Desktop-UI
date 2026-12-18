@@ -29,6 +29,7 @@ namespace {
     constexpr qint32 MIN_INITIAL_DOF = 1;
     constexpr qint32 MAX_INITIAL_DOF_EXCLUSIVE = 101;
     constexpr qsizetype FIRST_APPLICATION_ARGUMENT_INDEX = 1;
+    constexpr qsizetype MAX_RECENT_FILES = 10;
     constexpr quint64 FIRST_DUPLICATE_NAME_SUFFIX = 2;
 
     quint64 randomDofValue() {
@@ -61,6 +62,10 @@ AppUI::UIController::UIController()
                      this, &UIController::handleActionRequest);
     QObject::connect(&uiManager_, &UI::UIManager::startPageShown, &uiManager_, [this]() {
         uiManager_.setStartPageDocuments(startPageDocumentInfos());
+        uiManager_.setRecentFiles(recentFilePaths_);
+    });
+    connect(&uiManager_, &UI::UIManager::recentFilesHovered, this, [this]() {
+        uiManager_.setRecentFiles(recentFilePaths_);
     });
     QObject::connect(&uiManager_, &UI::UIManager::activeDocumentChanged, this,
                      &UIController::handleMainActiveDocumentChanged);
@@ -110,6 +115,7 @@ void AppUI::UIController::start() {
     nextDocumentId_ = DEMO_DOCUMENT_COUNT + 1;
 
     uiManager_.setStartPageDocuments(startPageDocumentInfos());
+    uiManager_.setRecentFiles(recentFilePaths_);
     uiManager_.showStartPage();
 
     const QStringList arguments = QCoreApplication::arguments();
@@ -282,6 +288,7 @@ bool AppUI::UIController::reportDocumentSaveResult(const UI::DocumentID document
         documentRevisions_[documentId].saved = save.documentRevision;
     }
     uiManager_.setStartPageDocuments(startPageDocumentInfos());
+    addRecentFile(save.path);
     if (unchangedSinceSaveStarted) {
         finishCloseIntent(documentId, save.closeIntent);
     } else if (save.closeIntent != CloseIntent::None) {
@@ -552,6 +559,18 @@ QVector<UI::DocumentFileInfo> AppUI::UIController::startPageDocumentInfos() cons
     return documentInfos;
 }
 
+void AppUI::UIController::addRecentFile(const QString& path) {
+    if (path.trimmed().isEmpty()) {
+        return;
+    }
+    recentFilePaths_.removeAll(path);
+    recentFilePaths_.prepend(path);
+    while (recentFilePaths_.size() > MAX_RECENT_FILES) {
+        recentFilePaths_.removeLast();
+    }
+    uiManager_.setRecentFiles(recentFilePaths_);
+}
+
 bool AppUI::UIController::isOpen(const UI::DocumentID documentId) const {
     return mainEditorDocumentIds_.contains(documentId) || lightEditorDocumentIds_.contains(documentId);
 }
@@ -563,6 +582,7 @@ void AppUI::UIController::openDocument(const UI::DocumentID documentId) {
     }
 
     const UI::DocumentInfo info = *document;
+    addRecentFile(info.path);
 
     if (lightEditorDocumentIds_.contains(documentId)) {
         auto renderer = lightRenderers_.value(documentId);
@@ -604,6 +624,7 @@ void AppUI::UIController::openDocumentFile(const QString& path) {
     const QString preferredName = QFileInfo(canonicalPath).completeBaseName();
     const QString documentName = uniqueDocumentName(preferredName);
     if (addDocument(documentName, canonicalPath)) {
+        addRecentFile(canonicalPath);
         notifyUser(UI::TextId::NotificationDocumentOpened, documentName);
     }
 }
@@ -957,6 +978,8 @@ void AppUI::UIController::deleteDocument(const UI::DocumentID documentId) {
     }
 
     const QString documentName = document->name;
+    recentFilePaths_.removeAll(document->path);
+    uiManager_.setRecentFiles(recentFilePaths_);
     mainEditorDocumentIds_.remove(documentId);
     documents_.erase(document);
     if (!lightEditorDocumentIds_.contains(documentId)) {

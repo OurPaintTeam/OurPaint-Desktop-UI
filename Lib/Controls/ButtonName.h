@@ -25,6 +25,7 @@ namespace UI {
         SettingsProjectsDirectory,
         DeleteDocument,
         EditDocument,
+        DownloadDocument,
         OverflowButtons
     };
 

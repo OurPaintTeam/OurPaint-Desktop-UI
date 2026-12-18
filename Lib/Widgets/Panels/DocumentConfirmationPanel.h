@@ -14,13 +14,14 @@ namespace UI {
         Q_OBJECT
 
     public:
-        enum class Operation { SavePath, Delete };
+        enum class Operation { SavePath, Download, Delete };
 
         DocumentConfirmationPanel(Operation operation, const DocumentInfo& document, QWidget *parent);
         void setValidationError(const QString& message);
 
     signals:
         void confirmed(UI::DocumentID documentId, const QString& path);
+        void downloadConfirmed(UI::DocumentID documentId);
         void discarded(UI::DocumentID documentId);
         void cancelled(UI::DocumentID documentId);
 

@@ -388,6 +388,18 @@ namespace UI {
             return QCoreApplication::translate("UI", "Save");
         case TextId::FileSaveAll:
             return QCoreApplication::translate("UI", "Save all");
+        case TextId::FileRecentFiles:
+            return QCoreApplication::translate("UI", "Recent files");
+        case TextId::FileDownload:
+            return QCoreApplication::translate("UI", "Download");
+        case TextId::FileDownloadAll:
+            return QCoreApplication::translate("UI", "Download all");
+        case TextId::NoRecentFiles:
+            return QCoreApplication::translate("UI", "No recent files");
+        case TextId::DownloadDocumentConfirmationTitle:
+            return QCoreApplication::translate("UI", "Download document");
+        case TextId::DownloadDocumentConfirmationPrompt:
+            return QCoreApplication::translate("UI", "Download this document:");
         case TextId::ExportPng:
             return QCoreApplication::translate("UI", "PNG (*.png)");
         case TextId::ExportJpg:

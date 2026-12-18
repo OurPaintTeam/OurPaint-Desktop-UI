@@ -197,6 +197,8 @@ UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentFileIn
     });
     connect(row, &DocumentFileWidget::deleteRequested, this, &DocumentLoaderWidget::documentDeleteRequested);
     connect(row, &DocumentFileWidget::renameRequested, this, &DocumentLoaderWidget::documentRenameRequested);
+    connect(row, &DocumentFileWidget::downloadRequested,
+            this, &DocumentLoaderWidget::documentDownloadRequested);
     return row;
 }
 

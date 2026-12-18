@@ -8,6 +8,7 @@
 #include "../Settings/SettingsData.h"
 
 #include <QVector>
+#include <QStringList>
 
 class QPropertyAnimation;
 
@@ -48,10 +49,12 @@ namespace UI {
         void setToolNavigationButtonVisible(ToolStackPage page, bool visible);
         void setToolNavigationPage(ToolStackPage page);
         bool handleLocalAction(const ActionRequest& request);
+        void setRecentFiles(const QStringList& fullPaths);
 
     signals:
         void documentTabsEmpty();
         void activeDocumentChanged(UI::DocumentID documentId);
+        void recentFilesHovered();
 
     protected:
         void showEvent(QShowEvent *event) override;

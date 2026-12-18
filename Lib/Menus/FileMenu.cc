@@ -1,4 +1,5 @@
 #include "FileMenu.h"
+#include "RecentFilesMenu.h"
 
 #include "../Actions/ActionTypes.h"
 #include "../Appearance/Metrics.h"
@@ -57,11 +58,14 @@ namespace {
         {UI::ActionId::OpenScriptFile, ":/OurPaint/Icons/FileMenu/Script.svg"},
         {UI::ActionId::OpenExportMenu, ":/OurPaint/Icons/FileMenu/Export.svg"},
         {UI::ActionId::SaveDocument, ":/OurPaint/Icons/FileMenu/Save.svg"},
-        {UI::ActionId::SaveAllDocuments, ":/OurPaint/Icons/FileMenu/SaveAll.svg"}
+        {UI::ActionId::SaveAllDocuments, ":/OurPaint/Icons/FileMenu/SaveAll.svg"},
+        {UI::ActionId::DownloadDocument, ":/OurPaint/Icons/FileMenu/Download.svg"},
+        {UI::ActionId::DownloadAllDocuments, ":/OurPaint/Icons/FileMenu/DownloadAll.svg"}
     };
 }
 
-UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget *parent) : BaseMenu(parent) {
+UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget *parent)
+    : BaseMenu(parent), recentFilesMenu_(new RecentFilesMenu(actionSystem, this)) {
     initializeResources();
     setWidgetName(*this, WidgetName::FileMenu);
     for (const auto& entry : FILE_MENU_ICONS) {
@@ -71,12 +75,34 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget *parent) : BaseMenu(p
     }
     addAction(actionSystem.action(ActionId::CreateDocument));
     addAction(actionSystem.action(ActionId::OpenDocumentFile));
+    recentFilesAction_ = actionSystem.action(ActionId::OpenRecentFilesMenu);
+    if (recentFilesAction_) {
+        recentFilesAction_->setMenu(recentFilesMenu_);
+        addAction(recentFilesAction_);
+    }
     addSeparator();
     addAction(actionSystem.action(ActionId::OpenExportMenu));
     addAction(actionSystem.action(ActionId::OpenScriptFile));
     addSeparator();
+#ifdef OURPAINT_WASM
+    addAction(actionSystem.action(ActionId::DownloadDocument));
+    addAction(actionSystem.action(ActionId::DownloadAllDocuments));
+#else
     addAction(actionSystem.action(ActionId::SaveDocument));
     addAction(actionSystem.action(ActionId::SaveAllDocuments));
+#endif
+
+    recentFilesTimer_.setSingleShot(true);
+    recentFilesTimer_.setInterval(Metrics::MENU_RECENT_SUBMENU_DELAY_MS);
+    connect(&recentFilesTimer_, &QTimer::timeout, this, &FileMenu::openRecentFilesMenu);
+    connect(this, &QMenu::hovered, this, [this](QAction *action) {
+        if (action == recentFilesAction_) {
+            recentFilesTimer_.start();
+        } else {
+            recentFilesTimer_.stop();
+        }
+    });
+    connect(this, &QMenu::aboutToHide, &recentFilesTimer_, &QTimer::stop);
 }
 
 int UI::FileMenu::itemContentWidth(const QFont& font) const {
@@ -89,4 +115,19 @@ int UI::FileMenu::itemContentWidth(const QFont& font) const {
 int UI::FileMenu::panelWidth(const QFont& font) const {
     return qMin(width(), itemContentWidth(font) +
                              Metrics::MENU_HORIZONTAL_INSET * Metrics::TWO_PIXELS);
+}
+
+void UI::FileMenu::setRecentFiles(const QStringList& fullPaths) {
+    recentFilesMenu_->setRecentFiles(fullPaths);
+}
+
+void UI::FileMenu::openRecentFilesMenu() {
+    if (!isVisible() || !recentFilesAction_ || !recentFilesAction_->isEnabled()) {
+        return;
+    }
+    const QRect actionRect = actionGeometry(recentFilesAction_);
+    if (!recentFilesMenu_->isVisible()) {
+        recentFilesMenu_->popup(mapToGlobal(QPoint(width() - Metrics::ONE_PIXEL, actionRect.top())));
+    }
+    emit recentFilesHovered();
 }

@@ -6,14 +6,124 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <QWindow>
+
+#include <emscripten.h>
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
+
+EM_JS(void, persistBrowserDocument,
+      (int documentId, const char *path, const char *name,
+       const unsigned char *data, int length), {
+    const request = indexedDB.open('OurPaint', 1);
+    request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains('documents')) {
+            database.createObjectStore('documents', { keyPath: 'path' });
+        }
+    };
+    request.onsuccess = () => {
+        const database = request.result;
+        const transaction = database.transaction('documents', 'readwrite');
+        transaction.objectStore('documents').put({
+            id: documentId,
+            path: UTF8ToString(path),
+            name: UTF8ToString(name),
+            bytes: HEAPU8.slice(data, data + length)
+        });
+        transaction.oncomplete = () => database.close();
+        transaction.onerror = () => {
+            console.error('OurPaint could not store a document in browser storage.');
+            database.close();
+        };
+    };
+    request.onerror = () => console.error('OurPaint browser storage is unavailable.');
+});
+
+EM_JS(void, removeBrowserDocument, (const char *path), {
+    const request = indexedDB.open('OurPaint', 1);
+    request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains('documents')) {
+            database.createObjectStore('documents', { keyPath: 'path' });
+        }
+    };
+    request.onsuccess = () => {
+        const database = request.result;
+        const transaction = database.transaction('documents', 'readwrite');
+        transaction.objectStore('documents').delete(UTF8ToString(path));
+        transaction.oncomplete = () => database.close();
+        transaction.onerror = () => {
+            console.error('OurPaint could not remove a document from browser storage.');
+            database.close();
+        };
+    };
+    request.onerror = () => console.error('OurPaint browser storage is unavailable.');
+});
+
+EM_JS(void, loadBrowserDocuments, (), {
+    const request = indexedDB.open('OurPaint', 1);
+    request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains('documents')) {
+            database.createObjectStore('documents', { keyPath: 'path' });
+        }
+    };
+    request.onsuccess = () => {
+        const database = request.result;
+        const transaction = database.transaction('documents', 'readonly');
+        const recordsRequest = transaction.objectStore('documents').getAll();
+        recordsRequest.onsuccess = () => {
+            for (const record of recordsRequest.result) {
+                const pathBytes = lengthBytesUTF8(record.path) + 1;
+                const nameBytes = lengthBytesUTF8(record.name) + 1;
+                const pathPointer = _malloc(pathBytes);
+                const namePointer = _malloc(nameBytes);
+                const bytes = new Uint8Array(record.bytes || 0);
+                const dataPointer = _malloc(Math.max(bytes.length, 1));
+                stringToUTF8(record.path, pathPointer, pathBytes);
+                stringToUTF8(record.name, namePointer, nameBytes);
+                if (bytes.length > 0) {
+                    HEAPU8.set(bytes, dataPointer);
+                }
+                Module._ourpaint_restore_document(record.id, pathPointer, namePointer,
+                                                  dataPointer, bytes.length);
+                _free(pathPointer);
+                _free(namePointer);
+                _free(dataPointer);
+            }
+            database.close();
+        };
+        recordsRequest.onerror = () => {
+            console.error('OurPaint could not load browser documents.');
+            database.close();
+        };
+    };
+    request.onerror = () => console.error('OurPaint browser storage is unavailable.');
+});
+
+EM_JS(void, downloadBrowserDocument,
+      (const char *name, const unsigned char *data, int length), {
+    const content = HEAPU8.slice(data, data + length);
+    const blob = new Blob([content], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = UTF8ToString(name);
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 
 namespace {
     constexpr UI::DocumentID DEMO_DOCUMENT_COUNT = 10;
+    constexpr qsizetype MAX_RECENT_FILES = 10;
     constexpr int DOCUMENT_ID_WIDTH = 3;
     constexpr int DOCUMENT_ID_BASE = 10;
     constexpr double DEFAULT_GRID_STEP = 1.0;
@@ -24,6 +134,7 @@ namespace {
     constexpr int MAXIMUM_LANGUAGE_VALUE = static_cast<int>(UI::UiLanguage::Belarusian);
     constexpr int MINIMUM_THEME_VALUE = static_cast<int>(UI::ThemeVariant::Main);
     constexpr int MAXIMUM_THEME_VALUE = static_cast<int>(UI::ThemeVariant::Light);
+    QPointer<AppUI::WebController> WEB_CONTROLLER;
 
     QString documentName(const UI::DocumentID documentId) {
         return QStringLiteral("Web Document %1").arg(documentId, DOCUMENT_ID_WIDTH,
@@ -36,9 +147,29 @@ namespace {
     }
 }
 
+extern "C" EMSCRIPTEN_KEEPALIVE void ourpaint_restore_document(
+    const int documentId, const char *path, const char *name,
+    const unsigned char *contents, const int length) {
+    if (!WEB_CONTROLLER || documentId <= 0 || !path || !name || length < 0 ||
+        (length > 0 && !contents)) {
+        return;
+    }
+    WEB_CONTROLLER->restoreStoredDocument(
+        static_cast<UI::DocumentID>(documentId), QString::fromUtf8(path),
+        QString::fromUtf8(name), QByteArray(reinterpret_cast<const char *>(contents), length));
+}
+
 AppUI::WebController::WebController() : QObject(nullptr), uiManager_() {
+    WEB_CONTROLLER = this;
     connect(&uiManager_, &UI::UIManager::actionRequested,
             this, &WebController::handleActionRequest);
+    connect(&uiManager_, &UI::UIManager::documentFileOpened,
+            this, &WebController::handleDocumentFileOpened);
+    connect(&uiManager_, &UI::UIManager::documentDownloadConfirmed,
+            this, &WebController::handleDownloadConfirmed);
+    connect(&uiManager_, &UI::UIManager::recentFilesHovered, this, [this]() {
+        uiManager_.setRecentFiles(recentFilePaths_);
+    });
     connect(&uiManager_, &UI::UIManager::startPageShown,
             this, &WebController::refreshStartPageDocuments);
     connect(&uiManager_, &UI::UIManager::activeDocumentChanged,
@@ -75,6 +206,7 @@ void AppUI::WebController::start() {
     uiManager_.setSettings(settings_);
 
     uiManager_.setMainEditorWindowRender(new Render::ViewportWindow);
+    loadBrowserDocuments();
     createDemoDocuments();
     refreshStartPageDocuments();
 
@@ -118,7 +250,53 @@ void AppUI::WebController::createDocument(const QString& requestedName) {
                              : requestedName.trimmed();
     const UI::DocumentInfo document{documentId, documentPath(documentId), name, std::nullopt};
     documents_.append(document);
+    documentContents_.insert(documentId, {});
+    persistDocument(document);
+    addRecentFile(document.path);
     uiManager_.createDocumentTab(document);
+    refreshStartPageDocuments();
+}
+
+void AppUI::WebController::importDocument(const QString& fileName, const QByteArray& contents) {
+    const QString safeName = QFileInfo(fileName).fileName().trimmed();
+    if (safeName.isEmpty() || safeName.contains(QChar::Null)) {
+        return;
+    }
+    const UI::DocumentID documentId = nextDocumentId_++;
+    const UI::DocumentInfo document{documentId, documentPath(documentId), safeName, std::nullopt};
+    documents_.append(document);
+    documentContents_.insert(documentId, contents);
+    persistDocument(document);
+    addRecentFile(document.path);
+    uiManager_.createDocumentTab(document);
+    uiManager_.showDocument(document);
+    refreshStartPageDocuments();
+}
+
+void AppUI::WebController::restoreStoredDocument(const UI::DocumentID documentId,
+                                                 const QString& path, const QString& name,
+                                                 const QByteArray& contents) {
+    if (documentId == 0 || path.trimmed().isEmpty() || name.trimmed().isEmpty() ||
+        path.contains(QChar::Null) || name.contains(QChar::Null)) {
+        return;
+    }
+    const auto existing = std::find_if(documents_.begin(), documents_.end(),
+                                       [&path](const UI::DocumentInfo& document) {
+        return document.path == path;
+    });
+    if (existing != documents_.end()) {
+        existing->name = name;
+        documentContents_.insert(existing->id, contents);
+        uiManager_.updateDocumentTabInfo(*existing);
+        uiManager_.renameStartPageDocument(path, name);
+        return;
+    }
+
+    documents_.append({documentId, path, name, std::nullopt});
+    documentContents_.insert(documentId, contents);
+    nextDocumentId_ = qMax(nextDocumentId_, documentId + 1);
+    uiManager_.createDocumentTab(documents_.last());
+    addRecentFile(path);
     refreshStartPageDocuments();
 }
 
@@ -131,6 +309,7 @@ void AppUI::WebController::openDocument(const UI::DocumentID documentId) {
         returnDocumentToMain(documentId);
         return;
     }
+    addRecentFile(document->path);
     uiManager_.showDocument(*document);
 }
 
@@ -148,6 +327,7 @@ void AppUI::WebController::detachDocument(const UI::DocumentID documentId) {
     detachedDocumentIds_.insert(documentId);
     uiManager_.createAndShowLightEditorWindowWithRenderWindow(*document, renderWindow);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain, true);
+    uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::DownloadDocument, true);
 }
 
 void AppUI::WebController::returnDocumentToMain(const UI::DocumentID documentId) {
@@ -181,7 +361,13 @@ void AppUI::WebController::deleteDocument(const UI::DocumentID documentId) {
     uiManager_.closeLightEditorWindow(documentId);
     detachedDocumentIds_.remove(documentId);
     lightRenderWindows_.remove(documentId);
+    const QString deletedPath = document->path;
     documents_.erase(document);
+    documentContents_.remove(documentId);
+    const QByteArray encodedPath = deletedPath.toUtf8();
+    removeBrowserDocument(encodedPath.constData());
+    recentFilePaths_.removeAll(deletedPath);
+    uiManager_.setRecentFiles(recentFilePaths_);
     refreshStartPageDocuments();
 }
 
@@ -198,6 +384,7 @@ void AppUI::WebController::renameDocument(const UI::DocumentRenamePayload& reque
     document->name = name;
     uiManager_.renameDocumentTab(document->id, name);
     uiManager_.renameStartPageDocument(document->path, name);
+    persistDocument(*document);
 }
 
 void AppUI::WebController::updateSettings(const UI::SettingsChangePayload& change) {
@@ -346,6 +533,23 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
         }
         return;
     }
+    case UI::ActionId::DownloadDocument: {
+        UI::DocumentID documentId = activeDocumentId_;
+        if (const auto *path = std::get_if<QString>(&request.payload)) {
+            UI::DocumentInfo *document = findDocumentByPath(*path);
+            documentId = document ? document->id : 0;
+        } else if (const auto *requestedDocumentId = std::get_if<UI::DocumentID>(&request.payload)) {
+            documentId = *requestedDocumentId;
+        }
+        const auto document = findDocument(documentId);
+        if (document != documents_.cend()) {
+            uiManager_.showDownloadDialog(*document);
+        }
+        return;
+    }
+    case UI::ActionId::DownloadAllDocuments:
+        downloadAllDocuments();
+        return;
     default:
         return;
     }
@@ -356,6 +560,7 @@ void AppUI::WebController::handleActiveDocumentChanged(const UI::DocumentID docu
     const bool available = documentId != 0 && findDocument(documentId) != documents_.cend() &&
                            !detachedDocumentIds_.contains(documentId);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::SaveDocument, available);
+    uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::DownloadDocument, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::OpenExportMenu, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain, false);
     uiManager_.setUndoRedoEnabled(documentId, available, available);
@@ -370,6 +575,7 @@ void AppUI::WebController::handleSavePathSelected(const UI::DocumentID documentI
     }
 
     document->path = fullPath;
+    persistDocument(*document);
     uiManager_.updateDocumentTabInfo(*document);
     refreshStartPageDocuments();
 }
@@ -388,4 +594,71 @@ void AppUI::WebController::refreshStartPageDocuments() {
         }
     }
     uiManager_.setStartPageDocuments(documentFiles);
+    uiManager_.setRecentFiles(recentFilePaths_);
+    uiManager_.setActionEnabled(UI::ActionId::DownloadAllDocuments, !documents_.isEmpty());
+}
+
+void AppUI::WebController::handleDocumentFileOpened(const QString& fileName,
+                                                    const QByteArray& contents) {
+    importDocument(fileName, contents);
+}
+
+void AppUI::WebController::handleDownloadConfirmed(const UI::DocumentID documentId) {
+    downloadDocument(documentId);
+}
+
+void AppUI::WebController::downloadDocument(const UI::DocumentID documentId) {
+    const auto document = findDocument(documentId);
+    if (document == documents_.cend()) {
+        return;
+    }
+    const QByteArray contents = documentContents_.value(documentId);
+    const QString fileName = QFileInfo(document->name).fileName();
+    const QByteArray encodedName = (fileName.isEmpty() ? QStringLiteral("OurPaint.ourp") : fileName).toUtf8();
+    if (contents.size() > std::numeric_limits<int>::max()) {
+        return;
+    }
+    persistDocument(*document);
+    downloadBrowserDocument(encodedName.constData(),
+                            reinterpret_cast<const unsigned char *>(contents.constData()),
+                            static_cast<int>(contents.size()));
+}
+
+void AppUI::WebController::downloadAllDocuments() {
+    for (const UI::DocumentInfo& document : std::as_const(documents_)) {
+        downloadDocument(document.id);
+    }
+}
+
+void AppUI::WebController::addRecentFile(const QString& path) {
+    if (path.trimmed().isEmpty()) {
+        return;
+    }
+    recentFilePaths_.removeAll(path);
+    recentFilePaths_.prepend(path);
+    while (recentFilePaths_.size() > MAX_RECENT_FILES) {
+        recentFilePaths_.removeLast();
+    }
+    uiManager_.setRecentFiles(recentFilePaths_);
+}
+
+void AppUI::WebController::persistDocument(const UI::DocumentInfo& document) {
+    const QByteArray encodedPath = document.path.toUtf8();
+    const QByteArray encodedName = document.name.toUtf8();
+    const QByteArray contents = documentContents_.value(document.id);
+    if (contents.size() > std::numeric_limits<int>::max()) {
+        return;
+    }
+    persistBrowserDocument(static_cast<int>(document.id), encodedPath.constData(),
+                           encodedName.constData(),
+                           reinterpret_cast<const unsigned char *>(contents.constData()),
+                           static_cast<int>(contents.size()));
+}
+
+UI::DocumentInfo *AppUI::WebController::findDocumentByPath(const QString& path) {
+    const auto document = std::find_if(documents_.begin(), documents_.end(),
+                                       [&path](const UI::DocumentInfo& candidate) {
+        return candidate.path == path;
+    });
+    return document == documents_.end() ? nullptr : &*document;
 }

@@ -200,8 +200,16 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.documentDeleteConfirmation");
     case WidgetName::DocumentSaveConfirmationPrompt:
         return QStringLiteral("ui.panel.documentSaveConfirmation.prompt");
+    case WidgetName::DocumentSavePathName:
+        return QStringLiteral("ui.panel.documentSavePath.name");
+    case WidgetName::DocumentDownloadName:
+        return QStringLiteral("ui.panel.documentDownload.name");
+    case WidgetName::DocumentDownloadPrompt:
+        return QStringLiteral("ui.panel.documentDownload.prompt");
     case WidgetName::DocumentSavePathPanel:
         return QStringLiteral("ui.panel.documentSavePath");
+    case WidgetName::DocumentDownloadPanel:
+        return QStringLiteral("ui.panel.documentDownload");
     case WidgetName::UnsavedChangesPanel:
         return QStringLiteral("ui.panel.unsavedChanges");
     case WidgetName::DocumentSavePathLabel:
@@ -264,6 +272,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.menu.file");
     case WidgetName::ExportMenu:
         return QStringLiteral("ui.menu.export");
+    case WidgetName::RecentFilesMenu:
+        return QStringLiteral("ui.menu.recentFiles");
     case WidgetName::AboutMenu:
         return QStringLiteral("ui.menu.about");
     case WidgetName::AboutApplicationPanel:

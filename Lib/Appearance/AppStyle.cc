@@ -7,6 +7,7 @@
 #include "../Menus/FileMenu.h"
 #include "../Menus/BaseToolsMenu.h"
 #include "../Menus/ExportMenu.h"
+#include "../Menus/RecentFilesMenu.h"
 
 #include <QAction>
 #include <QIcon>
@@ -115,6 +116,10 @@ namespace {
         return Metrics::MENU_EXPORT_TEXT_LEFT_INSET +
                menuActionsTextWidth(menu, font, Metrics::MENU_SHORTCUT_GAP) +
                Metrics::MENU_EXPORT_TEXT_RIGHT_INSET;
+    }
+
+    int recentFilesMenuItemWidth(const UI::RecentFilesMenu& menu, const QFont& font) {
+        return menu.itemContentWidth(font);
     }
 
     int menuItemTextWidth(const QStyleOptionMenuItem& item, const int shortcutGap) {
@@ -238,10 +243,12 @@ QSize UI::AppStyle::sizeFromContents(const ContentsType type, const QStyleOption
         const bool isFileMenu = fileMenu != nullptr;
         const auto *exportMenu = dynamic_cast<const ExportMenu *>(widget);
         const bool isExportMenu = exportMenu != nullptr;
+        const auto *recentFilesMenu = dynamic_cast<const RecentFilesMenu *>(widget);
+        const bool isRecentFilesMenu = recentFilesMenu != nullptr;
         const bool isTabContextMenu = widget && widget->property("uiTabContextMenu").toBool();
         const int menuWidthExtra = isFileMenu
                                        ? Metrics::MENU_FILE_TEXT_WIDTH_EXTRA
-                                       : (isExportMenu ? Metrics::MENU_EXPORT_TEXT_WIDTH_EXTRA
+                                       : ((isExportMenu || isRecentFilesMenu) ? Metrics::MENU_EXPORT_TEXT_WIDTH_EXTRA
                                                        : (isTabContextMenu
                                                               ? Metrics::TAB_CONTEXT_MENU_TEXT_WIDTH_EXTRA
                                                               : Metrics::MENU_TEXT_WIDTH_EXTRA));
@@ -260,7 +267,7 @@ QSize UI::AppStyle::sizeFromContents(const ContentsType type, const QStyleOption
                                     dynamic_cast<const BaseConstraintMenu *>(widget);
             const int contentWidth = fileMenu
                                          ? fileMenuTextWidth
-                                         : ((isExportMenu || isToolMenu) && menu
+                                         : ((isExportMenu || isRecentFilesMenu || isToolMenu) && menu
                                                 ? menuActionsTextWidth(*menu, item->font, shortcutGap)
                                                 : contentsSize.width());
             const int separatorWidth = contentWidth + menuWidthExtra;
@@ -275,7 +282,9 @@ QSize UI::AppStyle::sizeFromContents(const ContentsType type, const QStyleOption
                                   ? fileMenuTextWidth
                                   : (isExportMenu && exportMenu
                                          ? menuActionsTextWidth(*exportMenu, item->font, shortcutGap)
-                                         : menuItemTextWidth(*item, shortcutGap) + itemSubmenuIndicatorSpace);
+                                         : (isRecentFilesMenu && recentFilesMenu
+                                                ? menuActionsTextWidth(*recentFilesMenu, item->font, shortcutGap)
+                                                : menuItemTextWidth(*item, shortcutGap) + itemSubmenuIndicatorSpace));
         return QSize(textWidth + menuWidthExtra,
                      qMax(Metrics::MENU_ITEM_MINIMUM_HEIGHT,
                           item->fontMetrics.height() + Metrics::MENU_ITEM_VERTICAL_TEXT_INSET));
@@ -338,6 +347,7 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
     const auto *fileMenu = dynamic_cast<const FileMenu *>(widget);
     const bool isFileMenu = fileMenu != nullptr;
     const auto *exportMenu = dynamic_cast<const ExportMenu *>(widget);
+    const auto *recentFilesMenu = dynamic_cast<const RecentFilesMenu *>(widget);
     const bool isTabContextMenu = widget && widget->property("uiTabContextMenu").toBool();
     const bool centerMenuItemText = widget && widget->property("uiMenuItemTextCentered").toBool();
     QRect menuItemRect = item->rect;
@@ -345,6 +355,8 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
         menuItemRect.setWidth(qMin(menuItemRect.width(), fileMenuItemWidth(*fileMenu, item->font)));
     } else if (exportMenu) {
         menuItemRect.setWidth(qMin(menuItemRect.width(), exportMenuItemWidth(*exportMenu, item->font)));
+    } else if (recentFilesMenu) {
+        menuItemRect.setWidth(qMin(menuItemRect.width(), recentFilesMenuItemWidth(*recentFilesMenu, item->font)));
     }
     painter->save();
     if (item->menuItemType == QStyleOptionMenuItem::Separator) {
@@ -375,12 +387,12 @@ void UI::AppStyle::drawControl(const ControlElement element, const QStyleOption 
     }
     const MenuItemText text = menuItemText(item->text);
     const int textLeftInset = isFileMenu ? Metrics::MENU_FILE_TEXT_LEFT_INSET
-                                         : (exportMenu ? Metrics::MENU_EXPORT_TEXT_LEFT_INSET
+                                         : ((exportMenu || recentFilesMenu) ? Metrics::MENU_EXPORT_TEXT_LEFT_INSET
                                                        : (isTabContextMenu
                                                               ? Metrics::TAB_CONTEXT_MENU_TEXT_LEFT_INSET
                                                               : Metrics::MENU_TEXT_LEFT_INSET));
     const int textRightInset = isFileMenu ? Metrics::MENU_FILE_TEXT_RIGHT_INSET
-                                          : (exportMenu ? Metrics::MENU_EXPORT_TEXT_RIGHT_INSET
+                                          : ((exportMenu || recentFilesMenu) ? Metrics::MENU_EXPORT_TEXT_RIGHT_INSET
                                                         : Metrics::MENU_TEXT_RIGHT_INSET);
     const int submenuIndicatorSpace = item->menuItemType == QStyleOptionMenuItem::SubMenu && !isFileMenu
                                           ? Metrics::MENU_SUBMENU_INDICATOR_SPACE
@@ -734,6 +746,10 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
             menuRect.setWidth(fileMenu->panelWidth(widget->font()));
         } else if (const auto *exportMenu = dynamic_cast<const ExportMenu *>(widget)) {
             const int itemWidth = exportMenuItemWidth(*exportMenu, widget->font());
+            const int menuWidth = itemWidth + Metrics::MENU_HORIZONTAL_INSET * Metrics::TWO_PIXELS;
+            menuRect.setWidth(qMin(menuRect.width(), menuWidth));
+        } else if (const auto *recentFilesMenu = dynamic_cast<const RecentFilesMenu *>(widget)) {
+            const int itemWidth = recentFilesMenuItemWidth(*recentFilesMenu, widget->font());
             const int menuWidth = itemWidth + Metrics::MENU_HORIZONTAL_INSET * Metrics::TWO_PIXELS;
             menuRect.setWidth(qMin(menuRect.width(), menuWidth));
         }

@@ -12,6 +12,7 @@
 #include <QVector>
 #include <QPointer>
 #include <QTimer>
+#include <QStringList>
 
 class QCloseEvent;
 class QMoveEvent;
@@ -35,6 +36,7 @@ namespace UI {
         void showEditorPage();
         bool activateDocumentTab(DocumentID documentId);
         void setStartPageDocuments(const QVector<DocumentFileInfo>& documents);
+        void setRecentFiles(const QStringList& fullPaths);
         void renameStartPageDocument(const QString& path, const QString& newName);
         void showDocument(const DocumentInfo& document);
         void createDocumentTab(const DocumentInfo& document);
@@ -74,6 +76,8 @@ namespace UI {
 
     signals:
         void actionRequested(UI::ActionRequest request);
+        void documentFileOpened(const QString& fileName, const QByteArray& contents);
+        void recentFilesHovered();
         void startPageShown();
         void activeDocumentChanged(UI::DocumentID documentId);
         void closeRequested();

@@ -38,6 +38,7 @@ namespace UI {
         void activated(const QString& path);
         void deleteRequested(const QString& path);
         void renameRequested(const QString& path, const QString& newName);
+        void downloadRequested(const QString& path);
 
     private:
         void beginNameEdit();

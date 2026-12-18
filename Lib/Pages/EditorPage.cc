@@ -22,6 +22,8 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     actionSystem_->setConstraintShortcutsEnabled(false);
 
     editorTopBar_ = new EditorTopBar(*actionSystem_, this);
+    connect(editorTopBar_, &EditorTopBar::recentFilesHovered,
+            this, &EditorPage::recentFilesHovered);
     setWindowTitleBar(editorTopBar_);
 
     documentTabs_ = new TabPanelWidget(this);
@@ -130,6 +132,10 @@ bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
     default:
         return false;
     }
+}
+
+void UI::EditorPage::setRecentFiles(const QStringList& fullPaths) {
+    editorTopBar_->setRecentFiles(fullPaths);
 }
 
 void UI::EditorPage::toggleDocumentTabs() {

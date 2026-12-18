@@ -37,4 +37,6 @@ Desktop and WebAssembly hosts pass renderers through `setMainEditorWindowRender(
 
 Detailed build instructions are available [here](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/blob/build/qt-materials/README.md).
 
-With a desktop Qt kit, the default demo target comes from `AppDesktop`. With a Qt for WebAssembly kit, CMake selects `AppWeb`; the `EMSCRIPTEN` toolchain variable enables the Web-specific `Lib` API and sources.
+By default, CMake builds the `OurPaint::UI` library with the demo disabled. Pass `-DOURPAINT_BUILD_DEMO=ON` when configuring to build the demo. CMake selects `AppDesktop` with a desktop Qt kit and `AppWeb` with a Qt for WebAssembly kit. The `EMSCRIPTEN` toolchain variable enables the Web-specific `Lib` API and sources.
+
+To restore the default in an existing build directory, reconfigure with `-UOURPAINT_BUILD_DEMO`.

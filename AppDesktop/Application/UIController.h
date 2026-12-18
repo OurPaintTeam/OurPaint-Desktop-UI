@@ -13,6 +13,7 @@
 #include <QQueue>
 #include <QSet>
 #include <QVector>
+#include <QStringList>
 
 
 namespace AppUI {
@@ -82,6 +83,7 @@ namespace AppUI {
         QVector<UI::DocumentInfo>::iterator findDocument(UI::DocumentID documentId);
         QVector<UI::DocumentInfo>::iterator findDocument(const QString& path);
         QVector<UI::DocumentFileInfo> startPageDocumentInfos() const;
+        void addRecentFile(const QString& path);
         bool isDocumentModified(UI::DocumentID documentId) const;
         bool isOpen(UI::DocumentID documentId) const;
         void openDocument(UI::DocumentID documentId);
@@ -127,6 +129,7 @@ namespace AppUI {
         bool isNameAvailable(const QString& name, UI::DocumentID excludedDocumentId = 0) const;
 
         QVector<UI::DocumentInfo> documents_;
+        QStringList recentFilePaths_;
         QHash<UI::DocumentID, DocumentRevision> documentRevisions_;
         QSet<UI::DocumentID> mainEditorDocumentIds_;
         QSet<UI::DocumentID> lightEditorDocumentIds_;

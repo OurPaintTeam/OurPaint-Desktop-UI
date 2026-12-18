@@ -119,6 +119,18 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
     layout->addLayout(actionsLayout, 0);
     connect(editButton, &QToolButton::clicked, this, &DocumentFileWidget::beginNameEdit);
     connect(deleteButton, &QToolButton::clicked, this, &DocumentFileWidget::showDeleteConfirmation);
+#ifdef OURPAINT_WASM
+    auto *downloadButton = new ToolButton(ButtonName::DownloadDocument, this);
+    downloadButton->setFixedSize(Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE,
+                                 Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE);
+    downloadButton->setIconSize(QSize(Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE,
+                                      Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE));
+    downloadButton->setFocusPolicy(Qt::NoFocus);
+    actionsLayout->addWidget(downloadButton, 0, Qt::AlignTop);
+    connect(downloadButton, &QToolButton::clicked, this, [this]() {
+        emit downloadRequested(documentPath_);
+    });
+#endif
     connect(nameEditor_, &QLineEdit::returnPressed, this, &DocumentFileWidget::submitNameEdit);
 }
 

@@ -79,6 +79,9 @@ namespace UI {
             case ButtonName::EditDocument:
                 return {"ui.button.document.edit", ":/OurPaint/Icons/StartPage/EditDocument.svg",
                         TextId::EditDocumentTooltip, u'\u270E'};
+            case ButtonName::DownloadDocument:
+                return {"ui.button.document.download", ":/OurPaint/Icons/StartPage/DownloadDocument.svg",
+                        TextId::FileDownload, u'\u2B07'};
             case ButtonName::OverflowButtons:
                 return {"ui.button.overflow", ":/OurPaint/Icons/Controls/Overflow.svg",
                         TextId::OverflowButtonsTooltip, u'\u203A'};

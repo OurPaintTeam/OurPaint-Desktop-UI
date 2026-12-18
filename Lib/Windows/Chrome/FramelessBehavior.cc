@@ -72,7 +72,9 @@ void UI::FramelessBehavior::handleShowEvent() {
     }
 #else
     static_cast<void>(nativeFrame_);
+#ifndef OURPAINT_WASM
     installWindowHandleFilter();
+#endif
 #endif
 }
 
@@ -111,7 +113,7 @@ bool UI::FramelessBehavior::eventFilter(QObject *watched, QEvent *event) {
     if (watched == window_ && resizeMode_ == ResizeMode::Manual && handleManualResizeEvent(event)) {
         return true;
     }
-#ifndef Q_OS_WIN
+#if !defined(Q_OS_WIN) && !defined(OURPAINT_WASM)
     if (resizeMode_ == ResizeMode::System && watched == windowHandle_ &&
         event && event->type() == QEvent::MouseButtonPress) {
         const auto *mouse = static_cast<QMouseEvent *>(event);
@@ -195,6 +197,10 @@ void UI::FramelessBehavior::resizeFromGlobalPosition(const QPoint& position) {
 }
 
 bool UI::FramelessBehavior::handleMoveAreaEvent(QEvent *event) {
+#ifdef OURPAINT_WASM
+    static_cast<void>(event);
+    return false;
+#else
     if (!event || !window_) {
         return false;
     }
@@ -224,9 +230,14 @@ bool UI::FramelessBehavior::handleMoveAreaEvent(QEvent *event) {
         return true;
     }
     return false;
+#endif
 }
 
 bool UI::FramelessBehavior::handleManualResizeEvent(QEvent *event) {
+#ifdef OURPAINT_WASM
+    static_cast<void>(event);
+    return false;
+#else
     if (!event || !window_) {
         return false;
     }
@@ -265,9 +276,13 @@ bool UI::FramelessBehavior::handleManualResizeEvent(QEvent *event) {
         window_->unsetCursor();
     }
     return false;
+#endif
 }
 
 void UI::FramelessBehavior::installWindowHandleFilter() {
+#ifdef OURPAINT_WASM
+    return;
+#else
     if (!window_ || resizeMode_ != ResizeMode::System) {
         return;
     }
@@ -282,6 +297,7 @@ void UI::FramelessBehavior::installWindowHandleFilter() {
     if (windowHandle_) {
         windowHandle_->installEventFilter(this);
     }
+#endif
 }
 
 UI::IWindowChrome *UI::FramelessBehavior::windowChrome() const {

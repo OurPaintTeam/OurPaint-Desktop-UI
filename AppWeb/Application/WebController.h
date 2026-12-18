@@ -4,8 +4,10 @@
 #include <Application/UIManager.h>
 
 #include <QHash>
+#include <QByteArray>
 #include <QObject>
 #include <QPointer>
+#include <QStringList>
 #include <QSet>
 #include <QVector>
 
@@ -18,6 +20,8 @@ namespace AppUI {
     public:
         WebController();
         void start();
+        void restoreStoredDocument(UI::DocumentID documentId, const QString& path,
+                                   const QString& name, const QByteArray& contents);
 
     signals:
         void activeDocumentChanged(UI::DocumentID documentId);
@@ -32,6 +36,7 @@ namespace AppUI {
         ConstDocumentIterator findDocument(UI::DocumentID documentId) const;
         void createDemoDocuments();
         void createDocument(const QString& requestedName = {});
+        void importDocument(const QString& fileName, const QByteArray& contents);
         void openDocument(UI::DocumentID documentId);
         void detachDocument(UI::DocumentID documentId);
         void returnDocumentToMain(UI::DocumentID documentId);
@@ -42,12 +47,21 @@ namespace AppUI {
         void handleActionRequest(const UI::ActionRequest& request);
         void handleActiveDocumentChanged(UI::DocumentID documentId);
         void handleSavePathSelected(UI::DocumentID documentId, const QString& fullPath);
+        void handleDocumentFileOpened(const QString& fileName, const QByteArray& contents);
+        void handleDownloadConfirmed(UI::DocumentID documentId);
+        void downloadDocument(UI::DocumentID documentId);
+        void downloadAllDocuments();
+        void addRecentFile(const QString& path);
+        void persistDocument(const UI::DocumentInfo& document);
+        UI::DocumentInfo *findDocumentByPath(const QString& path);
         void handleLightEditorClosed(UI::DocumentID documentId);
         void refreshStartPageDocuments();
 
         UI::UIManager uiManager_;
         UI::SettingsData settings_;
         QVector<UI::DocumentInfo> documents_;
+        QHash<UI::DocumentID, QByteArray> documentContents_;
+        QStringList recentFilePaths_;
         QHash<UI::DocumentID, QPointer<QWindow>> lightRenderWindows_;
         QSet<UI::DocumentID> detachedDocumentIds_;
         UI::DocumentID activeDocumentId_{0};

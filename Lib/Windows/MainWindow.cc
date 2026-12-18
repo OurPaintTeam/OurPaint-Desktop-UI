@@ -3,6 +3,7 @@
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Actions/ActionSystem.h"
+#include "../Diagnostics/ApplicationLogger.h"
 #include "../Localization/TranslationManager.h"
 #include "../Localization/LocalizationTypes.h"
 #include "../Pages/EditorPage.h"
@@ -10,8 +11,10 @@
 #include "../Widgets/NotificationToast.h"
 
 #include <QCloseEvent>
+#include <QFile>
 #include <QDir>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QOpenGLWindow>
 #include <QStandardPaths>
 #include <QMoveEvent>
@@ -35,6 +38,11 @@ UI::MainWindow::MainWindow(QWidget *parent)
     });
     connect(actions_, &ActionSystem::actionRequested, this, &MainWindow::routeAction);
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
+    connect(editorPage_, &EditorPage::recentFilesHovered, this, &MainWindow::recentFilesHovered);
+    connect(this, &BaseWindow::documentFileDropped, this,
+            [this](const QString& fileName, const QByteArray& contents) {
+        emit documentFileOpened(fileName, contents);
+    });
     connect(editorPage_, &EditorPage::documentTabsEmpty, this, &MainWindow::showStartPage);
     editorRevealTimeout_.setSingleShot(true);
     connect(&editorRevealTimeout_, &QTimer::timeout, this, [this]() {
@@ -82,6 +90,24 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         this, TranslationManager::translatedText(title), directory,
         TranslationManager::translatedText(filter));
     if (!selectedPath.isEmpty()) {
+#ifdef OURPAINT_WASM
+        if (project) {
+            QFile selectedFile(selectedPath);
+            if (selectedFile.open(QIODevice::ReadOnly)) {
+                const QByteArray contents = selectedFile.readAll();
+                if (selectedFile.error() == QFile::NoError) {
+                    emit documentFileOpened(QFileInfo(selectedPath).fileName(), contents);
+                } else {
+                    ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
+                                             QStringLiteral("Could not read the selected project file."));
+                }
+            } else {
+                ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
+                                         QStringLiteral("Could not open the selected project file."));
+            }
+            return;
+        }
+#endif
         emit actionRequested({request.id, selectedPath});
     }
 }
@@ -114,6 +140,10 @@ bool UI::MainWindow::activateDocumentTab(const DocumentID documentId) {
 
 void UI::MainWindow::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) {
     startPage_->setDocuments(documents);
+}
+
+void UI::MainWindow::setRecentFiles(const QStringList& fullPaths) {
+    editorPage_->setRecentFiles(fullPaths);
 }
 
 void UI::MainWindow::renameStartPageDocument(const QString& path, const QString& newName) {

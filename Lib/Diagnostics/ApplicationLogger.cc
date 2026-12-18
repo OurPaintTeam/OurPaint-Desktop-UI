@@ -230,12 +230,13 @@ UI::ApplicationLogger::~ApplicationLogger() {
 bool UI::ApplicationLogger::install() {
     std::lock_guard lock(LOGGER_LIFETIME);
     if (installed_) {
-        return logFile_.isOpen();
+        return true;
     }
     if (ACTIVE_LOGGER || !QCoreApplication::instance()) {
         return false;
     }
 
+#ifndef OURPAINT_WASM
     QString applicationDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     if (applicationDataPath.isEmpty()) {
         applicationDataPath = QDir::home().filePath(QStringLiteral(".ourpaint"));
@@ -253,6 +254,7 @@ bool UI::ApplicationLogger::install() {
         }
         logFilePath_ = fallbackPath;
     }
+#endif
 
     previousCoutBuffer_ = std::cout.rdbuf();
     previousCerrBuffer_ = std::cerr.rdbuf();
@@ -374,6 +376,11 @@ void UI::ApplicationLogger::writeRecord(const LogLevel level, const QString& cat
     line.append(QLatin1Char('\n'));
     const QByteArray bytes = encodeBoundedRecord(line);
     QMutexLocker lock(&mutex_);
+#ifdef OURPAINT_WASM
+    std::fwrite(bytes.constData(), 1, static_cast<std::size_t>(bytes.size()), stderr);
+    std::fflush(stderr);
+    return;
+#else
     if (!logFile_.isOpen()) {
         reportFileFailure(QStringLiteral("log file is not open; file logging is disabled"));
         return;
@@ -403,6 +410,7 @@ void UI::ApplicationLogger::writeRecord(const LogLevel level, const QString& cat
         logFile_.close();
         reportFileFailure(QStringLiteral("file write failed (%1); file logging is disabled").arg(error));
     }
+#endif
 }
 
 bool UI::ApplicationLogger::rotateLogFile(QString& errorMessage) {

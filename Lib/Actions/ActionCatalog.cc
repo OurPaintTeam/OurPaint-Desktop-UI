@@ -111,9 +111,15 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
         {ActionId::ReturnDocumentToMain, "ui.action.document.returnToMain", TextId::ReturnToMainTooltip,
          ButtonName::LightEditorHome},
         {ActionId::ActivateSketchAction, "ui.action.sketch.activate", std::nullopt, std::nullopt},
-        {ActionId::UpdateSettings, "ui.action.settings.update", std::nullopt, std::nullopt}
+        {ActionId::UpdateSettings, "ui.action.settings.update", std::nullopt, std::nullopt},
+        {ActionId::OpenRecentFilesMenu, "ui.action.document.recentFiles", TextId::FileRecentFiles,
+         std::nullopt},
+        {ActionId::DownloadDocument, "ui.action.document.download", TextId::FileDownload,
+         std::nullopt, QKeySequence::UnknownKey, "Ctrl+S"},
+        {ActionId::DownloadAllDocuments, "ui.action.document.downloadAll", TextId::FileDownloadAll,
+         std::nullopt, QKeySequence::UnknownKey, "Ctrl+Shift+S"}
     };
-    static_assert(std::size(DEFINITIONS) == static_cast<std::size_t>(ActionId::UpdateSettings) + 1);
+    static_assert(std::size(DEFINITIONS) == static_cast<std::size_t>(ActionId::DownloadAllDocuments) + 1);
     static_assert([] {
         for (std::size_t index = 0; index < std::size(DEFINITIONS); ++index) {
             if (static_cast<std::size_t>(DEFINITIONS[index].id) != index) {

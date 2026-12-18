@@ -39,7 +39,10 @@ namespace UI {
         DetachDocument,
         ReturnDocumentToMain,
         ActivateSketchAction,
-        UpdateSettings
+        UpdateSettings,
+        OpenRecentFilesMenu,
+        DownloadDocument,
+        DownloadAllDocuments
     };
 
     struct DocumentRenamePayload {

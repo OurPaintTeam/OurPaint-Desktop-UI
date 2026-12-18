@@ -83,7 +83,7 @@ function(ourpaint_enable_warnings target)
 endfunction()
 
 add_subdirectory(Lib)
-option(OURPAINT_BUILD_DEMO "Build the OurPaint demo application" ON)
+option(OURPAINT_BUILD_DEMO "Build the OurPaint demo application" OFF)
 if(OURPAINT_BUILD_DEMO)
     if(EMSCRIPTEN)
         add_subdirectory(AppWeb)

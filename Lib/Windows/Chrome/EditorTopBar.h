@@ -22,10 +22,14 @@ namespace UI {
     public:
         explicit EditorTopBar(ActionSystem& actionSystem, QWidget *parent = nullptr);
         void showFileMenu();
+        void setRecentFiles(const QStringList& fullPaths);
         void showAboutMenu();
         void setActionVisible(ActionId actionId, bool visible);
         void setMenuEnabled(ActionId menuAction, bool enabled);
         void setMenuVisible(ActionId menuAction, bool visible);
+
+    signals:
+        void recentFilesHovered();
 
     private:
         QMenu *menuForAction(ActionId menuAction) const;

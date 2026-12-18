@@ -112,9 +112,19 @@ void UI::ActionSystem::createActions(const Scope scope) {
     }
     for (const auto& definition : actionDefinitions()) {
         const auto id = definition.id;
+#ifdef OURPAINT_WASM
+        if (id == ActionId::SaveDocument || id == ActionId::SaveAllDocuments) {
+            continue;
+        }
+#else
+        if (id == ActionId::DownloadDocument || id == ActionId::DownloadAllDocuments) {
+            continue;
+        }
+#endif
         const bool home = id == ActionId::ReturnDocumentToMain;
         const bool shortcut = definition.standardShortcut != QKeySequence::UnknownKey || definition.customShortcut;
-        if (!definition.textId || (scope == Scope::Main ? home : !home && !shortcut)) {
+        const bool sharedMenu = id == ActionId::OpenRecentFilesMenu;
+        if (!definition.textId || (scope == Scope::Main ? home : !home && !shortcut && !sharedMenu)) {
             continue;
         }
         auto *action = new QAction(this);
@@ -143,7 +153,7 @@ void UI::ActionSystem::createActions(const Scope scope) {
         }
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
         shortcutScope_->addAction(action);
-        if (id != ActionId::OpenExportMenu) {
+        if (id != ActionId::OpenExportMenu && id != ActionId::OpenRecentFilesMenu) {
             connect(action, &QAction::triggered, this, [this, id]() {
                 dispatch({id, {}});
             });

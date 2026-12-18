@@ -32,6 +32,8 @@
         <message><source>Are you sure you want to delete %1?</source><translation>Вы действительно хотите удалить документ «%1»?</translation></message>
         <message><source>Save document</source><translation>Сохранение документа</translation></message>
         <message><source>Save document:</source><translation>Сохранить документ:</translation></message>
+        <message><source>Download document</source><translation>Скачать документ</translation></message>
+        <message><source>Download this document:</source><translation>Скачать этот документ:</translation></message>
         <message><source>Unsaved changes</source><translation>Несохранённые изменения</translation></message>
         <message><source>Save changes before closing?</source><translation>Сохранить изменения перед закрытием?</translation></message>
         <message><source>Discard</source><translation>Не сохранять</translation></message>
@@ -123,6 +125,10 @@
         <message><source>Open script</source><translation>Открыть скрипт</translation></message>
         <message><source>Save</source><translation>Сохранить</translation></message>
         <message><source>Save all</source><translation>Сохранить всё</translation></message>
+        <message><source>Recent files</source><translation>Недавние файлы</translation></message>
+        <message><source>Download</source><translation>Скачать</translation></message>
+        <message><source>Download all</source><translation>Скачать всё</translation></message>
+        <message><source>No recent files</source><translation>Нет недавних файлов</translation></message>
         <message><source>PNG (*.png)</source><translation>PNG (*.png)</translation></message>
         <message><source>JPG (*.jpg)</source><translation>JPG (*.jpg)</translation></message>
         <message><source>PDF (*.pdf)</source><translation>PDF (*.pdf)</translation></message>

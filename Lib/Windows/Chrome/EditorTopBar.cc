@@ -55,6 +55,7 @@ UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
     rightLayout()->insertWidget(0, makeButton(ActionId::ToggleSettings, this));
 
     fileMenu_ = new FileMenu(actionSystem, this);
+    connect(fileMenu_, &FileMenu::recentFilesHovered, this, &EditorTopBar::recentFilesHovered);
     exportMenu_ = new ExportMenu(actionSystem, fileMenu_);
     if (QAction *exportAction = actionSystem.action(ActionId::OpenExportMenu)) {
         exportAction->setMenu(exportMenu_);
@@ -73,6 +74,10 @@ UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
 
 void UI::EditorTopBar::showFileMenu() {
     fileMenu_->popup(fileButton_->mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, fileButton_->height())));
+}
+
+void UI::EditorTopBar::setRecentFiles(const QStringList& fullPaths) {
+    fileMenu_->setRecentFiles(fullPaths);
 }
 
 void UI::EditorTopBar::showAboutMenu() {

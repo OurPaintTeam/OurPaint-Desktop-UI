@@ -103,7 +103,7 @@ jobs:
         shell: pwsh
         run: |
           $prefix = Join-Path $env:RUNNER_TEMP 'qt-static'
-          cmake -S . -B build-static -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$prefix" -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON
+          cmake -S . -B build-static -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$prefix" -DOURPAINT_STATIC_BUILD=ON -DOURPAINT_BUILD_DEMO=ON -DBUILD_TESTING=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build-static --config Release --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -172,7 +172,7 @@ jobs:
       - name: Build static application and prepare AppDir
         run: |
           cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/qt-static" -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/qt-static" -DOURPAINT_STATIC_BUILD=ON -DOURPAINT_BUILD_DEMO=ON -DBUILD_TESTING=ON
           cmake --build build-static --parallel 4
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX -nolisten tcp' \
             ctest --test-dir build-static --output-on-failure --no-tests=error

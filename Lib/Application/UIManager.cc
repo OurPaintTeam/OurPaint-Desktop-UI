@@ -13,6 +13,10 @@ UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
     connect(mainWindow_.get(), &MainWindow::actionRequested,
             this, &UIManager::actionRequested);
+    connect(mainWindow_.get(), &MainWindow::documentFileOpened,
+            this, &UIManager::documentFileOpened);
+    connect(mainWindow_.get(), &MainWindow::recentFilesHovered,
+            this, &UIManager::recentFilesHovered);
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
     connect(mainWindow_.get(), &MainWindow::activeDocumentChanged, this, &UIManager::activeDocumentChanged);
     connect(mainWindow_.get(), &MainWindow::editorWindowClosed, this, &UIManager::editorWindowClosed);
@@ -43,6 +47,10 @@ bool UI::UIManager::activateDocumentTab(const DocumentID documentId) {
 
 void UI::UIManager::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) {
     mainWindow_->setStartPageDocuments(documents);
+}
+
+void UI::UIManager::setRecentFiles(const QStringList& fullPaths) {
+    mainWindow_->setRecentFiles(fullPaths);
 }
 
 void UI::UIManager::renameStartPageDocument(const QString& path, const QString& newName) {
@@ -192,6 +200,11 @@ bool UI::UIManager::activateExistingModal() {
 
 bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath,
                                        const QString& validationError) {
+#ifdef OURPAINT_WASM
+    static_cast<void>(suggestedPath);
+    static_cast<void>(validationError);
+    return showDownloadDialog(document);
+#else
     if (document.id == 0 || activateExistingModal()) {
         return false;
     }
@@ -223,6 +236,33 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
             [this](const DocumentID documentId) {
                 activeModal_.clear();
                 emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Discard);
+            });
+    panel->present();
+    return true;
+#endif
+}
+
+bool UI::UIManager::showDownloadDialog(const DocumentInfo& document) {
+    if (document.id == 0 || activateExistingModal()) {
+        return false;
+    }
+    QWidget *owner = mainWindow_.get();
+    const auto light = lightEditorWindows_.value(document.id);
+    if (light && !light->isClosing()) {
+        owner = light;
+    }
+    auto *panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::Download,
+                                                document, owner);
+    activeModal_ = panel;
+    connect(panel, &DocumentConfirmationPanel::downloadConfirmed, this,
+            [this](const DocumentID documentId) {
+                activeModal_.clear();
+                emit documentDownloadConfirmed(documentId);
+            });
+    connect(panel, &DocumentConfirmationPanel::cancelled, this,
+            [this](const DocumentID documentId) {
+                activeModal_.clear();
+                emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
             });
     panel->present();
     return true;
@@ -335,6 +375,10 @@ UI::LightEditorWindow *UI::UIManager::ensureLightEditorWindow(const DocumentInfo
         connect(window, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
             mainWindow_->dispatchAction({ActionId::OpenDocumentFile, path});
         });
+#ifdef OURPAINT_WASM
+        connect(window, &BaseWindow::documentFileDropped, this,
+                &UIManager::documentFileOpened);
+#endif
         connect(window, &LightEditorWindow::actionRequested, this,
                 [this, documentId](ActionRequest request) {
                     if ((request.id == ActionId::OpenDocumentFile ||
@@ -350,6 +394,7 @@ UI::LightEditorWindow *UI::UIManager::ensureLightEditorWindow(const DocumentInfo
                     } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
                         request.payload = documentId;
                     } else if ((request.id == ActionId::SaveDocument ||
+                                request.id == ActionId::DownloadDocument ||
                                 request.id == ActionId::Undo || request.id == ActionId::Redo ||
                                 request.id == ActionId::ReturnDocumentToMain) &&
                                std::holds_alternative<std::monostate>(request.payload)) {

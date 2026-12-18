@@ -178,6 +178,8 @@ set(UI_MENU_SOURCES
         Menus/FileMenu.h
         Menus/ExportMenu.cc
         Menus/ExportMenu.h
+        Menus/RecentFilesMenu.cc
+        Menus/RecentFilesMenu.h
         Menus/AboutMenu.cc
         Menus/AboutMenu.h
         Menus/LineMenu.cc

@@ -40,6 +40,10 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
             [&actions](const QString& path, const QString& name) {
                 actions.dispatch({ActionId::RenameDocument, DocumentRenameByPathPayload{path, name}});
             });
+    connect(documentLoader_, &DocumentLoaderWidget::documentDownloadRequested, &actions,
+            [&actions](const QString& path) {
+                actions.dispatch({ActionId::DownloadDocument, path});
+            });
 
     auto *welcomeLayout = new QVBoxLayout;
     welcomeLayout->setContentsMargins(Metrics::START_PAGE_WELCOME_INSET,
