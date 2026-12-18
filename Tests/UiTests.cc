@@ -505,13 +505,16 @@ private slots:
 
     void refreshKeepsProjectRows() {
         UI::DocumentLoaderWidget loader;
-        loader.setDocuments({{1, {}, QStringLiteral("One")}, {2, {}, QStringLiteral("Two")}});
+        const auto firstPath = QStringLiteral("Projects/One.ourp");
+        const auto secondPath = QStringLiteral("Projects/A.ourp");
+        loader.setDocuments({{QStringLiteral("One"), firstPath}, {QStringLiteral("Two"), secondPath}});
         const auto rows = loader.findChildren<UI::DocumentFileWidget *>();
         QCOMPARE(rows.size(), 2);
         QPointer<UI::DocumentFileWidget> first = rows.first();
         QPointer<UI::DocumentFileWidget> second = rows.last();
-        loader.setDocuments({{2, QStringLiteral("Projects/A.ourp"), QStringLiteral("Updated")},
-                             {2, {}, QStringLiteral("Duplicate")}, {0, {}, {}}});
+        loader.setDocuments({{QStringLiteral("Updated"), secondPath},
+                             {QStringLiteral("Duplicate"), secondPath},
+                             {QStringLiteral("Missing path"), {}}});
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         QVERIFY(!first);
         QVERIFY(second);
@@ -519,12 +522,12 @@ private slots:
         auto *path = second->findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::DocumentFilePath));
         auto *name = second->findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::DocumentFileName));
         QVERIFY(path && name);
-        QCOMPARE(path->text(), QStringLiteral("Projects/A.ourp"));
+        QCOMPARE(path->text(), secondPath);
         QCOMPARE(name->text(), QStringLiteral("Updated"));
-        QSignalSpy selected(&loader, &UI::DocumentLoaderWidget::documentSelected);
+        QSignalSpy selected(&loader, &UI::DocumentLoaderWidget::documentOpenRequested);
         QTest::mouseClick(second, Qt::LeftButton);
         QCOMPARE(selected.count(), 1);
-        QCOMPARE(selected.first()[0].toULongLong(), 2);
+        QCOMPARE(selected.first()[0].toString(), secondPath);
     }
 
     void notificationSequence() {

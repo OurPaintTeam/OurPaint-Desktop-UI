@@ -19,3 +19,4 @@ function(ourpaint_add_test target source dependency)
 endfunction()
 
 ourpaint_add_test(OurPaintUiTests UiTests.cc OurPaint::UI -platform offscreen)
+ourpaint_add_test(OurPaintUiStartupTests UiStartupTests.cc OurPaint::UI -platform offscreen)
