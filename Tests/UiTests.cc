@@ -557,6 +557,12 @@ private slots:
         loader.setDocuments({{1, {}, QStringLiteral("One")}, {2, {}, QStringLiteral("Two")}});
         const auto rows = loader.findChildren<UI::DocumentFileWidget *>();
         QCOMPARE(rows.size(), 2);
+#ifdef OURPAINT_WASM
+        for (auto *row : rows) {
+            QVERIFY(!row->findChild<UI::ToolButton *>(QStringLiteral("ui.button.document.delete")));
+            QVERIFY(row->findChild<UI::ToolButton *>(QStringLiteral("ui.button.document.edit")));
+        }
+#endif
         QPointer<UI::DocumentFileWidget> first = rows.first();
         QPointer<UI::DocumentFileWidget> second = rows.last();
         loader.setDocuments({{2, QStringLiteral("Projects/A.ourp"), QStringLiteral("Updated")},
@@ -867,7 +873,9 @@ private slots:
         QSignalSpy renameRequested(&panel, &UI::TabPanelWidget::documentRenameRequested);
         QSignalSpy creationRequested(&panel, &UI::TabPanelWidget::documentCreationRequested);
         QSignalSpy closeRequested(&panel, &UI::TabPanelWidget::documentCloseRequested);
+#ifndef OURPAINT_WASM
         QSignalSpy deleteRequested(&panel, &UI::TabPanelWidget::documentDeleteRequested);
+#endif
         QSignalSpy tabsEmpty(&panel, &UI::TabPanelWidget::documentTabsEmpty);
 
         const UI::DocumentInfo firstInfo{101, QStringLiteral("/projects/first.ourp"),
@@ -916,6 +924,27 @@ private slots:
         QCOMPARE(panel.activeTab(), firstTab);
         QTRY_VERIFY(secondGuard.isNull());
 
+        QPointer<UI::DocumentTabWidget> firstGuard(firstTab);
+#ifdef OURPAINT_WASM
+        bool menuSeen = false;
+        QStringList actions;
+        QTimer::singleShot(0, [&]() {
+            if (auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+                menuSeen = true;
+                for (auto *action : menu->actions()) {
+                    actions.append(action->text());
+                }
+                menu->close();
+            }
+        });
+        QContextMenuEvent contextMenu(QContextMenuEvent::Mouse, firstTab->nameButton()->rect().center(),
+                                      firstTab->nameButton()->mapToGlobal(
+                                          firstTab->nameButton()->rect().center()));
+        QApplication::sendEvent(firstTab->nameButton(), &contextMenu);
+        QVERIFY(menuSeen);
+        QVERIFY(!actions.contains(UI::TranslationManager::translatedText(UI::TextId::TabDelete)));
+        QVERIFY(actions.contains(UI::TranslationManager::translatedText(UI::TextId::TabClose)));
+#else
         // Confirming delete requests controller removal; the UI removes the tab after that response.
         QTimer::singleShot(0, [&panel]() {
             auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
@@ -946,10 +975,10 @@ private slots:
             }
         }
         QVERIFY(confirmButton);
-        QPointer<UI::DocumentTabWidget> firstGuard(firstTab);
         QTest::mouseClick(confirmButton, Qt::LeftButton);
         QCOMPARE(deleteRequested.count(), 1);
         QCOMPARE(deleteRequested.at(0).at(0).toULongLong(), firstInfo.id);
+#endif
         panel.closeDocumentTab(firstInfo.id);
         QCOMPARE(panel.activeTab(), nullptr);
         QCOMPARE(tabsEmpty.count(), 1);

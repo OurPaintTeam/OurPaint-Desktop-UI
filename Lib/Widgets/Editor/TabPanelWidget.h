@@ -17,7 +17,9 @@ class QScrollArea;
 
 namespace UI {
     class DocumentTabWidget;
+#ifndef OURPAINT_WASM
     class DocumentConfirmationPanel;
+#endif
     class ToolButton;
 
     class TabPanelWidget final : public ThemePanelWidget {
@@ -50,14 +52,18 @@ namespace UI {
         void documentRenameRequested(UI::DocumentID documentId, const QString& newName);
         void documentCreationRequested(const QString& name);
         void documentCloseRequested(UI::DocumentID documentId);
+#ifndef OURPAINT_WASM
         void documentDeleteRequested(UI::DocumentID documentId);
+#endif
         void documentTabDetached(UI::DocumentID documentId);
         void documentTabsEmpty();
 
     private:
         DocumentTabWidget *createTabWidget(const DocumentInfo& document);
         void beginNewDocumentTab();
+#ifndef OURPAINT_WASM
         void showDeleteConfirmation(const DocumentInfo& document);
+#endif
         void showTabContextMenu(DocumentTabWidget *tab, const QPoint& globalPosition);
         void reorderTab(DocumentTabWidget *tab, int globalX);
         void handleTabDragMoved(DocumentTabWidget *tab, const QPoint& globalPosition, bool detached);
@@ -96,7 +102,9 @@ namespace UI {
         DocumentTabWidget *draggedTab_{nullptr};
         DocumentTabWidget *floatingPreview_{nullptr};
         QWidget *tabPlaceholder_{nullptr};
+#ifndef OURPAINT_WASM
         QPointer<DocumentConfirmationPanel> deleteConfirmationPanel_;
+#endif
     };
 }
 

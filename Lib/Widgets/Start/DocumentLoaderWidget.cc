@@ -195,7 +195,9 @@ UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentFileIn
         row->setSelected(true);
         emit documentOpenRequested(path);
     });
+#ifndef OURPAINT_WASM
     connect(row, &DocumentFileWidget::deleteRequested, this, &DocumentLoaderWidget::documentDeleteRequested);
+#endif
     connect(row, &DocumentFileWidget::renameRequested, this, &DocumentLoaderWidget::documentRenameRequested);
     return row;
 }

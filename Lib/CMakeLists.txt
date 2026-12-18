@@ -148,8 +148,6 @@ set(UI_PANEL_SOURCES
         Widgets/Panels/SettingsPanel.h
         Widgets/Panels/ModalPanel.cc
         Widgets/Panels/ModalPanel.h
-        Widgets/Panels/DocumentConfirmationPanel.cc
-        Widgets/Panels/DocumentConfirmationPanel.h
         Widgets/Panels/ParameterInputPanel.cc
         Widgets/Panels/ParameterInputPanel.h
         Widgets/Panels/ConstraintToolTipPanel.cc
@@ -208,6 +206,8 @@ else()
         Documents/UnsavedChangesChoice.h
     )
     list(APPEND UI_PANEL_SOURCES
+        Widgets/Panels/DocumentConfirmationPanel.cc
+        Widgets/Panels/DocumentConfirmationPanel.h
         Widgets/Panels/FileAssociationPanel.cc
         Widgets/Panels/FileAssociationPanel.h
         Widgets/Panels/UnsavedChangesPanel.cc

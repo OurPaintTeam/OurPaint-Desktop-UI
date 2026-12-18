@@ -169,20 +169,6 @@ void AppUI::WebController::closeDocument(const UI::DocumentID documentId) {
     uiManager_.closeDocumentTab(documentId);
 }
 
-void AppUI::WebController::deleteDocument(const UI::DocumentID documentId) {
-    const auto document = findDocument(documentId);
-    if (document == documents_.cend()) {
-        return;
-    }
-
-    uiManager_.closeDocumentTab(documentId);
-    uiManager_.closeLightEditorWindow(documentId);
-    detachedDocumentIds_.remove(documentId);
-    lightRenderWindows_.remove(documentId);
-    documents_.erase(document);
-    refreshStartPageDocuments();
-}
-
 void AppUI::WebController::renameDocument(const UI::DocumentRenamePayload& request) {
     const auto document = findDocument(request.documentId);
     if (document == documents_.cend()) {
@@ -307,19 +293,6 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
     case UI::ActionId::CloseDocument:
         if (const auto *documentId = std::get_if<UI::DocumentID>(&request.payload)) {
             closeDocument(*documentId);
-        }
-        return;
-    case UI::ActionId::DeleteDocument:
-        if (const auto *documentId = std::get_if<UI::DocumentID>(&request.payload)) {
-            deleteDocument(*documentId);
-        } else if (const auto *path = std::get_if<QString>(&request.payload)) {
-            const auto document = std::find_if(documents_.cbegin(), documents_.cend(),
-                                               [path](const UI::DocumentInfo& candidate) {
-                return candidate.path == *path;
-            });
-            if (document != documents_.cend()) {
-                deleteDocument(document->id);
-            }
         }
         return;
     case UI::ActionId::DetachDocument:

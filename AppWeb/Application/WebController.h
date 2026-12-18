@@ -36,7 +36,6 @@ namespace AppUI {
         void detachDocument(UI::DocumentID documentId);
         void returnDocumentToMain(UI::DocumentID documentId);
         void closeDocument(UI::DocumentID documentId);
-        void deleteDocument(UI::DocumentID documentId);
         void renameDocument(const UI::DocumentRenamePayload& request);
         void updateSettings(const UI::SettingsChangePayload& change);
         void handleActionRequest(const UI::ActionRequest& request);

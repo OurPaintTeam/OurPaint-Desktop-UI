@@ -40,7 +40,9 @@ namespace UI {
         SelectDocument,
         RenameDocument,
         CloseDocument,
+#ifndef OURPAINT_WASM
         DeleteDocument,
+#endif
         DetachDocument,
         ReturnDocumentToMain,
         ActivateSketchAction,

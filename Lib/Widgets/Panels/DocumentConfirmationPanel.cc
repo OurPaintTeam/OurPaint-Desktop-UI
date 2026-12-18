@@ -2,69 +2,53 @@
 
 #include "../../Appearance/Metrics.h"
 
+#include "../../Controls/ButtonName.h"
+#include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 
-#include <QEvent>
-#include <QLabel>
-#include <QLayout>
-#include <QPushButton>
-
-#ifndef OURPAINT_WASM
-#include "../../Controls/ButtonName.h"
-#include "../../Controls/ToolButton.h"
-
-#include <QCloseEvent>
 #include <QDir>
+#include <QCloseEvent>
+#include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFont>
 #include <QFontMetrics>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QLineEdit>
+#include <QLayout>
+#include <QPushButton>
 #include <QStandardPaths>
-#endif
 
 UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
     const Operation operation, const DocumentInfo& document, QWidget *parent)
-#ifdef OURPAINT_WASM
-    : ModalPanel(TextId::DeleteDocumentConfirmationTitle,
-                 QSize(Metrics::SAVE_DIALOG_WIDTH, Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT), parent),
-#else
     : ModalPanel(operation == Operation::Delete ? TextId::DeleteDocumentConfirmationTitle
                                                 : TextId::SaveDocumentConfirmationTitle,
                 operation == Operation::SavePath
                      ? QSize(Metrics::SAVE_AS_DIALOG_WIDTH, Metrics::SAVE_AS_DIALOG_HEIGHT)
                      : QSize(Metrics::SAVE_DIALOG_WIDTH, Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT), parent),
-#endif
       operation_(operation), document_(document) {
     switch (operation_) {
     case Operation::Delete:
         setWidgetName(*this, WidgetName::DocumentDeleteConfirmationPanel);
         break;
-#ifndef OURPAINT_WASM
     case Operation::SavePath:
         setWidgetName(*this, WidgetName::DocumentSavePathPanel);
         break;
-#endif
     }
     promptLabel_ = new QLabel(this);
     if (operation_ == Operation::Delete) {
         assignObjectName(*promptLabel_, QStringLiteral("ui.document.delete.prompt"));
-#ifndef OURPAINT_WASM
     } else {
         setWidgetName(*promptLabel_, WidgetName::DocumentSaveConfirmationPrompt);
-#endif
     }
     promptLabel_->setWordWrap(true);
-#ifndef OURPAINT_WASM
     if (operation_ == Operation::SavePath) {
         promptLabel_->setWordWrap(false);
     }
-#endif
     promptLabel_->setTextFormat(Qt::PlainText);
     centralLayout()->addWidget(promptLabel_);
-#ifndef OURPAINT_WASM
     if (operation_ == Operation::SavePath) {
         documentNameLabel_ = new QLabel(this);
         assignObjectName(*documentNameLabel_, QStringLiteral("ui.document.savePath.name"));
@@ -92,18 +76,14 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
             connect(buttons.at(2), &QPushButton::clicked, this, &QWidget::close);
         }
     } else {
-#endif
         auto *confirmButton = addButtons(TextId::ConfirmYes, TextId::ConfirmNo);
         if (confirmButton) {
             connect(confirmButton, &QPushButton::clicked, this, &DocumentConfirmationPanel::confirm);
         }
-#ifndef OURPAINT_WASM
     }
-#endif
     updatePrompt();
 }
 
-#ifndef OURPAINT_WASM
 void UI::DocumentConfirmationPanel::setValidationError(const QString& message) {
     if (errorLabel_) {
         errorLabel_->setText(message);
@@ -152,7 +132,6 @@ void UI::DocumentConfirmationPanel::addPathInput() {
     connect(pathInput_, &QLineEdit::textChanged, errorLabel_, &QWidget::hide);
 }
 
-#endif
 void UI::DocumentConfirmationPanel::changeEvent(QEvent *event) {
     ModalPanel::changeEvent(event);
     if (event->type() == QEvent::LanguageChange) {
@@ -160,7 +139,6 @@ void UI::DocumentConfirmationPanel::changeEvent(QEvent *event) {
     }
 }
 
-#ifndef OURPAINT_WASM
 void UI::DocumentConfirmationPanel::closeEvent(QCloseEvent *event) {
     ModalPanel::closeEvent(event);
     if (!confirmed_ && operation_ != Operation::Delete) {
@@ -188,20 +166,14 @@ void UI::DocumentConfirmationPanel::browseForDirectory() {
     pathInput_->setText(QDir(selectedDirectory).filePath(fileName));
 }
 
-#endif
 void UI::DocumentConfirmationPanel::confirm() {
-#ifdef OURPAINT_WASM
-    const QString path = document_.path;
-#else
     const QString path = pathInput_ ? pathInput_->text() : document_.path;
-    confirmed_ = true;
-#endif
     const auto id = document_.id;
+    confirmed_ = true;
     close();
     emit confirmed(id, path);
 }
 
-#ifndef OURPAINT_WASM
 void UI::DocumentConfirmationPanel::discard() {
     if (operation_ != Operation::SavePath || confirmed_) {
         return;
@@ -212,7 +184,6 @@ void UI::DocumentConfirmationPanel::discard() {
     emit discarded(id);
 }
 
-#endif
 void UI::DocumentConfirmationPanel::updatePrompt() {
     if (operation_ == Operation::Delete) {
         promptLabel_->setText(TranslationManager::translatedText(
@@ -221,7 +192,6 @@ void UI::DocumentConfirmationPanel::updatePrompt() {
         return;
     }
 
-#ifndef OURPAINT_WASM
     const int horizontalInsets = Metrics::FRAMELESS_PANEL_LAYOUT_INSET * 2 +
                                  Metrics::MODAL_PANEL_INSET_LEFT +
                                  Metrics::MODAL_PANEL_INSET_RIGHT;
@@ -233,7 +203,6 @@ void UI::DocumentConfirmationPanel::updatePrompt() {
     documentNameLabel_->setText(QFontMetrics(documentNameLabel_->font())
                                     .elidedText(document_.name, Qt::ElideMiddle, availableWidth));
     documentNameLabel_->setToolTip(document_.name);
-#endif
 }
 
 void UI::DocumentConfirmationPanel::updateDeletePanelSize() {

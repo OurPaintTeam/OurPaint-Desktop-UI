@@ -38,10 +38,12 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
             [this](const DocumentID documentId) {
                 actionSystem_->dispatch({ActionId::CloseDocument, documentId});
             });
+#ifndef OURPAINT_WASM
     connect(documentTabs_, &TabPanelWidget::documentDeleteRequested, this,
             [this](const DocumentID documentId) {
                 actionSystem_->dispatch({ActionId::DeleteDocument, documentId});
             });
+#endif
     connect(documentTabs_, &TabPanelWidget::documentTabDetached, this,
             [this](const DocumentID documentId) {
                 actionSystem_->dispatch({ActionId::DetachDocument, documentId});

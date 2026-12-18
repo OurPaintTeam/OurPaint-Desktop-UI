@@ -73,9 +73,11 @@ namespace UI {
             case ButtonName::SettingsProjectsDirectory:
                 return {"ui.button.settings.projectsDirectory", ":/OurPaint/Icons/StartPage/OpenDirectory.svg",
                         TextId::SettingsSelectDirectory, u'\u25A3'};
+#ifndef OURPAINT_WASM
             case ButtonName::DeleteDocument:
                 return {"ui.button.document.delete", ":/OurPaint/Icons/StartPage/DeleteDocument.svg",
                         TextId::DeleteDocumentTooltip, u'\u232B'};
+#endif
             case ButtonName::EditDocument:
                 return {"ui.button.document.edit", ":/OurPaint/Icons/StartPage/EditDocument.svg",
                         TextId::EditDocumentTooltip, u'\u270E'};

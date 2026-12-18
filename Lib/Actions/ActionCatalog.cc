@@ -113,7 +113,9 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
         {ActionId::SelectDocument, "ui.action.document.select", std::nullopt, std::nullopt},
         {ActionId::RenameDocument, "ui.action.document.rename", std::nullopt, std::nullopt},
         {ActionId::CloseDocument, "ui.action.document.close", std::nullopt, std::nullopt},
+#ifndef OURPAINT_WASM
         {ActionId::DeleteDocument, "ui.action.document.delete", std::nullopt, std::nullopt},
+#endif
         {ActionId::DetachDocument, "ui.action.document.detach", std::nullopt, std::nullopt},
         {ActionId::ReturnDocumentToMain, "ui.action.document.returnToMain", TextId::ReturnToMainTooltip,
          ButtonName::LightEditorHome},

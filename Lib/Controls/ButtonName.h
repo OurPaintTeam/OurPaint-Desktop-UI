@@ -23,7 +23,9 @@ namespace UI {
         OpenDirectory,
         SettingsScriptsDirectory,
         SettingsProjectsDirectory,
+#ifndef OURPAINT_WASM
         DeleteDocument,
+#endif
         EditDocument,
         OverflowButtons
     };

@@ -32,10 +32,12 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
     connect(documentLoader_, &DocumentLoaderWidget::createFileRequested, &actions, [&actions](const QString& name) {
         actions.dispatch({ActionId::CreateDocument, name.isEmpty() ? ActionPayload{} : ActionPayload{name}});
     });
+#ifndef OURPAINT_WASM
     connect(documentLoader_, &DocumentLoaderWidget::documentDeleteRequested, &actions,
             [&actions](const QString& path) {
         actions.dispatch({ActionId::DeleteDocument, path});
     });
+#endif
     connect(documentLoader_, &DocumentLoaderWidget::documentRenameRequested, &actions,
             [&actions](const QString& path, const QString& name) {
                 actions.dispatch({ActionId::RenameDocument, DocumentRenameByPathPayload{path, name}});

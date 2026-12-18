@@ -5,7 +5,9 @@
 #include "../../Controls/ButtonName.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
+#ifndef OURPAINT_WASM
 #include "../Panels/DocumentConfirmationPanel.h"
+#endif
 
 #include <QEnterEvent>
 #include <QEvent>
@@ -109,6 +111,7 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
     editButton->setFocusPolicy(Qt::NoFocus);
     actionsLayout->addWidget(editButton, 0, Qt::AlignTop);
 
+#ifndef OURPAINT_WASM
     auto *deleteButton = new ToolButton(ButtonName::DeleteDocument, this);
     deleteButton->setFixedSize(Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE,
                               Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE);
@@ -116,9 +119,12 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo& document, QWi
                                   Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE));
     deleteButton->setFocusPolicy(Qt::NoFocus);
     actionsLayout->addWidget(deleteButton, 0, Qt::AlignTop);
+#endif
     layout->addLayout(actionsLayout, 0);
     connect(editButton, &QToolButton::clicked, this, &DocumentFileWidget::beginNameEdit);
+#ifndef OURPAINT_WASM
     connect(deleteButton, &QToolButton::clicked, this, &DocumentFileWidget::showDeleteConfirmation);
+#endif
     connect(nameEditor_, &QLineEdit::returnPressed, this, &DocumentFileWidget::submitNameEdit);
 }
 
@@ -131,9 +137,11 @@ void UI::DocumentFileWidget::setDocumentName(const QString& name) {
     if (documentName_ == name) {
         return;
     }
+#ifndef OURPAINT_WASM
     if (deleteConfirmationPanel_) {
         deleteConfirmationPanel_->close();
     }
+#endif
     documentName_ = name;
     static_cast<ElidedLabel *>(nameLabel_)->setFullText(name);
     if (!nameEditing_) {
@@ -186,6 +194,7 @@ void UI::DocumentFileWidget::cancelNameEdit() {
     nameStack_->setCurrentWidget(nameLabel_);
 }
 
+#ifndef OURPAINT_WASM
 void UI::DocumentFileWidget::showDeleteConfirmation() {
     if (!deleteConfirmationPanel_ || !deleteConfirmationPanel_->isVisible()) {
         deleteConfirmationPanel_ = new DocumentConfirmationPanel(
@@ -199,6 +208,7 @@ void UI::DocumentFileWidget::showDeleteConfirmation() {
     deleteConfirmationPanel_->present();
 }
 
+#endif
 void UI::DocumentFileWidget::setSelected(const bool selected) {
     if (selected_ != selected) {
         selected_ = selected;

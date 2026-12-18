@@ -6,7 +6,9 @@
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 #include "../../Menus/BaseMenu.h"
+#ifndef OURPAINT_WASM
 #include "../Panels/DocumentConfirmationPanel.h"
+#endif
 
 #include <QAction>
 #include <QButtonGroup>
@@ -317,6 +319,7 @@ void UI::TabPanelWidget::beginNewDocumentTab() {
     revealActiveTab();
 }
 
+#ifndef OURPAINT_WASM
 void UI::TabPanelWidget::showDeleteConfirmation(const DocumentInfo& document) {
     if (!deleteConfirmationPanel_ || !deleteConfirmationPanel_->isVisible()) {
         deleteConfirmationPanel_ = new DocumentConfirmationPanel(
@@ -327,6 +330,7 @@ void UI::TabPanelWidget::showDeleteConfirmation(const DocumentInfo& document) {
     deleteConfirmationPanel_->present();
 }
 
+#endif
 void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint& globalPosition) {
     if (!tab || !tabs_.contains(tab) || tab == pendingNewTab_ || tab->document().id == 0) {
         return;
@@ -346,7 +350,9 @@ void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint
 
     QAction *renameAction = addTranslatedAction(TextId::TabRename);
     menu.addSeparator();
+#ifndef OURPAINT_WASM
     QAction *deleteAction = addTranslatedAction(TextId::TabDelete);
+#endif
     QAction *closeAction = addTranslatedAction(TextId::TabClose);
     menu.addSeparator();
     QAction *closeOthersAction = addTranslatedAction(TextId::TabCloseOthers);
@@ -372,10 +378,12 @@ void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint
         tabGuard->beginRename();
         return;
     }
+#ifndef OURPAINT_WASM
     if (selectedAction == deleteAction) {
         showDeleteConfirmation(tabGuard->document());
         return;
     }
+#endif
     if (selectedAction == closeAction) {
         emit documentCloseRequested(documentId);
         return;
