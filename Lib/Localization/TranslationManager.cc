@@ -393,6 +393,10 @@ namespace UI {
             return QCoreApplication::translate("UI", "Download");
         case TextId::FileDownloadAll:
             return QCoreApplication::translate("UI", "Download all");
+        case TextId::DownloadDocumentPrompt:
+            return QCoreApplication::translate("UI", "Download this file?");
+        case TextId::DownloadAllDocumentsPrompt:
+            return QCoreApplication::translate("UI", "Download all open files?");
 #endif
         case TextId::ExportPng:
             return QCoreApplication::translate("UI", "PNG (*.png)");

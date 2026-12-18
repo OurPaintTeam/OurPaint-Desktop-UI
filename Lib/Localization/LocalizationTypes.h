@@ -100,6 +100,8 @@ namespace UI {
 #ifdef OURPAINT_WASM
         FileDownload,
         FileDownloadAll,
+        DownloadDocumentPrompt,
+        DownloadAllDocumentsPrompt,
 #endif
         ExportPng,
         ExportJpg,

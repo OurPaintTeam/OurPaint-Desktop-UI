@@ -296,6 +296,12 @@ void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId,
     }
 }
 
+#ifdef OURPAINT_WASM
+UI::DocumentID UI::MainWindow::activeDocumentId() const {
+    return editorPage_->activeDocumentId();
+}
+#endif
+
 void UI::MainWindow::approveClose() {
     if (closeAnimationRunning_) {
         return;

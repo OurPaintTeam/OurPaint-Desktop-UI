@@ -125,6 +125,10 @@ namespace UI {
         SettingsHorizontalCheckBox,
         SettingsVerticalCheckBox,
         DocumentDeleteConfirmationPanel,
+#ifdef OURPAINT_WASM
+        DownloadConfirmationPanel,
+        DownloadConfirmationPrompt,
+#endif
         DocumentSaveConfirmationPrompt,
         DocumentSavePathPanel,
         UnsavedChangesPanel,

@@ -340,6 +340,60 @@ private slots:
         QCOMPARE(spy.size(), 0);
     }
 
+#ifdef OURPAINT_WASM
+    void downloadsRequireConfirmationBeforeEmitting() {
+        UI::UIManager manager;
+        const UI::DocumentInfo document{29, {}, QStringLiteral("Part")};
+        QSignalSpy requests(&manager, &UI::UIManager::actionRequested);
+        manager.showDocument(document);
+
+        UI::MainWindow *window = nullptr;
+        for (auto *widget : QApplication::topLevelWidgets()) {
+            auto *candidate = qobject_cast<UI::MainWindow *>(widget);
+            if (candidate && candidate->isVisible()) {
+                window = candidate;
+                break;
+            }
+        }
+        QVERIFY(window);
+        for (const auto id : {UI::ActionId::DownloadDocument, UI::ActionId::DownloadAllDocuments}) {
+            manager.setDocumentActionEnabled(document.id, id, true);
+            const auto openPanel = [window, id]() {
+                window->dispatchAction({id, {}});
+                return window->findChild<QWidget *>(
+                    UI::objectNameFor(UI::WidgetName::DownloadConfirmationPanel));
+            };
+            QPointer<QWidget> panel = openPanel();
+            QVERIFY(panel && panel->isVisible());
+            QCOMPARE(requests.size(), 0);
+            QVERIFY(openPanel() == panel.data());
+
+            auto *cancel = panel->findChild<QPushButton *>(QStringLiteral("ui.dialog.cancel"));
+            QVERIFY(cancel);
+            cancel->click();
+            QCOMPARE(requests.size(), 0);
+            QTRY_VERIFY(panel.isNull());
+
+            panel = openPanel();
+            QVERIFY(panel && panel->isVisible());
+            auto *confirm = panel->findChild<QPushButton *>(QStringLiteral("ui.dialog.accept"));
+            QVERIFY(confirm);
+            confirm->click();
+            QCOMPARE(requests.size(), 1);
+            const auto request = requests.takeFirst().first().value<UI::ActionRequest>();
+            QCOMPARE(request.id, id);
+            if (id == UI::ActionId::DownloadDocument) {
+                const auto *requestedDocument = std::get_if<UI::DocumentID>(&request.payload);
+                QVERIFY(requestedDocument);
+                QCOMPARE(*requestedDocument, document.id);
+            } else {
+                QVERIFY(std::holds_alternative<std::monostate>(request.payload));
+            }
+            QTRY_VERIFY(panel.isNull());
+        }
+    }
+#endif
+
     void uiManagerControlsUndoRedoAndEmitsRequests() {
         UI::UIManager manager;
         const UI::DocumentInfo document{29, {}, QStringLiteral("Part")};

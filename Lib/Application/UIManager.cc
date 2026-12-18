@@ -3,7 +3,10 @@
 #include "../Actions/ActionCatalog.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/TranslationManager.h"
-#ifndef OURPAINT_WASM
+#ifdef OURPAINT_WASM
+#include "../Widgets/Panels/DownloadConfirmationPanel.h"
+#include <utility>
+#else
 #include "../Widgets/Panels/DocumentConfirmationPanel.h"
 #include "../Widgets/Panels/UnsavedChangesPanel.h"
 #endif
@@ -13,8 +16,20 @@
 
 UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
+#ifdef OURPAINT_WASM
+    connect(mainWindow_.get(), &MainWindow::actionRequested, this, [this](ActionRequest request) {
+        if (request.id == ActionId::DownloadDocument &&
+            std::holds_alternative<std::monostate>(request.payload)) {
+            request.payload = mainWindow_->activeDocumentId();
+        }
+        if (!confirmDownload(request, mainWindow_.get())) {
+            emit actionRequested(std::move(request));
+        }
+    });
+#else
     connect(mainWindow_.get(), &MainWindow::actionRequested,
             this, &UIManager::actionRequested);
+#endif
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
     connect(mainWindow_.get(), &MainWindow::activeDocumentChanged, this, &UIManager::activeDocumentChanged);
     connect(mainWindow_.get(), &MainWindow::editorWindowClosed, this, &UIManager::editorWindowClosed);
@@ -268,6 +283,32 @@ void UI::UIManager::approveApplicationClose() {
     mainWindow_->approveClose();
 }
 
+#ifdef OURPAINT_WASM
+bool UI::UIManager::confirmDownload(const ActionRequest& request, QWidget *owner) {
+    const bool all = request.id == ActionId::DownloadAllDocuments;
+    if (!all && request.id != ActionId::DownloadDocument) {
+        return false;
+    }
+    if (!all) {
+        const auto *id = std::get_if<DocumentID>(&request.payload);
+        if (!id || *id == 0) {
+            return true;
+        }
+    }
+    if (!activateExistingModal()) {
+        auto *panel = new DownloadConfirmationPanel(all, owner);
+        activeModal_ = panel;
+        connect(panel, &DownloadConfirmationPanel::confirmed, this,
+                [this, request]() {
+                    activeModal_.clear();
+                    emit actionRequested(request);
+                }, Qt::SingleShotConnection);
+        panel->present();
+    }
+    return true;
+}
+#endif
+
 void UI::UIManager::showParameterInput(const DocumentID documentId, const ConstraintType constraint) {
     if (documentId == 0 || !isValidSketchAction(constraint) || activateExistingModal()) {
         return;
@@ -364,6 +405,11 @@ UI::LightEditorWindow *UI::UIManager::ensureLightEditorWindow(const DocumentInfo
                                std::holds_alternative<std::monostate>(request.payload)) {
                         request.payload = documentId;
                     }
+#ifdef OURPAINT_WASM
+                    if (confirmDownload(request, lightEditorWindows_.value(documentId).data())) {
+                        return;
+                    }
+#endif
                     emit actionRequested(request);
                 });
         connect(window, &LightEditorWindow::closedRequested, this, &UIManager::lightEditorClosed);

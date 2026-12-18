@@ -66,6 +66,9 @@ namespace UI {
         bool isNotificationPresentationReady() const;
         void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
         void approveClose();
+#ifdef OURPAINT_WASM
+        DocumentID activeDocumentId() const;
+#endif
 
     protected:
         void closeEvent(QCloseEvent *event) override;

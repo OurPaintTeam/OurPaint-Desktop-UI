@@ -20,6 +20,7 @@
 #include <memory>
 
 class QWindow;
+class QWidget;
 
 namespace UI {
     class LightEditorWindow;
@@ -104,6 +105,9 @@ namespace UI {
     private:
         LightEditorWindow *ensureLightEditorWindow(const DocumentInfo& document);
         bool activateExistingModal();
+#ifdef OURPAINT_WASM
+        bool confirmDownload(const ActionRequest& request, QWidget *owner);
+#endif
         QPointer<ModalPanel> activeModal_;
         std::unique_ptr<MainWindow> mainWindow_;
         QHash<DocumentID, QPointer<LightEditorWindow>> lightEditorWindows_;

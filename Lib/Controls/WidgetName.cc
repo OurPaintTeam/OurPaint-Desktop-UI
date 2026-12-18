@@ -198,6 +198,12 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.constraints.vertical");
     case WidgetName::DocumentDeleteConfirmationPanel:
         return QStringLiteral("ui.panel.documentDeleteConfirmation");
+#ifdef OURPAINT_WASM
+    case WidgetName::DownloadConfirmationPanel:
+        return QStringLiteral("ui.panel.downloadConfirmation");
+    case WidgetName::DownloadConfirmationPrompt:
+        return QStringLiteral("ui.panel.downloadConfirmation.prompt");
+#endif
     case WidgetName::DocumentSaveConfirmationPrompt:
         return QStringLiteral("ui.panel.documentSaveConfirmation.prompt");
     case WidgetName::DocumentSavePathPanel:

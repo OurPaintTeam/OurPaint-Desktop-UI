@@ -198,7 +198,12 @@ set(UI_START_WIDGET_SOURCES
         Widgets/Start/WelcomeWidget.h
 )
 
-if(NOT EMSCRIPTEN)
+if(EMSCRIPTEN)
+    list(APPEND UI_PANEL_SOURCES
+        Widgets/Panels/DownloadConfirmationPanel.cc
+        Widgets/Panels/DownloadConfirmationPanel.h
+    )
+else()
     list(APPEND UI_DOCUMENT_HEADERS
         Documents/UnsavedChangesChoice.h
     )
