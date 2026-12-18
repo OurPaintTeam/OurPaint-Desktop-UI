@@ -64,22 +64,14 @@ namespace {
 std::span<const UI::ActionDefinition> UI::actionDefinitions() {
     static constexpr ActionDefinition DEFINITIONS[]{
         {ActionId::OpenDocumentFile, "ui.action.document.open", TextId::FileOpen,
-#ifdef OURPAINT_WASM
-         std::nullopt, QKeySequence::Open},
-#else
          ButtonName::OpenDirectory, QKeySequence::Open},
-#endif
         {ActionId::OpenScriptFile, "ui.action.script.open", TextId::FileScript, std::nullopt},
         {ActionId::OpenFileMenu, "ui.action.menu.file.open", TextId::EditorFileTooltip,
          ButtonName::EditorFile, QKeySequence::UnknownKey, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::OpenAboutMenu, "ui.action.menu.about.open", TextId::ApplicationName,
          ButtonName::EditorLogo, QKeySequence::UnknownKey, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::CreateDocument, "ui.action.document.create", TextId::FileCreate,
-#ifdef OURPAINT_WASM
-         std::nullopt, QKeySequence::New},
-#else
          ButtonName::CreateDocument, QKeySequence::New},
-#endif
         {ActionId::OpenExportMenu, "ui.action.document.export", TextId::FileExport, std::nullopt},
         {ActionId::ShowAboutApplication, "ui.action.application.about", TextId::AboutApplication,
          std::nullopt},
@@ -93,17 +85,10 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
          std::nullopt, QKeySequence::UnknownKey, nullptr, ActionStyleRole::Default, true},
         {ActionId::ExportOurPaint, "ui.action.document.export.ourp", TextId::ExportOurPaint,
          std::nullopt, QKeySequence::UnknownKey, nullptr, ActionStyleRole::Default, true},
-#ifdef OURPAINT_WASM
-        {ActionId::DownloadDocument, "ui.action.document.download", TextId::FileDownload,
-         std::nullopt, QKeySequence::Save},
-        {ActionId::DownloadAllDocuments, "ui.action.document.downloadAll", TextId::FileDownloadAll,
-         std::nullopt, QKeySequence::UnknownKey, "Ctrl+Shift+S"},
-#else
         {ActionId::SaveDocument, "ui.action.document.save", TextId::FileSave,
          std::nullopt, QKeySequence::Save},
         {ActionId::SaveAllDocuments, "ui.action.document.saveAll", TextId::FileSaveAll,
          std::nullopt, QKeySequence::UnknownKey, "Ctrl+Shift+S"},
-#endif
         {ActionId::Undo, "ui.action.editor.undo", TextId::EditorUndoTooltip,
          ButtonName::EditorUndo, QKeySequence::Undo, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::Redo, "ui.action.editor.redo", TextId::EditorRedoTooltip,
@@ -118,17 +103,13 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
          QKeySequence::UnknownKey, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::ToggleSettings, "ui.action.panel.settings", TextId::EditorSettingsTooltip,
          ButtonName::EditorSettings, QKeySequence::UnknownKey, nullptr, ActionStyleRole::CompactTopBar},
-#ifndef OURPAINT_WASM
         {ActionId::SelectDocument, "ui.action.document.select", std::nullopt, std::nullopt},
-#endif
         {ActionId::RenameDocument, "ui.action.document.rename", std::nullopt, std::nullopt},
         {ActionId::CloseDocument, "ui.action.document.close", std::nullopt, std::nullopt},
-#ifndef OURPAINT_WASM
         {ActionId::DeleteDocument, "ui.action.document.delete", std::nullopt, std::nullopt},
         {ActionId::DetachDocument, "ui.action.document.detach", std::nullopt, std::nullopt},
         {ActionId::ReturnDocumentToMain, "ui.action.document.returnToMain", TextId::ReturnToMainTooltip,
          ButtonName::LightEditorHome},
-#endif
         {ActionId::ActivateSketchAction, "ui.action.sketch.activate", std::nullopt, std::nullopt},
         {ActionId::UpdateSettings, "ui.action.settings.update", std::nullopt, std::nullopt}
     };

@@ -19,7 +19,6 @@ namespace UI {
 
         ButtonDefinition definitionFor(const ButtonName name) {
             switch (name) {
-#ifndef OURPAINT_WASM
             case ButtonName::MinimizeWindow:
                 return {"ui.button.minimizeWindow", ":/OurPaint/Icons/WindowControls/Minimize.svg",
                         TextId::MinimizeTooltip, u'\u2212'};
@@ -29,7 +28,6 @@ namespace UI {
             case ButtonName::RestoreWindow:
                 return {"ui.button.restoreWindow", ":/OurPaint/Icons/WindowControls/Restore.svg",
                         TextId::RestoreTooltip, u'\u2750'};
-#endif
             case ButtonName::CloseWindow:
                 return {"ui.button.closeWindow", ":/OurPaint/Icons/WindowControls/Close.svg",
                         TextId::CloseTooltip, u'\u00D7'};
@@ -60,7 +58,6 @@ namespace UI {
             case ButtonName::NewDocumentTab:
                 return {"ui.button.documentTabs.add", ":/OurPaint/Icons/DocumentTabs/Add.svg",
                         TextId::NewTabTooltip, u'+'};
-#ifndef OURPAINT_WASM
             case ButtonName::LightEditorHome:
                 return {"ui.button.lightEditor.home", ":/OurPaint/Icons/LightEditor/Home.svg",
                         TextId::ReturnToMainTooltip, u'\u2302'};
@@ -82,7 +79,6 @@ namespace UI {
             case ButtonName::EditDocument:
                 return {"ui.button.document.edit", ":/OurPaint/Icons/StartPage/EditDocument.svg",
                         TextId::EditDocumentTooltip, u'\u270E'};
-#endif
             case ButtonName::OverflowButtons:
                 return {"ui.button.overflow", ":/OurPaint/Icons/Controls/Overflow.svg",
                         TextId::OverflowButtonsTooltip, u'\u203A'};

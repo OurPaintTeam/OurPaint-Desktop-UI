@@ -13,7 +13,9 @@ set(UI_APPLICATION_SOURCES
 )
 
 set(UI_DOCUMENT_HEADERS
+        Documents/DocumentFileInfo.h
         Documents/DocumentInfo.h
+        Documents/UnsavedChangesChoice.h
 )
 
 set(UI_DIAGNOSTIC_SOURCES
@@ -72,8 +74,17 @@ set(UI_APPEARANCE_SOURCES
 )
 
 set(UI_WINDOW_CHROME_SOURCES
+        Windows/Chrome/FramelessWindow.cc
+        Windows/Chrome/FramelessWindow.h
+        Windows/Chrome/FramelessBehavior.cc
+        Windows/Chrome/FramelessBehavior.h
+        Windows/Chrome/IWindowChrome.h
         Windows/Chrome/WindowTitleBar.cc
         Windows/Chrome/WindowTitleBar.h
+        Windows/Chrome/TopBarLight.cc
+        Windows/Chrome/TopBarLight.h
+        Windows/Chrome/TopBarStart.cc
+        Windows/Chrome/TopBarStart.h
         Windows/Chrome/EditorTopBar.cc
         Windows/Chrome/EditorTopBar.h
 )
@@ -83,13 +94,19 @@ set(UI_PAGE_SOURCES
         Pages/BasePage.h
         Pages/BaseEditorPage.cc
         Pages/BaseEditorPage.h
+        Pages/StartPage.cc
+        Pages/StartPage.h
         Pages/EditorPage.cc
         Pages/EditorPage.h
+        Pages/LightEditorPage.cc
+        Pages/LightEditorPage.h
 )
 
 set(UI_WINDOW_SOURCES
         Windows/BaseWindow.cc
         Windows/BaseWindow.h
+        Windows/LightEditorWindow.cc
+        Windows/LightEditorWindow.h
         Windows/MainWindow.cc
         Windows/MainWindow.h
 )
@@ -132,6 +149,12 @@ set(UI_PANEL_SOURCES
         Widgets/Panels/SettingsPanel.h
         Widgets/Panels/ModalPanel.cc
         Widgets/Panels/ModalPanel.h
+        Widgets/Panels/FileAssociationPanel.cc
+        Widgets/Panels/FileAssociationPanel.h
+        Widgets/Panels/DocumentConfirmationPanel.cc
+        Widgets/Panels/DocumentConfirmationPanel.h
+        Widgets/Panels/UnsavedChangesPanel.cc
+        Widgets/Panels/UnsavedChangesPanel.h
         Widgets/Panels/ParameterInputPanel.cc
         Widgets/Panels/ParameterInputPanel.h
         Widgets/Panels/ConstraintToolTipPanel.cc
@@ -171,70 +194,20 @@ set(UI_MENU_SOURCES
         Menus/OrientationMenu.h
 )
 
-if(EMSCRIPTEN)
-    list(APPEND UI_WINDOW_SOURCES
-        Windows/WebFileDrop.cc
-        Windows/WebFileDrop.h
-    )
-    list(APPEND UI_PANEL_SOURCES
-        Widgets/Panels/DownloadConfirmationPanel.cc
-        Widgets/Panels/DownloadConfirmationPanel.h
-    )
-else()
-    list(APPEND UI_WIDGET_SOURCES
+set(UI_START_WIDGET_SOURCES
         Widgets/Start/DocumentLoaderWidget.cc
         Widgets/Start/DocumentLoaderWidget.h
         Widgets/Start/DocumentFileWidget.cc
         Widgets/Start/DocumentFileWidget.h
         Widgets/Start/WelcomeWidget.cc
         Widgets/Start/WelcomeWidget.h
-    )
-    list(APPEND UI_WINDOW_CHROME_SOURCES
-        Windows/Chrome/TopBarStart.cc
-        Windows/Chrome/TopBarStart.h
-        Windows/Chrome/FramelessWindow.cc
-        Windows/Chrome/FramelessWindow.h
-        Windows/Chrome/FramelessBehavior.cc
-        Windows/Chrome/FramelessBehavior.h
-        Windows/Chrome/IWindowChrome.h
-        Windows/Chrome/TopBarLight.cc
-        Windows/Chrome/TopBarLight.h
-    )
-    list(APPEND UI_PAGE_SOURCES
-        Pages/StartPage.cc
-        Pages/StartPage.h
-        Pages/LightEditorPage.cc
-        Pages/LightEditorPage.h
-    )
-    list(APPEND UI_WINDOW_SOURCES
-        Windows/LightEditorWindow.cc
-        Windows/LightEditorWindow.h
-    )
-    list(APPEND UI_DOCUMENT_HEADERS
-        Documents/DocumentFileInfo.h
-        Documents/UnsavedChangesChoice.h
-    )
-    list(APPEND UI_PANEL_SOURCES
-        Widgets/Panels/DocumentConfirmationPanel.cc
-        Widgets/Panels/DocumentConfirmationPanel.h
-        Widgets/Panels/FileAssociationPanel.cc
-        Widgets/Panels/FileAssociationPanel.h
-        Widgets/Panels/UnsavedChangesPanel.cc
-        Widgets/Panels/UnsavedChangesPanel.h
-    )
-endif()
+)
 
 set(UI_RESOURCE_FILES
         Resources/Resources_fonts.qrc
         Resources/Resources_icons.qrc
         Resources/Resources_videos.qrc
 )
-
-if(EMSCRIPTEN)
-    list(APPEND UI_RESOURCE_FILES Resources/Resources_icons_web.qrc)
-else()
-    list(APPEND UI_RESOURCE_FILES Resources/Resources_icons_desktop.qrc)
-endif()
 
 qt_add_library(ourpaint_ui STATIC
         ${UI_ACTION_SOURCES}
@@ -255,6 +228,7 @@ qt_add_library(ourpaint_ui STATIC
         ${UI_EDITOR_WIDGET_SOURCES}
         ${UI_PANEL_SOURCES}
         ${UI_MENU_SOURCES}
+        ${UI_START_WIDGET_SOURCES}
         ${UI_RESOURCE_FILES}
 )
 
@@ -268,28 +242,12 @@ if(EMSCRIPTEN)
     target_compile_definitions(ourpaint_ui PUBLIC OURPAINT_WASM)
 endif()
 
-set(translation_manager "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TranslationManager.cc")
-set(translation_catalogs
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_ru.ts"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_be.ts"
-)
-qt_add_lupdate(ourpaint_ui
-        TS_FILES ${translation_catalogs}
-        SOURCES "${translation_manager}"
+qt_add_translations(ourpaint_ui
+        TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_ru.ts"
+                "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_be.ts"
+        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TranslationManager.cc"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Controls/SketchToolTypes.cc"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Models/ConstructionTreeModel.cc"
-)
-
-include(Localization/PlatformTranslations.cmake)
-set(platform_catalogs)
-foreach(catalog IN LISTS translation_catalogs)
-    get_filename_component(name "${catalog}" NAME)
-    set(filtered "${CMAKE_CURRENT_BINARY_DIR}/Translations/${name}")
-    ourpaint_filter_translations("${translation_manager}" "${catalog}" "${filtered}" "${EMSCRIPTEN}")
-    list(APPEND platform_catalogs "${filtered}")
-endforeach()
-qt_add_lrelease(ourpaint_ui
-        TS_FILES ${platform_catalogs}
         QM_FILES_OUTPUT_VARIABLE OURPAINT_UI_TRANSLATION_QM_FILES
 )
 

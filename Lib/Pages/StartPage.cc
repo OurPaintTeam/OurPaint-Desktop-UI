@@ -22,24 +22,16 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
     documentLoader_ = new DocumentLoaderWidget(pageContent);
     documentLoader_->setFixedWidth(Metrics::START_PAGE_DOCUMENT_LOADER_WIDTH);
     panels->addWidget(documentLoader_);
-#ifdef OURPAINT_WASM
-    connect(documentLoader_, &DocumentLoaderWidget::documentOpenRequested, &actions,
-            [&actions](const DocumentID documentId) {
-        actions.dispatch({ActionId::SelectDocument, documentId});
-    });
-#else
     connect(documentLoader_, &DocumentLoaderWidget::documentOpenRequested, &actions,
             [&actions](const QString& path) {
         actions.dispatch({ActionId::OpenDocumentFile, path});
     });
-#endif
     connect(documentLoader_, &DocumentLoaderWidget::openDocumentFileRequested, &actions, [&actions] {
         actions.dispatch({ActionId::OpenDocumentFile, {}});
     });
     connect(documentLoader_, &DocumentLoaderWidget::createFileRequested, &actions, [&actions](const QString& name) {
         actions.dispatch({ActionId::CreateDocument, name.isEmpty() ? ActionPayload{} : ActionPayload{name}});
     });
-#ifndef OURPAINT_WASM
     connect(documentLoader_, &DocumentLoaderWidget::documentDeleteRequested, &actions,
             [&actions](const QString& path) {
         actions.dispatch({ActionId::DeleteDocument, path});
@@ -48,7 +40,6 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
             [&actions](const QString& path, const QString& name) {
                 actions.dispatch({ActionId::RenameDocument, DocumentRenameByPathPayload{path, name}});
             });
-#endif
 
     auto *welcomeLayout = new QVBoxLayout;
     welcomeLayout->setContentsMargins(Metrics::START_PAGE_WELCOME_INSET,
@@ -63,12 +54,6 @@ void UI::StartPage::setDocuments(const QVector<DocumentFileInfo>& documents) {
     documentLoader_->setDocuments(documents);
 }
 
-#ifdef OURPAINT_WASM
-void UI::StartPage::renameDocument(const DocumentID documentId, const QString& newName) {
-    documentLoader_->renameDocument(documentId, newName);
-}
-#else
 void UI::StartPage::renameDocument(const QString& path, const QString& newName) {
     documentLoader_->renameDocument(path, newName);
 }
-#endif

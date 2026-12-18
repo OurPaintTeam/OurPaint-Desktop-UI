@@ -5,11 +5,9 @@
 
 namespace UI {
     enum class ButtonName {
-#ifndef OURPAINT_WASM
         MinimizeWindow,
         MaximizeWindow,
         RestoreWindow,
-#endif
         CloseWindow,
         EditorLogo,
         EditorFile,
@@ -20,7 +18,6 @@ namespace UI {
         EditorConstructionTree,
         EditorSettings,
         NewDocumentTab,
-#ifndef OURPAINT_WASM
         LightEditorHome,
         CreateDocument,
         OpenDirectory,
@@ -28,7 +25,6 @@ namespace UI {
         SettingsProjectsDirectory,
         DeleteDocument,
         EditDocument,
-#endif
         OverflowButtons
     };
 

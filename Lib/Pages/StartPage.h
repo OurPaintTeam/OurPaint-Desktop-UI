@@ -16,11 +16,7 @@ namespace UI {
     public:
         explicit StartPage(ActionSystem& actions, QWidget *parent = nullptr);
         void setDocuments(const QVector<DocumentFileInfo>& documents);
-#ifdef OURPAINT_WASM
-        void renameDocument(DocumentID documentId, const QString& newName);
-#else
         void renameDocument(const QString& path, const QString& newName);
-#endif
 
     private:
         DocumentLoaderWidget *documentLoader_{nullptr};

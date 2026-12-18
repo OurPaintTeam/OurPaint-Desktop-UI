@@ -56,13 +56,8 @@ namespace {
         {UI::ActionId::CreateDocument, ":/OurPaint/Icons/FileMenu/FileCreate.svg"},
         {UI::ActionId::OpenScriptFile, ":/OurPaint/Icons/FileMenu/Script.svg"},
         {UI::ActionId::OpenExportMenu, ":/OurPaint/Icons/FileMenu/Export.svg"},
-#ifdef OURPAINT_WASM
-        {UI::ActionId::DownloadDocument, ":/OurPaint/Icons/FileMenu/Download.svg"},
-        {UI::ActionId::DownloadAllDocuments, ":/OurPaint/Icons/FileMenu/DownloadAll.svg"}
-#else
         {UI::ActionId::SaveDocument, ":/OurPaint/Icons/FileMenu/Save.svg"},
         {UI::ActionId::SaveAllDocuments, ":/OurPaint/Icons/FileMenu/SaveAll.svg"}
-#endif
     };
 }
 
@@ -80,13 +75,8 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget *parent) : BaseMenu(p
     addAction(actionSystem.action(ActionId::OpenExportMenu));
     addAction(actionSystem.action(ActionId::OpenScriptFile));
     addSeparator();
-#ifdef OURPAINT_WASM
-    addAction(actionSystem.action(ActionId::DownloadDocument));
-    addAction(actionSystem.action(ActionId::DownloadAllDocuments));
-#else
     addAction(actionSystem.action(ActionId::SaveDocument));
     addAction(actionSystem.action(ActionId::SaveAllDocuments));
-#endif
 }
 
 int UI::FileMenu::itemContentWidth(const QFont& font) const {

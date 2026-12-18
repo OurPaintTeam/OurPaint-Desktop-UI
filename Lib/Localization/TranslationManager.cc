@@ -204,33 +204,24 @@ namespace UI {
             return QCoreApplication::translate("UI", "OurPaint");
         case TextId::AboutApplicationTagline:
             return QCoreApplication::translate("UI", "OurPaint - the best CAD system in the world");
-#ifndef OURPAINT_WASM
         case TextId::LightEditorTitle:
             return QCoreApplication::translate("UI", "OurPaint Light Editor");
-#endif
-#ifndef OURPAINT_WASM
         case TextId::RecentProjects:
             return QCoreApplication::translate("UI", "Projects");
         case TextId::ProjectSearchPlaceholder:
             return QCoreApplication::translate("UI", "Search projects");
-#endif
         case TextId::InvalidDocumentName:
             return QCoreApplication::translate("UI", "Choose a valid, unique document name.");
         case TextId::DocumentNamePlaceholder:
             return QCoreApplication::translate("UI", "Enter file name");
-#ifndef OURPAINT_WASM
         case TextId::OpenProjectTitle:
             return QCoreApplication::translate("UI", "Open OurPaint file");
-#endif
         case TextId::ProjectFileFilter:
             return QCoreApplication::translate("UI", "OurPaint files (*.ourp)");
-#ifndef OURPAINT_WASM
         case TextId::OpenScriptTitle:
             return QCoreApplication::translate("UI", "Open script file");
-#endif
         case TextId::ScriptFileFilter:
             return QCoreApplication::translate("UI", "Text scripts (*.txt)");
-#ifndef OURPAINT_WASM
         case TextId::OpenDirectoryTooltip:
             return QCoreApplication::translate("UI", "Open directory");
         case TextId::DeleteDocumentTooltip:
@@ -257,7 +248,6 @@ namespace UI {
             return QCoreApplication::translate("UI", "Full path");
         case TextId::InvalidSaveDocumentPath:
             return QCoreApplication::translate("UI", "Enter a valid writable .ourp file path.");
-#endif
         case TextId::ParameterTitle:
             return QCoreApplication::translate("UI", "Parameter");
         case TextId::ParameterApply:
@@ -272,22 +262,16 @@ namespace UI {
             return QCoreApplication::translate("UI", "Yes");
         case TextId::ConfirmNo:
             return QCoreApplication::translate("UI", "No");
-#ifndef OURPAINT_WASM
         case TextId::EmptyDocumentList:
             return QCoreApplication::translate("UI", "No projects");
-#endif
-#ifndef OURPAINT_WASM
         case TextId::NoMatchingProjects:
             return QCoreApplication::translate("UI", "No matching projects");
-#endif
-#ifndef OURPAINT_WASM
         case TextId::MinimizeTooltip:
             return QCoreApplication::translate("UI", "Minimize");
         case TextId::MaximizeTooltip:
             return QCoreApplication::translate("UI", "Maximize");
         case TextId::RestoreTooltip:
             return QCoreApplication::translate("UI", "Restore");
-#endif
         case TextId::CloseTooltip:
             return QCoreApplication::translate("UI", "Close");
         case TextId::EditorFileTooltip:
@@ -306,16 +290,12 @@ namespace UI {
             return QCoreApplication::translate("UI", "Settings");
         case TextId::NewTabTooltip:
             return QCoreApplication::translate("UI", "New tab");
-#ifndef OURPAINT_WASM
         case TextId::ReturnToMainTooltip:
             return QCoreApplication::translate("UI", "Return to main window");
-#endif
         case TextId::TabRename:
             return QCoreApplication::translate("UI", "Rename");
-#ifndef OURPAINT_WASM
         case TextId::TabDelete:
             return QCoreApplication::translate("UI", "Delete tab");
-#endif
         case TextId::TabClose:
             return QCoreApplication::translate("UI", "Close tab");
         case TextId::TabCloseOthers:
@@ -326,10 +306,8 @@ namespace UI {
             return QCoreApplication::translate("UI", "Close tabs to the right");
         case TextId::TabCloseAll:
             return QCoreApplication::translate("UI", "Close all tabs");
-#ifndef OURPAINT_WASM
         case TextId::TabDetach:
             return QCoreApplication::translate("UI", "Detach");
-#endif
         case TextId::SketchingTools:
             return QCoreApplication::translate("UI", "Sketching");
         case TextId::AppearanceTools:
@@ -360,12 +338,10 @@ namespace UI {
             return QCoreApplication::translate("UI", "Dark");
         case TextId::SettingsThemeLight:
             return QCoreApplication::translate("UI", "Light");
-#ifndef OURPAINT_WASM
         case TextId::SettingsDefaultScriptsDirectory:
             return QCoreApplication::translate("UI", "Default scripts directory");
         case TextId::SettingsDefaultProjectsDirectory:
             return QCoreApplication::translate("UI", "Default projects directory");
-#endif
         case TextId::SettingsGrid:
             return QCoreApplication::translate("UI", "Grid");
         case TextId::SettingsSnap:
@@ -398,10 +374,8 @@ namespace UI {
             return QCoreApplication::translate("UI", "Horizontal");
         case TextId::SettingsVertical:
             return QCoreApplication::translate("UI", "Vertical");
-#ifndef OURPAINT_WASM
         case TextId::SettingsSelectDirectory:
             return QCoreApplication::translate("UI", "Select directory");
-#endif
         case TextId::FileOpen:
             return QCoreApplication::translate("UI", "Open file");
         case TextId::FileCreate:
@@ -410,21 +384,10 @@ namespace UI {
             return QCoreApplication::translate("UI", "Export");
         case TextId::FileScript:
             return QCoreApplication::translate("UI", "Open script");
-#ifndef OURPAINT_WASM
         case TextId::FileSave:
             return QCoreApplication::translate("UI", "Save");
         case TextId::FileSaveAll:
             return QCoreApplication::translate("UI", "Save all");
-#else
-        case TextId::FileDownload:
-            return QCoreApplication::translate("UI", "Download");
-        case TextId::FileDownloadAll:
-            return QCoreApplication::translate("UI", "Download all");
-        case TextId::DownloadDocumentPrompt:
-            return QCoreApplication::translate("UI", "Download this file?");
-        case TextId::DownloadAllDocumentsPrompt:
-            return QCoreApplication::translate("UI", "Download all open files?");
-#endif
         case TextId::ExportPng:
             return QCoreApplication::translate("UI", "PNG (*.png)");
         case TextId::ExportJpg:
@@ -445,10 +408,8 @@ namespace UI {
             return QCoreApplication::translate("UI", "Opened document: %1");
         case TextId::NotificationDocumentCreated:
             return QCoreApplication::translate("UI", "Created document: %1");
-#ifndef OURPAINT_WASM
         case TextId::NotificationDocumentRemoved:
             return QCoreApplication::translate("UI", "Removed document: %1");
-#endif
         case TextId::NotificationDocumentRenamed:
             return QCoreApplication::translate("UI", "Renamed document: %1");
         case TextId::NotificationDocumentClosed:
@@ -457,7 +418,6 @@ namespace UI {
             return QCoreApplication::translate("UI", "Undo requested");
         case TextId::NotificationRedoRequested:
             return QCoreApplication::translate("UI", "Redo requested");
-#ifndef OURPAINT_WASM
         case TextId::FileAssociationTitle:
             return QCoreApplication::translate("UI", "File association");
         case TextId::FileAssociationPrompt:
@@ -470,7 +430,6 @@ namespace UI {
             return QCoreApplication::translate("UI", "Not now");
         case TextId::FileAssociationFailed:
             return QCoreApplication::translate("UI", "Could not register this file association.");
-#endif
         }
 
         return {};

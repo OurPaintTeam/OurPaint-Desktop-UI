@@ -103,10 +103,6 @@
         <message><source>Open script</source><translation>Адкрыць сцэнар</translation></message>
         <message><source>Save</source><translation>Захаваць</translation></message>
         <message><source>Save all</source><translation>Захаваць усё</translation></message>
-        <message><source>Download</source><translation>Спампаваць</translation></message>
-        <message><source>Download all</source><translation>Спампаваць усё</translation></message>
-        <message><source>Download this file?</source><translation>Спампаваць гэты файл?</translation></message>
-        <message><source>Download all open files?</source><translation>Спампаваць усе адкрытыя файлы?</translation></message>
         <message><source>PNG (*.png)</source><translation>PNG (*.png)</translation></message>
         <message><source>JPG (*.jpg)</source><translation>JPG (*.jpg)</translation></message>
         <message><source>PDF (*.pdf)</source><translation>PDF (*.pdf)</translation></message>

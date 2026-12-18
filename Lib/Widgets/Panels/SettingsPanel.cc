@@ -2,9 +2,7 @@
 
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics.h"
-#ifndef OURPAINT_WASM
 #include "../../Controls/ToolButton.h"
-#endif
 #include "../../Controls/WidgetName.h"
 #include "../../Diagnostics/ApplicationLogger.h"
 #include "../../Localization/TranslationManager.h"
@@ -13,13 +11,9 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
-#ifndef OURPAINT_WASM
 #include <QDir>
-#endif
 #include <QDoubleSpinBox>
-#ifndef OURPAINT_WASM
 #include <QFileDialog>
-#endif
 #include <QFormLayout>
 #include <QFrame>
 #include <QGridLayout>
@@ -38,9 +32,7 @@
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStyleOptionButton>
-#ifndef OURPAINT_WASM
 #include <QStandardPaths>
-#endif
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -123,7 +115,6 @@ namespace {
         bool cardBackgroundEnabled_{true};
     };
 
-#ifndef OURPAINT_WASM
     class SettingsPathLabel final : public QLabel {
     public:
         explicit SettingsPathLabel(QWidget *parent = nullptr)
@@ -174,7 +165,6 @@ namespace {
         return label ? label->text() : QString();
     }
 
-#endif
     class SettingsComboBox final : public QComboBox {
     public:
         explicit SettingsComboBox(QWidget *parent = nullptr)
@@ -274,9 +264,7 @@ UI::SettingsPanel::SettingsPanel(QWidget *parent)
     : BaseFramelessPanel(TextId::EditorSettingsTooltip, parent) {
     setWidgetName(*this, WidgetName::SettingsPanel);
     resize(Metrics::SETTINGS_PANEL_WIDTH, Metrics::SETTINGS_PANEL_HEIGHT);
-#ifndef OURPAINT_WASM
     setResizeEnabled(false);
-#endif
 
     auto *columnsLayout = new QHBoxLayout;
     columnsLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
@@ -341,7 +329,6 @@ UI::SettingsData UI::SettingsPanel::getSettings() const {
 
 void UI::SettingsPanel::setSettings(const SettingsData& settings) {
     settingsData_ = settings;
-#ifndef OURPAINT_WASM
     if (scriptsPathLabel_) {
         setPathLabelText(scriptsPathLabel_, settingsData_.defaultScriptsDirectory());
     }
@@ -349,7 +336,6 @@ void UI::SettingsPanel::setSettings(const SettingsData& settings) {
         setPathLabelText(projectsPathLabel_, settingsData_.defaultProjectsDirectory());
     }
 
-#endif
     for (const auto& [field, control] : std::as_const(flags_).asKeyValueRange()) {
         const QSignalBlocker blocker(control.button);
         const bool enabled = settings.value(field).toBool();
@@ -423,7 +409,6 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
                                Metrics::SETTINGS_SECTION_INSET, Metrics::SETTINGS_SECTION_INSET);
     layout->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
 
-#ifndef OURPAINT_WASM
     const auto addDirectoryField = [this, layout, page](const SettingsField field, const TextId titleId,
                                                          const WidgetName titleName, const WidgetName cardName,
                                                          const WidgetName pathName,
@@ -480,7 +465,6 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         WidgetName::SettingsProjectsPathLabel,
         WidgetName::SettingsProjectsDirectoryButton, ButtonName::SettingsProjectsDirectory);
 
-#endif
     layout->addWidget(createFlag(SettingsField::NotificationsEnabled, WidgetName::SettingsNotificationsCheckBox,
                                  TextId::SettingsNotifications, page));
     layout->addWidget(createFlag(SettingsField::HideConstraintRendering,
@@ -686,7 +670,6 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
     return page;
 }
 
-#ifndef OURPAINT_WASM
 void UI::SettingsPanel::browseForDirectory(const SettingsField field, QLabel *pathLabel) {
     if (!pathLabel) {
         return;
@@ -717,7 +700,6 @@ void UI::SettingsPanel::browseForDirectory(const SettingsField field, QLabel *pa
     commitChange(field);
 }
 
-#endif
 void UI::SettingsPanel::commitChange(const SettingsField field) {
     const auto category = SettingsData::categoryFor(field);
     ApplicationLogger::write(LogLevel::Info, LogCategory::Settings, this,

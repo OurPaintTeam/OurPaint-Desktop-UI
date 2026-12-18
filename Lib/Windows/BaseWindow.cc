@@ -3,8 +3,8 @@
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/TranslationManager.h"
-#ifndef OURPAINT_WASM
 #include "../Pages/BasePage.h"
+#include "Chrome/IWindowChrome.h"
 
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
@@ -13,6 +13,7 @@
 #include <QLayout>
 #include <QMimeData>
 #include <QPropertyAnimation>
+#include <QPointer>
 #include <QSet>
 #include <QSizePolicy>
 #include <QStackedLayout>
@@ -58,20 +59,13 @@ namespace {
         }
     }
 }
-#endif
 
 UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *parent)
-#ifdef OURPAINT_WASM
-    : QMainWindow(parent, Qt::Window | Qt::FramelessWindowHint) {
-    resize(Metrics::APPLICATION_WINDOW_DEFAULT_WIDTH, Metrics::APPLICATION_WINDOW_DEFAULT_HEIGHT);
-#else
     : FramelessWindow(parent), pageStack_(new QStackedWidget(this)) {
-#endif
     setWidgetName(*this, name);
     TranslationManager::instance().registerWindowTitle(*this, title);
     setFocusPolicy(Qt::StrongFocus);
 
-#ifndef OURPAINT_WASM
     setWidgetName(*pageStack_, WidgetName::PageStack);
     pageStack_->setFocusPolicy(Qt::StrongFocus);
     pageStack_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
@@ -81,20 +75,14 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
     }
     setCentralWidget(pageStack_);
     setAcceptDrops(true);
+    setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
+                   Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
+
     connect(pageStack_, &QStackedWidget::currentChanged, this, [this]() {
         refreshChrome();
     });
-#endif
-    setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
-                   Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
 }
 
-#ifdef OURPAINT_WASM
-void UI::BaseWindow::present() {
-    show();
-    activateWindow();
-}
-#else
 void UI::BaseWindow::present(const bool animateAppearance, std::function<void()> finished) {
     const bool shouldAnimateAppearance = animateAppearance && !hasBeenPresented_;
     hasBeenPresented_ = true;
@@ -301,4 +289,3 @@ void UI::BaseWindow::dropEvent(QDropEvent *event) {
         }
     }
 }
-#endif

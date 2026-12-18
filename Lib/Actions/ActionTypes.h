@@ -24,29 +24,20 @@ namespace UI {
         ExportPdf,
         ExportSvg,
         ExportOurPaint,
-#ifdef OURPAINT_WASM
-        DownloadDocument,
-        DownloadAllDocuments,
-#else
         SaveDocument,
         SaveAllDocuments,
-#endif
         Undo,
         Redo,
         ToggleDocumentTabs,
         ToggleConsole,
         ToggleConstructionTree,
         ToggleSettings,
-#ifndef OURPAINT_WASM
         SelectDocument,
-#endif
         RenameDocument,
         CloseDocument,
-#ifndef OURPAINT_WASM
         DeleteDocument,
         DetachDocument,
         ReturnDocumentToMain,
-#endif
         ActivateSketchAction,
         UpdateSettings
     };
@@ -60,7 +51,6 @@ namespace UI {
         QString name;
     };
 
-#ifndef OURPAINT_WASM
     struct DocumentRenameByPathPayload {
         DocumentRenameByPathPayload(const QString& documentPath, const QString& documentName)
             : path(documentPath), name(documentName) {
@@ -69,7 +59,6 @@ namespace UI {
         QString path;
         QString name;
     };
-#endif
 
     struct DocumentSketchPayload {
         DocumentID documentId{0};
@@ -78,19 +67,12 @@ namespace UI {
 
     struct SettingsChangePayload {
         SettingsCategory category{SettingsCategory::General};
-#ifdef OURPAINT_WASM
-        SettingsField field{SettingsField::NotificationsEnabled};
-#else
         SettingsField field{SettingsField::DefaultProjectsDirectory};
-#endif
         QVariant value;
     };
 
     using ActionPayload = std::variant<std::monostate, QString, DocumentID,
-                                       DocumentRenamePayload,
-#ifndef OURPAINT_WASM
-                                       DocumentRenameByPathPayload,
-#endif
+                                       DocumentRenamePayload, DocumentRenameByPathPayload,
                                        DocumentSketchPayload, SettingsChangePayload, SketchAction>;
 
     struct ActionRequest {

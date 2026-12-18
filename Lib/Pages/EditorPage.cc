@@ -38,21 +38,15 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
             [this](const DocumentID documentId) {
                 actionSystem_->dispatch({ActionId::CloseDocument, documentId});
             });
-#ifndef OURPAINT_WASM
     connect(documentTabs_, &TabPanelWidget::documentDeleteRequested, this,
             [this](const DocumentID documentId) {
                 actionSystem_->dispatch({ActionId::DeleteDocument, documentId});
             });
-#endif
-#ifndef OURPAINT_WASM
     connect(documentTabs_, &TabPanelWidget::documentTabDetached, this,
             [this](const DocumentID documentId) {
                 actionSystem_->dispatch({ActionId::DetachDocument, documentId});
             });
-#endif
-#ifndef OURPAINT_WASM
     connect(documentTabs_, &TabPanelWidget::documentTabsEmpty, this, &EditorPage::documentTabsEmpty);
-#endif
     connect(documentTabs_, &TabPanelWidget::activeTabChanged, this,
             [this](DocumentTabWidget *tab) {
                 const DocumentID documentId = tab ? tab->document().id : 0;

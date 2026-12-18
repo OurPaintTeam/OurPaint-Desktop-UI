@@ -10,22 +10,14 @@ namespace UI {
     // Object names are stable identifiers for lookup and diagnostics, not user-facing text.
     enum class WidgetName {
         MainWindow,
-#ifndef OURPAINT_WASM
         LightEditorWindow,
-#endif
-#ifndef OURPAINT_WASM
         PageStack,
         StartPage,
-#endif
         EditorPage,
-#ifndef OURPAINT_WASM
         LightEditorPage,
-#endif
         WindowTitleBar,
-#ifndef OURPAINT_WASM
         TopBarLight,
         TopBarStart,
-#endif
         EditorTopBar,
         WindowTitle,
         Workspace,
@@ -34,8 +26,8 @@ namespace UI {
         ResponsiveToolStrip,
         ResponsiveToolStripOverflowPanel,
         ResponsiveToolStripSeparator,
-#ifndef OURPAINT_WASM
         DocumentLoader,
+        DocumentNameInput,
         DocumentLoaderSeparator,
         ProjectSearchInput,
         DocumentList,
@@ -48,16 +40,13 @@ namespace UI {
         DocumentFileName,
         DocumentFileNameInput,
         DocumentFilePath,
-#endif
         PageMainWidget,
         StatisticsPanel,
         DocumentTabs,
         TabContextMenu,
         DocumentTab,
-#ifndef OURPAINT_WASM
         DocumentTabDragPlaceholder,
         FloatingDocumentTabPreview,
-#endif
         DocumentTabNameButton,
         DocumentTabCloseButton,
         RenameTabLineEdit,
@@ -93,7 +82,6 @@ namespace UI {
         SettingsSnapPage,
         SettingsCategoriesScrollBar,
         SettingsInformationScrollBar,
-#ifndef OURPAINT_WASM
         SettingsScriptsDirectoryTitle,
         SettingsProjectsDirectoryTitle,
         SettingsScriptsDirectoryCard,
@@ -102,7 +90,6 @@ namespace UI {
         SettingsProjectsPathLabel,
         SettingsScriptsDirectoryButton,
         SettingsProjectsDirectoryButton,
-#endif
         SettingsNotificationsCheckBox,
         SettingsHideConstraintRenderingCheckBox,
         SettingsSolverLabel,
@@ -137,14 +124,7 @@ namespace UI {
         SettingsQuadrantsCheckBox,
         SettingsHorizontalCheckBox,
         SettingsVerticalCheckBox,
-#ifndef OURPAINT_WASM
         DocumentDeleteConfirmationPanel,
-#endif
-#ifdef OURPAINT_WASM
-        DownloadConfirmationPanel,
-        DownloadConfirmationPrompt,
-#endif
-#ifndef OURPAINT_WASM
         DocumentSaveConfirmationPrompt,
         DocumentSavePathPanel,
         UnsavedChangesPanel,
@@ -158,7 +138,6 @@ namespace UI {
         DocumentSavePathInput,
         DocumentSavePathDirectoryButton,
         DocumentSavePathError,
-#endif
         ConstraintToolTipPanel,
         ConstraintToolTipPreview,
         ConstraintToolTipContent,
@@ -182,11 +161,9 @@ namespace UI {
         AboutMenu,
         AboutApplicationPanel,
         AboutApplicationContent,
-#ifndef OURPAINT_WASM
         WelcomePanel,
         WelcomeTitle,
         RecentProjectsTitle,
-#endif
         NotificationToast
     };
 

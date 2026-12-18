@@ -31,17 +31,11 @@ namespace {
             doubleClickHandler_ = std::move(handler);
         }
 
-#ifdef OURPAINT_WASM
-        void setDragMoveHandler(std::function<void(const QPoint&, bool)> handler) {
-            dragMoveHandler_ = std::move(handler);
-        }
-#else
         void setDragHandlers(std::function<void(const QPoint&, bool, bool)> moveHandler,
                              std::function<void(const QPoint&, bool)> finishHandler) {
             dragMoveHandler_ = std::move(moveHandler);
             dragFinishHandler_ = std::move(finishHandler);
         }
-#endif
 
         void setContextMenuHandler(std::function<void(const QPoint&)> handler) {
             contextMenuHandler_ = std::move(handler);
@@ -52,9 +46,7 @@ namespace {
             if (event->button() == Qt::LeftButton) {
                 pressGlobalPosition_ = event->globalPosition().toPoint();
                 dragging_ = false;
-#ifndef OURPAINT_WASM
                 detached_ = false;
-#endif
             }
             QPushButton::mousePressEvent(event);
         }
@@ -70,20 +62,14 @@ namespace {
         void mouseReleaseEvent(QMouseEvent *event) override {
             const QPoint position = event->globalPosition().toPoint();
             if (event->button() == Qt::LeftButton && updateDrag(position)) {
-#ifndef OURPAINT_WASM
                 const bool detached = detached_;
-#endif
                 dragging_ = false;
-#ifndef OURPAINT_WASM
                 detached_ = false;
-#endif
                 setDown(false);
                 event->accept();
-#ifndef OURPAINT_WASM
                 if (dragFinishHandler_) {
                     dragFinishHandler_(position, detached);
                 }
-#endif
                 return;
             }
             QPushButton::mouseReleaseEvent(event);
@@ -122,42 +108,26 @@ namespace {
     private:
         bool updateDrag(const QPoint& position) {
             const QPoint delta = position - pressGlobalPosition_;
-#ifdef OURPAINT_WASM
-            if (!dragging_ && qAbs(delta.x()) < QApplication::startDragDistance()) {
-#else
             const bool detach = qAbs(delta.y()) >= UI::Metrics::DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD;
             if (!dragging_ && !detach && qAbs(delta.x()) < QApplication::startDragDistance()) {
-#endif
                 return false;
             }
             const bool started = !dragging_;
             dragging_ = true;
-#ifdef OURPAINT_WASM
-            if (dragMoveHandler_) {
-                dragMoveHandler_(position, started);
-            }
-#else
             detached_ = detached_ || detach;
             if (dragMoveHandler_) {
                 dragMoveHandler_(position, started, detached_);
             }
-#endif
             return true;
         }
 
         std::function<void()> doubleClickHandler_;
         std::function<void(const QPoint&)> contextMenuHandler_;
-#ifdef OURPAINT_WASM
-        std::function<void(const QPoint&, bool)> dragMoveHandler_;
-#else
         std::function<void(const QPoint&, bool, bool)> dragMoveHandler_;
         std::function<void(const QPoint&, bool)> dragFinishHandler_;
-#endif
         QPoint pressGlobalPosition_;
         bool dragging_{false};
-#ifndef OURPAINT_WASM
         bool detached_{false};
-#endif
     };
 }
 
@@ -192,14 +162,6 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo& document, QWidget *
     nameButton->setDoubleClickHandler([this]() {
         beginRename();
     });
-#ifdef OURPAINT_WASM
-    nameButton->setDragMoveHandler([this](const QPoint& globalPosition, const bool dragStarted) {
-        if (dragStarted) {
-            emit activated(this);
-        }
-        emit dragMoved(this, globalPosition);
-    });
-#else
     nameButton->setDragHandlers([this](const QPoint& globalPosition, const bool dragStarted,
                                        const bool detached) {
         if (dragStarted) {
@@ -209,7 +171,6 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo& document, QWidget *
     }, [this](const QPoint& globalPosition, const bool detached) {
         emit dragFinished(this, globalPosition, detached);
     });
-#endif
     nameButton->setContextMenuHandler([this](const QPoint& globalPosition) {
         emit contextMenuRequested(this, globalPosition);
     });

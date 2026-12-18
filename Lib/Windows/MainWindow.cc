@@ -1,65 +1,40 @@
 #include "MainWindow.h"
 
-#ifdef Q_OS_WASM
-#include "WebFileDrop.h"
-#endif
-
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Actions/ActionSystem.h"
 #include "../Localization/TranslationManager.h"
 #include "../Localization/LocalizationTypes.h"
 #include "../Pages/EditorPage.h"
-#ifndef OURPAINT_WASM
 #include "../Pages/StartPage.h"
-#endif
 #include "../Widgets/NotificationToast.h"
 
 #include <QCloseEvent>
-#ifndef OURPAINT_WASM
 #include <QDir>
-#endif
 #include <QFileDialog>
-#ifdef OURPAINT_WASM
-#include <QFileInfo>
-#endif
-#ifndef OURPAINT_WASM
 #include <QOpenGLWindow>
-#endif
-#ifndef OURPAINT_WASM
 #include <QStandardPaths>
-#endif
 #include <QMoveEvent>
 #include <QResizeEvent>
 
 #include <utility>
 
-#ifndef OURPAINT_WASM
 namespace {
     constexpr qint32 EDITOR_FIRST_FRAME_TIMEOUT_MS = 3000;
     constexpr qint32 EDITOR_REVEAL_RETRY_INTERVAL_MS = 50;
 }
-#endif
 
 UI::MainWindow::MainWindow(QWidget *parent)
     : BaseWindow(WidgetName::MainWindow, TextId::ApplicationName, parent),
-      actions_(new ActionSystem(this, this)),
-#ifndef OURPAINT_WASM
-      startPage_(new StartPage(*actions_, this)),
-#endif
+      actions_(new ActionSystem(this, this)), startPage_(new StartPage(*actions_, this)),
       editorPage_(new EditorPage(*actions_, this)) {
-#ifdef OURPAINT_WASM
-    setCentralWidget(editorPage_);
-#else
     addPage(startPage_);
     addPage(editorPage_);
     connect(this, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
         dispatchAction({ActionId::OpenDocumentFile, path});
     });
-#endif
     connect(actions_, &ActionSystem::actionRequested, this, &MainWindow::routeAction);
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
-#ifndef OURPAINT_WASM
     connect(editorPage_, &EditorPage::documentTabsEmpty, this, &MainWindow::showStartPage);
     editorRevealTimeout_.setSingleShot(true);
     connect(&editorRevealTimeout_, &QTimer::timeout, this, [this]() {
@@ -72,85 +47,22 @@ UI::MainWindow::MainWindow(QWidget *parent)
         }
         revealEditorPage();
     });
-#endif
-#ifdef Q_OS_WASM
-    installWebFileDrop(*this);
-#endif
 }
-
-#ifdef OURPAINT_WASM
-UI::MainWindow::~MainWindow() {
-#ifdef Q_OS_WASM
-    removeWebFileDrop(*this);
-#endif
-}
-
-void UI::MainWindow::acceptBrowserFile(const QString& name, const QByteArray& contents) {
-    const QString fileName = QFileInfo(name).fileName();
-    if (fileName.endsWith(QStringLiteral(".ourp"), Qt::CaseInsensitive)) {
-        emit documentFileOpenRequested(fileName, contents);
-    }
-}
-
-void UI::MainWindow::acceptBrowserScript(const QString& name, const QByteArray& contents) {
-    const QString fileName = QFileInfo(name).fileName();
-    if (fileName.endsWith(QStringLiteral(".txt"), Qt::CaseInsensitive)) {
-        emit scriptFileOpenRequested(fileName, contents);
-    }
-}
-#endif
 
 void UI::MainWindow::dispatchAction(ActionRequest request) {
     actions_->dispatch(std::move(request));
 }
 
 void UI::MainWindow::routeAction(const ActionRequest& request) {
-#ifdef OURPAINT_WASM
-    if (editorPage_->handleLocalAction(request)) {
+    if (isPageCurrent(editorPage_)) {
+        if (editorPage_->handleLocalAction(request)) {
+            return;
+        }
+    } else if (request.id == ActionId::ActivateSketchAction || request.id == ActionId::SaveDocument ||
+               request.id == ActionId::Undo || request.id == ActionId::Redo ||
+               isExportAction(request.id)) {
         return;
     }
-    const bool documentActionsUnavailable = editorPage_->activeDocumentId() == 0;
-#else
-    const bool documentActionsUnavailable = !isPageCurrent(editorPage_);
-    if (!documentActionsUnavailable && editorPage_->handleLocalAction(request)) {
-        return;
-    }
-#endif
-    if (documentActionsUnavailable &&
-        (request.id == ActionId::ActivateSketchAction ||
-#ifdef OURPAINT_WASM
-         request.id == ActionId::DownloadDocument || request.id == ActionId::DownloadAllDocuments ||
-#else
-         request.id == ActionId::SaveDocument ||
-#endif
-         request.id == ActionId::Undo || request.id == ActionId::Redo || isExportAction(request.id))) {
-        return;
-    }
-#ifdef OURPAINT_WASM
-    const bool project = request.id == ActionId::OpenDocumentFile;
-    if (!project && request.id != ActionId::OpenScriptFile) {
-        emit actionRequested(request);
-        return;
-    }
-    if (!std::holds_alternative<std::monostate>(request.payload)) {
-        return;
-    }
-
-    const auto filter = project ? TextId::ProjectFileFilter : TextId::ScriptFileFilter;
-    const QPointer<MainWindow> window(this);
-    QFileDialog::getOpenFileContent(
-        TranslationManager::translatedText(filter),
-        [window, project](const QString& fileName, const QByteArray& contents) {
-            if (!window) {
-                return;
-            }
-            if (project) {
-                window->acceptBrowserFile(fileName, contents);
-            } else {
-                window->acceptBrowserScript(fileName, contents);
-            }
-        });
-#else
     const bool project = request.id == ActionId::OpenDocumentFile;
     if ((!project && request.id != ActionId::OpenScriptFile) ||
         !std::holds_alternative<std::monostate>(request.payload)) {
@@ -172,10 +84,8 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
     if (!selectedPath.isEmpty()) {
         emit actionRequested({request.id, selectedPath});
     }
-#endif
 }
 
-#ifndef OURPAINT_WASM
 void UI::MainWindow::showStartPage() {
     editorRevealPending_ = false;
     editorPageTransitionPending_ = false;
@@ -189,25 +99,19 @@ void UI::MainWindow::showStartPage() {
     emit startPageShown();
     present();
 }
-#endif
 
-#ifdef OURPAINT_WASM
-void UI::MainWindow::showEditor() {
-#else
 void UI::MainWindow::showEditorPage() {
-#endif
-    presentEditor();
+    presentEditorPage();
 }
 
 bool UI::MainWindow::activateDocumentTab(const DocumentID documentId) {
     if (!editorPage_->activateDocumentTab(documentId)) {
         return false;
     }
-    presentEditor();
+    presentEditorPage();
     return true;
 }
 
-#ifndef OURPAINT_WASM
 void UI::MainWindow::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) {
     startPage_->setDocuments(documents);
 }
@@ -215,16 +119,15 @@ void UI::MainWindow::setStartPageDocuments(const QVector<DocumentFileInfo>& docu
 void UI::MainWindow::renameStartPageDocument(const QString& path, const QString& newName) {
     startPage_->renameDocument(path, newName);
 }
-#endif
 
 void UI::MainWindow::showDocument(const DocumentInfo& document) {
     editorPage_->openDocument(document);
-    presentEditor();
+    presentEditorPage();
 }
 
 void UI::MainWindow::createDocumentTab(const DocumentInfo& document) {
     editorPage_->createDocumentTab(document);
-    presentEditor();
+    presentEditorPage();
 }
 
 void UI::MainWindow::updateDocumentTabInfo(const DocumentInfo& document) {
@@ -322,41 +225,31 @@ void UI::MainWindow::setToolNavigationPage(const ToolStackPage page) {
 
 void UI::MainWindow::setSettings(const SettingsData& settings) {
     editorPage_->setSettings(settings);
-#ifndef OURPAINT_WASM
     projectsDirectory_ = settings.defaultProjectsDirectory();
     scriptsDirectory_ = settings.defaultScriptsDirectory();
-#endif
 }
 
 void UI::MainWindow::clearMainEditorRender() {
-#ifndef OURPAINT_WASM
     if (auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data())) {
         disconnect(openGLWindow, &QOpenGLWindow::frameSwapped,
                    this, &MainWindow::revealEditorPage);
     }
     mainEditorRender_.clear();
-#endif
     editorPage_->clearRender();
-#ifndef OURPAINT_WASM
     revealEditorPage();
-#endif
 }
 
 void UI::MainWindow::setMainEditorWindowRender(QWindow *renderWindow) {
-#ifndef OURPAINT_WASM
     if (auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data())) {
         disconnect(openGLWindow, &QOpenGLWindow::frameSwapped,
                    this, &MainWindow::revealEditorPage);
     }
     mainEditorRender_ = renderWindow;
-#endif
     editorPage_->setQWindowRender(renderWindow);
-#ifndef OURPAINT_WASM
     if (auto *openGLWindow = qobject_cast<QOpenGLWindow *>(renderWindow)) {
         connect(openGLWindow, &QOpenGLWindow::frameSwapped,
                 this, &MainWindow::revealEditorPage);
     }
-#endif
 }
 
 void UI::MainWindow::setDofValue(const quint64 value) {
@@ -387,11 +280,7 @@ void UI::MainWindow::hideNotification() {
 }
 
 bool UI::MainWindow::isNotificationPresentationReady() const {
-#ifdef OURPAINT_WASM
-    return isVisible();
-#else
     return notificationPresentationReady_;
-#endif
 }
 
 void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId,
@@ -402,17 +291,7 @@ void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId,
     }
 }
 
-#ifdef OURPAINT_WASM
-UI::DocumentID UI::MainWindow::activeDocumentId() const {
-    return editorPage_->activeDocumentId();
-}
-#endif
-
 void UI::MainWindow::approveClose() {
-#ifdef OURPAINT_WASM
-    closeApproved_ = true;
-    close();
-#else
     if (closeAnimationRunning_) {
         return;
     }
@@ -426,7 +305,6 @@ void UI::MainWindow::approveClose() {
         closeApproved_ = true;
         close();
     });
-#endif
 }
 
 void UI::MainWindow::resizeEvent(QResizeEvent *event) {
@@ -448,15 +326,7 @@ void UI::MainWindow::positionNotification() {
     notificationToast_->move(mapToGlobal(localPosition));
 }
 
-#ifdef OURPAINT_WASM
-void UI::MainWindow::presentEditor() {
-    if (!isVisible()) {
-        present();
-        emit notificationPresentationReady();
-    }
-}
-#else
-void UI::MainWindow::presentEditor() {
+void UI::MainWindow::presentEditorPage() {
     const auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data());
     const bool waitForFirstFrame = openGLWindow && !openGLWindow->isValid();
     const bool pageAlreadyCurrent = isPageCurrent(editorPage_);
@@ -503,27 +373,17 @@ void UI::MainWindow::updateNotificationPresentationReadiness() {
     emit notificationPresentationReady();
 }
 
-#endif
-
 void UI::MainWindow::closeEvent(QCloseEvent *event) {
     if (!closeApproved_) {
         event->ignore();
-#ifdef OURPAINT_WASM
-        emit closeRequested();
-#else
         if (!closeAnimationRunning_) {
             emit closeRequested();
         }
-#endif
         return;
     }
     closeApproved_ = false;
-#ifdef OURPAINT_WASM
-    constexpr bool closingEditorPage = true;
-#else
     closeAnimationRunning_ = false;
     const bool closingEditorPage = isPageCurrent(editorPage_);
-#endif
     BaseWindow::closeEvent(event);
     if (closingEditorPage && event->isAccepted()) {
         emit editorWindowClosed();

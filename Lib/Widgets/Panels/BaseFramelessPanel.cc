@@ -5,9 +5,7 @@
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
-#ifndef OURPAINT_WASM
 #include "../../Windows/Chrome/FramelessBehavior.h"
-#endif
 
 #include <QEvent>
 #include <QFrame>
@@ -23,11 +21,9 @@
 
 UI::BaseFramelessPanel::BaseFramelessPanel(const TextId title, QWidget *parent)
     : QWidget(parent, Qt::Tool | Qt::FramelessWindowHint) {
-#ifndef OURPAINT_WASM
     framelessBehavior_ = new FramelessBehavior(this, FramelessBehavior::ResizeMode::Manual,
                                                false, Metrics::FRAMELESS_PANEL_RESIZE_BORDER, this);
     setMouseTracking(true);
-#endif
     setWidgetName(*this, WidgetName::BaseFramelessPanel);
     setProperty("uiFramelessPanel", true);
     setAttribute(Qt::WA_TranslucentBackground);
@@ -82,17 +78,14 @@ UI::BaseFramelessPanel::BaseFramelessPanel(const TextId title, QWidget *parent)
     centralLayout_->setSpacing(Metrics::ZERO_SPACING);
     mainLayout->addWidget(centralWidget, 1);
 
-#ifndef OURPAINT_WASM
     framelessBehavior_->setChromeProvider([this]() { return this; });
     framelessBehavior_->setMoveArea(titleBar_);
-#endif
 }
 
 QVBoxLayout *UI::BaseFramelessPanel::centralLayout() const {
     return centralLayout_;
 }
 
-#ifndef OURPAINT_WASM
 void UI::BaseFramelessPanel::setResizeEnabled(const bool enabled) {
     framelessBehavior_->setResizeEnabled(enabled);
 }
@@ -127,7 +120,6 @@ void UI::BaseFramelessPanel::setMaximizedState(const bool isMaximized) {
     static_cast<void>(isMaximized);
 }
 
-#endif
 void UI::BaseFramelessPanel::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
     QPainter painter(this);
@@ -151,12 +143,9 @@ void UI::BaseFramelessPanel::showEvent(QShowEvent *event) {
 #ifdef Q_OS_LINUX
     setMask(QRegion(rect()));
 #endif
-#ifndef OURPAINT_WASM
     framelessBehavior_->handleShowEvent();
-#endif
 }
 
-#ifndef OURPAINT_WASM
 void UI::BaseFramelessPanel::changeEvent(QEvent *event) {
     QWidget::changeEvent(event);
     framelessBehavior_->handleChangeEvent(event);
@@ -168,4 +157,3 @@ bool UI::BaseFramelessPanel::nativeEvent(const QByteArray& eventType, void *mess
     }
     return QWidget::nativeEvent(eventType, message, result);
 }
-#endif

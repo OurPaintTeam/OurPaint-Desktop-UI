@@ -50,9 +50,7 @@ namespace UI {
         bool handleLocalAction(const ActionRequest& request);
 
     signals:
-#ifndef OURPAINT_WASM
         void documentTabsEmpty();
-#endif
         void activeDocumentChanged(UI::DocumentID documentId);
 
     protected:

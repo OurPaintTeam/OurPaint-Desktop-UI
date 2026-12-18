@@ -5,28 +5,16 @@ namespace UI {
     enum class TextId {
         ApplicationName,
         AboutApplicationTagline,
-#ifndef OURPAINT_WASM
         LightEditorTitle,
-#endif
         DocumentNamePlaceholder,
-#ifndef OURPAINT_WASM
         ProjectSearchPlaceholder,
         RecentProjects,
-#endif
         InvalidDocumentName,
-
-#ifndef OURPAINT_WASM
         OpenDirectoryTooltip,
-#endif
-#ifndef OURPAINT_WASM
         OpenProjectTitle,
-#endif
         ProjectFileFilter,
-#ifndef OURPAINT_WASM
         OpenScriptTitle,
-#endif
         ScriptFileFilter,
-#ifndef OURPAINT_WASM
         DeleteDocumentTooltip,
         EditDocumentTooltip,
         DeleteDocumentConfirmationTitle,
@@ -39,7 +27,6 @@ namespace UI {
         DocumentSaveFailed,
         SaveDocumentPathLabel,
         InvalidSaveDocumentPath,
-#endif
         ParameterTitle,
         ParameterApply,
         ParameterCancel,
@@ -47,15 +34,11 @@ namespace UI {
         OverflowButtonsTooltip,
         ConfirmYes,
         ConfirmNo,
-#ifndef OURPAINT_WASM
         EmptyDocumentList,
         NoMatchingProjects,
-#endif
-#ifndef OURPAINT_WASM
         MinimizeTooltip,
         MaximizeTooltip,
         RestoreTooltip,
-#endif
         CloseTooltip,
         EditorFileTooltip,
         EditorUndoTooltip,
@@ -65,21 +48,15 @@ namespace UI {
         EditorConstructionTreeTooltip,
         EditorSettingsTooltip,
         NewTabTooltip,
-#ifndef OURPAINT_WASM
         ReturnToMainTooltip,
-#endif
         TabRename,
-#ifndef OURPAINT_WASM
         TabDelete,
-#endif
         TabClose,
         TabCloseOthers,
         TabCloseLeft,
         TabCloseRight,
         TabCloseAll,
-#ifndef OURPAINT_WASM
         TabDetach,
-#endif
         SketchingTools,
         AppearanceTools,
         SettingsGeneralCategory,
@@ -95,10 +72,8 @@ namespace UI {
         SettingsThemeMain,
         SettingsThemeDark,
         SettingsThemeLight,
-#ifndef OURPAINT_WASM
         SettingsDefaultScriptsDirectory,
         SettingsDefaultProjectsDirectory,
-#endif
         SettingsGrid,
         SettingsSnap,
         SettingsGridStep,
@@ -115,22 +90,13 @@ namespace UI {
         SettingsQuadrants,
         SettingsHorizontal,
         SettingsVertical,
-#ifndef OURPAINT_WASM
         SettingsSelectDirectory,
-#endif
         FileOpen,
         FileCreate,
         FileExport,
         FileScript,
-#ifndef OURPAINT_WASM
         FileSave,
         FileSaveAll,
-#else
-        FileDownload,
-        FileDownloadAll,
-        DownloadDocumentPrompt,
-        DownloadAllDocumentsPrompt,
-#endif
         ExportPng,
         ExportJpg,
         ExportPdf,
@@ -141,21 +107,17 @@ namespace UI {
         NotificationToolSelected,
         NotificationDocumentOpened,
         NotificationDocumentCreated,
-#ifndef OURPAINT_WASM
         NotificationDocumentRemoved,
-#endif
         NotificationDocumentRenamed,
         NotificationDocumentClosed,
         NotificationUndoRequested,
         NotificationRedoRequested,
-#ifndef OURPAINT_WASM
         FileAssociationTitle,
         FileAssociationPrompt,
         FileAssociationDontAskAgain,
         FileAssociationRegister,
         FileAssociationNotNow,
         FileAssociationFailed
-#endif
     };
 
     enum class UiLanguage {

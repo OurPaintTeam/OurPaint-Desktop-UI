@@ -123,10 +123,6 @@
         <message><source>Open script</source><translation>Открыть скрипт</translation></message>
         <message><source>Save</source><translation>Сохранить</translation></message>
         <message><source>Save all</source><translation>Сохранить всё</translation></message>
-        <message><source>Download</source><translation>Скачать</translation></message>
-        <message><source>Download all</source><translation>Скачать всё</translation></message>
-        <message><source>Download this file?</source><translation>Скачать этот файл?</translation></message>
-        <message><source>Download all open files?</source><translation>Скачать все открытые файлы?</translation></message>
         <message><source>PNG (*.png)</source><translation>PNG (*.png)</translation></message>
         <message><source>JPG (*.jpg)</source><translation>JPG (*.jpg)</translation></message>
         <message><source>PDF (*.pdf)</source><translation>PDF (*.pdf)</translation></message>

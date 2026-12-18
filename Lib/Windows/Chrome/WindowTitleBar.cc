@@ -1,24 +1,16 @@
 #include "WindowTitleBar.h"
 
 #include "../../Appearance/Metrics.h"
-#ifndef OURPAINT_WASM
 #include "../../Controls/ToolButton.h"
-#endif
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
 #include "../../Localization/TranslationManager.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
-#ifndef OURPAINT_WASM
 #include <QMouseEvent>
-#endif
 
-UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent)
-#ifndef OURPAINT_WASM
-    , maximizeButton_(nullptr)
-#endif
-{
+UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent) {
     setWidgetName(*this, WidgetName::WindowTitleBar);
     setFixedHeight(Metrics::TITLE_BAR_HEIGHT);
     setAutoFillBackground(false);
@@ -49,7 +41,6 @@ UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent)
     title_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     leftLayout_->addWidget(title_, 1);
 
-#ifndef OURPAINT_WASM
     const auto addButton = [this](ButtonName name) {
         auto *button = new ToolButton(name, this);
         button->setFixedSize(Metrics::WINDOW_BUTTON_WIDTH, Metrics::TITLE_BAR_HEIGHT);
@@ -64,7 +55,6 @@ UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent)
     connect(minimizeButton, &ToolButton::clicked, this, [this]() { window()->showMinimized(); });
     connect(maximizeButton_, &ToolButton::clicked, this, &WindowTitleBar::toggleMaximized);
     connect(closeButton, &ToolButton::clicked, this, [this]() { window()->close(); });
-#endif
 }
 
 QHBoxLayout *UI::WindowTitleBar::leftLayout() const {
@@ -123,7 +113,6 @@ void UI::WindowTitleBar::setTitleText(const QString& title) {
     title_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 }
 
-#ifndef OURPAINT_WASM
 UI::IWindowChrome::HitTest UI::WindowTitleBar::hitTest(const QPoint& posInWindow) const {
     const QPoint local = mapFrom(window(), posInWindow);
     if (!rect().contains(local)) {
@@ -147,9 +136,6 @@ UI::IWindowChrome::HitTest UI::WindowTitleBar::hitTest(const QPoint& posInWindow
 }
 
 void UI::WindowTitleBar::toggleMaximized() {
-    if (!maximizeButton_) {
-        return;
-    }
     if (window()->isMaximized()) {
         window()->showNormal();
     } else {
@@ -158,15 +144,10 @@ void UI::WindowTitleBar::toggleMaximized() {
 }
 
 void UI::WindowTitleBar::setMaximizeHovered(const bool hovered) {
-    if (maximizeButton_) {
-        maximizeButton_->setNativeHover(hovered);
-    }
+    maximizeButton_->setNativeHover(hovered);
 }
 
 void UI::WindowTitleBar::setMaximizedState(const bool maximized) {
-    if (!maximizeButton_) {
-        return;
-    }
     const auto name = maximized ? ButtonName::RestoreWindow : ButtonName::MaximizeWindow;
     if (maximizeButton_->buttonName() != name) {
         maximizeButton_->setButtonName(name);
@@ -174,7 +155,7 @@ void UI::WindowTitleBar::setMaximizedState(const bool maximized) {
 }
 
 void UI::WindowTitleBar::mouseDoubleClickEvent(QMouseEvent *event) {
-    if (maximizeButton_ && event->button() == Qt::LeftButton) {
+    if (event->button() == Qt::LeftButton) {
         toggleMaximized();
         event->accept();
         return;
@@ -182,7 +163,6 @@ void UI::WindowTitleBar::mouseDoubleClickEvent(QMouseEvent *event) {
     QWidget::mouseDoubleClickEvent(event);
 }
 
-#endif
 void UI::WindowTitleBar::showEvent(QShowEvent *event) {
     QWidget::showEvent(event);
     auto *host = window();
@@ -194,8 +174,6 @@ void UI::WindowTitleBar::showEvent(QShowEvent *event) {
 
 void UI::WindowTitleBar::hideEvent(QHideEvent *event) {
     disconnect(titleConnection_);
-#ifndef OURPAINT_WASM
     setMaximizeHovered(false);
-#endif
     QWidget::hideEvent(event);
 }

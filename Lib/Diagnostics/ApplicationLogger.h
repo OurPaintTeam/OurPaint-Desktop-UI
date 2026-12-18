@@ -1,17 +1,14 @@
 #ifndef OURPAINT_UI_APPLICATIONLOGGER_H
 #define OURPAINT_UI_APPLICATIONLOGGER_H
 
-#include <QString>
-
-#ifndef OURPAINT_WASM
 #include <QFile>
 #include <QLoggingCategory>
 #include <QMutex>
+#include <QString>
 
 #include <exception>
 #include <memory>
 #include <streambuf>
-#endif
 
 class QObject;
 
@@ -41,9 +38,6 @@ namespace UI {
 
     class ApplicationLogger final {
     public:
-#ifdef OURPAINT_WASM
-        ApplicationLogger() = delete; // The browser uses Qt's existing console sink.
-#else
         ApplicationLogger();
         ~ApplicationLogger();
 
@@ -52,14 +46,12 @@ namespace UI {
 
         bool install();
         QString logFilePath() const;
-#endif
 
         static void write(LogLevel level, LogCategory category,
                           const QObject *source, const QString& message);
         static void write(LogLevel level, const QString& category,
                           const QObject *source, const QString& message);
 
-#ifndef OURPAINT_WASM
     private:
         class TeeBuffer;
 
@@ -86,7 +78,6 @@ namespace UI {
         bool installed_{false};
         bool fileFailureReported_{false};
         bool rotationWarningReported_{false};
-#endif
     };
 
     class LogContextScope final {

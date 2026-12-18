@@ -16,9 +16,6 @@ ourpaintConfigureExecutable(OurPaintWebApp)
 ourpaint_enable_warnings(OurPaintWebApp)
 qt_finalize_target(OurPaintWebApp)
 
-# Use Qt's generated launcher when the optional custom page is not present.
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/OurPaintWebApp.html")
-    configure_file(OurPaintWebApp.html "${CMAKE_CURRENT_BINARY_DIR}/OurPaintWebApp.html" COPYONLY)
-endif()
+configure_file(OurPaintWebApp.html "${CMAKE_CURRENT_BINARY_DIR}/OurPaintWebApp.html" COPYONLY)
 configure_file("${PROJECT_SOURCE_DIR}/Lib/Resources/Icons/Logo/Logo.svg"
         "${CMAKE_CURRENT_BINARY_DIR}/ourpaint.svg" COPYONLY)

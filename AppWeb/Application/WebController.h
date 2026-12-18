@@ -3,10 +3,13 @@
 
 #include <Application/UIManager.h>
 
-#include <QByteArray>
 #include <QHash>
 #include <QObject>
+#include <QPointer>
+#include <QSet>
 #include <QVector>
+
+class QWindow;
 
 namespace AppUI {
     class WebController final : public QObject {
@@ -17,7 +20,6 @@ namespace AppUI {
         void start();
 
     signals:
-        void scriptFileOpenRequested(const QString& name, const QByteArray& contents);
         void activeDocumentChanged(UI::DocumentID documentId);
         void constraintParameterAccepted(UI::DocumentID documentId,
                                          UI::ConstraintType constraint, double value);
@@ -30,17 +32,25 @@ namespace AppUI {
         ConstDocumentIterator findDocument(UI::DocumentID documentId) const;
         void createDemoDocuments();
         void createDocument(const QString& requestedName = {});
-        void openDocumentFile(const QString& fileName, const QByteArray& contents);
+        void openDocument(UI::DocumentID documentId);
+        void detachDocument(UI::DocumentID documentId);
+        void returnDocumentToMain(UI::DocumentID documentId);
         void closeDocument(UI::DocumentID documentId);
+        void deleteDocument(UI::DocumentID documentId);
         void renameDocument(const UI::DocumentRenamePayload& request);
         void updateSettings(const UI::SettingsChangePayload& change);
         void handleActionRequest(const UI::ActionRequest& request);
         void handleActiveDocumentChanged(UI::DocumentID documentId);
+        void handleSavePathSelected(UI::DocumentID documentId, const QString& fullPath);
+        void handleLightEditorClosed(UI::DocumentID documentId);
+        void refreshStartPageDocuments();
 
         UI::UIManager uiManager_;
         UI::SettingsData settings_;
         QVector<UI::DocumentInfo> documents_;
-        QHash<UI::DocumentID, QByteArray> importedDocuments_;
+        QHash<UI::DocumentID, QPointer<QWindow>> lightRenderWindows_;
+        QSet<UI::DocumentID> detachedDocumentIds_;
+        UI::DocumentID activeDocumentId_{0};
         UI::DocumentID nextDocumentId_{1};
         bool started_{false};
     };

@@ -95,10 +95,8 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_TAB_CLOSE_BUTTON_SIZE = 24;
     inline constexpr int DOCUMENT_TAB_CLOSE_ICON_SIZE = 18;
     inline constexpr int DOCUMENT_TAB_REORDER_ANIMATION_MS = 140;
-#ifndef OURPAINT_WASM
     inline constexpr int DOCUMENT_TAB_FLOAT_ANIMATION_MS = 70;
     inline constexpr int DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD = 48;
-#endif
     inline constexpr int TOOL_NAVIGATION_HEIGHT = 30;
     inline constexpr int TOOL_NAVIGATION_TOP_INSET = 5;
     inline constexpr int TOOL_NAVIGATION_HORIZONTAL_INSET = 10;
@@ -122,7 +120,6 @@ namespace UI::Metrics {
     inline constexpr int EDITOR_TOP_BAR_SEPARATOR_HEIGHT = EIGHTEEN_PIXELS;
     inline constexpr int WINDOW_CORNER_RADIUS = TEN_PIXELS;
 
-#ifndef OURPAINT_WASM
     inline constexpr int START_PAGE_DOCUMENT_LOADER_WIDTH = 360;
     inline constexpr int START_PAGE_WELCOME_INSET = TWELVE_PIXELS;
     inline constexpr int START_PAGE_WELCOME_SPACING = TEN_PIXELS;
@@ -136,7 +133,6 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_LOADER_BUTTON_SIZE = THIRTY_TWO_PIXELS;
     inline constexpr int DOCUMENT_LOADER_BUTTON_ICON_SIZE = TWENTY_PIXELS;
     inline constexpr int DOCUMENT_LOADER_SEPARATOR_HEIGHT = ONE_PIXEL;
-#endif
     inline constexpr int DOCUMENT_LIST_SCROLLBAR_WIDTH = TWELVE_PIXELS;
     inline constexpr int DOCUMENT_LIST_SCROLLBAR_TRACK_WIDTH = EIGHT_PIXELS;
     inline constexpr int DOCUMENT_LIST_SCROLLBAR_THUMB_WIDTH = SIX_PIXELS;
@@ -144,14 +140,12 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_LIST_SCROLLBAR_RADIUS = FOUR_PIXELS;
     inline constexpr int CONSOLE_SCROLLBAR_EXTENT = DOCUMENT_LIST_SCROLLBAR_TRACK_WIDTH;
 
-#ifndef OURPAINT_WASM
     inline constexpr int DOCUMENT_FILE_INSET_LEFT = TEN_PIXELS;
     inline constexpr int DOCUMENT_FILE_INSET_TOP = EIGHT_PIXELS;
     inline constexpr int DOCUMENT_FILE_INSET_RIGHT = EIGHT_PIXELS;
     inline constexpr int DOCUMENT_FILE_INSET_BOTTOM = EIGHT_PIXELS;
     inline constexpr int DOCUMENT_FILE_ACTION_BUTTON_SIZE = TWENTY_EIGHT_PIXELS;
     inline constexpr int DOCUMENT_FILE_ACTION_ICON_SIZE = SIXTEEN_PIXELS;
-#endif
 
     inline constexpr int NOTIFICATION_WIDTH = THREE_HUNDRED_SIXTY_PIXELS;
     inline constexpr int NOTIFICATION_MINIMUM_HEIGHT = FIFTY_FOUR_PIXELS;
@@ -206,10 +200,6 @@ namespace UI::Metrics {
     inline constexpr int UNSAVED_CHANGES_DIALOG_WIDTH = THREE_HUNDRED_EIGHTY_PIXELS;
     inline constexpr int UNSAVED_CHANGES_DIALOG_HEIGHT = ONE_HUNDRED_SIXTY_PIXELS;
     inline constexpr int UNSAVED_CHANGES_CONTENT_SPACING = SIX_PIXELS;
-#ifdef OURPAINT_WASM
-    inline constexpr int DOWNLOAD_CONFIRMATION_WIDTH = THREE_HUNDRED_EIGHTY_PIXELS;
-    inline constexpr int DOWNLOAD_CONFIRMATION_HEIGHT = ONE_HUNDRED_SIXTY_PIXELS;
-#endif
     inline constexpr int PARAMETER_DIALOG_WIDTH = THREE_HUNDRED_SIXTY_PIXELS;
     inline constexpr int PARAMETER_DIALOG_HEIGHT = 170;
     inline constexpr int PARAMETER_INPUT_MAX_LENGTH = 32;
@@ -221,10 +211,8 @@ namespace UI::Metrics {
     inline constexpr int SETTINGS_CATEGORY_MINIMUM_WIDTH = 120;
     inline constexpr int SETTINGS_SEPARATOR_WIDTH = TWO_PIXELS;
     inline constexpr int SETTINGS_CATEGORY_BUTTON_MINIMUM_HEIGHT = THIRTY_PIXELS;
-#ifndef OURPAINT_WASM
     inline constexpr int SETTINGS_PATH_BUTTON_SIZE = SAVE_DIALOG_PATH_BUTTON_SIZE;
     inline constexpr int SETTINGS_PATH_ICON_SIZE = DOCUMENT_LOADER_BUTTON_ICON_SIZE;
-#endif
     inline constexpr int SETTINGS_SLIDER_MINIMUM_HEIGHT = TWENTY_TWO_PIXELS;
     inline constexpr int SETTINGS_NUMERIC_INPUT_WIDTH = 68;
     inline constexpr int SETTINGS_COMBO_MAXIMUM_WIDTH = ONE_HUNDRED_SIXTY_PIXELS;

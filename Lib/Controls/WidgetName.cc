@@ -6,30 +6,22 @@ QString UI::objectNameFor(const WidgetName widgetName) {
     switch (widgetName) {
     case WidgetName::MainWindow:
         return QStringLiteral("ui.window.main");
-#ifndef OURPAINT_WASM
     case WidgetName::LightEditorWindow:
         return QStringLiteral("ui.window.lightEditor");
-#endif
-#ifndef OURPAINT_WASM
     case WidgetName::PageStack:
         return QStringLiteral("ui.window.pages");
     case WidgetName::StartPage:
         return QStringLiteral("ui.page.start");
-#endif
     case WidgetName::EditorPage:
         return QStringLiteral("ui.page.editor");
-#ifndef OURPAINT_WASM
     case WidgetName::LightEditorPage:
         return QStringLiteral("ui.page.lightEditor");
-#endif
     case WidgetName::WindowTitleBar:
         return QStringLiteral("ui.window.titleBar");
-#ifndef OURPAINT_WASM
     case WidgetName::TopBarLight:
         return QStringLiteral("ui.lightEditor.topBar");
     case WidgetName::TopBarStart:
         return QStringLiteral("ui.start.topBar");
-#endif
     case WidgetName::EditorTopBar:
         return QStringLiteral("ui.editor.topBar");
     case WidgetName::WindowTitle:
@@ -46,12 +38,10 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.menu.documentTabs.context");
     case WidgetName::DocumentTab:
         return QStringLiteral("ui.editor.documentTab");
-#ifndef OURPAINT_WASM
     case WidgetName::DocumentTabDragPlaceholder:
         return QStringLiteral("ui.editor.documentTab.dragPlaceholder");
     case WidgetName::FloatingDocumentTabPreview:
         return QStringLiteral("ui.editor.documentTab.floatingPreview");
-#endif
     case WidgetName::DocumentTabNameButton:
         return QStringLiteral("ui.editor.documentTab.name");
     case WidgetName::DocumentTabCloseButton:
@@ -122,7 +112,6 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.categories.scrollBar");
     case WidgetName::SettingsInformationScrollBar:
         return QStringLiteral("ui.panel.settings.information.scrollBar");
-#ifndef OURPAINT_WASM
     case WidgetName::SettingsScriptsDirectoryTitle:
         return QStringLiteral("ui.panel.settings.scriptsDirectory.title");
     case WidgetName::SettingsProjectsDirectoryTitle:
@@ -139,7 +128,6 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.scriptsDirectory.openDirectory");
     case WidgetName::SettingsProjectsDirectoryButton:
         return QStringLiteral("ui.panel.settings.projectsDirectory.openDirectory");
-#endif
     case WidgetName::SettingsNotificationsCheckBox:
         return QStringLiteral("ui.panel.settings.notifications");
     case WidgetName::SettingsHideConstraintRenderingCheckBox:
@@ -208,17 +196,8 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.constraints.horizontal");
     case WidgetName::SettingsVerticalCheckBox:
         return QStringLiteral("ui.panel.settings.constraints.vertical");
-#ifndef OURPAINT_WASM
     case WidgetName::DocumentDeleteConfirmationPanel:
         return QStringLiteral("ui.panel.documentDeleteConfirmation");
-#endif
-#ifdef OURPAINT_WASM
-    case WidgetName::DownloadConfirmationPanel:
-        return QStringLiteral("ui.panel.downloadConfirmation");
-    case WidgetName::DownloadConfirmationPrompt:
-        return QStringLiteral("ui.panel.downloadConfirmation.prompt");
-#endif
-#ifndef OURPAINT_WASM
     case WidgetName::DocumentSaveConfirmationPrompt:
         return QStringLiteral("ui.panel.documentSaveConfirmation.prompt");
     case WidgetName::DocumentSavePathPanel:
@@ -245,7 +224,6 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.fileAssociation.register");
     case WidgetName::FileAssociationNotNowButton:
         return QStringLiteral("ui.panel.fileAssociation.notNow");
-#endif
     case WidgetName::ConstraintToolTipPanel:
         return QStringLiteral("ui.tooltip.constraint");
     case WidgetName::ConstraintToolTipPreview:
@@ -292,14 +270,12 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.aboutApplication");
     case WidgetName::AboutApplicationContent:
         return QStringLiteral("ui.panel.aboutApplication.content");
-#ifndef OURPAINT_WASM
     case WidgetName::WelcomePanel:
         return QStringLiteral("ui.start.welcome");
     case WidgetName::WelcomeTitle:
         return QStringLiteral("ui.start.welcome.title");
     case WidgetName::RecentProjectsTitle:
         return QStringLiteral("ui.start.recentProjects");
-#endif
     case WidgetName::NotificationToast:
         return QStringLiteral("ui.notification.toast");
     case WidgetName::RenderHost:
@@ -312,9 +288,10 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.responsiveToolStrip.overflowPanel");
     case WidgetName::ResponsiveToolStripSeparator:
         return QStringLiteral("ui.responsiveToolStrip.separator");
-#ifndef OURPAINT_WASM
     case WidgetName::DocumentLoader:
         return QStringLiteral("ui.start.documentLoader");
+    case WidgetName::DocumentNameInput:
+        return QStringLiteral("ui.start.documentNameInput");
     case WidgetName::DocumentLoaderSeparator:
         return QStringLiteral("ui.start.documentLoader.separator");
     case WidgetName::ProjectSearchInput:
@@ -339,7 +316,6 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.start.documentList.document.nameInput");
     case WidgetName::DocumentFilePath:
         return QStringLiteral("ui.start.documentList.document.path");
-#endif
     }
 
     qFatal("Unknown widget name");

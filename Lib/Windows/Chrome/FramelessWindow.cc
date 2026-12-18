@@ -5,10 +5,18 @@
 #include "IWindowChrome.h"
 
 namespace {
+#ifdef OURPAINT_WASM
+    constexpr Qt::WindowFlags WINDOW_FLAGS = Qt::Window | Qt::FramelessWindowHint |
+                                             Qt::WindowSystemMenuHint |
+                                             Qt::WindowMinimizeButtonHint |
+                                             Qt::WindowMaximizeButtonHint |
+                                             Qt::WindowCloseButtonHint;
+#else
 #ifdef Q_OS_WIN
     constexpr Qt::WindowFlags WINDOW_FLAGS = Qt::Window;
 #else
     constexpr Qt::WindowFlags WINDOW_FLAGS = Qt::Window | Qt::FramelessWindowHint;
+#endif
 #endif
 }
 

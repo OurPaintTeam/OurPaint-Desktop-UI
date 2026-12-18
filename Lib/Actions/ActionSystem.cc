@@ -92,11 +92,8 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
         return;
     }
     if (request.id == ActionId::RenameDocument &&
-        !std::holds_alternative<DocumentRenamePayload>(request.payload)
-#ifndef OURPAINT_WASM
-        && !std::holds_alternative<DocumentRenameByPathPayload>(request.payload)
-#endif
-    ) {
+        !std::holds_alternative<DocumentRenamePayload>(request.payload) &&
+        !std::holds_alternative<DocumentRenameByPathPayload>(request.payload)) {
         return;
     }
     const auto *tool = std::get_if<SketchAction>(&request.payload);
@@ -110,21 +107,14 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
 }
 
 void UI::ActionSystem::createActions(const Scope scope) {
-#ifdef OURPAINT_WASM
-    Q_UNUSED(scope);
-#endif
     if (!shortcutScope_) {
         return;
     }
     for (const auto& definition : actionDefinitions()) {
         const auto id = definition.id;
-#ifdef OURPAINT_WASM
-        if (!definition.textId) {
-#else
         const bool home = id == ActionId::ReturnDocumentToMain;
         const bool shortcut = definition.standardShortcut != QKeySequence::UnknownKey || definition.customShortcut;
         if (!definition.textId || (scope == Scope::Main ? home : !home && !shortcut)) {
-#endif
             continue;
         }
         auto *action = new QAction(this);
