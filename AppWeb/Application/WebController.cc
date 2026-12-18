@@ -345,6 +345,8 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
 void AppUI::WebController::handleActiveDocumentChanged(const UI::DocumentID documentId) {
     const bool available = documentId != 0 && findDocument(documentId) != documents_.cend() &&
                            !detachedDocumentIds_.contains(documentId);
+    uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::DownloadDocument, available);
+    uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::DownloadAllDocuments, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::OpenExportMenu, available);
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::ReturnDocumentToMain, false);
     uiManager_.setUndoRedoEnabled(documentId, available, available);

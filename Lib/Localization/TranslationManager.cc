@@ -388,6 +388,12 @@ namespace UI {
             return QCoreApplication::translate("UI", "Save");
         case TextId::FileSaveAll:
             return QCoreApplication::translate("UI", "Save all");
+#ifdef OURPAINT_WASM
+        case TextId::FileDownload:
+            return QCoreApplication::translate("UI", "Download");
+        case TextId::FileDownloadAll:
+            return QCoreApplication::translate("UI", "Download all");
+#endif
         case TextId::ExportPng:
             return QCoreApplication::translate("UI", "PNG (*.png)");
         case TextId::ExportJpg:

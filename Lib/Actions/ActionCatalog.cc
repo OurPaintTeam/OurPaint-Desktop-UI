@@ -86,8 +86,10 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
         {ActionId::ExportOurPaint, "ui.action.document.export.ourp", TextId::ExportOurPaint,
          std::nullopt, QKeySequence::UnknownKey, nullptr, ActionStyleRole::Default, true},
 #ifdef OURPAINT_WASM
-        {ActionId::SaveDocument, "ui.action.document.save", std::nullopt, std::nullopt},
-        {ActionId::SaveAllDocuments, "ui.action.document.saveAll", std::nullopt, std::nullopt},
+        {ActionId::DownloadDocument, "ui.action.document.download", TextId::FileDownload,
+         std::nullopt, QKeySequence::Save},
+        {ActionId::DownloadAllDocuments, "ui.action.document.downloadAll", TextId::FileDownloadAll,
+         std::nullopt, QKeySequence::UnknownKey, "Ctrl+Shift+S"},
 #else
         {ActionId::SaveDocument, "ui.action.document.save", TextId::FileSave,
          std::nullopt, QKeySequence::Save},

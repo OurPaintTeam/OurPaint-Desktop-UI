@@ -58,7 +58,12 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         if (editorPage_->handleLocalAction(request)) {
             return;
         }
-    } else if (request.id == ActionId::ActivateSketchAction || request.id == ActionId::SaveDocument ||
+    } else if (request.id == ActionId::ActivateSketchAction ||
+#ifdef OURPAINT_WASM
+               request.id == ActionId::DownloadDocument || request.id == ActionId::DownloadAllDocuments ||
+#else
+               request.id == ActionId::SaveDocument ||
+#endif
                request.id == ActionId::Undo || request.id == ActionId::Redo ||
                isExportAction(request.id)) {
         return;

@@ -353,7 +353,12 @@ UI::LightEditorWindow *UI::UIManager::ensureLightEditorWindow(const DocumentInfo
                         }
                     } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
                         request.payload = documentId;
-                    } else if ((request.id == ActionId::SaveDocument ||
+                    } else if ((
+#ifdef OURPAINT_WASM
+                                request.id == ActionId::DownloadDocument ||
+#else
+                                request.id == ActionId::SaveDocument ||
+#endif
                                 request.id == ActionId::Undo || request.id == ActionId::Redo ||
                                 request.id == ActionId::ReturnDocumentToMain) &&
                                std::holds_alternative<std::monostate>(request.payload)) {

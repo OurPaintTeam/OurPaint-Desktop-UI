@@ -97,6 +97,10 @@ namespace UI {
         FileScript,
         FileSave,
         FileSaveAll,
+#ifdef OURPAINT_WASM
+        FileDownload,
+        FileDownloadAll,
+#endif
         ExportPng,
         ExportJpg,
         ExportPdf,

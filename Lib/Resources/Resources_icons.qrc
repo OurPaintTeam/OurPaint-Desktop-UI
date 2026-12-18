@@ -13,6 +13,8 @@
         <file alias="FileMenu/Export.svg">Icons/FileMenu/Export.svg</file>
         <file alias="FileMenu/Save.svg">Icons/FileMenu/Save.svg</file>
         <file alias="FileMenu/SaveAll.svg">Icons/FileMenu/SaveAll.svg</file>
+        <file alias="FileMenu/Download.svg">Icons/FileMenu/Download.svg</file>
+        <file alias="FileMenu/DownloadAll.svg">Icons/FileMenu/DownloadAll.svg</file>
         <file alias="FileMenu/Script.svg">Icons/FileMenu/Script.svg</file>
         <file alias="Unused/Database.svg">Icons/Unused/Database.svg</file>
         <file alias="Unused/FileLines.svg">Icons/Unused/FileLines.svg</file>

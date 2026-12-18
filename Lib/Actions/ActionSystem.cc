@@ -91,11 +91,6 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
     if (static_cast<std::size_t>(request.id) >= actionDefinitions().size()) {
         return;
     }
-#ifdef OURPAINT_WASM
-    if (request.id == ActionId::SaveDocument || request.id == ActionId::SaveAllDocuments) {
-        return;
-    }
-#endif
     if (request.id == ActionId::RenameDocument &&
         !std::holds_alternative<DocumentRenamePayload>(request.payload) &&
         !std::holds_alternative<DocumentRenameByPathPayload>(request.payload)) {

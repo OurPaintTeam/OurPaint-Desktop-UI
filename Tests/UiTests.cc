@@ -267,27 +267,35 @@ private slots:
         QCOMPARE(spy.takeFirst().first().value<UI::ActionRequest>().id, UI::ActionId::CreateDocument);
 
         window.showDocument({17, {}, QStringLiteral("Part")});
-        window.setDocumentActionEnabled(17, UI::ActionId::SaveDocument, true);
+#ifdef OURPAINT_WASM
+        constexpr auto single = UI::ActionId::DownloadDocument;
+        constexpr auto all = UI::ActionId::DownloadAllDocuments;
+#else
+        constexpr auto single = UI::ActionId::SaveDocument;
+        constexpr auto all = UI::ActionId::SaveAllDocuments;
+#endif
+        window.setDocumentActionEnabled(17, single, true);
+        window.setDocumentActionEnabled(17, all, true);
         window.setFocus();
         QCoreApplication::processEvents();
-#ifdef OURPAINT_WASM
-        QVERIFY(!actions->action(UI::ActionId::SaveDocument));
-        QVERIFY(!actions->action(UI::ActionId::SaveAllDocuments));
-        QTest::keySequence(&window, QKeySequence::Save);
-        QTest::keySequence(&window, QKeySequence(QStringLiteral("Ctrl+Shift+S")));
-        window.dispatchAction({UI::ActionId::SaveDocument, {}});
-        window.dispatchAction({UI::ActionId::SaveAllDocuments, {}});
-        QCOMPARE(spy.size(), 0);
-#else
+        const auto *fileMenu = window.findChild<QMenu *>(UI::objectNameFor(UI::WidgetName::FileMenu));
+        QVERIFY(fileMenu);
+        for (const auto id : {single, all}) {
+            auto *action = actions->action(id);
+            QVERIFY(action && fileMenu->actions().contains(action));
+            QVERIFY(!action->icon().isNull());
+            action->trigger();
+            QCOMPARE(spy.size(), 1);
+            const auto request = spy.takeFirst().first().value<UI::ActionRequest>();
+            QCOMPARE(request.id, id);
+            QVERIFY(std::holds_alternative<std::monostate>(request.payload));
+        }
         QTest::keySequence(&window, QKeySequence::Save);
         QCOMPARE(spy.size(), 1);
-        const auto save = spy.takeFirst().first().value<UI::ActionRequest>();
-        QCOMPARE(save.id, UI::ActionId::SaveDocument);
-        QVERIFY(std::holds_alternative<std::monostate>(save.payload));
+        QCOMPARE(spy.takeFirst().first().value<UI::ActionRequest>().id, single);
         QTest::keySequence(&window, QKeySequence(QStringLiteral("Ctrl+Shift+S")));
         QCOMPARE(spy.size(), 1);
-        QCOMPARE(spy.takeFirst().first().value<UI::ActionRequest>().id, UI::ActionId::SaveAllDocuments);
-#endif
+        QCOMPARE(spy.takeFirst().first().value<UI::ActionRequest>().id, all);
         QVERIFY(!actions->action(UI::ActionId::Undo)->isEnabled());
         window.setDocumentActionEnabled(18, UI::ActionId::Undo, true);
         QVERIFY(!actions->action(UI::ActionId::Undo)->isEnabled());
@@ -389,11 +397,23 @@ private slots:
         window.showDocument({22, {}, QStringLiteral("Part")});
         auto *actions = window.findChild<UI::ActionSystem *>();
         QVERIFY(actions);
-        auto *action = actions->action(UI::ActionId::OpenDocumentFile);
+#ifdef OURPAINT_WASM
+        constexpr auto actionId = UI::ActionId::DownloadDocument;
+        constexpr auto textId = UI::TextId::FileDownload;
+        auto *downloadAll = actions->action(UI::ActionId::DownloadAllDocuments);
+        QVERIFY(downloadAll);
+#else
+        constexpr auto actionId = UI::ActionId::OpenDocumentFile;
+        constexpr auto textId = UI::TextId::FileOpen;
+#endif
+        auto *action = actions->action(actionId);
         QVERIFY(action);
         for (const auto language : {UI::UiLanguage::Russian, UI::UiLanguage::Belarusian, UI::UiLanguage::English}) {
             QVERIFY(UI::TranslationManager::instance().setLanguage(language));
-            QTRY_COMPARE(action->text(), UI::TranslationManager::translatedText(UI::TextId::FileOpen));
+            QTRY_COMPARE(action->text(), UI::TranslationManager::translatedText(textId));
+#ifdef OURPAINT_WASM
+            QTRY_COMPARE(downloadAll->text(), UI::TranslationManager::translatedText(UI::TextId::FileDownloadAll));
+#endif
         }
         for (const auto theme : {UI::ThemeVariant::Main, UI::ThemeVariant::Light, UI::ThemeVariant::Dark}) {
             UI::AppTheme::applyTo(*qApp, theme);

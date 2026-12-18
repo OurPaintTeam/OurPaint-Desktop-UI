@@ -24,8 +24,13 @@ namespace UI {
         ExportPdf,
         ExportSvg,
         ExportOurPaint,
+#ifdef OURPAINT_WASM
+        DownloadDocument,
+        DownloadAllDocuments,
+#else
         SaveDocument,
         SaveAllDocuments,
+#endif
         Undo,
         Redo,
         ToggleDocumentTabs,
