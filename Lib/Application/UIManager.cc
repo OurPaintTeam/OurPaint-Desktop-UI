@@ -36,7 +36,9 @@ UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     connect(mainWindow_.get(), &MainWindow::actionRequested,
             this, &UIManager::actionRequested);
 #endif
+#ifndef OURPAINT_WASM
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
+#endif
     connect(mainWindow_.get(), &MainWindow::activeDocumentChanged, this, &UIManager::activeDocumentChanged);
     connect(mainWindow_.get(), &MainWindow::editorWindowClosed, this, &UIManager::editorWindowClosed);
     connect(mainWindow_.get(), &MainWindow::notificationPresentationReady,
@@ -54,27 +56,31 @@ UI::UIManager::~UIManager() {
 #endif
 }
 
+#ifndef OURPAINT_WASM
 void UI::UIManager::showStartPage() {
     mainWindow_->showStartPage();
 }
+#endif
 
+#ifdef OURPAINT_WASM
+void UI::UIManager::showEditor() {
+    mainWindow_->showEditor();
+}
+#else
 void UI::UIManager::showEditorPage() {
     mainWindow_->showEditorPage();
 }
+#endif
 
 bool UI::UIManager::activateDocumentTab(const DocumentID documentId) {
     return mainWindow_->activateDocumentTab(documentId);
 }
 
+#ifndef OURPAINT_WASM
 void UI::UIManager::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) {
     mainWindow_->setStartPageDocuments(documents);
 }
 
-#ifdef OURPAINT_WASM
-void UI::UIManager::renameStartPageDocument(const DocumentID documentId, const QString& newName) {
-    mainWindow_->renameStartPageDocument(documentId, newName);
-}
-#else
 void UI::UIManager::renameStartPageDocument(const QString& path, const QString& newName) {
     mainWindow_->renameStartPageDocument(path, newName);
 }

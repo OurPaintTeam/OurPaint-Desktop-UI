@@ -37,7 +37,9 @@ namespace UI {
         ToggleConsole,
         ToggleConstructionTree,
         ToggleSettings,
+#ifndef OURPAINT_WASM
         SelectDocument,
+#endif
         RenameDocument,
         CloseDocument,
 #ifndef OURPAINT_WASM

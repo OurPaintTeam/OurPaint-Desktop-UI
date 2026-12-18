@@ -4,7 +4,9 @@
 #include "BaseWindow.h"
 #include "../Actions/ActionTypes.h"
 #include "../Application/UIControlTypes.h"
+#ifndef OURPAINT_WASM
 #include "../Documents/DocumentFileInfo.h"
+#endif
 #include "../Documents/DocumentInfo.h"
 #include "../Settings/SettingsData.h"
 #include "../Widgets/NotificationSeverity.h"
@@ -14,7 +16,9 @@
 #endif
 #include <QVector>
 #include <QPointer>
+#ifndef OURPAINT_WASM
 #include <QTimer>
+#endif
 
 class QCloseEvent;
 class QMoveEvent;
@@ -24,7 +28,9 @@ class QWindow;
 namespace UI {
     class ActionSystem;
     class EditorPage;
+#ifndef OURPAINT_WASM
     class StartPage;
+#endif
     class NotificationToast;
 
     class MainWindow final : public BaseWindow {
@@ -39,13 +45,15 @@ namespace UI {
 #endif
 
         void dispatchAction(ActionRequest request);
+#ifdef OURPAINT_WASM
+        void showEditor();
+#else
         void showStartPage();
         void showEditorPage();
+#endif
         bool activateDocumentTab(DocumentID documentId);
+#ifndef OURPAINT_WASM
         void setStartPageDocuments(const QVector<DocumentFileInfo>& documents);
-#ifdef OURPAINT_WASM
-        void renameStartPageDocument(DocumentID documentId, const QString& newName);
-#else
         void renameStartPageDocument(const QString& path, const QString& newName);
 #endif
         void showDocument(const DocumentInfo& document);
@@ -93,7 +101,9 @@ namespace UI {
         void documentFileOpenRequested(const QString& name, const QByteArray& contents);
         void scriptFileOpenRequested(const QString& name, const QByteArray& contents);
 #endif
+#ifndef OURPAINT_WASM
         void startPageShown();
+#endif
         void activeDocumentChanged(UI::DocumentID documentId);
         void closeRequested();
         void editorWindowClosed();
@@ -102,9 +112,11 @@ namespace UI {
     private:
         void positionNotification();
         void routeAction(const ActionRequest& request);
-        void presentEditorPage();
+        void presentEditor();
+#ifndef OURPAINT_WASM
         void revealEditorPage();
         void updateNotificationPresentationReadiness();
+#endif
 
         ActionSystem *actions_{nullptr};
 #ifndef OURPAINT_WASM
@@ -112,17 +124,23 @@ namespace UI {
         QString scriptsDirectory_;
 #endif
 
+#ifndef OURPAINT_WASM
         StartPage *startPage_{nullptr};
+#endif
         EditorPage *editorPage_{nullptr};
         QPointer<NotificationToast> notificationToast_;
+#ifndef OURPAINT_WASM
         QPointer<QWindow> mainEditorRender_;
         QTimer editorRevealTimeout_;
         bool editorRevealPending_{false};
         bool editorPageTransitionPending_{false};
         bool editorWindowRevealPending_{false};
         bool notificationPresentationReady_{true};
+#endif
         bool closeApproved_{false};
+#ifndef OURPAINT_WASM
         bool closeAnimationRunning_{false};
+#endif
     };
 }
 

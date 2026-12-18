@@ -10,10 +10,12 @@ QString UI::objectNameFor(const WidgetName widgetName) {
     case WidgetName::LightEditorWindow:
         return QStringLiteral("ui.window.lightEditor");
 #endif
+#ifndef OURPAINT_WASM
     case WidgetName::PageStack:
         return QStringLiteral("ui.window.pages");
     case WidgetName::StartPage:
         return QStringLiteral("ui.page.start");
+#endif
     case WidgetName::EditorPage:
         return QStringLiteral("ui.page.editor");
 #ifndef OURPAINT_WASM
@@ -25,9 +27,9 @@ QString UI::objectNameFor(const WidgetName widgetName) {
 #ifndef OURPAINT_WASM
     case WidgetName::TopBarLight:
         return QStringLiteral("ui.lightEditor.topBar");
-#endif
     case WidgetName::TopBarStart:
         return QStringLiteral("ui.start.topBar");
+#endif
     case WidgetName::EditorTopBar:
         return QStringLiteral("ui.editor.topBar");
     case WidgetName::WindowTitle:
@@ -290,12 +292,14 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.aboutApplication");
     case WidgetName::AboutApplicationContent:
         return QStringLiteral("ui.panel.aboutApplication.content");
+#ifndef OURPAINT_WASM
     case WidgetName::WelcomePanel:
         return QStringLiteral("ui.start.welcome");
     case WidgetName::WelcomeTitle:
         return QStringLiteral("ui.start.welcome.title");
     case WidgetName::RecentProjectsTitle:
         return QStringLiteral("ui.start.recentProjects");
+#endif
     case WidgetName::NotificationToast:
         return QStringLiteral("ui.notification.toast");
     case WidgetName::RenderHost:
@@ -308,6 +312,7 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.responsiveToolStrip.overflowPanel");
     case WidgetName::ResponsiveToolStripSeparator:
         return QStringLiteral("ui.responsiveToolStrip.separator");
+#ifndef OURPAINT_WASM
     case WidgetName::DocumentLoader:
         return QStringLiteral("ui.start.documentLoader");
     case WidgetName::DocumentNameInput:
@@ -332,7 +337,6 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.start.documentList.document");
     case WidgetName::DocumentFileName:
         return QStringLiteral("ui.start.documentList.document.name");
-#ifndef OURPAINT_WASM
     case WidgetName::DocumentFileNameInput:
         return QStringLiteral("ui.start.documentList.document.nameInput");
     case WidgetName::DocumentFilePath:

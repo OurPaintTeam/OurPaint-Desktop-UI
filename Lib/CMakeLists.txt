@@ -13,7 +13,6 @@ set(UI_APPLICATION_SOURCES
 )
 
 set(UI_DOCUMENT_HEADERS
-        Documents/DocumentFileInfo.h
         Documents/DocumentInfo.h
 )
 
@@ -75,8 +74,6 @@ set(UI_APPEARANCE_SOURCES
 set(UI_WINDOW_CHROME_SOURCES
         Windows/Chrome/WindowTitleBar.cc
         Windows/Chrome/WindowTitleBar.h
-        Windows/Chrome/TopBarStart.cc
-        Windows/Chrome/TopBarStart.h
         Windows/Chrome/EditorTopBar.cc
         Windows/Chrome/EditorTopBar.h
 )
@@ -86,8 +83,6 @@ set(UI_PAGE_SOURCES
         Pages/BasePage.h
         Pages/BaseEditorPage.cc
         Pages/BaseEditorPage.h
-        Pages/StartPage.cc
-        Pages/StartPage.h
         Pages/EditorPage.cc
         Pages/EditorPage.h
 )
@@ -176,15 +171,6 @@ set(UI_MENU_SOURCES
         Menus/OrientationMenu.h
 )
 
-set(UI_START_WIDGET_SOURCES
-        Widgets/Start/DocumentLoaderWidget.cc
-        Widgets/Start/DocumentLoaderWidget.h
-        Widgets/Start/DocumentFileWidget.cc
-        Widgets/Start/DocumentFileWidget.h
-        Widgets/Start/WelcomeWidget.cc
-        Widgets/Start/WelcomeWidget.h
-)
-
 if(EMSCRIPTEN)
     list(APPEND UI_WINDOW_SOURCES
         Windows/WebFileDrop.cc
@@ -195,7 +181,17 @@ if(EMSCRIPTEN)
         Widgets/Panels/DownloadConfirmationPanel.h
     )
 else()
+    list(APPEND UI_WIDGET_SOURCES
+        Widgets/Start/DocumentLoaderWidget.cc
+        Widgets/Start/DocumentLoaderWidget.h
+        Widgets/Start/DocumentFileWidget.cc
+        Widgets/Start/DocumentFileWidget.h
+        Widgets/Start/WelcomeWidget.cc
+        Widgets/Start/WelcomeWidget.h
+    )
     list(APPEND UI_WINDOW_CHROME_SOURCES
+        Windows/Chrome/TopBarStart.cc
+        Windows/Chrome/TopBarStart.h
         Windows/Chrome/FramelessWindow.cc
         Windows/Chrome/FramelessWindow.h
         Windows/Chrome/FramelessBehavior.cc
@@ -205,6 +201,8 @@ else()
         Windows/Chrome/TopBarLight.h
     )
     list(APPEND UI_PAGE_SOURCES
+        Pages/StartPage.cc
+        Pages/StartPage.h
         Pages/LightEditorPage.cc
         Pages/LightEditorPage.h
     )
@@ -213,6 +211,7 @@ else()
         Windows/LightEditorWindow.h
     )
     list(APPEND UI_DOCUMENT_HEADERS
+        Documents/DocumentFileInfo.h
         Documents/UnsavedChangesChoice.h
     )
     list(APPEND UI_PANEL_SOURCES
@@ -256,7 +255,6 @@ qt_add_library(ourpaint_ui STATIC
         ${UI_EDITOR_WIDGET_SOURCES}
         ${UI_PANEL_SOURCES}
         ${UI_MENU_SOURCES}
-        ${UI_START_WIDGET_SOURCES}
         ${UI_RESOURCE_FILES}
 )
 

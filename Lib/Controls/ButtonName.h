@@ -22,11 +22,8 @@ namespace UI {
         NewDocumentTab,
 #ifndef OURPAINT_WASM
         LightEditorHome,
-#endif
         CreateDocument,
         OpenDirectory,
-
-#ifndef OURPAINT_WASM
         SettingsScriptsDirectory,
         SettingsProjectsDirectory,
         DeleteDocument,

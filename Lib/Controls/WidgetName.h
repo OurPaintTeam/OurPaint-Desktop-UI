@@ -13,8 +13,10 @@ namespace UI {
 #ifndef OURPAINT_WASM
         LightEditorWindow,
 #endif
+#ifndef OURPAINT_WASM
         PageStack,
         StartPage,
+#endif
         EditorPage,
 #ifndef OURPAINT_WASM
         LightEditorPage,
@@ -22,8 +24,8 @@ namespace UI {
         WindowTitleBar,
 #ifndef OURPAINT_WASM
         TopBarLight,
-#endif
         TopBarStart,
+#endif
         EditorTopBar,
         WindowTitle,
         Workspace,
@@ -32,6 +34,7 @@ namespace UI {
         ResponsiveToolStrip,
         ResponsiveToolStripOverflowPanel,
         ResponsiveToolStripSeparator,
+#ifndef OURPAINT_WASM
         DocumentLoader,
         DocumentNameInput,
         DocumentLoaderSeparator,
@@ -44,7 +47,6 @@ namespace UI {
         NoMatchingProjects,
         DocumentFile,
         DocumentFileName,
-#ifndef OURPAINT_WASM
         DocumentFileNameInput,
         DocumentFilePath,
 #endif
@@ -181,9 +183,11 @@ namespace UI {
         AboutMenu,
         AboutApplicationPanel,
         AboutApplicationContent,
+#ifndef OURPAINT_WASM
         WelcomePanel,
         WelcomeTitle,
         RecentProjectsTitle,
+#endif
         NotificationToast
     };
 

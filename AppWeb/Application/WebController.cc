@@ -38,8 +38,6 @@ AppUI::WebController::WebController() : QObject(nullptr), uiManager_() {
             this, &WebController::openDocumentFile);
     connect(&uiManager_, &UI::UIManager::scriptFileOpenRequested,
             this, &WebController::scriptFileOpenRequested);
-    connect(&uiManager_, &UI::UIManager::startPageShown,
-            this, &WebController::refreshStartPageDocuments);
     connect(&uiManager_, &UI::UIManager::activeDocumentChanged,
             this, &WebController::handleActiveDocumentChanged);
     connect(&uiManager_, &UI::UIManager::applicationCloseRequested, this, [this]() {
@@ -69,7 +67,6 @@ void AppUI::WebController::start() {
 
     uiManager_.setMainEditorWindowRender(new Render::ViewportWindow);
     createDemoDocuments();
-    refreshStartPageDocuments();
 
     for (const UI::DocumentInfo& document : std::as_const(documents_)) {
         uiManager_.createDocumentTab(document);
@@ -77,7 +74,7 @@ void AppUI::WebController::start() {
     if (!documents_.isEmpty()) {
         uiManager_.showDocument(documents_.first());
     } else {
-        uiManager_.showStartPage();
+        uiManager_.showEditor();
     }
 }
 
@@ -112,15 +109,6 @@ void AppUI::WebController::createDocument(const QString& requestedName) {
     const UI::DocumentInfo document{documentId, {}, name, std::nullopt};
     documents_.append(document);
     uiManager_.createDocumentTab(document);
-    refreshStartPageDocuments();
-}
-
-void AppUI::WebController::openDocument(const UI::DocumentID documentId) {
-    const auto document = findDocument(documentId);
-    if (document == documents_.cend()) {
-        return;
-    }
-    uiManager_.showDocument(*document);
 }
 
 void AppUI::WebController::openDocumentFile(const QString& fileName, const QByteArray& contents) {
@@ -130,10 +118,15 @@ void AppUI::WebController::openDocumentFile(const QString& fileName, const QByte
     importedDocuments_.insert(documentId, contents);
     documents_.append(document);
     uiManager_.showDocument(document);
-    refreshStartPageDocuments();
 }
 
 void AppUI::WebController::closeDocument(const UI::DocumentID documentId) {
+    const auto document = findDocument(documentId);
+    if (document == documents_.end()) {
+        return;
+    }
+    documents_.erase(document);
+    importedDocuments_.remove(documentId);
     uiManager_.closeDocumentTab(documentId);
 }
 
@@ -149,7 +142,6 @@ void AppUI::WebController::renameDocument(const UI::DocumentRenamePayload& reque
     }
     document->name = name;
     uiManager_.renameDocumentTab(document->id, name);
-    uiManager_.renameStartPageDocument(document->id, name);
 }
 
 void AppUI::WebController::updateSettings(const UI::SettingsChangePayload& change) {
@@ -222,11 +214,6 @@ void AppUI::WebController::handleActionRequest(const UI::ActionRequest& request)
             createDocument();
         }
         return;
-    case UI::ActionId::SelectDocument:
-        if (const auto *documentId = std::get_if<UI::DocumentID>(&request.payload)) {
-            openDocument(*documentId);
-        }
-        return;
     case UI::ActionId::RenameDocument:
         if (const auto *renameRequest = std::get_if<UI::DocumentRenamePayload>(&request.payload)) {
             renameDocument(*renameRequest);
@@ -254,13 +241,4 @@ void AppUI::WebController::handleActiveDocumentChanged(const UI::DocumentID docu
     uiManager_.setDocumentActionEnabled(documentId, UI::ActionId::OpenExportMenu, available);
     uiManager_.setUndoRedoEnabled(documentId, available, available);
     emit activeDocumentChanged(documentId);
-}
-
-void AppUI::WebController::refreshStartPageDocuments() {
-    QVector<UI::DocumentFileInfo> documentFiles;
-    documentFiles.reserve(documents_.size());
-    for (const UI::DocumentInfo& document : std::as_const(documents_)) {
-        documentFiles.append({document.name, document.id});
-    }
-    uiManager_.setStartPageDocuments(documentFiles);
 }

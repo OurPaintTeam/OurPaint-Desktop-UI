@@ -876,6 +876,8 @@ void UI::TabPanelWidget::removeTabWidget(DocumentTabWidget *tab) {
         if (removedActiveTab) {
             emit activeTabChanged(nullptr);
         }
+#ifndef OURPAINT_WASM
         emit documentTabsEmpty();
+#endif
     }
 }

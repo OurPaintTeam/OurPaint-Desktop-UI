@@ -4,7 +4,9 @@
 #include "../Localization/LocalizationTypes.h"
 #include "../Actions/ActionTypes.h"
 #include "UIControlTypes.h"
+#ifndef OURPAINT_WASM
 #include "../Documents/DocumentFileInfo.h"
+#endif
 #include "../Documents/DocumentInfo.h"
 #ifndef OURPAINT_WASM
 #include "../Documents/UnsavedChangesChoice.h"
@@ -41,13 +43,15 @@ namespace UI {
         UIManager();
         ~UIManager() override;
 
+#ifdef OURPAINT_WASM
+        void showEditor();
+#else
         void showStartPage();
         void showEditorPage();
+#endif
         bool activateDocumentTab(DocumentID documentId);
+#ifndef OURPAINT_WASM
         void setStartPageDocuments(const QVector<DocumentFileInfo>& documents);
-#ifdef OURPAINT_WASM
-        void renameStartPageDocument(DocumentID documentId, const QString& newName);
-#else
         void renameStartPageDocument(const QString& path, const QString& newName);
 #endif
         void showDocument(const DocumentInfo& document);
@@ -111,7 +115,9 @@ namespace UI {
         void unsavedChangesChoice(UI::DocumentID documentId, UI::UnsavedChangesChoice choice);
 #endif
         void parameterAccepted(UI::DocumentID documentId, UI::ConstraintType constraint, double value);
+#ifndef OURPAINT_WASM
         void startPageShown();
+#endif
         void activeDocumentChanged(UI::DocumentID documentId);
         void applicationCloseRequested();
 #ifndef OURPAINT_WASM

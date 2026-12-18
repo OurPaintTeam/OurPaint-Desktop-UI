@@ -50,7 +50,9 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
                 actionSystem_->dispatch({ActionId::DetachDocument, documentId});
             });
 #endif
+#ifndef OURPAINT_WASM
     connect(documentTabs_, &TabPanelWidget::documentTabsEmpty, this, &EditorPage::documentTabsEmpty);
+#endif
     connect(documentTabs_, &TabPanelWidget::activeTabChanged, this,
             [this](DocumentTabWidget *tab) {
                 const DocumentID documentId = tab ? tab->document().id : 0;

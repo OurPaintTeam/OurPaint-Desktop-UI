@@ -22,7 +22,8 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 
 | Area | Main methods |
 | --- | --- |
-| Pages and documents | `showStartPage`, `showEditorPage`, `setStartPageDocuments`, `showDocument` |
+| Editor and documents | `showEditorPage` (desktop), `showEditor` (WebAssembly), `showDocument` |
+| Start page (desktop only) | `showStartPage`, `setStartPageDocuments`, `renameStartPageDocument` |
 | Tabs and editor windows | `createDocumentTab`, `renameDocumentTab`, `closeDocumentTab`, `createAndShowLightEditorWindowWithRenderWindow`, `closeLightEditorWindow` |
 | Rendering and editor state | `setMainEditorWindowRender`, `clearMainEditorRender`, `setMainEditorDofValue`, `setLightEditorDofValue`, `setUndoRedoEnabled` |
 | Settings and tools | `setSettings`, `setLanguage`, `setConstraintButtonsVisible`, `setToolButtonsHighlighted`, `setDocumentActionEnabled` |
@@ -31,8 +32,8 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 
 On desktop, opening a project delivers an `OpenDocumentFile` action with its path. On WebAssembly,
 the same Open command opens the browser picker and `UIManager::documentFileOpenRequested(name, contents)`
-delivers the filename and raw `QByteArray` without a local path. Selecting a recent web document
-uses its `DocumentID`. The host application is responsible for decoding the contents.
+delivers the filename and raw `QByteArray` without a local path. WebAssembly opens the editor directly
+and has no start page or recent-files list. The host application is responsible for decoding the contents.
 
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`. The save-path and unsaved-changes dialogs and their signals are desktop-only, as are document deletion, renaming recent files from the start page, and the separate Light Editor window (including detach and return actions).
 

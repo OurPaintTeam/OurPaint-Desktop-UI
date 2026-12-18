@@ -3,30 +3,22 @@
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/TranslationManager.h"
+#ifndef OURPAINT_WASM
 #include "../Pages/BasePage.h"
 
-#ifndef OURPAINT_WASM
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
-#endif
 #include <QEasingCurve>
 #include <QLayout>
-#ifndef OURPAINT_WASM
 #include <QMimeData>
-#endif
 #include <QPropertyAnimation>
-#include <QPointer>
-#ifndef OURPAINT_WASM
 #include <QSet>
-#endif
 #include <QSizePolicy>
 #include <QStackedLayout>
 #include <QStackedWidget>
 #include <QTimer>
-#ifndef OURPAINT_WASM
 #include <QUrl>
-#endif
 #include <QWindow>
 
 #include <utility>
@@ -34,7 +26,6 @@
 namespace {
     constexpr qint32 WINDOW_FADE_DURATION_MS = 180;
 
-#ifndef OURPAINT_WASM
     QStringList projectFiles(const QMimeData *data) {
         QStringList paths;
         if (!data || !data->hasUrls()) {
@@ -66,13 +57,12 @@ namespace {
             event->ignore();
         }
     }
-#endif
 }
+#endif
 
 UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *parent)
 #ifdef OURPAINT_WASM
-    : QMainWindow(parent, Qt::Window | Qt::FramelessWindowHint),
-      pageStack_(new QStackedWidget(this)) {
+    : QMainWindow(parent, Qt::Window | Qt::FramelessWindowHint) {
     resize(Metrics::APPLICATION_WINDOW_DEFAULT_WIDTH, Metrics::APPLICATION_WINDOW_DEFAULT_HEIGHT);
 #else
     : FramelessWindow(parent), pageStack_(new QStackedWidget(this)) {
@@ -81,6 +71,7 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
     TranslationManager::instance().registerWindowTitle(*this, title);
     setFocusPolicy(Qt::StrongFocus);
 
+#ifndef OURPAINT_WASM
     setWidgetName(*pageStack_, WidgetName::PageStack);
     pageStack_->setFocusPolicy(Qt::StrongFocus);
     pageStack_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
@@ -89,19 +80,21 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
         stackLayout->setSizeConstraint(QLayout::SetNoConstraint);
     }
     setCentralWidget(pageStack_);
-#ifndef OURPAINT_WASM
     setAcceptDrops(true);
-#endif
-    setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
-                   Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
-
-#ifndef OURPAINT_WASM
     connect(pageStack_, &QStackedWidget::currentChanged, this, [this]() {
         refreshChrome();
     });
 #endif
+    setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
+                   Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
 }
 
+#ifdef OURPAINT_WASM
+void UI::BaseWindow::present() {
+    show();
+    activateWindow();
+}
+#else
 void UI::BaseWindow::present(const bool animateAppearance, std::function<void()> finished) {
     const bool shouldAnimateAppearance = animateAppearance && !hasBeenPresented_;
     hasBeenPresented_ = true;
@@ -279,7 +272,6 @@ bool UI::BaseWindow::isPageCurrent(const BasePage *page) const {
     return page && pageStack_->currentWidget() == page;
 }
 
-#ifndef OURPAINT_WASM
 UI::IWindowChrome *UI::BaseWindow::windowChrome() const {
     const auto *page = qobject_cast<BasePage *>(pageStack_->currentWidget());
     return page ? page->windowChrome() : nullptr;

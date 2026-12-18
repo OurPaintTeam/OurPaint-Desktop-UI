@@ -208,16 +208,20 @@ namespace UI {
         case TextId::LightEditorTitle:
             return QCoreApplication::translate("UI", "OurPaint Light Editor");
 #endif
+#ifndef OURPAINT_WASM
         case TextId::RecentProjects:
             return QCoreApplication::translate("UI", "Projects");
         case TextId::ProjectSearchPlaceholder:
             return QCoreApplication::translate("UI", "Search projects");
+#endif
         case TextId::InvalidDocumentName:
             return QCoreApplication::translate("UI", "Choose a valid, unique document name.");
         case TextId::DocumentNamePlaceholder:
             return QCoreApplication::translate("UI", "Enter file name");
+#ifndef OURPAINT_WASM
         case TextId::OpenProjectTitle:
             return QCoreApplication::translate("UI", "Open OurPaint file");
+#endif
         case TextId::ProjectFileFilter:
             return QCoreApplication::translate("UI", "OurPaint files (*.ourp)");
 #ifndef OURPAINT_WASM
@@ -268,10 +272,14 @@ namespace UI {
             return QCoreApplication::translate("UI", "Yes");
         case TextId::ConfirmNo:
             return QCoreApplication::translate("UI", "No");
+#ifndef OURPAINT_WASM
         case TextId::EmptyDocumentList:
             return QCoreApplication::translate("UI", "No projects");
+#endif
+#ifndef OURPAINT_WASM
         case TextId::NoMatchingProjects:
             return QCoreApplication::translate("UI", "No matching projects");
+#endif
 #ifndef OURPAINT_WASM
         case TextId::MinimizeTooltip:
             return QCoreApplication::translate("UI", "Minimize");

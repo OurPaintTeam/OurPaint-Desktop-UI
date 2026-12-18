@@ -9,14 +9,18 @@ namespace UI {
         LightEditorTitle,
 #endif
         DocumentNamePlaceholder,
+#ifndef OURPAINT_WASM
         ProjectSearchPlaceholder,
         RecentProjects,
+#endif
         InvalidDocumentName,
 
 #ifndef OURPAINT_WASM
         OpenDirectoryTooltip,
 #endif
+#ifndef OURPAINT_WASM
         OpenProjectTitle,
+#endif
         ProjectFileFilter,
 #ifndef OURPAINT_WASM
         OpenScriptTitle,
@@ -43,8 +47,10 @@ namespace UI {
         OverflowButtonsTooltip,
         ConfirmYes,
         ConfirmNo,
+#ifndef OURPAINT_WASM
         EmptyDocumentList,
         NoMatchingProjects,
+#endif
 #ifndef OURPAINT_WASM
         MinimizeTooltip,
         MaximizeTooltip,

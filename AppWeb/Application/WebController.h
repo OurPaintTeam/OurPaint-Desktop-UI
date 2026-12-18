@@ -30,14 +30,12 @@ namespace AppUI {
         ConstDocumentIterator findDocument(UI::DocumentID documentId) const;
         void createDemoDocuments();
         void createDocument(const QString& requestedName = {});
-        void openDocument(UI::DocumentID documentId);
         void openDocumentFile(const QString& fileName, const QByteArray& contents);
         void closeDocument(UI::DocumentID documentId);
         void renameDocument(const UI::DocumentRenamePayload& request);
         void updateSettings(const UI::SettingsChangePayload& change);
         void handleActionRequest(const UI::ActionRequest& request);
         void handleActiveDocumentChanged(UI::DocumentID documentId);
-        void refreshStartPageDocuments();
 
         UI::UIManager uiManager_;
         UI::SettingsData settings_;

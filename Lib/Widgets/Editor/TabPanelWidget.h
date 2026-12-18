@@ -60,7 +60,9 @@ namespace UI {
         void documentDeleteRequested(UI::DocumentID documentId);
         void documentTabDetached(UI::DocumentID documentId);
 #endif
+#ifndef OURPAINT_WASM
         void documentTabsEmpty();
+#endif
 
     private:
         DocumentTabWidget *createTabWidget(const DocumentInfo& document);

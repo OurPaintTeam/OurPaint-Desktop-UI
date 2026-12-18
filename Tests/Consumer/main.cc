@@ -9,7 +9,11 @@
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     UI::UIManager ui;
+#ifdef OURPAINT_WASM
+    ui.showEditor();
+#else
     ui.showStartPage();
+#endif
 
     const QIcon logo(QStringLiteral(":/OurPaint/Icons/EditorTopBar/Logo.svg"));
     if (logo.pixmap(24, 24).isNull()) {

@@ -2,8 +2,10 @@
 #include <Actions/ActionSystem.h>
 #include <Resources/ResourceInitializer.h>
 #include <Widgets/ToolOverflowPanel.h>
+#ifndef OURPAINT_WASM
 #include <Widgets/Start/DocumentFileWidget.h>
 #include <Widgets/Start/DocumentLoaderWidget.h>
+#endif
 #include <Widgets/NotificationManager.h>
 #include <Widgets/NotificationToast.h>
 #include <Render/RenderHostWidget.h>
@@ -139,6 +141,8 @@ private slots:
         QCOMPARE(hasIcon("WindowControls/Minimize.svg"), !isWeb);
         QCOMPARE(hasIcon("WindowControls/Maximize.svg"), !isWeb);
         QCOMPARE(hasIcon("WindowControls/Restore.svg"), !isWeb);
+        QCOMPARE(hasIcon("StartPage/CreateDocument.svg"), !isWeb);
+        QCOMPARE(hasIcon("StartPage/OpenDirectory.svg"), !isWeb);
         QCOMPARE(hasIcon("StartPage/EditDocument.svg"), !isWeb);
         QCOMPARE(hasIcon("StartPage/DeleteDocument.svg"), !isWeb);
 
@@ -324,6 +328,10 @@ private slots:
         QSignalSpy spy(&window, &UI::MainWindow::actionRequested);
         auto *actions = window.findChild<UI::ActionSystem *>();
         QVERIFY(actions);
+#ifdef OURPAINT_WASM
+        window.showEditor();
+        QTRY_VERIFY(window.isActiveWindow());
+#else
         window.showStartPage();
         QTRY_VERIFY(window.isActiveWindow());
         auto *input = window.findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::DocumentNameInput));
@@ -333,6 +341,7 @@ private slots:
         QCOMPARE(input->text(), QStringLiteral("50"));
         QCOMPARE(spy.size(), 0);
         input->clear();
+#endif
         QTest::keySequence(&window, QKeySequence::New);
         QCOMPARE(spy.size(), 1);
         QCOMPARE(spy.takeFirst().first().value<UI::ActionRequest>().id, UI::ActionId::CreateDocument);
@@ -404,9 +413,13 @@ private slots:
             QCOMPARE(tools->stackPage(), UI::ToolStackPage::Sketching);
         }
         window.closeDocumentTab(17);
+#ifdef OURPAINT_WASM
+        QCOMPARE(window.centralWidget()->objectName(), UI::objectNameFor(UI::WidgetName::EditorPage));
+#else
         auto *stack = window.findChild<QStackedWidget *>(UI::objectNameFor(UI::WidgetName::PageStack));
         QVERIFY(stack);
         QCOMPARE(stack->currentWidget()->objectName(), UI::objectNameFor(UI::WidgetName::StartPage));
+#endif
         QTest::keyClick(&window, Qt::Key_0);
         QCOMPARE(spy.size(), 0);
     }
@@ -608,7 +621,11 @@ private slots:
 
     void pendingTabPublishesAssignedId() {
         UI::MainWindow window;
+#ifdef OURPAINT_WASM
+        window.showEditor();
+#else
         window.showEditorPage();
+#endif
         QSignalSpy active(&window, &UI::MainWindow::activeDocumentChanged);
         auto *add = window.findChild<UI::ToolButton *>(UI::objectNameFor(UI::ButtonName::NewDocumentTab));
         QVERIFY(add);
@@ -632,44 +649,25 @@ private slots:
         }
     }
 
+#ifndef OURPAINT_WASM
     void refreshKeepsProjectRows() {
         UI::DocumentLoaderWidget loader;
-#ifdef OURPAINT_WASM
-        loader.setDocuments({{QStringLiteral("One"), 1}, {QStringLiteral("Two"), 2}});
-#else
         loader.setDocuments({{QStringLiteral("One"), QStringLiteral("Projects/A.ourp")},
                              {QStringLiteral("Two"), QStringLiteral("Projects/B.ourp")}});
-#endif
         const auto rows = loader.findChildren<UI::DocumentFileWidget *>();
         QCOMPARE(rows.size(), 2);
-#ifdef OURPAINT_WASM
-        QVERIFY(loader.metaObject()->indexOfSignal("documentRenameRequested(QString,QString)") < 0);
-        QVERIFY(loader.metaObject()->indexOfSignal("documentDeleteRequested(QString)") < 0);
-#endif
         for (auto *row : rows) {
             const auto *deleteButton = row->findChild<UI::ToolButton *>(
                 QStringLiteral("ui.button.document.delete"));
             const auto *editButton = row->findChild<UI::ToolButton *>(
                 QStringLiteral("ui.button.document.edit"));
-#ifdef OURPAINT_WASM
-            QVERIFY(!deleteButton);
-            QVERIFY(!editButton);
-            QVERIFY(!row->findChild<QLineEdit *>());
-            QVERIFY(row->metaObject()->indexOfSignal("renameRequested(QString,QString)") < 0);
-            QVERIFY(row->metaObject()->indexOfSignal("deleteRequested(QString)") < 0);
-#else
             QVERIFY(deleteButton);
             QVERIFY(editButton);
-#endif
         }
         QPointer<UI::DocumentFileWidget> first = rows.first();
         QPointer<UI::DocumentFileWidget> second = rows.last();
-#ifdef OURPAINT_WASM
-        loader.setDocuments({{QStringLiteral("Updated"), 2}, {QStringLiteral("Duplicate"), 2}, {}});
-#else
         loader.setDocuments({{QStringLiteral("Updated"), QStringLiteral("Projects/B.ourp")},
                              {QStringLiteral("Duplicate"), QStringLiteral("Projects/B.ourp")}, {}});
-#endif
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         QVERIFY(!first);
         QVERIFY(second);
@@ -677,24 +675,23 @@ private slots:
         const auto *name = second->findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::DocumentFileName));
         QVERIFY(name);
         QCOMPARE(name->text(), QStringLiteral("Updated"));
-#ifndef OURPAINT_WASM
         const auto *path = second->findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::DocumentFilePath));
         QVERIFY(path);
-        QCOMPARE(path->text(), QStringLiteral("Projects/B.ourp"));
-#endif
+        QCOMPARE(path->toolTip(), QStringLiteral("Projects/B.ourp"));
         QSignalSpy selected(&loader, &UI::DocumentLoaderWidget::documentOpenRequested);
         QTest::mouseClick(second, Qt::LeftButton);
         QCOMPARE(selected.count(), 1);
-#ifdef OURPAINT_WASM
-        QCOMPARE(selected.first()[0].toULongLong(), 2);
-#else
         QCOMPARE(selected.first()[0].toString(), QStringLiteral("Projects/B.ourp"));
-#endif
     }
+#endif
 
     void notificationSequence() {
         UI::UIManager manager;
+#ifdef OURPAINT_WASM
+        manager.showEditor();
+#else
         manager.showStartPage();
+#endif
         UI::NotificationManager notifications(manager);
         notifications.enqueue(QStringLiteral("First"));
         notifications.enqueue(QStringLiteral("Second"));
@@ -729,15 +726,12 @@ private slots:
             }
         };
         UI::AppTheme::applyTo(*qApp, UI::ThemeVariant::Main);
-#ifdef OURPAINT_WASM
-        window.setStartPageDocuments({{QStringLiteral("Wheel"), 1},
-                                      {QStringLiteral("Frame"), 2}});
-#else
+#ifndef OURPAINT_WASM
         window.setStartPageDocuments({{QStringLiteral("Wheel"), QStringLiteral("Projects/Wheel.ourp")},
                                       {QStringLiteral("Frame"), QStringLiteral("Projects/Frame.ourp")}});
-#endif
         window.showStartPage();
         capture(window, QStringLiteral("Start"));
+#endif
         window.showDocument({1, {}, QStringLiteral("Wheel")});
         window.showDocument({2, {}, QStringLiteral("Frame")});
         auto *tabs = window.findChild<UI::TabPanelWidget *>();
@@ -992,8 +986,8 @@ private slots:
         QSignalSpy closeRequested(&panel, &UI::TabPanelWidget::documentCloseRequested);
 #ifndef OURPAINT_WASM
         QSignalSpy deleteRequested(&panel, &UI::TabPanelWidget::documentDeleteRequested);
-#endif
         QSignalSpy tabsEmpty(&panel, &UI::TabPanelWidget::documentTabsEmpty);
+#endif
 
         const UI::DocumentInfo firstInfo{101, QStringLiteral("/projects/first.ourp"),
                                          QStringLiteral("First document")};
@@ -1098,7 +1092,9 @@ private slots:
 #endif
         panel.closeDocumentTab(firstInfo.id);
         QCOMPARE(panel.activeTab(), nullptr);
+#ifndef OURPAINT_WASM
         QCOMPARE(tabsEmpty.count(), 1);
+#endif
         QTRY_VERIFY(firstGuard.isNull());
 
         QTest::mouseClick(panel.findChild<UI::ToolButton *>(QStringLiteral("ui.button.documentTabs.add")),
@@ -1126,7 +1122,9 @@ private slots:
         QPointer<UI::DocumentTabWidget> newTabGuard(pendingTab);
         panel.closeDocumentTab(newInfo.id);
         QCOMPARE(panel.activeTab(), nullptr);
+#ifndef OURPAINT_WASM
         QCOMPARE(tabsEmpty.count(), 2);
+#endif
         QTRY_VERIFY(newTabGuard.isNull());
     }
 
@@ -1352,6 +1350,7 @@ private slots:
         QCOMPARE(label.text(), QStringLiteral("General"));
     }
 
+#ifndef OURPAINT_WASM
     void maximizeAndSwitchPages() {
         UI::MainWindow window;
         window.showStartPage();
@@ -1394,7 +1393,6 @@ private slots:
         QVERIFY(!window.isMinimized());
     }
 
-#ifndef OURPAINT_WASM
     void lightEditorLifetime() {
         QPointer<UI::LightEditorWindow> replacement;
         const UI::DocumentInfo document{42, QStringLiteral("/projects/forty-two.ourp"),
@@ -1514,9 +1512,34 @@ private slots:
     }
 
 #ifdef OURPAINT_WASM
+    void webStartsAndStaysInEditorWithoutAStartPage() {
+        UI::MainWindow window;
+        window.showEditor();
+        auto *editor = window.centralWidget();
+        QVERIFY(qobject_cast<UI::EditorPage *>(editor));
+        QVERIFY(window.findChildren<QStackedWidget *>(QString(), Qt::FindDirectChildrenOnly).isEmpty());
+
+        const auto *fileMenu = window.findChild<QMenu *>(UI::objectNameFor(UI::WidgetName::FileMenu));
+        const auto *actions = window.findChild<UI::ActionSystem *>();
+        QVERIFY(fileMenu && actions);
+        for (const auto id : {UI::ActionId::OpenDocumentFile, UI::ActionId::CreateDocument}) {
+            const auto *action = actions->action(id);
+            QVERIFY(action && fileMenu->actions().contains(action));
+            QVERIFY(!action->icon().isNull());
+        }
+
+        QSignalSpy active(&window, &UI::MainWindow::activeDocumentChanged);
+        window.showDocument({7, {}, QStringLiteral("Drawing")});
+        window.closeDocumentTab(7);
+        QVERIFY(!active.isEmpty());
+        QCOMPARE(active.last().first().toULongLong(), 0ULL);
+        QCOMPARE(window.centralWidget(), editor);
+        QVERIFY(editor->isVisible());
+    }
+
     void webOpenForwardsBytesAndNeverForwardsALocalPath() {
         UI::UIManager manager;
-        manager.showStartPage();
+        manager.showEditor();
         UI::MainWindow *window = nullptr;
         for (auto *widget : QApplication::topLevelWidgets()) {
             if (auto *main = qobject_cast<UI::MainWindow *>(widget); main && main->isVisible()) {
@@ -1554,15 +1577,6 @@ private slots:
         QCOMPARE(scripts.first().at(1).toByteArray(), bytes);
         QCOMPARE(opened.count(), 1);
         QCOMPARE(actions.count(), 0);
-
-        manager.setStartPageDocuments({{name, 7}});
-        auto *row = window->findChild<UI::DocumentFileWidget *>();
-        QVERIFY(row);
-        QTest::mouseClick(row, Qt::LeftButton);
-        QCOMPARE(actions.count(), 1);
-        const auto request = actions.first().first().value<UI::ActionRequest>();
-        QCOMPARE(request.id, UI::ActionId::SelectDocument);
-        QCOMPARE(std::get<UI::DocumentID>(request.payload), UI::DocumentID{7});
     }
 #else
     void onlyLocalUrlsAreDropped() {

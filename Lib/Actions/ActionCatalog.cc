@@ -64,14 +64,22 @@ namespace {
 std::span<const UI::ActionDefinition> UI::actionDefinitions() {
     static constexpr ActionDefinition DEFINITIONS[]{
         {ActionId::OpenDocumentFile, "ui.action.document.open", TextId::FileOpen,
+#ifdef OURPAINT_WASM
+         std::nullopt, QKeySequence::Open},
+#else
          ButtonName::OpenDirectory, QKeySequence::Open},
+#endif
         {ActionId::OpenScriptFile, "ui.action.script.open", TextId::FileScript, std::nullopt},
         {ActionId::OpenFileMenu, "ui.action.menu.file.open", TextId::EditorFileTooltip,
          ButtonName::EditorFile, QKeySequence::UnknownKey, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::OpenAboutMenu, "ui.action.menu.about.open", TextId::ApplicationName,
          ButtonName::EditorLogo, QKeySequence::UnknownKey, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::CreateDocument, "ui.action.document.create", TextId::FileCreate,
+#ifdef OURPAINT_WASM
+         std::nullopt, QKeySequence::New},
+#else
          ButtonName::CreateDocument, QKeySequence::New},
+#endif
         {ActionId::OpenExportMenu, "ui.action.document.export", TextId::FileExport, std::nullopt},
         {ActionId::ShowAboutApplication, "ui.action.application.about", TextId::AboutApplication,
          std::nullopt},
@@ -110,7 +118,9 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
          QKeySequence::UnknownKey, nullptr, ActionStyleRole::CompactTopBar},
         {ActionId::ToggleSettings, "ui.action.panel.settings", TextId::EditorSettingsTooltip,
          ButtonName::EditorSettings, QKeySequence::UnknownKey, nullptr, ActionStyleRole::CompactTopBar},
+#ifndef OURPAINT_WASM
         {ActionId::SelectDocument, "ui.action.document.select", std::nullopt, std::nullopt},
+#endif
         {ActionId::RenameDocument, "ui.action.document.rename", std::nullopt, std::nullopt},
         {ActionId::CloseDocument, "ui.action.document.close", std::nullopt, std::nullopt},
 #ifndef OURPAINT_WASM

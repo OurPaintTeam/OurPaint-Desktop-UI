@@ -15,8 +15,6 @@
         <file alias="EditorTopBar/ConstructionTree.svg">Icons/EditorTopBar/ConstructionTree.svg</file>
         <file alias="EditorTopBar/Settings.svg">Icons/EditorTopBar/Settings.svg</file>
         <file alias="DocumentTabs/Add.svg">Icons/DocumentTabs/Add.svg</file>
-        <file alias="StartPage/CreateDocument.svg">Icons/StartPage/CreateDocument.svg</file>
-        <file alias="StartPage/OpenDirectory.svg">Icons/StartPage/OpenDirectory.svg</file>
 
 
         <file alias="Primitives/Point.svg">Icons/Primitives/Point.svg</file>
