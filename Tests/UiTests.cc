@@ -14,6 +14,9 @@
 #include <Controls/ToolButton.h>
 #include <Controls/WidgetName.h>
 #include <Controls/ToolMenuButton.h>
+#ifdef OURPAINT_WASM
+#include <Diagnostics/ApplicationLogger.h>
+#endif
 #include <Menus/BaseToolsMenu.h>
 #include <Widgets/Editor/ToolsWidget.h>
 #include <Widgets/Editor/ToolNavigationWidget.h>
@@ -104,6 +107,17 @@ class UiTests final : public QObject {
     Q_OBJECT
 
 private slots:
+#ifdef OURPAINT_WASM
+    void webLoggerUsesQtMessagesWithoutInstallingAFileLogger() {
+        QObject widget;
+        widget.setObjectName(QStringLiteral("test.widget"));
+        const UI::LogContextScope scope(UI::LogCategory::Documents, &widget);
+        QTest::ignoreMessage(QtWarningMsg, "[WARNING] [documents] [test.widget] Browser log");
+        UI::ApplicationLogger::write(UI::LogLevel::Warning, UI::LogCategory::General,
+                                     nullptr, QStringLiteral("Browser log"));
+    }
+#endif
+
     void platformSpecificAssetsAndActions() {
         UI::initializeResources();
 #ifdef OURPAINT_WASM

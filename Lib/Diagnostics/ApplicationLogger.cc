@@ -1,5 +1,11 @@
 #include "ApplicationLogger.h"
 
+#include <QObject>
+#include <utility>
+
+#ifdef OURPAINT_WASM
+#include <QDebug>
+#else
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -14,7 +20,7 @@
 #include <iostream>
 #include <mutex>
 #include <string>
-#include <utility>
+#endif
 
 namespace {
     struct ThreadLogContext {
@@ -22,6 +28,9 @@ namespace {
         QString widgetName;
     };
 
+    thread_local ThreadLogContext THREAD_LOG_CONTEXT;
+
+#ifndef OURPAINT_WASM
     constexpr std::size_t MAX_PENDING_BYTES = 16 * 1024;
     constexpr qint64 MAX_LOG_FILE_SIZE_BYTES = 5 * 1024 * 1024;
     constexpr qsizetype MAX_LOG_RECORD_SIZE_BYTES = 64 * 1024;
@@ -29,8 +38,8 @@ namespace {
     std::recursive_mutex LOGGER_LIFETIME;
     UI::ApplicationLogger *ACTIVE_LOGGER = nullptr;
     thread_local bool WRITING_RECORD = false;
-    thread_local ThreadLogContext THREAD_LOG_CONTEXT;
     thread_local bool FORWARDING_QT_MESSAGE = false;
+#endif
 
     QString sourceName(const QObject *source) {
         if (!source) {
@@ -86,6 +95,7 @@ namespace {
         return QStringLiteral("general");
     }
 
+#ifndef OURPAINT_WASM
     UI::LogLevel levelForQtMessage(const QtMsgType type) {
         switch (type) {
         case QtDebugMsg:
@@ -128,8 +138,10 @@ namespace {
         bytes.append(LOG_RECORD_TRUNCATION_MARKER);
         return bytes;
     }
+#endif
 }
 
+#ifndef OURPAINT_WASM
 class UI::ApplicationLogger::TeeBuffer final : public std::streambuf {
 public:
     TeeBuffer(ApplicationLogger& logger, std::streambuf *originalBuffer,
@@ -276,6 +288,7 @@ bool UI::ApplicationLogger::install() {
 QString UI::ApplicationLogger::logFilePath() const {
     return logFilePath_;
 }
+#endif
 
 void UI::ApplicationLogger::write(const LogLevel level, const LogCategory category,
                                   const QObject *source, const QString& message) {
@@ -288,17 +301,42 @@ void UI::ApplicationLogger::write(const LogLevel level, const LogCategory catego
 
 void UI::ApplicationLogger::write(const LogLevel level, const QString& category,
                                   const QObject *source, const QString& message) {
+#ifndef OURPAINT_WASM
     std::lock_guard lock(LOGGER_LIFETIME);
     ApplicationLogger *logger = ACTIVE_LOGGER;
     if (!logger) {
         return;
     }
+#endif
     const QString widgetName = source ? sourceName(source) : THREAD_LOG_CONTEXT.widgetName;
     const QString resolvedCategory = category.isEmpty() ? THREAD_LOG_CONTEXT.category : category;
-    logger->writeRecord(level, resolvedCategory.isEmpty() ? QStringLiteral("general") : resolvedCategory,
-                        widgetName, message);
+    const QString outputCategory = resolvedCategory.isEmpty() ? QStringLiteral("general") : resolvedCategory;
+#ifdef OURPAINT_WASM
+    const QString line = QStringLiteral("[%1] [%2] [%3] %4")
+                             .arg(levelName(level), outputCategory,
+                                  widgetName.isEmpty() ? QStringLiteral("-") : widgetName, message);
+    switch (level) {
+    case LogLevel::Debug:
+        qDebug().noquote() << line;
+        break;
+    case LogLevel::Info:
+        qInfo().noquote() << line;
+        break;
+    case LogLevel::Warning:
+        qWarning().noquote() << line;
+        break;
+    case LogLevel::Error:
+    case LogLevel::Fatal:
+        // Like the file sink, logging a fatal record here doesn't terminate the app.
+        qCritical().noquote() << line;
+        break;
+    }
+#else
+    logger->writeRecord(level, outputCategory, widgetName, message);
+#endif
 }
 
+#ifndef OURPAINT_WASM
 void UI::ApplicationLogger::qtMessageHandler(const QtMsgType type,
                                              const QMessageLogContext& context,
                                              const QString& message) {
@@ -473,6 +511,8 @@ void UI::ApplicationLogger::reportRotationWarning(const QString& message) {
     std::fwrite(output.constData(), 1, static_cast<std::size_t>(output.size()), stderr);
     std::fflush(stderr);
 }
+
+#endif
 
 UI::LogContextScope::LogContextScope(const LogCategory category, const QObject *source)
     : LogContextScope(categoryName(category), source) {
