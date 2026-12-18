@@ -22,9 +22,14 @@ UI::DownloadConfirmationPanel::DownloadConfirmationPanel(const bool all, QWidget
         *prompt, all ? TextId::DownloadAllDocumentsPrompt : TextId::DownloadDocumentPrompt);
     centralLayout()->addWidget(prompt);
 
-    if (auto *button = addButtons(all ? TextId::FileDownloadAll : TextId::FileDownload,
-                                  TextId::ParameterCancel)) {
-        connect(button, &QPushButton::clicked, this, [this]() {
+    const auto buttons = addButtonRow(
+        {TextId::ConfirmYes, TextId::ConfirmNo, TextId::ParameterCancel},
+        {QStringLiteral("ui.dialog.accept"), QStringLiteral("ui.dialog.reject"),
+         QStringLiteral("ui.dialog.cancel")});
+    if (buttons.size() == 3) {
+        connect(buttons.at(1), &QPushButton::clicked, this, &QWidget::close);
+        connect(buttons.at(2), &QPushButton::clicked, this, &QWidget::close);
+        connect(buttons.at(0), &QPushButton::clicked, this, [this]() {
             close();
             emit confirmed();
         });

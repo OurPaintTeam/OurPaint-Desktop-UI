@@ -368,14 +368,17 @@ private slots:
             QCOMPARE(requests.size(), 0);
             QVERIFY(openPanel() == panel.data());
 
-            auto *cancel = panel->findChild<QPushButton *>(QStringLiteral("ui.dialog.cancel"));
-            QVERIFY(cancel);
-            cancel->click();
-            QCOMPARE(requests.size(), 0);
-            QTRY_VERIFY(panel.isNull());
+            for (const auto& buttonName : {QStringLiteral("ui.dialog.reject"),
+                                           QStringLiteral("ui.dialog.cancel")}) {
+                auto *dismiss = panel->findChild<QPushButton *>(buttonName);
+                QVERIFY(dismiss);
+                dismiss->click();
+                QCOMPARE(requests.size(), 0);
+                QTRY_VERIFY(panel.isNull());
+                panel = openPanel();
+                QVERIFY(panel && panel->isVisible());
+            }
 
-            panel = openPanel();
-            QVERIFY(panel && panel->isVisible());
             auto *confirm = panel->findChild<QPushButton *>(QStringLiteral("ui.dialog.accept"));
             QVERIFY(confirm);
             confirm->click();
