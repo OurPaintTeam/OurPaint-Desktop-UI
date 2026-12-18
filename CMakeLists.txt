@@ -11,10 +11,6 @@ if(EMSCRIPTEN)
     set(WIN32 FALSE)
 endif()
 
-if(WIN32 AND NOT EMSCRIPTEN)
-    enable_language(RC)
-endif()
-
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -83,10 +79,6 @@ function(ourpaint_enable_warnings target)
 endfunction()
 
 add_subdirectory(Lib)
-option(OURPAINT_BUILD_DEMO "Build the OurPaint desktop demo application" OFF)
-if(OURPAINT_BUILD_DEMO AND NOT EMSCRIPTEN)
-    add_subdirectory(AppDesktop)
-endif()
 
 option(BUILD_TESTING "Build the OurPaint UI tests" OFF)
 if(BUILD_TESTING)

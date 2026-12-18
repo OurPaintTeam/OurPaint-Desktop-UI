@@ -1,4 +1,5 @@
 #include <Actions/ActionSystem.h>
+#include <Diagnostics/ApplicationLogger.h>
 #include <Resources/ResourceInitializer.h>
 #include <Widgets/ToolOverflowPanel.h>
 #include <Widgets/Start/DocumentFileWidget.h>
@@ -49,9 +50,12 @@
 #include <QToolButton>
 #include <QTimer>
 #include <QWindow>
+#include <QUuid>
 #include <QtTest>
 
 #include <algorithm>
+#include <iostream>
+#include <thread>
 
 namespace {
     UI::LightEditorWindow *activeLightEditor() {
@@ -98,6 +102,37 @@ class UiTests final : public QObject {
     Q_OBJECT
 
 private slots:
+    void unifiedLogger() {
+        QString path;
+        const auto token = QUuid::createUuid().toString();
+        {
+            UI::ApplicationLogger logger;
+            QVERIFY(logger.install());
+            path = logger.logFilePath();
+            UI::ApplicationLogger duplicate;
+            QVERIFY(!duplicate.install());
+            QObject source;
+            UI::assignObjectName(source, QStringLiteral("test.logger"));
+            UI::LogContextScope context(UI::LogCategory::Input, &source);
+            qInfo().noquote() << token;
+            const QByteArray utf8Token = token.toUtf8();
+            std::cout.write(utf8Token.constData(), utf8Token.size()) << std::endl;
+            std::thread worker([token] {
+                UI::ApplicationLogger::write(UI::LogLevel::Info, UI::LogCategory::General, nullptr, token);
+            });
+            worker.join();
+            UI::ApplicationLogger::write(UI::LogLevel::Info, UI::LogCategory::Input, this,
+                                         token + QStringLiteral("\nsecond line"));
+        }
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto log = file.readAll();
+        QCOMPARE(log.count(token.toUtf8()), 4);
+        QVERIFY(log.contains(token.toUtf8() + "\\nsecond line"));
+        QVERIFY(!log.contains(path.toUtf8()));
+        QVERIFY(log.contains("[stdout] [test.logger]"));
+    }
+
     void renderHostOwnsAndReplacesRenderWindows() {
         UI::RenderHostWidget renderHost;
         QPointer<QWindow> first = new QWindow;

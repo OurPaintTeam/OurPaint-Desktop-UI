@@ -19,7 +19,3 @@ function(ourpaint_add_test target source dependency)
 endfunction()
 
 ourpaint_add_test(OurPaintUiTests UiTests.cc OurPaint::UI -platform offscreen)
-if(TARGET ourpaint_demo)
-    # The demo creates native OpenGL windows and needs a real window system.
-    ourpaint_add_test(OurPaintAppTests AppTests.cc ourpaint_demo)
-endif()

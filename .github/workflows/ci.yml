@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [dev, main]
+    branches: [dev, main, new_ui]
   pull_request:
     branches: [dev, main]
   workflow_dispatch:
@@ -57,40 +57,22 @@ jobs:
 
       - name: Configure Windows
         if: runner.os == 'Windows' && matrix.compiler == 'MSVC'
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DOURPAINT_BUILD_DEMO=ON -DBUILD_TESTING=ON
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DBUILD_TESTING=ON
 
       - name: Configure LLVM-MinGW
         if: runner.os == 'Windows' && matrix.compiler == 'LLVM-MinGW'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DOURPAINT_BUILD_DEMO=ON -DBUILD_TESTING=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_TESTING=ON
 
       - name: Configure MinGW
         if: runner.os == 'Windows' && matrix.compiler == 'MinGW'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DOURPAINT_BUILD_DEMO=ON -DBUILD_TESTING=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DBUILD_TESTING=ON
 
       - name: Configure Linux
         if: runner.os == 'Linux'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" -DOURPAINT_BUILD_DEMO=ON -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       - name: Build
         run: cmake --build build --config Release --parallel
-
-      - name: Verify Windows Qt DLL deployment
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $prefix = Join-Path $env:GITHUB_WORKSPACE 'dist'
-          cmake --install build --config Release --prefix $prefix
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $requiredFiles = @(
-            (Join-Path $prefix 'bin/OurPaintApp.exe'),
-            (Join-Path $prefix 'bin/Qt6Core.dll'),
-            (Join-Path $prefix 'plugins/platforms/qwindows.dll')
-          )
-          foreach ($file in $requiredFiles) {
-            if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
-              throw "Windows deployment is missing a required runtime file: $(Split-Path -Leaf $file)"
-            }
-          }
 
       - name: Run Qt tests (Windows)
         if: runner.os == 'Windows'
@@ -106,7 +88,7 @@ jobs:
 
       - name: Lint C++
         if: runner.os == 'Linux'
-        run: run-clang-tidy-18 -p build -j 2 '/(App|Lib)/.*\.cc$'
+        run: run-clang-tidy-18 -p build -j 2 '/Lib/.*\.cc$'
 
   library-consumer:
     name: External Lib consumer (Linux)

@@ -2,7 +2,7 @@
 
 Requires Qt 6.4+, CMake 3.22+, and C++20.
 
-`Lib` is the reusable UI library for OurPaint. It exposes the CMake target `OurPaint::UI` and supports desktop and WebAssembly builds. `AppDesktop` is the optional desktop demo application and does not contain a modeling engine.
+`Lib` is the reusable UI library for OurPaint. It exposes the CMake target `OurPaint::UI` and supports desktop and WebAssembly builds.
 
 ## UI overview
 
@@ -31,12 +31,16 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
 
-Desktop and WebAssembly hosts pass renderers through `setMainEditorWindowRender(QWindow*)`. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed. The desktop demo uses a `QOpenGLWindow` renderer through this path.
+Desktop and WebAssembly hosts pass renderers through `setMainEditorWindowRender(QWindow*)`. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed.
 
 ## Build
 
-Detailed build instructions are available [here](https://github.com/OurPaintTeam/OurPaint-Desktop-UI/blob/build/qt-materials/README.md).
+CMake builds the `OurPaint::UI` library by default. To build and run the test suite as well:
 
-By default, CMake builds the `OurPaint::UI` library with the demo disabled. With a desktop Qt kit, pass `-DOURPAINT_BUILD_DEMO=ON` to build `AppDesktop`. A Qt for WebAssembly kit builds the library without the desktop demo. The `EMSCRIPTEN` toolchain variable enables the Web-specific `Lib` API and sources.
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH=/path/to/Qt/kit
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
 
-To restore the default in an existing build directory, reconfigure with `-UOURPAINT_BUILD_DEMO`.
+The `EMSCRIPTEN` toolchain variable enables the Web-specific `Lib` API and sources.

@@ -35,25 +35,17 @@ jobs:
       - name: Build with sanitizers
         id: sanitizer_build
         run: |
-          cmake -S . -B build-sanitized -G Ninja -DCMAKE_BUILD_TYPE=Debug -DOURPAINT_BUILD_DEMO=ON -DBUILD_TESTING=ON \
+          cmake -S . -B build-sanitized -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
             -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
             -DCMAKE_CXX_COMPILER=clang++-18 \
             -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer"
-          cmake --build build-sanitized --target OurPaintUiTests OurPaintAppTests --parallel 2
+          cmake --build build-sanitized --target OurPaintUiTests --parallel 2
 
       - name: Check UI tests for memory errors
         timeout-minutes: 5
         run: |
           export QT_QPA_FONTDIR="$GITHUB_WORKSPACE/Lib/Resources/Fonts"
           build-sanitized/Tests/OurPaintUiTests -platform offscreen -o -,txt
-
-      - name: Check app tests for memory errors with OpenGL
-        if: ${{ !cancelled() && steps.sanitizer_build.outcome == 'success' }}
-        timeout-minutes: 5
-        run: |
-          export QT_QPA_FONTDIR="$GITHUB_WORKSPACE/Lib/Resources/Fonts"
-          xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX -nolisten tcp' \
-            build-sanitized/Tests/OurPaintAppTests -platform xcb -o -,txt
 
   windows:
     name: Dr. Memory (Windows)
@@ -88,23 +80,22 @@ jobs:
       - name: Build tests with debug symbols
         shell: pwsh
         run: |
-          cmake -S . -B build-memory -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DOURPAINT_BUILD_DEMO=ON -DBUILD_TESTING=ON
+          cmake -S . -B build-memory -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DBUILD_TESTING=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build build-memory --config RelWithDebInfo --target OurPaintUiTests OurPaintAppTests --parallel
+          cmake --build build-memory --config RelWithDebInfo --target OurPaintUiTests --parallel
 
-      - name: Check both test suites for memory leaks
+      - name: Check UI tests for memory leaks
         shell: pwsh
         timeout-minutes: 10
         run: |
           $PSNativeCommandUseErrorActionPreference = $false
           $env:QT_QPA_FONTDIR = Join-Path $env:GITHUB_WORKSPACE 'Lib/Resources/Fonts'
           $failed = $false
-          foreach ($suite in @('OurPaintUiTests', 'OurPaintAppTests')) {
-            $platform = if ($suite -eq 'OurPaintAppTests') { 'windows' } else { 'offscreen' }
+          foreach ($suite in @('OurPaintUiTests')) {
             $exe = Join-Path $env:GITHUB_WORKSPACE "build-memory/Tests/RelWithDebInfo/$suite.exe"
             $logs = Join-Path $env:RUNNER_TEMP "drmemory-$suite"
             New-Item -ItemType Directory -Force -Path $logs | Out-Null
-            & $env:DR_MEMORY_EXE -batch -leaks_only -exit_code_if_errors 23 -logdir $logs -- $exe -platform $platform -o -,txt
+            & $env:DR_MEMORY_EXE -batch -leaks_only -exit_code_if_errors 23 -logdir $logs -- $exe -platform offscreen -o -,txt
             $code = $LASTEXITCODE
             $reports = @(Get-ChildItem -LiteralPath $logs -Filter 'results.txt' -File -Recurse)
             if ($reports.Count -eq 0) {
