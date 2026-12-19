@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "WindowPlatform.h"
 
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
@@ -173,6 +174,10 @@ QString UI::MainWindow::createTemporaryFileCopy(const QString& fileName,
 #endif
 
 void UI::MainWindow::showStartPage() {
+    if (editorPageTransitionPending_ && editorPage_->graphicsEffect()) {
+        editorPage_->setGraphicsEffect(nullptr);
+    }
+    editorPage_->setRenderVisible(true);
     editorRevealPending_ = false;
     editorPageTransitionPending_ = false;
     editorWindowRevealPending_ = false;
@@ -365,7 +370,9 @@ void UI::MainWindow::showNotification(const QString& message, const Notification
         notificationToast_->setMessage(message, severity);
     }
     positionNotification();
-    notificationToast_->raise();
+    if (!usesWayland()) {
+        notificationToast_->raise();
+    }
 }
 
 void UI::MainWindow::hideNotification() {
@@ -420,29 +427,41 @@ void UI::MainWindow::positionNotification() {
         return;
     }
     auto *display = screen();
-    if (!display || !display->availableGeometry().isValid()) {
+    if (!display) {
         return;
     }
-
-    // Apply the new screen and the full geometry together before showing the tool window.
-    if (!notificationToast_->windowHandle() || notificationToast_->screen() != display) {
-        notificationToast_->hide();
-        notificationToast_->setScreen(display);
+    // Wayland positions non-grabbing popups relative to their parent.
+    const bool wayland = usesWayland();
+    const QRect area = wayland ? QRect(mapToGlobal(QPoint()), size()) : display->availableGeometry();
+    if (!area.isValid()) {
+        return;
     }
-    const QRect area = display->availableGeometry();
     const QSize size = notificationToast_->sizeHint().boundedTo(area.size());
     const QPoint corner(width() - size.width() - Metrics::NOTIFICATION_CORNER_MARGIN,
                         height() - size.height() - Metrics::NOTIFICATION_CORNER_MARGIN);
     const QPoint position = mapToGlobal(corner);
     const qint32 x = qBound(area.x(), position.x(), area.x() + area.width() - size.width());
     const qint32 y = qBound(area.y(), position.y(), area.y() + area.height() - size.height());
-    notificationToast_->setGeometry(QRect(QPoint(x, y), size));
+    const QRect target(QPoint(x, y), size);
+    if (!notificationToast_->windowHandle() || notificationToast_->screen() != display) {
+        notificationToast_->hide();
+        notificationToast_->setScreen(display);
+    } else if (wayland && notificationToast_->geometry() != target) {
+        // Qt 6.4 creates the xdg positioner when mapping the popup.
+        notificationToast_->hide();
+    }
+    notificationToast_->setGeometry(target);
     if (notificationToast_->isHidden()) {
         notificationToast_->show();
     }
 }
 
 void UI::MainWindow::presentEditorPage() {
+    if (editorPageTransitionPending_ && editorPage_->graphicsEffect()) {
+        return;
+    }
+    const bool firstTransition = !hasShownEditor_ && isVisible() && isPageCurrent(startPage_);
+    hasShownEditor_ = true;
     const auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data());
     const bool waitForFirstFrame = openGLWindow && !openGLWindow->isValid();
     const bool pageAlreadyCurrent = isPageCurrent(editorPage_);
@@ -458,10 +477,18 @@ void UI::MainWindow::presentEditorPage() {
         editorRevealTimeout_.stop();
     }
 
-    setCurrentPage(editorPage_, !waitForFirstFrame, [this]() {
+    const auto pageReady = [this]() {
         editorPageTransitionPending_ = false;
+        editorPage_->setRenderVisible(true);
         updateNotificationPresentationReadiness();
-    });
+    };
+    if (firstTransition) {
+        // The embedded native render window ignores the page's QWidget opacity effect.
+        editorPage_->setRenderVisible(false);
+        fadeInPage(editorPage_, pageReady);
+    } else {
+        setCurrentPage(editorPage_, !waitForFirstFrame, pageReady);
+    }
     present(!waitForFirstFrame, [this]() {
         editorWindowRevealPending_ = false;
         updateNotificationPresentationReadiness();
@@ -475,6 +502,10 @@ void UI::MainWindow::revealEditorPage() {
 
     editorRevealPending_ = false;
     editorRevealTimeout_.stop();
+    if (windowOpacity() == 1.0) {
+        updateNotificationPresentationReadiness();
+        return;
+    }
     animateWindowOpacity(1.0, [this]() {
         updateNotificationPresentationReadiness();
     });

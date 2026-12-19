@@ -103,6 +103,7 @@ set(UI_WINDOW_SOURCES
         Windows/BaseWindow.h
         Windows/MainWindow.cc
         Windows/MainWindow.h
+        Windows/WindowPlatform.h
 )
 
 if(NOT EMSCRIPTEN)

@@ -66,4 +66,4 @@ Emscripten sets the CMake variable `EMSCRIPTEN`. When it is set, the library sel
 
 ## High-DPI notifications
 
-Notification toasts are top-level tool windows so they can appear above the embedded render window. Their dimensions and positions use Qt device-independent pixels; do not multiply widget geometry by `devicePixelRatio()`. When the main window moves between displays, the UI synchronizes the toast with the owner's screen and keeps it within that screen's available geometry after the move. See the [Qt High DPI documentation](https://doc.qt.io/qt-6/highdpi.html).
+Notifications appear above the embedded render window. On Wayland, a non-grabbing popup is anchored to the bottom-right corner of the owner. On X11, a tooltip window keeps the requested position. Other platforms use tool windows. All positions and sizes are in Qt device-independent pixels. When the main window moves between displays, the popup follows its parent on Wayland. On desktops with global window coordinates, the UI keeps it within the owner's available screen area. See the [Qt High DPI documentation](https://doc.qt.io/qt-6/highdpi.html).

@@ -87,7 +87,7 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_TAB_INACTIVE_HEIGHT = DOCUMENT_TABS_HEIGHT - FIVE_PIXELS;
     inline constexpr int DOCUMENT_TAB_TOP_RADIUS = TEN_PIXELS;
     inline constexpr int DOCUMENT_TAB_ACTIVE_MARKER_WIDTH = TEN_PIXELS;
-    inline constexpr int DOCUMENT_TAB_ACTIVE_MARKER_RADIUS = TEN_PIXELS;
+    inline constexpr int DOCUMENT_TAB_ACTIVE_MARKER_RADIUS = FIVE_PIXELS;
 
     inline constexpr int DOCUMENT_TABS_COLLAPSE_ANIMATION_MS = 190;
     inline constexpr int DOCUMENT_TABS_EXPAND_ANIMATION_MS = 220;

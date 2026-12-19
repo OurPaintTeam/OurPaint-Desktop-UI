@@ -38,6 +38,9 @@ namespace UI {
         bool eventFilter(QObject *watched, QEvent *event) override;
 
     private:
+#ifdef Q_OS_LINUX
+        QSizeF movePixelSize_;
+#endif
         Qt::Edges resizeEdgesAt(const QPoint& position) const;
         void updateResizeCursor(const QPoint& position);
         void resizeFromGlobalPosition(const QPoint& position);

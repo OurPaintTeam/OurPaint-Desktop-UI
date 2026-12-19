@@ -7,8 +7,10 @@
 #include "../../Localization/TranslationManager.h"
 #include "../../Menus/BaseMenu.h"
 #include "../Panels/DocumentConfirmationPanel.h"
+#include "../../Windows/WindowPlatform.h"
 
 #include <QAction>
+#include <QCursor>
 #include <QButtonGroup>
 #include <QApplication>
 #include <QEasingCurve>
@@ -257,6 +259,11 @@ bool UI::TabPanelWidget::eventFilter(QObject *watched, QEvent *event) {
         return ThemePanelWidget::eventFilter(watched, event);
     }
 
+    if ((event->type() == QEvent::WindowDeactivate && watched == window()) ||
+        (event->type() == QEvent::Hide && watched == this)) {
+        dockDraggedTab();
+        return false;
+    }
     if (event->type() == QEvent::MouseMove) {
         auto *mouseEvent = static_cast<QMouseEvent *>(event);
         if (mouseEvent->buttons() & Qt::LeftButton) {
@@ -343,26 +350,26 @@ void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint
 
     const DocumentID documentId = tab->document().id;
     const QPointer<DocumentTabWidget> tabGuard(tab);
-    BaseMenu menu(this);
-    setWidgetName(menu, WidgetName::TabContextMenu);
-    menu.setProperty("uiTabContextMenu", true);
-    const auto addTranslatedAction = [&menu](const TextId textId) {
-        QAction *action = menu.addAction(QString());
+    auto *menu = new BaseMenu(this);
+    setWidgetName(*menu, WidgetName::TabContextMenu);
+    menu->setProperty("uiTabContextMenu", true);
+    const auto addTranslatedAction = [menu](const TextId textId) {
+        QAction *action = menu->addAction(QString());
         TranslationManager::instance().registerActionText(*action, textId);
         return action;
     };
 
     QAction *renameAction = addTranslatedAction(TextId::TabRename);
-    menu.addSeparator();
+    menu->addSeparator();
     QAction *deleteAction = addTranslatedAction(TextId::TabDelete);
     QAction *closeAction = addTranslatedAction(TextId::TabClose);
-    menu.addSeparator();
+    menu->addSeparator();
     QAction *closeOthersAction = addTranslatedAction(TextId::TabCloseOthers);
     QAction *closeLeftAction = addTranslatedAction(TextId::TabCloseLeft);
     QAction *closeRightAction = addTranslatedAction(TextId::TabCloseRight);
     QAction *closeAllAction = addTranslatedAction(TextId::TabCloseAll);
 #ifndef OURPAINT_WASM
-    menu.addSeparator();
+    menu->addSeparator();
     QAction *detachAction = addTranslatedAction(TextId::TabDetach);
 #endif
 
@@ -371,44 +378,53 @@ void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint
     closeLeftAction->setEnabled(contextIndex > 0);
     closeRightAction->setEnabled(contextIndex >= 0 && contextIndex < tabs_.size() - 1);
 
-    QAction *selectedAction = menu.exec(globalPosition);
-    if (!selectedAction || !tabGuard || !tabs_.contains(tabGuard.data())) {
-        return;
-    }
-
-    if (selectedAction == renameAction) {
-        tabGuard->beginRename();
-        return;
-    }
-    if (selectedAction == deleteAction) {
-        showDeleteConfirmation(tabGuard->document());
-        return;
-    }
-    if (selectedAction == closeAction) {
-        emit documentCloseRequested(documentId);
-        return;
-    }
+    connect(menu, &QMenu::triggered, this,
+            [this, tabGuard, documentId, renameAction, deleteAction, closeAction,
+             closeOthersAction, closeLeftAction, closeRightAction, closeAllAction
 #ifndef OURPAINT_WASM
-    if (selectedAction == detachAction) {
-        detachDocumentTab(documentId);
-        return;
-    }
+             , detachAction
+#endif
+            ](QAction *selectedAction) {
+                if (!selectedAction || !tabGuard || !tabs_.contains(tabGuard.data())) {
+                    return;
+                }
+
+                if (selectedAction == renameAction) {
+                    tabGuard->beginRename();
+                    return;
+                }
+                if (selectedAction == deleteAction) {
+                    showDeleteConfirmation(tabGuard->document());
+                    return;
+                }
+                if (selectedAction == closeAction) {
+                    emit documentCloseRequested(documentId);
+                    return;
+                }
+#ifndef OURPAINT_WASM
+                if (selectedAction == detachAction) {
+                    detachDocumentTab(documentId);
+                    return;
+                }
 #endif
 
-    const int selectedTabIndex = tabs_.indexOf(tabGuard.data());
-    QVector<DocumentID> documentIdsToClose;
-    for (int index = 0; index < tabs_.size(); ++index) {
-        const bool closeTab = selectedAction == closeAllAction ||
-                              (selectedAction == closeOthersAction && index != selectedTabIndex) ||
-                              (selectedAction == closeLeftAction && index < selectedTabIndex) ||
-                              (selectedAction == closeRightAction && index > selectedTabIndex);
-        if (closeTab && tabs_.at(index)->document().id != 0) {
-            documentIdsToClose.append(tabs_.at(index)->document().id);
-        }
-    }
-    for (const DocumentID id : documentIdsToClose) {
-        emit documentCloseRequested(id);
-    }
+                const int selectedTabIndex = tabs_.indexOf(tabGuard.data());
+                QVector<DocumentID> documentIdsToClose;
+                for (int index = 0; index < tabs_.size(); ++index) {
+                    const bool closeTab = selectedAction == closeAllAction ||
+                                          (selectedAction == closeOthersAction && index != selectedTabIndex) ||
+                                          (selectedAction == closeLeftAction && index < selectedTabIndex) ||
+                                          (selectedAction == closeRightAction && index > selectedTabIndex);
+                    if (closeTab && tabs_.at(index)->document().id != 0) {
+                        documentIdsToClose.append(tabs_.at(index)->document().id);
+                    }
+                }
+                for (const DocumentID id : documentIdsToClose) {
+                    emit documentCloseRequested(id);
+                }
+            });
+    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+    menu->popup(globalPosition);
 }
 
 void UI::TabPanelWidget::reorderTab(DocumentTabWidget *tab, const int globalX) {
@@ -527,18 +543,30 @@ void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
     floatingPreview_->setActive(tab->isActive());
     floatingPreview_->setDetachedPreviewAppearance(true);
     floatingPreview_->setAttribute(Qt::WA_ShowWithoutActivating);
-    floatingPreview_->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
+    if (!usesWayland()) {
+        const Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus;
+        const bool x11 = QGuiApplication::platformName() == QStringLiteral("xcb");
+        floatingPreview_->setWindowFlags(x11 ? flags | Qt::ToolTip | Qt::WindowTransparentForInput
+                                             : flags | Qt::Tool);
+    }
     floatingPreview_->setAttribute(Qt::WA_TranslucentBackground);
     floatingPreview_->setAttribute(Qt::WA_NoSystemBackground);
     floatingPreview_->setAutoFillBackground(false);
     QPalette previewPalette = floatingPreview_->palette();
     previewPalette.setColor(QPalette::Window, Qt::transparent);
     floatingPreview_->setPalette(previewPalette);
-    const QPoint previewPosition = globalPosition - QPoint(floatingPreview_->width() / 2,
-                                                            floatingPreview_->height() / 2);
-    floatingPreview_->move(previewPosition);
-    floatingPreview_->show();
-    floatingPreview_->raise();
+    if (usesWayland()) {
+        // A cursor surface follows the pointer even over the embedded native canvas.
+        floatingPreview_->resize(tab->size());
+        QApplication::setOverrideCursor(QCursor(floatingPreview_->grab()));
+        connect(floatingPreview_, &QObject::destroyed, qApp, []() {
+            QApplication::restoreOverrideCursor();
+        });
+    } else {
+        floatingPreview_->move(globalPosition - floatingPreview_->rect().center());
+        floatingPreview_->show();
+        floatingPreview_->raise();
+    }
     if (QApplication::instance()) {
         QApplication::instance()->installEventFilter(this);
     }
@@ -549,7 +577,9 @@ void UI::TabPanelWidget::updateDetachedTabDrag(const QPoint& globalPosition) {
         return;
     }
 
-    moveFloatingPreview(globalPosition);
+    if (!usesWayland()) {
+        moveFloatingPreview(globalPosition);
+    }
     if (!isDockPosition(globalPosition)) {
         removeDetachedPlaceholder();
         return;
@@ -628,20 +658,21 @@ void UI::TabPanelWidget::removeDetachedPlaceholder() {
     animateTabStripShift(startingGeometries, animatedWidgets, draggedTab_);
 }
 
+void UI::TabPanelWidget::clearFloatingPreview() {
+    stopFloatingPositionAnimation();
+    if (QApplication::instance()) {
+        QApplication::instance()->removeEventFilter(this);
+    }
+    delete floatingPreview_;
+    floatingPreview_ = nullptr;
+}
+
 void UI::TabPanelWidget::dockDraggedTab() {
     if (!draggedTab_) {
         return;
     }
 
-    stopFloatingPositionAnimation();
-    if (floatingPreview_) {
-        floatingPreview_->hide();
-        floatingPreview_->deleteLater();
-        floatingPreview_ = nullptr;
-    }
-    if (QApplication::instance()) {
-        QApplication::instance()->removeEventFilter(this);
-    }
+    clearFloatingPreview();
 
     if (tabPlaceholder_) {
         tabsLayout_->removeWidget(tabPlaceholder_);
@@ -665,15 +696,7 @@ void UI::TabPanelWidget::detachDraggedTab() {
     DocumentTabWidget *tab = draggedTab_;
     const DocumentID documentId = tab->document().id;
     stopReorderAnimation();
-    stopFloatingPositionAnimation();
-    if (floatingPreview_) {
-        floatingPreview_->hide();
-        floatingPreview_->deleteLater();
-        floatingPreview_ = nullptr;
-    }
-    if (QApplication::instance()) {
-        QApplication::instance()->removeEventFilter(this);
-    }
+    clearFloatingPreview();
     if (tabPlaceholder_) {
         tabsLayout_->removeWidget(tabPlaceholder_);
         tabPlaceholder_->deleteLater();
@@ -843,15 +866,7 @@ void UI::TabPanelWidget::removeTabWidget(DocumentTabWidget *tab) {
     stopReorderAnimation();
 #ifndef OURPAINT_WASM
     if (draggedTab_ == tab) {
-        stopFloatingPositionAnimation();
-        if (floatingPreview_) {
-            floatingPreview_->hide();
-            floatingPreview_->deleteLater();
-            floatingPreview_ = nullptr;
-        }
-        if (QApplication::instance()) {
-            QApplication::instance()->removeEventFilter(this);
-        }
+        clearFloatingPreview();
         if (tabPlaceholder_) {
             tabsLayout_->removeWidget(tabPlaceholder_);
             tabPlaceholder_->deleteLater();

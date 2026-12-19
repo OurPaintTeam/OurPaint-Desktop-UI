@@ -1070,7 +1070,23 @@ void UI::AppStyle::drawComplexControl(const ComplexControl control, const QStyle
         const int radius = button && button->property("uiSquareButton").toBool()
                                ? Metrics::ZERO_RADIUS
                                : Metrics::BUTTON_RADIUS;
-        drawButtonPanel(*painter, tool->rect, pressed ? colors.dangerPressed : colors.danger, radius);
+        const QColor& background = pressed ? colors.dangerPressed : colors.danger;
+#ifdef Q_OS_LINUX
+        const QWidget *owner = button->window();
+        if (button->property("uiSquareButton").toBool() && !owner->isMaximized() && !owner->isFullScreen()) {
+            // Extend the other three corners past the clip, rounding only the outer corner.
+            constexpr qint32 CORNER = Metrics::WINDOW_CORNER_RADIUS;
+            const QRect panel = tool->rect.adjusted(Metrics::ONE_PIXEL, Metrics::ONE_PIXEL,
+                                                    -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL);
+            painter->save();
+            painter->setClipRect(panel, Qt::IntersectClip);
+            drawButtonPanel(*painter, panel.adjusted(-CORNER, 0, 0, CORNER), background, CORNER, false);
+            painter->restore();
+        } else
+#endif
+        {
+            drawButtonPanel(*painter, tool->rect, background, radius);
+        }
     } else {
         drawPrimitive(PE_PanelButtonTool, tool, painter, widget);
     }

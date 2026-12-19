@@ -18,11 +18,18 @@ namespace UI {
     protected:
         void changeEvent(QEvent *event) override;
         void showEvent(QShowEvent *event) override;
+#ifdef Q_OS_LINUX
+        void resizeEvent(QResizeEvent *event) override;
+        void paintEvent(QPaintEvent *event) override;
+#endif
         bool nativeEvent(const QByteArray& eventType, void *message, qintptr *result) override;
         void refreshChrome();
         virtual IWindowChrome *windowChrome() const { return nullptr; }
 
     private:
+#ifdef Q_OS_LINUX
+        void updateWindowShape();
+#endif
         FramelessBehavior *framelessBehavior_{nullptr};
     };
 }

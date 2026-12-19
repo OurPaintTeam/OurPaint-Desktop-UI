@@ -47,9 +47,20 @@ void UI::RenderHostWidget::clearRender() {
     delete oldRenderWidget;
 }
 
+void UI::RenderHostWidget::setRenderVisible(const bool visible) {
+    if (renderWidget_) {
+        renderWidget_->setVisible(visible);
+    }
+}
+
 bool UI::RenderHostWidget::eventFilter(QObject *watched, QEvent *event) {
     if (watched == renderWidget_.data() && event) {
         switch (event->type()) {
+        case QEvent::Resize:
+            if (renderWindow_ && renderWindow_->isExposed()) {
+                renderWindow_->requestUpdate();
+            }
+            break;
         case QEvent::DragEnter:
         case QEvent::DragMove:
         case QEvent::DragLeave:

@@ -14,6 +14,7 @@ namespace UI {
     public:
         void setDofValue(quint64 value);
         void setQWindowRender(QWindow *renderWindow);
+        void setRenderVisible(bool visible);
         void clearRender();
 
     protected:

@@ -15,10 +15,25 @@
 #include <QScrollBar>
 #include <QVBoxLayout>
 
+namespace {
+    Qt::WindowFlags toolOverflowPanelFlags() {
+        const Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus;
+#ifdef Q_OS_LINUX
+        return flags | Qt::ToolTip;
+#else
+        return flags | Qt::Tool;
+#endif
+    }
+}
+
 UI::ToolOverflowPanel::ToolOverflowPanel(const int buttonSize, QWidget *parent)
-    : QWidget(parent, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus),
+    : QWidget(parent, toolOverflowPanelFlags()),
       buttonSize_(qMax(Metrics::ONE_PIXEL, buttonSize)) {
+#ifdef Q_OS_LINUX
+    setAttribute(Qt::WA_TranslucentBackground);
+#else
     setAttribute(Qt::WA_TranslucentBackground, false);
+#endif
     setAttribute(Qt::WA_StyledBackground, false);
     setBackgroundRole(QPalette::Window);
     setFocusPolicy(Qt::NoFocus);

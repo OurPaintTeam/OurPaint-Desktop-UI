@@ -17,6 +17,7 @@ namespace UI {
 
         // Installing a renderer transfers its ownership to this widget.
         void setQWindowRender(QWindow *renderWindow);
+        void setRenderVisible(bool visible);
         void clearRender();
 
     protected:

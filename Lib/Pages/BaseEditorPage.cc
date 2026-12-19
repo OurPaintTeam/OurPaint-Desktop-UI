@@ -44,6 +44,10 @@ void UI::BaseEditorPage::setQWindowRender(QWindow *renderWindow) {
     workspaceWidget_->setQWindowRender(renderWindow);
 }
 
+void UI::BaseEditorPage::setRenderVisible(const bool visible) {
+    workspaceWidget_->setRenderVisible(visible);
+}
+
 void UI::BaseEditorPage::addWorkspaceHeaderWidget(QWidget *widget) {
     if (!widget) {
         return;

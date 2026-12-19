@@ -1,7 +1,10 @@
 #include "FramelessBehavior.h"
 
+#include <QEnterEvent>
 #include <QEvent>
 #include <QMouseEvent>
+#include <QScreen>
+#include <QTimer>
 #include <QWindow>
 
 #include <utility>
@@ -84,6 +87,11 @@ void UI::FramelessBehavior::handleChangeEvent(QEvent *event) {
     }
     if (event->type() == QEvent::WindowStateChange) {
         refreshChrome();
+#if !defined(Q_OS_WIN) && !defined(OURPAINT_WASM)
+        if (window_ && resizeMode_ == ResizeMode::System) {
+            window_->unsetCursor();
+        }
+#endif
     }
 #ifdef Q_OS_WIN
     if (nativeFrame_ && window_ && window_->isVisible() &&
@@ -114,13 +122,41 @@ bool UI::FramelessBehavior::eventFilter(QObject *watched, QEvent *event) {
         return true;
     }
 #if !defined(Q_OS_WIN) && !defined(OURPAINT_WASM)
-    if (resizeMode_ == ResizeMode::System && watched == windowHandle_ &&
-        event && event->type() == QEvent::MouseButtonPress) {
-        const auto *mouse = static_cast<QMouseEvent *>(event);
-        const Qt::Edges edges = resizeEdgesAt(mouse->position().toPoint());
-        if (mouse->button() == Qt::LeftButton && edges && windowHandle_ &&
-            windowHandle_->startSystemResize(edges)) {
-            return true;
+    if (resizeMode_ == ResizeMode::System && windowHandle_ && watched == windowHandle_ && event) {
+        switch (event->type()) {
+        case QEvent::Enter:
+            updateResizeCursor(static_cast<QEnterEvent *>(event)->position().toPoint());
+            break;
+        case QEvent::MouseMove:
+        case QEvent::MouseButtonRelease: {
+            const auto *mouse = static_cast<QMouseEvent *>(event);
+            if (mouse->buttons() == Qt::NoButton) {
+#ifdef Q_OS_LINUX
+                movePixelSize_ = {};
+#endif
+                updateResizeCursor(mouse->position().toPoint());
+            }
+            break;
+        }
+        case QEvent::MouseButtonPress: {
+#ifdef Q_OS_LINUX
+            movePixelSize_ = {};
+#endif
+            const auto *mouse = static_cast<QMouseEvent *>(event);
+            const Qt::Edges edges = resizeEdgesAt(mouse->position().toPoint());
+            if (mouse->button() == Qt::LeftButton && edges && windowHandle_->startSystemResize(edges)) {
+                return true;
+            }
+            break;
+        }
+        case QEvent::Leave:
+        case QEvent::WindowDeactivate:
+            if (window_) {
+                window_->unsetCursor();
+            }
+            break;
+        default:
+            break;
         }
     }
 #endif
@@ -153,7 +189,10 @@ void UI::FramelessBehavior::updateResizeCursor(const QPoint& position) {
     if (!window_) {
         return;
     }
-    const Qt::Edges edges = resizeEdgesAt(position);
+    const Qt::Edges edges = window_->rect().contains(position) ? resizeEdgesAt(position) : Qt::Edges{};
+    if (!edges && !window_->testAttribute(Qt::WA_SetCursor)) {
+        return;
+    }
     if ((edges & Qt::LeftEdge && edges & Qt::TopEdge) ||
         (edges & Qt::RightEdge && edges & Qt::BottomEdge)) {
         window_->setCursor(Qt::SizeFDiagCursor);
@@ -212,6 +251,11 @@ bool UI::FramelessBehavior::handleMoveAreaEvent(QEvent *event) {
             return false;
         }
 #ifndef OURPAINT_WASM
+#ifdef Q_OS_LINUX
+        if (resizeMode_ == ResizeMode::System && !window_->isMaximized() && !window_->isFullScreen()) {
+            movePixelSize_ = QSizeF(window_->size()) * window_->devicePixelRatioF();
+        }
+#endif
         if (QWindow *handle = window_->windowHandle(); handle && handle->startSystemMove()) {
             mouse->accept();
             return true;
@@ -295,10 +339,33 @@ void UI::FramelessBehavior::installWindowHandleFilter() {
     }
     if (windowHandle_) {
         windowHandle_->removeEventFilter(this);
+#ifdef Q_OS_LINUX
+        disconnect(windowHandle_, &QWindow::screenChanged, this, nullptr);
+        movePixelSize_ = {};
+#endif
     }
     windowHandle_ = handle;
     if (windowHandle_) {
         windowHandle_->installEventFilter(this);
+#ifdef Q_OS_LINUX
+        connect(windowHandle_, &QWindow::screenChanged, this, [this](QScreen *screen) {
+            if (!screen || movePixelSize_.isEmpty()) {
+                return;
+            }
+            // WSLg may configure a new size during a title-bar drag even at the same Qt scale.
+            QTimer::singleShot(0, this, [this, pixels = movePixelSize_, target = QPointer<QScreen>(screen)]() {
+                if (!target || !window_ || !windowHandle_ || windowHandle_->screen() != target ||
+                    !window_->isVisible() || window_->isMaximized() || window_->isFullScreen() || window_->isMinimized()) {
+                    return;
+                }
+                const QSize size = (pixels / windowHandle_->devicePixelRatio()).toSize()
+                    .expandedTo(window_->minimumSize()).boundedTo(window_->maximumSize());
+                if (window_->size() != size) {
+                    window_->resize(size);
+                }
+            });
+        });
+#endif
     }
 #endif
 }

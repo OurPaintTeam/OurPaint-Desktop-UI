@@ -111,6 +111,7 @@ namespace UI {
         QPointer<NotificationToast> notificationToast_;
         QPointer<QWindow> mainEditorRender_;
         QTimer editorRevealTimeout_;
+        bool hasShownEditor_{false};
         bool editorRevealPending_{false};
         bool editorPageTransitionPending_{false};
         bool editorWindowRevealPending_{false};

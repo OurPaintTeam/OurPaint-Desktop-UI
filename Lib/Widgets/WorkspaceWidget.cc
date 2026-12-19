@@ -60,6 +60,10 @@ void UI::WorkspaceWidget::setQWindowRender(QWindow *renderWindow) {
     renderHostWidget_->setQWindowRender(renderWindow);
 }
 
+void UI::WorkspaceWidget::setRenderVisible(const bool visible) {
+    renderHostWidget_->setRenderVisible(visible);
+}
+
 void UI::WorkspaceWidget::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
 

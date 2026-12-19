@@ -4,6 +4,12 @@
 #include "FramelessBehavior.h"
 #include "IWindowChrome.h"
 
+#ifdef Q_OS_LINUX
+#include <QPainter>
+#include <QPainterPath>
+#include <QRegion>
+#endif
+
 namespace {
 #ifdef OURPAINT_WASM
     constexpr Qt::WindowFlags WINDOW_FLAGS = Qt::Window | Qt::FramelessWindowHint |
@@ -21,6 +27,9 @@ namespace {
 }
 
 UI::FramelessWindow::FramelessWindow(QWidget *parent) : QMainWindow(parent, WINDOW_FLAGS) {
+#ifdef Q_OS_LINUX
+    setAttribute(Qt::WA_TranslucentBackground);
+#endif
     framelessBehavior_ = new FramelessBehavior(this, FramelessBehavior::ResizeMode::System,
                                                true, Metrics::WINDOW_RESIZE_BORDER, this);
     framelessBehavior_->setChromeProvider([this]() { return windowChrome(); });
@@ -31,7 +40,51 @@ UI::FramelessWindow::FramelessWindow(QWidget *parent) : QMainWindow(parent, WIND
 void UI::FramelessWindow::changeEvent(QEvent *event) {
     QMainWindow::changeEvent(event);
     framelessBehavior_->handleChangeEvent(event);
+#ifdef Q_OS_LINUX
+    if (event->type() == QEvent::WindowStateChange) {
+        updateWindowShape();
+    }
+#endif
 }
+
+#ifdef Q_OS_LINUX
+void UI::FramelessWindow::resizeEvent(QResizeEvent *event) {
+    QMainWindow::resizeEvent(event);
+    updateWindowShape();
+}
+
+void UI::FramelessWindow::updateWindowShape() {
+    QWidget *content = centralWidget();
+    if (!content) {
+        return;
+    }
+    if (isMaximized() || isFullScreen()) {
+        content->clearMask();
+        return;
+    }
+    // Keep opaque child widgets off the antialiased edge. A window mask only controls input on Wayland.
+    constexpr qint32 RADIUS = Metrics::WINDOW_CORNER_RADIUS;
+    constexpr qint32 INSET = Metrics::ONE_PIXEL;
+    QPainterPath inside;
+    inside.addRoundedRect(QRectF(rect()).adjusted(INSET, INSET, -INSET, -INSET), RADIUS, RADIUS);
+    QRegion clip(inside.toFillPolygon().toPolygon());
+    clip += rect().adjusted(RADIUS, 0, -RADIUS, 0);
+    clip += rect().adjusted(0, RADIUS, 0, -RADIUS);
+    content->setMask(clip);
+}
+
+void UI::FramelessWindow::paintEvent(QPaintEvent *event) {
+    QMainWindow::paintEvent(event);
+    if (isMaximized() || isFullScreen()) {
+        return;
+    }
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(palette().window());
+    painter.drawRoundedRect(QRectF(rect()), Metrics::WINDOW_CORNER_RADIUS, Metrics::WINDOW_CORNER_RADIUS);
+}
+#endif
 
 void UI::FramelessWindow::showEvent(QShowEvent *event) {
     QMainWindow::showEvent(event);

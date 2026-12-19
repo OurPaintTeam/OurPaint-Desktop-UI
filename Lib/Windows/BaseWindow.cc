@@ -5,11 +5,13 @@
 #include "../Localization/TranslationManager.h"
 #include "../Pages/BasePage.h"
 #include "Chrome/IWindowChrome.h"
+#include "WindowPlatform.h"
 
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QEasingCurve>
+#include <QGraphicsOpacityEffect>
 #include <QLayout>
 #include <QMimeData>
 #include <QPropertyAnimation>
@@ -84,7 +86,7 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
 }
 
 void UI::BaseWindow::present(const bool animateAppearance, std::function<void()> finished) {
-    const bool shouldAnimateAppearance = animateAppearance && !hasBeenPresented_;
+    const bool shouldAnimateAppearance = animateAppearance && !hasBeenPresented_ && !usesWayland();
     hasBeenPresented_ = true;
     if (shouldAnimateAppearance) {
         setWindowOpacity(0.0);
@@ -94,6 +96,13 @@ void UI::BaseWindow::present(const bool animateAppearance, std::function<void()>
         setWindowState(windowState() & ~Qt::WindowMinimized);
     }
     show();
+    if (usesWayland()) {
+        pageStack_->setFocus(Qt::ActiveWindowFocusReason);
+        if (finished) {
+            finished();
+        }
+        return;
+    }
     raise();
     activateWindow();
     if (shouldAnimateAppearance) {
@@ -117,6 +126,13 @@ void UI::BaseWindow::present(const bool animateAppearance, std::function<void()>
 
 void UI::BaseWindow::animateWindowOpacity(const qreal targetOpacity,
                                          std::function<void()> finished) {
+    if (usesWayland()) {
+        if (finished) {
+            // A close request must return before its completion callback calls close() again.
+            QTimer::singleShot(0, this, std::move(finished));
+        }
+        return;
+    }
     if (windowOpacityAnimation_) {
         QPropertyAnimation *previousAnimation = windowOpacityAnimation_.data();
         windowOpacityAnimation_.clear();
@@ -155,6 +171,35 @@ void UI::BaseWindow::addPage(BasePage *page) {
     }
 }
 
+void UI::BaseWindow::fadeInPage(BasePage *page, std::function<void()> finished) {
+    if (!page || pageStack_->indexOf(page) < 0) {
+        return;
+    }
+    finishPageTransition();
+    // Start the native renderer immediately. Only the surrounding widgets fade in.
+    auto *effect = new QGraphicsOpacityEffect(page);
+    assignObjectName(*effect, QStringLiteral("ui.window.pageOpacity"));
+    effect->setOpacity(0.0);
+    page->setGraphicsEffect(effect);
+    pageStack_->setCurrentWidget(page);
+    finishPageTransition();
+
+    auto *animation = new QPropertyAnimation(effect, "opacity", effect);
+    assignObjectName(*animation, QStringLiteral("ui.window.firstEditorFade"));
+    animation->setDuration(WINDOW_FADE_DURATION_MS);
+    animation->setStartValue(0.0);
+    animation->setEndValue(1.0);
+    animation->setEasingCurve(QEasingCurve::OutCubic);
+    connect(animation, &QPropertyAnimation::finished, page,
+            [page, finished = std::move(finished)]() {
+                page->setGraphicsEffect(nullptr);
+                if (finished) {
+                    finished();
+                }
+            }, Qt::QueuedConnection);
+    animation->start();
+}
+
 void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransition,
                                     std::function<void()> finished) {
     if (!page || pageStack_->indexOf(page) < 0) {
@@ -165,8 +210,21 @@ void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransi
         finishPageTransition();
     }
 
+    if (usesWayland()) {
+        pageStack_->setCurrentWidget(page);
+        finishPageTransition();
+        if (finished) {
+            finished();
+        }
+        return;
+    }
+
     const QSize currentWindowSize = size();
+#ifdef Q_OS_LINUX
+    const bool preserveWindowSize = false;
+#else
     const bool preserveWindowSize = isVisible() && !isMaximized() && !isFullScreen();
+#endif
     QWidget *currentPage = pageStack_->currentWidget();
     if (currentPage == page) {
         finishPageTransition();

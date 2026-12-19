@@ -17,6 +17,7 @@ namespace UI {
         QVBoxLayout *controlsLayout() const;
         QVBoxLayout *headerLayout() const;
         void setQWindowRender(QWindow *renderWindow);
+        void setRenderVisible(bool visible);
         void clearRender();
 
     protected:

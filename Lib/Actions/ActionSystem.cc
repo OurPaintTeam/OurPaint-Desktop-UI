@@ -23,6 +23,35 @@
 
 #include <utility>
 
+namespace {
+#ifdef Q_OS_LINUX
+    // An embedded QWindow can hold keyboard focus with no focused QWidget.
+    constexpr auto SHORTCUT_CONTEXT = Qt::WindowShortcut;
+
+    // WSLg can report Cyrillic key symbols without the Latin layout alternatives.
+    void addRussianShortcut(QList<QKeySequence>& shortcuts, const QKeySequence& sequence) {
+        if (sequence.count() != 1 || !sequence[0].keyboardModifiers().testFlag(Qt::ControlModifier)) {
+            return;
+        }
+        constexpr QStringView LATIN = u"QWERTYUIOPASDFGHJKLZXCVBNM";
+        constexpr QStringView RUSSIAN = u"\u0419\u0426\u0423\u041A\u0415\u041D\u0413\u0428\u0429\u0417"
+                                 u"\u0424\u042B\u0412\u0410\u041F\u0420\u041E\u041B\u0414"
+                                 u"\u042F\u0427\u0421\u041C\u0418\u0422\u042C";
+        const auto key = sequence[0].key();
+        if (key < Qt::Key_A || key > Qt::Key_Z) {
+            return;
+        }
+        const qsizetype index = LATIN.indexOf(QChar(static_cast<char16_t>(key)));
+        if (index >= 0 && index < RUSSIAN.size()) {
+            const auto mapped = static_cast<Qt::Key>(RUSSIAN[index].unicode());
+            shortcuts.append(QKeySequence(QKeyCombination(sequence[0].keyboardModifiers(), mapped)));
+        }
+    }
+#else
+    constexpr auto SHORTCUT_CONTEXT = Qt::WidgetWithChildrenShortcut;
+#endif
+}
+
 UI::ActionSystem::ActionSystem(QWidget *shortcutScope, QObject *parent,
                                const Scope scope)
     : QObject(parent), shortcutScope_(shortcutScope) {
@@ -166,6 +195,12 @@ void UI::ActionSystem::createActions(const Scope scope) {
             }
         }
         if (!shortcuts.isEmpty()) {
+#ifdef Q_OS_LINUX
+            const auto originalShortcuts = shortcuts;
+            for (const auto& shortcut : originalShortcuts) {
+                addRussianShortcut(shortcuts, shortcut);
+            }
+#endif
             action->setShortcuts(shortcuts);
         }
 #ifdef OURPAINT_WASM
@@ -175,7 +210,7 @@ void UI::ActionSystem::createActions(const Scope scope) {
         action->setShortcutContext(browserShortcut ? Qt::ApplicationShortcut
                                                      : Qt::WidgetWithChildrenShortcut);
 #else
-        action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+        action->setShortcutContext(SHORTCUT_CONTEXT);
 #endif
         shortcutScope_->addAction(action);
         if (snapToolForAction(id)) {
@@ -211,7 +246,7 @@ void UI::ActionSystem::createActions(const Scope scope) {
             assignObjectName(*action, name + QStringLiteral(".shortcut"));
             action->setProperty("uiActionName", name);
             action->setShortcut(shortcut);
-            action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+            action->setShortcutContext(SHORTCUT_CONTEXT);
             action->setAutoRepeat(false);
             shortcutScope_->addAction(action);
             sketchConstraintActions_.append(action);

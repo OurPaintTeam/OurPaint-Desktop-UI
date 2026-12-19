@@ -74,6 +74,7 @@ namespace UI {
 #ifndef OURPAINT_WASM
         void moveDetachedPlaceholder(int targetIndex);
         void removeDetachedPlaceholder();
+        void clearFloatingPreview();
         void dockDraggedTab();
         void detachDraggedTab();
         void moveFloatingPreview(const QPoint& globalPosition);

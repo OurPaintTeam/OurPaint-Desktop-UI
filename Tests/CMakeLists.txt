@@ -28,3 +28,8 @@ set_tests_properties(notification_screens PROPERTIES
 set_tests_properties(start_page_launch editor_document_tab PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND (DEFINED ENV{WAYLAND_DISPLAY} OR DEFINED ENV{DISPLAY}))
+    add_test(NAME linux_editor_window COMMAND ourpaint_ui_tests linuxEditorWindow)
+    add_test(NAME linux_overflow_panel COMMAND ourpaint_ui_tests linuxOverflowPanelCorners)
+endif()

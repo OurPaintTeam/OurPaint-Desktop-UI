@@ -3,15 +3,28 @@
 #include "../Appearance/AppTheme.h"
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
+#include "../Windows/WindowPlatform.h"
 
 #include <QLabel>
 #include <QPainter>
 #include <QPaintEvent>
 #include <QVBoxLayout>
 
+namespace UI {
+    namespace {
+        Qt::WindowFlags notificationWindowFlags() {
+            const Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus;
+            if (usesWayland() || QGuiApplication::platformName() == QStringLiteral("xcb")) {
+                return flags | Qt::ToolTip | Qt::WindowTransparentForInput;
+            }
+            return flags | Qt::Tool;
+        }
+    }
+}
+
 UI::NotificationToast::NotificationToast(const QString& message, const NotificationSeverity severity,
                                          QWidget *parent)
-    : QWidget(parent, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus),
+    : QWidget(parent, notificationWindowFlags()),
       messageLabel_(new QLabel(this)) {
     setWidgetName(*this, WidgetName::NotificationToast);
     setAttribute(Qt::WA_TranslucentBackground);
