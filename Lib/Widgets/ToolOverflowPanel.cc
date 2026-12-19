@@ -29,11 +29,7 @@ namespace {
 UI::ToolOverflowPanel::ToolOverflowPanel(const int buttonSize, QWidget *parent)
     : QWidget(parent, toolOverflowPanelFlags()),
       buttonSize_(qMax(Metrics::ONE_PIXEL, buttonSize)) {
-#ifdef Q_OS_LINUX
     setAttribute(Qt::WA_TranslucentBackground);
-#else
-    setAttribute(Qt::WA_TranslucentBackground, false);
-#endif
     setAttribute(Qt::WA_StyledBackground, false);
     setBackgroundRole(QPalette::Window);
     setFocusPolicy(Qt::NoFocus);
@@ -113,6 +109,9 @@ void UI::ToolOverflowPanel::updateSurfaceBackground() {
 void UI::ToolOverflowPanel::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
     QPainter painter(this);
+    painter.setCompositionMode(QPainter::CompositionMode_Clear);
+    painter.fillRect(rect(), Qt::transparent);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
     painter.setRenderHint(QPainter::Antialiasing);
     const QRectF panelRect = QRectF(rect()).adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL,
                                                                -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL);

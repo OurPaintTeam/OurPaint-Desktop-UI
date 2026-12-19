@@ -29,7 +29,13 @@ set_tests_properties(start_page_launch editor_document_tab PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND (DEFINED ENV{WAYLAND_DISPLAY} OR DEFINED ENV{DISPLAY}))
-    add_test(NAME linux_editor_window COMMAND ourpaint_ui_tests linuxEditorWindow)
-    add_test(NAME linux_overflow_panel COMMAND ourpaint_ui_tests linuxOverflowPanelCorners)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(NAME linux_window_corners COMMAND ourpaint_ui_tests linuxWindowCorners)
+    set_tests_properties(linux_window_corners PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.25"
+    )
+    if(DEFINED ENV{WAYLAND_DISPLAY} OR DEFINED ENV{DISPLAY})
+        add_test(NAME linux_editor_window COMMAND ourpaint_ui_tests linuxEditorWindow)
+        add_test(NAME linux_overflow_panel COMMAND ourpaint_ui_tests linuxOverflowPanelCorners)
+    endif()
 endif()

@@ -1067,21 +1067,13 @@ void UI::AppStyle::drawComplexControl(const ComplexControl control, const QStyle
                                                                            : colors.tabAddBackground;
         drawTopRoundedButtonPanel(*painter, tool->rect, background, Metrics::DOCUMENT_TAB_TOP_RADIUS);
     } else if (danger) {
-        const int radius = button && button->property("uiSquareButton").toBool()
-                               ? Metrics::ZERO_RADIUS
-                               : Metrics::BUTTON_RADIUS;
+        const bool windowButton = button->property("uiSquareButton").toBool();
+        const int radius = windowButton ? Metrics::ZERO_RADIUS : Metrics::BUTTON_RADIUS;
         const QColor& background = pressed ? colors.dangerPressed : colors.danger;
 #ifdef Q_OS_LINUX
-        const QWidget *owner = button->window();
-        if (button->property("uiSquareButton").toBool() && !owner->isMaximized() && !owner->isFullScreen()) {
-            // Extend the other three corners past the clip, rounding only the outer corner.
-            constexpr qint32 CORNER = Metrics::WINDOW_CORNER_RADIUS;
-            const QRect panel = tool->rect.adjusted(Metrics::ONE_PIXEL, Metrics::ONE_PIXEL,
-                                                    -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL);
-            painter->save();
-            painter->setClipRect(panel, Qt::IntersectClip);
-            drawButtonPanel(*painter, panel.adjusted(-CORNER, 0, 0, CORNER), background, CORNER, false);
-            painter->restore();
+        // The window trims the outer corner, including the hover and pressed backgrounds.
+        if (windowButton) {
+            painter->fillRect(tool->rect, background);
         } else
 #endif
         {

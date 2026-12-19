@@ -28,7 +28,7 @@ namespace UI {
 
     private:
 #ifdef Q_OS_LINUX
-        void updateWindowShape();
+        QWidget *cornerOverlay_{nullptr};
 #endif
         FramelessBehavior *framelessBehavior_{nullptr};
     };

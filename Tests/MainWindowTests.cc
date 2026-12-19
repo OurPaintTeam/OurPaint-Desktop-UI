@@ -2,7 +2,6 @@
 #include "../Lib/Appearance/AppTheme.h"
 #include "../Lib/Appearance/Metrics.h"
 #include "../Lib/Controls/ToolButton.h"
-#include "../Lib/Render/RenderFrameSource.h"
 #include "../Lib/Controls/WidgetName.h"
 #include "../Lib/Pages/EditorPage.h"
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
@@ -24,36 +23,18 @@
 #include <QRegularExpression>
 #include <QScreen>
 #include <QTest>
+#include <QTimer>
 #include <QWindow>
 
 namespace {
     constexpr UI::DocumentID TEST_DOCUMENT_ID = 1;
 #ifdef Q_OS_LINUX
     class TestRenderWindow final : public QOpenGLWindow {
-    public:
-        TestRenderWindow() {
-            connect(&frames_, &UI::RenderFrameSource::frameRequested, this, [this]() {
-                capture_ = true;
-                update();
-            });
-        }
-
-        UI::RenderFrameSource& frames() { return frames_; }
-
     protected:
         void paintGL() override {
             QPainter painter(this);
             painter.fillRect(QRect(QPoint(), size()), Qt::cyan);
-            painter.end();
-            if (capture_) {
-                capture_ = false;
-                emit frames_.frameReady(grabFramebuffer());
-            }
         }
-
-    private:
-        UI::RenderFrameSource frames_{*this};
-        bool capture_{false};
     };
 #endif
 }
@@ -66,6 +47,7 @@ private slots:
     void editorShowsDocumentTab();
     void notificationFollowsOwnerScreen();
 #ifdef Q_OS_LINUX
+    void linuxWindowCorners();
     void linuxEditorWindow();
     void linuxOverflowPanelCorners();
 #endif
@@ -163,6 +145,56 @@ void MainWindowTests::notificationFollowsOwnerScreen() {
 }
 
 #ifdef Q_OS_LINUX
+void MainWindowTests::linuxWindowCorners() {
+    UI::AppTheme::applyTo(*qApp);
+    UI::MainWindow window;
+    // Exercise dimensions that end between physical pixels at 125% scale.
+    window.resize(window.size() - QSize(1, 1));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *bar = window.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::TopBarStart));
+    QVERIFY(bar);
+    auto *close = bar->findChild<UI::ToolButton *>(UI::objectNameFor(UI::ButtonName::CloseWindow));
+    QVERIFY(close && close->isVisible());
+    close->setNativeHover(true);
+
+    const auto checkCorners = [&window](bool rounded, const QColor& background) {
+        const QImage frame = window.grab().toImage();
+        QVERIFY(!frame.isNull());
+        const QRect bounds = frame.rect();
+        for (const QPoint& corner : {bounds.topLeft(), bounds.topRight(), bounds.bottomLeft(), bounds.bottomRight()}) {
+            QCOMPARE(frame.pixelColor(corner).alpha(), rounded ? 0 : 255);
+        }
+        if (!rounded) {
+            QCOMPARE(frame.pixelColor(bounds.topRight()), background);
+            return;
+        }
+        const int radius = qRound(UI::Metrics::WINDOW_CORNER_RADIUS * frame.devicePixelRatio());
+        QCOMPARE(frame.pixelColor(bounds.right() - radius, 0), background);
+        bool smoothEdge = false;
+        for (int x = 0; x < radius; ++x) {
+            const int alpha = frame.pixelColor(bounds.right() - x, 0).alpha();
+            if (alpha > 0 && alpha < 255) {
+                smoothEdge = true;
+                break;
+            }
+        }
+        QVERIFY(smoothEdge);
+    };
+
+    const auto& colors = UI::AppTheme::currentPalette();
+    checkCorners(true, colors.danger);
+    close->setDown(true);
+    checkCorners(true, colors.dangerPressed);
+    close->setDown(false);
+    window.showMaximized();
+    checkCorners(false, colors.danger);
+    window.showFullScreen();
+    checkCorners(false, colors.danger);
+    window.showNormal();
+    checkCorners(true, colors.danger);
+}
+
 void MainWindowTests::linuxOverflowPanelCorners() {
     UI::AppTheme::applyTo(*qApp);
     UI::ToolOverflowPanel overflowPanel(UI::Metrics::THIRTY_TWO_PIXELS);
@@ -229,8 +261,7 @@ void MainWindowTests::linuxEditorWindow() {
     QTRY_VERIFY(presented.isValid() && window.isNotificationPresentationReady());
     QCOMPARE(window.size(), initial);
     QVERIFY(window.centralWidget());
-    QVERIFY(!window.centralWidget()->mask().contains(QPoint()));
-    QVERIFY(window.centralWidget()->mask().contains(window.rect().center()));
+    QVERIFY(window.centralWidget()->mask().isEmpty());
     const QImage frame = window.grab().toImage();
     QVERIFY(!frame.isNull());
     QCOMPARE(frame.pixelColor(QPoint()).alpha(), 0);
@@ -251,14 +282,14 @@ void MainWindowTests::linuxEditorWindow() {
     auto *close = editor->findChild<UI::ToolButton *>(UI::objectNameFor(UI::ButtonName::CloseWindow));
     QVERIFY(close);
     close->setNativeHover(true);
-    const QImage hovered = close->grab().toImage();
-    QVERIFY(!hovered.isNull());
-    const QColor danger = UI::AppTheme::currentPalette().danger;
-    const qint32 inset = qRound(UI::Metrics::TWO_PIXELS * hovered.devicePixelRatio());
-    QVERIFY(hovered.pixelColor(hovered.width() - inset, inset) != danger);
-    QCOMPARE(hovered.pixelColor(hovered.width() - radius, inset), danger);
+    const QImage hovered = window.grab().toImage();
+    QCOMPARE(hovered.size(), frame.size());
+    const int right = frame.rect().right();
+    QCOMPARE(hovered.pixelColor(right - radius, 0), UI::AppTheme::currentPalette().danger);
+    for (int x = right - radius; x <= right; ++x) {
+        QCOMPARE(hovered.pixelColor(x, 0).alpha(), frame.pixelColor(x, 0).alpha());
+    }
     close->setNativeHover(false);
-
 
     const QPoint center = window.rect().center();
     constexpr qint32 EDGE = UI::Metrics::ONE_PIXEL;
@@ -348,11 +379,7 @@ void MainWindowTests::linuxEditorWindow() {
         QCOMPARE(toast->windowHandle()->transientParent(), handle);
         QTRY_COMPARE(toast->geometry().bottomRight(), window.mapToGlobal(window.rect().bottomRight()) - margin);
     }
-    // Keep dragging until a frame arrives, even with slow software rendering.
     window.hideNotification();
-    auto *settle = window.findChild<QTimer *>(QStringLiteral("ui.workspace.resizeSettle"));
-    QVERIFY(settle);
-    QTRY_VERIFY(!settle->isActive());
     if (!wayland && QGuiApplication::screens().size() > 1) {
         const auto *home = window.screen();
         for (auto *screen : QGuiApplication::screens()) {
@@ -364,7 +391,8 @@ void MainWindowTests::linuxEditorWindow() {
         QTRY_COMPARE(window.screen(), home);
         QCOMPARE(window.size(), initial);
     }
-    QSignalSpy captures(&surface->frames(), &UI::RenderFrameSource::frameReady);
+    // Keep resizing until the live surface presents a frame at a different size.
+    presented = {};
     QTimer drag;
     constexpr qint32 DRAG_INTERVAL_MS = 16;
     bool growing = true;
@@ -373,19 +401,18 @@ void MainWindowTests::linuxEditorWindow() {
         growing = !growing;
     });
     drag.start(DRAG_INTERVAL_MS);
-    QTRY_VERIFY(container->isHidden());
+    QTRY_VERIFY(presented.isValid() && presented != initialSurface);
     drag.stop();
-    QCOMPARE(captures.size(), 1);
+    QVERIFY(container->isVisible() && surface->isExposed());
     QVERIFY(window.updatesEnabled());
-    auto *host = container->parentWidget();
-    QVERIFY(host);
-    const QImage previewFrame = host->grab().toImage();
-    QCOMPARE(previewFrame.pixelColor(previewFrame.rect().center()), QColor(Qt::cyan));
     presented = {};
     window.resize(initial);
     QTRY_VERIFY(container->isVisible() && surface->isExposed() &&
                 window.size() == initial && container->size() == initialSurface && presented == initialSurface);
     QCOMPARE(surface->size(), initialSurface);
+    const QImage rendered = surface->grabFramebuffer();
+    QVERIFY(!rendered.isNull());
+    QCOMPARE(rendered.pixelColor(rendered.rect().center()), QColor(Qt::cyan));
     window.clearMainEditorRender();
     QVERIFY(window.updatesEnabled());
 
