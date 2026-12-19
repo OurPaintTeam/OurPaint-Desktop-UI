@@ -18,7 +18,6 @@ UI::NotificationToast::NotificationToast(const QString& message, const Notificat
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setAttribute(Qt::WA_ShowWithoutActivating);
     setFocusPolicy(Qt::NoFocus);
-    setFixedWidth(Metrics::NOTIFICATION_WIDTH);
 
     messageLabel_->setTextFormat(Qt::PlainText);
     messageLabel_->setWordWrap(true);
@@ -26,6 +25,7 @@ UI::NotificationToast::NotificationToast(const QString& message, const Notificat
     messageLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
     auto *layout = new QVBoxLayout(this);
+    layout->setSizeConstraint(QLayout::SetNoConstraint);
     layout->setContentsMargins(Metrics::NOTIFICATION_HORIZONTAL_INSET,
                                Metrics::NOTIFICATION_VERTICAL_INSET,
                                Metrics::NOTIFICATION_HORIZONTAL_INSET,
@@ -43,10 +43,15 @@ void UI::NotificationToast::setMessage(const QString& message, const Notificatio
     messageLabel_->setForegroundRole(severity_ == NotificationSeverity::Error
                                          ? QPalette::HighlightedText
                                          : QPalette::WindowText);
-    adjustSize();
-    setFixedHeight(qBound(Metrics::NOTIFICATION_MINIMUM_HEIGHT, sizeHint().height(),
-                          Metrics::NOTIFICATION_MAXIMUM_HEIGHT));
+    updateGeometry();
     update();
+}
+
+QSize UI::NotificationToast::sizeHint() const {
+    const qint32 height = qBound(Metrics::NOTIFICATION_MINIMUM_HEIGHT,
+                                 heightForWidth(Metrics::NOTIFICATION_WIDTH),
+                                 Metrics::NOTIFICATION_MAXIMUM_HEIGHT);
+    return {Metrics::NOTIFICATION_WIDTH, height};
 }
 
 void UI::NotificationToast::paintEvent(QPaintEvent *event) {

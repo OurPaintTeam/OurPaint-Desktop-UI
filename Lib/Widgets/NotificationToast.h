@@ -15,6 +15,7 @@ namespace UI {
         explicit NotificationToast(const QString& message, NotificationSeverity severity,
                                    QWidget *parent = nullptr);
         void setMessage(const QString& message, NotificationSeverity severity);
+        QSize sizeHint() const override;
 
     protected:
         void paintEvent(QPaintEvent *event) override;

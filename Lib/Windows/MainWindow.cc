@@ -19,6 +19,8 @@
 #include <QStandardPaths>
 #include <QMoveEvent>
 #include <QResizeEvent>
+#include <QScreen>
+#include <QWindow>
 
 #ifdef OURPAINT_WASM
 #include <QUuid>
@@ -355,11 +357,14 @@ void UI::MainWindow::showNotification(const QString& message, const Notification
     }
     if (!notificationToast_) {
         notificationToast_ = new NotificationToast(message, severity, this);
+        if (auto *owner = windowHandle()) {
+            connect(owner, &QWindow::screenChanged, notificationToast_,
+                    [this]() { positionNotification(); }, Qt::QueuedConnection);
+        }
     } else {
         notificationToast_->setMessage(message, severity);
     }
     positionNotification();
-    notificationToast_->show();
     notificationToast_->raise();
 }
 
@@ -414,9 +419,27 @@ void UI::MainWindow::positionNotification() {
     if (!notificationToast_) {
         return;
     }
-    const QPoint localPosition(width() - notificationToast_->width() - Metrics::NOTIFICATION_CORNER_MARGIN,
-                               height() - notificationToast_->height() - Metrics::NOTIFICATION_CORNER_MARGIN);
-    notificationToast_->move(mapToGlobal(localPosition));
+    auto *display = screen();
+    if (!display || !display->availableGeometry().isValid()) {
+        return;
+    }
+
+    // Apply the new screen and the full geometry together before showing the tool window.
+    if (!notificationToast_->windowHandle() || notificationToast_->screen() != display) {
+        notificationToast_->hide();
+        notificationToast_->setScreen(display);
+    }
+    const QRect area = display->availableGeometry();
+    const QSize size = notificationToast_->sizeHint().boundedTo(area.size());
+    const QPoint corner(width() - size.width() - Metrics::NOTIFICATION_CORNER_MARGIN,
+                        height() - size.height() - Metrics::NOTIFICATION_CORNER_MARGIN);
+    const QPoint position = mapToGlobal(corner);
+    const qint32 x = qBound(area.x(), position.x(), area.x() + area.width() - size.width());
+    const qint32 y = qBound(area.y(), position.y(), area.y() + area.height() - size.height());
+    notificationToast_->setGeometry(QRect(QPoint(x, y), size));
+    if (notificationToast_->isHidden()) {
+        notificationToast_->show();
+    }
 }
 
 void UI::MainWindow::presentEditorPage() {
