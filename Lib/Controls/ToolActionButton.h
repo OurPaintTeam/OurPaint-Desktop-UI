@@ -49,16 +49,16 @@ namespace UI {
         QTimer *constraintToolTipShowTimer_{nullptr};
     };
 
-    class ConstraintOptionToolButton final : public QToolButton {
+    class SnapToolButton final : public QToolButton {
         Q_OBJECT
 
     public:
-        explicit ConstraintOptionToolButton(ConstraintOption option, QWidget *parent = nullptr);
-        ConstraintOption option() const;
+        explicit SnapToolButton(SnapTool option, QWidget *parent = nullptr);
+        SnapTool option() const;
         void setOptionEnabled(bool enabled);
 
     signals:
-        void optionToggled(UI::ConstraintOption option, bool enabled);
+        void optionToggled(UI::SnapTool option, bool enabled);
 
     protected:
         void enterEvent(QEnterEvent *event) override;
@@ -68,7 +68,7 @@ namespace UI {
     private:
         void updateOptionText();
         void showConstraintToolTip();
-        ConstraintOption option_;
+        SnapTool option_;
         ConstraintToolTipPanel *constraintToolTip_{nullptr};
         QTimer *constraintToolTipShowTimer_{nullptr};
     };

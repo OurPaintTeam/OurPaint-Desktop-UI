@@ -14,6 +14,7 @@
 #include <QContextMenuEvent>
 #include <QHBoxLayout>
 #include <QMouseEvent>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
@@ -24,6 +25,71 @@
 #include <utility>
 
 namespace {
+    class ActiveTabMarker final : public QWidget {
+    public:
+        enum class RoundedSide { Left, Right };
+
+        ActiveTabMarker(const RoundedSide roundedSide, QWidget *parent)
+            : QWidget(parent), roundedSide_(roundedSide) {
+            setAttribute(Qt::WA_TransparentForMouseEvents);
+        }
+
+        void setUsesActiveTabColor(const bool usesActiveTabColor) {
+            if (usesActiveTabColor_ == usesActiveTabColor) {
+                return;
+            }
+            usesActiveTabColor_ = usesActiveTabColor;
+            update();
+        }
+
+    protected:
+        void paintEvent(QPaintEvent *event) override {
+            QWidget::paintEvent(event);
+            const QRectF markerRect(rect());
+            const qreal radius = qMin(static_cast<qreal>(UI::Metrics::DOCUMENT_TAB_ACTIVE_MARKER_RADIUS),
+                                      qMin(markerRect.width(), markerRect.height() / 2.0));
+            QPainterPath path;
+            if (roundedSide_ == RoundedSide::Right) {
+                path.moveTo(markerRect.left(), markerRect.top());
+                path.lineTo(markerRect.right() - radius, markerRect.top());
+                path.quadTo(markerRect.right(), markerRect.top(),
+                            markerRect.right(), markerRect.top() + radius);
+                path.lineTo(markerRect.right(), markerRect.bottom() - radius);
+                path.quadTo(markerRect.right(), markerRect.bottom(),
+                            markerRect.right() - radius, markerRect.bottom());
+                path.lineTo(markerRect.left(), markerRect.bottom());
+            } else {
+                path.moveTo(markerRect.right(), markerRect.top());
+                path.lineTo(markerRect.left() + radius, markerRect.top());
+                path.quadTo(markerRect.left(), markerRect.top(),
+                            markerRect.left(), markerRect.top() + radius);
+                path.lineTo(markerRect.left(), markerRect.bottom() - radius);
+                path.quadTo(markerRect.left(), markerRect.bottom(),
+                            markerRect.left() + radius, markerRect.bottom());
+                path.lineTo(markerRect.right(), markerRect.bottom());
+            }
+            path.closeSubpath();
+            QPainter painter(this);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setPen(Qt::NoPen);
+            const auto& palette = UI::AppTheme::currentPalette();
+            const QColor markerColor = usesActiveTabColor_ ? palette.tabActiveBackground
+                                                           : palette.documentTabsBackground;
+            painter.setBrush(markerColor);
+            painter.drawPath(path);
+            const qreal outerEdgeX = roundedSide_ == RoundedSide::Right
+                                         ? markerRect.left()
+                                         : markerRect.right() - UI::Metrics::FOUR_PIXELS;
+            painter.fillRect(QRectF(outerEdgeX, markerRect.top(), UI::Metrics::FOUR_PIXELS,
+                                   markerRect.height()), markerColor);
+
+        }
+
+    private:
+        RoundedSide roundedSide_;
+        bool usesActiveTabColor_{false};
+    };
+
     class DocumentTabNameButton final : public QPushButton {
     public:
         using QPushButton::QPushButton;
@@ -149,6 +215,10 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo& document, QWidget *
                                CONTENT_INSET, Metrics::ZERO_INSET);
     layout->setSpacing(Metrics::ZERO_SPACING);
 
+    activeTabLeftMarker_ = new ActiveTabMarker(ActiveTabMarker::RoundedSide::Right, this);
+    activeTabLeftMarker_->hide();
+    layout->addWidget(activeTabLeftMarker_);
+
     nameStack_ = new QStackedWidget(this);
     nameStack_->setFrameShape(QFrame::NoFrame);
     nameStack_->setAutoFillBackground(false);
@@ -197,6 +267,9 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo& document, QWidget *
                                     Metrics::DOCUMENT_TAB_CLOSE_ICON_SIZE));
     closeButton_->setContextMenuPolicy(Qt::CustomContextMenu);
     layout->addWidget(closeButton_);
+    activeTabRightMarker_ = new ActiveTabMarker(ActiveTabMarker::RoundedSide::Left, this);
+    activeTabRightMarker_->hide();
+    layout->addWidget(activeTabRightMarker_);
     updateNameGeometry();
 
     connect(nameButton_, &QPushButton::clicked, this, [this]() {
@@ -235,7 +308,13 @@ void UI::DocumentTabWidget::beginRename() {
     const int editorWidth = qMax(Metrics::DOCUMENT_TAB_MINIMUM_RENAME_WIDTH, nameButton_->width());
     nameStack_->setFixedSize(editorWidth, tabHeight());
     renameEditor_->setFixedSize(editorWidth, tabHeight());
-    setFixedWidth(editorWidth + closeButton_->width() + Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET);
+    const int activeMarkerCount =
+        active_ ? (hasLeftTab_ ? Metrics::TWO_PIXELS : 1) : Metrics::ZERO_SIZE;
+    const int activeMarkersWidth =
+        Metrics::DOCUMENT_TAB_ACTIVE_MARKER_WIDTH * activeMarkerCount;
+    const int contentInset =
+        active_ ? Metrics::ZERO_SIZE : Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET;
+    setFixedWidth(editorWidth + closeButton_->width() + contentInset + activeMarkersWidth);
     renameEditor_->setText(document_.id == 0 ? QStringLiteral("Name") : document_.name);
     nameStack_->setCurrentWidget(renameEditor_);
     renameEditor_->setFocus(Qt::MouseFocusReason);
@@ -263,9 +342,34 @@ void UI::DocumentTabWidget::setActive(const bool active) {
         return;
     }
     active_ = active;
+    const int contentInset = active ? Metrics::ZERO_INSET : Metrics::DOCUMENT_TAB_CONTENT_INSET;
+    layout()->setContentsMargins(contentInset, Metrics::ZERO_INSET,
+                                contentInset, Metrics::ZERO_INSET);
     nameButton_->setChecked(active);
+    activeTabLeftMarker_->setVisible(active && hasLeftTab_);
+    activeTabRightMarker_->setVisible(active);
     setFixedHeight(tabHeight());
     updateNameGeometry();
+    update();
+}
+
+void UI::DocumentTabWidget::setHasLeftTab(const bool hasLeftTab) {
+    if (hasLeftTab_ == hasLeftTab) {
+        return;
+    }
+    hasLeftTab_ = hasLeftTab;
+    activeTabLeftMarker_->setVisible(active_ && hasLeftTab_);
+    updateNameGeometry();
+    update();
+}
+
+void UI::DocumentTabWidget::setDetachedPreviewAppearance(const bool detached) {
+    if (detachedPreview_ == detached) {
+        return;
+    }
+    detachedPreview_ = detached;
+    static_cast<ActiveTabMarker *>(activeTabLeftMarker_)->setUsesActiveTabColor(detached);
+    static_cast<ActiveTabMarker *>(activeTabRightMarker_)->setUsesActiveTabColor(detached);
     update();
 }
 
@@ -283,7 +387,17 @@ void UI::DocumentTabWidget::paintEvent(QPaintEvent *event) {
 
     QPainter painter(this);
     if (active_) {
-        painter.fillRect(rect(), AppTheme::currentPalette().tabActiveBackground);
+        const auto& palette = AppTheme::currentPalette();
+        painter.fillRect(rect(), palette.tabActiveBackground);
+        const QColor markerColor = detachedPreview_ ? palette.tabActiveBackground
+                                                     : palette.documentTabsBackground;
+        const int boundaryWidth = Metrics::FOUR_PIXELS;
+        if (hasLeftTab_) {
+            painter.fillRect(QRect(rect().left(), rect().top(), boundaryWidth, rect().height()),
+                             markerColor);
+        }
+        painter.fillRect(QRect(rect().right() - boundaryWidth + Metrics::ONE_PIXEL,
+                              rect().top(), boundaryWidth, rect().height()), markerColor);
         return;
     }
 
@@ -315,8 +429,16 @@ void UI::DocumentTabWidget::updateNameGeometry() {
     nameButton_->setAccessibleName(document_.name);
     nameButton_->setToolTip(document_.path.isEmpty() ? document_.name : document_.path);
     const int nameWidth = metrics.horizontalAdvance(text) + Metrics::DOCUMENT_TAB_TOTAL_NAME_PADDING;
+    const int markerWidth = Metrics::DOCUMENT_TAB_ACTIVE_MARKER_WIDTH;
+    activeTabLeftMarker_->setFixedSize(markerWidth, tabHeight());
+    activeTabRightMarker_->setFixedSize(markerWidth, tabHeight());
     nameButton_->setFixedSize(nameWidth, tabHeight());
     nameStack_->setFixedSize(nameWidth, tabHeight());
     renameEditor_->setFixedSize(nameWidth, tabHeight());
-    setFixedWidth(nameWidth + closeButton_->width() + Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET);
+    const int activeMarkerCount =
+        active_ ? (hasLeftTab_ ? Metrics::TWO_PIXELS : 1) : Metrics::ZERO_SIZE;
+    const int activeMarkersWidth = markerWidth * activeMarkerCount;
+    const int contentInset =
+        active_ ? Metrics::ZERO_SIZE : Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET;
+    setFixedWidth(nameWidth + closeButton_->width() + contentInset + activeMarkersWidth);
 }

@@ -105,7 +105,7 @@ void UI::ConstraintToolTipPanel::showFor(const ConstraintType constraint, QWidge
     raise();
 }
 
-void UI::ConstraintToolTipPanel::showFor(const ConstraintOption option, QWidget *anchor) {
+void UI::ConstraintToolTipPanel::showFor(const SnapTool option, QWidget *anchor) {
     if (!anchor) {
         return;
     }
@@ -194,9 +194,9 @@ void UI::ConstraintToolTipPanel::updatePaletteColors() {
 
 void UI::ConstraintToolTipPanel::updateContent() {
     nameLabel_->setText(option_ ? displayName(*option_) : displayName(constraint_));
-    descriptionLabel_->setText(option_ ? constraintOptionDescription(*option_)
+    descriptionLabel_->setText(option_ ? snapToolDescription(*option_)
                                        : constraintDescription(constraint_));
-    const QString shortcut = option_ ? constraintOptionShortcutLabel(*option_)
+    const QString shortcut = option_ ? snapToolShortcutLabel(*option_)
                                       : constraintShortcutLabel(constraint_);
     shortcutTitleLabel_->setVisible(!shortcut.isEmpty());
     shortcutValueLabel_->setVisible(!shortcut.isEmpty());

@@ -43,7 +43,7 @@ namespace UI {
 
         QPointer<QWidget> shortcutScope_;
         QHash<ActionId, QAction *> actions_;
-        QList<QAction *> constraintOptionActions_;
+        QList<QAction *> snapToolActions_;
         QList<QAction *> sketchConstraintActions_;
     };
 }

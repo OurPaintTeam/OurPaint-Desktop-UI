@@ -109,6 +109,7 @@ namespace UI {
         DocumentTabWidget *draggedTab_{nullptr};
         DocumentTabWidget *floatingPreview_{nullptr};
         QWidget *tabPlaceholder_{nullptr};
+        bool draggedTabStripHeightPinned_{false};
 #endif
         QPointer<DocumentConfirmationPanel> deleteConfirmationPanel_;
     };

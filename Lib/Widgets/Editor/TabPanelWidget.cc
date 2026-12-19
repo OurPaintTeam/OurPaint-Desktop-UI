@@ -507,6 +507,7 @@ void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
     stopReorderAnimation();
     const QHash<QWidget *, QRect> startingGeometries = captureTabStripGeometries();
     draggedTab_ = tab;
+    draggedTabStripHeightPinned_ = true;
     tab->hide();
     rebuildTabStripLayout();
 
@@ -522,7 +523,9 @@ void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
 
     floatingPreview_ = new DocumentTabWidget(tab->document(), this);
     setWidgetName(*floatingPreview_, WidgetName::FloatingDocumentTabPreview);
+    floatingPreview_->setHasLeftTab(tabs_.indexOf(tab) > 0);
     floatingPreview_->setActive(tab->isActive());
+    floatingPreview_->setDetachedPreviewAppearance(true);
     floatingPreview_->setAttribute(Qt::WA_ShowWithoutActivating);
     floatingPreview_->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
     floatingPreview_->setAttribute(Qt::WA_TranslucentBackground);
@@ -649,6 +652,8 @@ void UI::TabPanelWidget::dockDraggedTab() {
     draggedTab_->nameButton()->setDown(false);
     draggedTab_ = nullptr;
     rebuildTabStripLayout();
+    draggedTabStripHeightPinned_ = false;
+    tabViewport_->widget()->setMinimumHeight(Metrics::ZERO_SIZE);
     revealActiveTab();
 }
 
@@ -676,6 +681,8 @@ void UI::TabPanelWidget::detachDraggedTab() {
     }
     draggedTab_ = nullptr;
     removeTabWidget(tab);
+    draggedTabStripHeightPinned_ = false;
+    tabViewport_->widget()->setMinimumHeight(Metrics::ZERO_SIZE);
     emit documentTabDetached(documentId);
 }
 #endif
@@ -686,7 +693,9 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
         delete item;
     }
 
-    for (auto *tab : tabs_) {
+    for (int index = 0; index < tabs_.size(); ++index) {
+        auto *tab = tabs_.at(index);
+        tab->setHasLeftTab(index > 0);
 #ifndef OURPAINT_WASM
         if (tab == draggedTab_) {
             if (tabPlaceholder_) {
@@ -701,6 +710,11 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
     updateAddTabSpacing();
     tabsLayout_->invalidate();
     tabsLayout_->activate();
+#ifndef OURPAINT_WASM
+    if (draggedTabStripHeightPinned_) {
+        tabViewport_->widget()->setMinimumHeight(Metrics::DOCUMENT_TABS_HEIGHT);
+    }
+#endif
     contentLayout()->invalidate();
     contentLayout()->activate();
 }
@@ -844,6 +858,7 @@ void UI::TabPanelWidget::removeTabWidget(DocumentTabWidget *tab) {
             tabPlaceholder_ = nullptr;
         }
         draggedTab_ = nullptr;
+        draggedTabStripHeightPinned_ = false;
     }
 #endif
 

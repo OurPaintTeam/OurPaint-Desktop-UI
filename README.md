@@ -63,3 +63,7 @@ cmake --build build-wasm --target ourpaint_ui
 ```
 
 Emscripten sets the CMake variable `EMSCRIPTEN`. When it is set, the library selects its Web-specific sources and exports the C++ macro `OURPAINT_WASM` to targets linked against `OurPaint::UI`. Do not pass either as a manual substitute for the WebAssembly toolchain. This builds only a static library; the host application supplies its own executable entry point and browser page. Its public UI entry point is still `UI::UIManager`. For browser downloads, `showDownloadDialog()` and `documentDownloadConfirmed` handle confirmation; the host performs the download.
+
+## High-DPI notifications
+
+Notification toasts are top-level tool windows so they can appear above the embedded render window. Their dimensions and positions use Qt device-independent pixels; do not multiply widget geometry by `devicePixelRatio()`. When the main window moves between displays, the UI synchronizes the toast with the owner's screen and keeps it within that screen's available geometry after the move. See the [Qt High DPI documentation](https://doc.qt.io/qt-6/highdpi.html).

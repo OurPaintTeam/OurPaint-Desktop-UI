@@ -253,9 +253,9 @@ void UI::MainWindow::setActionActive(const ActionId actionId, const bool active)
     actions_->setActive(actionId, active);
 }
 
-void UI::MainWindow::setConstraintOptionActive(const ConstraintOption option,
+void UI::MainWindow::setSnapToolActive(const SnapTool option,
                                                    const bool active) {
-    editorPage_->setConstraintOptionActive(option, active);
+    editorPage_->setSnapToolActive(option, active);
 }
 
 void UI::MainWindow::setActionVisible(const ActionId actionId, const bool visible) {

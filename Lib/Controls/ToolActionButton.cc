@@ -184,8 +184,8 @@ void UI::ToolActionButton::changeEvent(QEvent *event) {
     }
 }
 
-UI::ConstraintOptionToolButton::ConstraintOptionToolButton(
-    const ConstraintOption option, QWidget *parent)
+UI::SnapToolButton::SnapToolButton(
+    const SnapTool option, QWidget *parent)
     : QToolButton(parent), option_(option) {
     initializeResources();
     setIconSize(QSize(Metrics::TOOL_ACTION_ICON_SIZE, Metrics::TOOL_ACTION_ICON_SIZE));
@@ -207,28 +207,28 @@ UI::ConstraintOptionToolButton::ConstraintOptionToolButton(
     });
 }
 
-UI::ConstraintOption UI::ConstraintOptionToolButton::option() const {
+UI::SnapTool UI::SnapToolButton::option() const {
     return option_;
 }
 
-void UI::ConstraintOptionToolButton::setOptionEnabled(const bool enabled) {
+void UI::SnapToolButton::setOptionEnabled(const bool enabled) {
     const QSignalBlocker blocker(this);
     setChecked(enabled);
     repaint();
 }
 
-void UI::ConstraintOptionToolButton::updateOptionText() {
+void UI::SnapToolButton::updateOptionText() {
     setAccessibleName(displayName(option_));
 }
 
-void UI::ConstraintOptionToolButton::enterEvent(QEnterEvent *event) {
+void UI::SnapToolButton::enterEvent(QEnterEvent *event) {
     QToolButton::enterEvent(event);
     if (!constraintToolTipShowTimer_) {
         constraintToolTipShowTimer_ = new QTimer(this);
         constraintToolTipShowTimer_->setSingleShot(true);
         constraintToolTipShowTimer_->setInterval(Metrics::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
         connect(constraintToolTipShowTimer_, &QTimer::timeout,
-                this, &ConstraintOptionToolButton::showConstraintToolTip);
+                this, &SnapToolButton::showConstraintToolTip);
     }
     if (constraintToolTip_) {
         constraintToolTip_->cancelHide();
@@ -236,7 +236,7 @@ void UI::ConstraintOptionToolButton::enterEvent(QEnterEvent *event) {
     constraintToolTipShowTimer_->start();
 }
 
-void UI::ConstraintOptionToolButton::leaveEvent(QEvent *event) {
+void UI::SnapToolButton::leaveEvent(QEvent *event) {
     if (constraintToolTipShowTimer_) {
         constraintToolTipShowTimer_->stop();
     }
@@ -246,7 +246,7 @@ void UI::ConstraintOptionToolButton::leaveEvent(QEvent *event) {
     QToolButton::leaveEvent(event);
 }
 
-void UI::ConstraintOptionToolButton::showConstraintToolTip() {
+void UI::SnapToolButton::showConstraintToolTip() {
     if (!underMouse()) {
         return;
     }
@@ -256,7 +256,7 @@ void UI::ConstraintOptionToolButton::showConstraintToolTip() {
     constraintToolTip_->showFor(option_, this);
 }
 
-void UI::ConstraintOptionToolButton::changeEvent(QEvent *event) {
+void UI::SnapToolButton::changeEvent(QEvent *event) {
     QToolButton::changeEvent(event);
     if (event->type() == QEvent::LanguageChange) {
         updateOptionText();

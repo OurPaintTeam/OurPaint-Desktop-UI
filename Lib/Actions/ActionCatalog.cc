@@ -8,34 +8,34 @@
 #include <iterator>
 
 namespace {
-    struct ConstraintOptionShortcutDefinition {
-        UI::ConstraintOption option;
+    struct SnapToolShortcutDefinition {
+        UI::SnapTool option;
         Qt::KeyboardModifier modifier;
         Qt::Key key;
     };
 
-    constexpr std::array CONSTRAINT_OPTION_SHORTCUTS{
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Coincident,
+    constexpr std::array SNAP_TOOL_SHORTCUTS{
+        SnapToolShortcutDefinition{UI::SnapTool::Coincident,
             Qt::NoModifier, Qt::Key_1},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Rays,
+        SnapToolShortcutDefinition{UI::SnapTool::Rays,
             Qt::NoModifier, Qt::Key_2},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Concentric,
+        SnapToolShortcutDefinition{UI::SnapTool::Concentric,
             Qt::NoModifier, Qt::Key_3},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Collinear,
+        SnapToolShortcutDefinition{UI::SnapTool::Collinear,
             Qt::NoModifier, Qt::Key_4},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Midpoint,
+        SnapToolShortcutDefinition{UI::SnapTool::Midpoint,
             Qt::NoModifier, Qt::Key_5},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Quadrants,
+        SnapToolShortcutDefinition{UI::SnapTool::Quadrants,
             Qt::NoModifier, Qt::Key_6},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Parallel,
+        SnapToolShortcutDefinition{UI::SnapTool::Parallel,
             Qt::NoModifier, Qt::Key_7},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Perpendicular,
+        SnapToolShortcutDefinition{UI::SnapTool::Perpendicular,
             Qt::NoModifier, Qt::Key_8},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Tangent,
+        SnapToolShortcutDefinition{UI::SnapTool::Tangent,
             Qt::NoModifier, Qt::Key_9},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Horizontal,
+        SnapToolShortcutDefinition{UI::SnapTool::Horizontal,
             Qt::NoModifier, Qt::Key_0},
-        ConstraintOptionShortcutDefinition{UI::ConstraintOption::Vertical,
+        SnapToolShortcutDefinition{UI::SnapTool::Vertical,
             Qt::ShiftModifier, Qt::Key_1}
     };
 
@@ -85,15 +85,15 @@ namespace {
         }
         return true;
     }());
-    static_assert(CONSTRAINT_OPTION_SHORTCUTS.size() == UI::CONSTRAINT_OPTIONS.size());
+    static_assert(SNAP_TOOL_SHORTCUTS.size() == UI::SNAP_TOOLS.size());
     static_assert([] {
-        for (std::size_t index = 0; index < CONSTRAINT_OPTION_SHORTCUTS.size(); ++index) {
-            if (CONSTRAINT_OPTION_SHORTCUTS[index].option != UI::CONSTRAINT_OPTIONS[index]) {
+        for (std::size_t index = 0; index < SNAP_TOOL_SHORTCUTS.size(); ++index) {
+            if (SNAP_TOOL_SHORTCUTS[index].option != UI::SNAP_TOOLS[index]) {
                 return false;
             }
-            for (std::size_t otherIndex = index + 1; otherIndex < CONSTRAINT_OPTION_SHORTCUTS.size(); ++otherIndex) {
-                if (CONSTRAINT_OPTION_SHORTCUTS[index].modifier == CONSTRAINT_OPTION_SHORTCUTS[otherIndex].modifier &&
-                    CONSTRAINT_OPTION_SHORTCUTS[index].key == CONSTRAINT_OPTION_SHORTCUTS[otherIndex].key) {
+            for (std::size_t otherIndex = index + 1; otherIndex < SNAP_TOOL_SHORTCUTS.size(); ++otherIndex) {
+                if (SNAP_TOOL_SHORTCUTS[index].modifier == SNAP_TOOL_SHORTCUTS[otherIndex].modifier &&
+                    SNAP_TOOL_SHORTCUTS[index].key == SNAP_TOOL_SHORTCUTS[otherIndex].key) {
                     return false;
                 }
             }
@@ -165,30 +165,30 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions() {
          std::nullopt, QKeySequence::UnknownKey, "Ctrl+Alt+D"},
         {ActionId::DownloadAllDocuments, "ui.action.document.downloadAll", TextId::FileDownloadAll,
          std::nullopt, QKeySequence::UnknownKey, "Ctrl+Alt+Shift+D"},
-        {ActionId::ToggleCoincidentConstraintOption, "ui.action.constraintOption.coincident",
+        {ActionId::ToggleCoincidentSnapTool, "ui.action.snapTool.coincident",
          TextId::SettingsCoincident, std::nullopt, QKeySequence::UnknownKey, "1"},
-        {ActionId::ToggleRaysConstraintOption, "ui.action.constraintOption.rays",
+        {ActionId::ToggleRaysSnapTool, "ui.action.snapTool.rays",
          TextId::SettingsRays, std::nullopt, QKeySequence::UnknownKey, "2"},
-        {ActionId::ToggleConcentricConstraintOption, "ui.action.constraintOption.concentric",
+        {ActionId::ToggleConcentricSnapTool, "ui.action.snapTool.concentric",
          TextId::SettingsConcentric, std::nullopt, QKeySequence::UnknownKey, "3"},
-        {ActionId::ToggleCollinearConstraintOption, "ui.action.constraintOption.collinear",
+        {ActionId::ToggleCollinearSnapTool, "ui.action.snapTool.collinear",
          TextId::SettingsCollinear, std::nullopt, QKeySequence::UnknownKey, "4"},
-        {ActionId::ToggleMidpointConstraintOption, "ui.action.constraintOption.midpoint",
+        {ActionId::ToggleMidpointSnapTool, "ui.action.snapTool.midpoint",
          TextId::SettingsMidpoint, std::nullopt, QKeySequence::UnknownKey, "5"},
-        {ActionId::ToggleQuadrantsConstraintOption, "ui.action.constraintOption.quadrants",
+        {ActionId::ToggleQuadrantsSnapTool, "ui.action.snapTool.quadrants",
          TextId::SettingsQuadrants, std::nullopt, QKeySequence::UnknownKey, "6"},
-        {ActionId::ToggleParallelConstraintOption, "ui.action.constraintOption.parallel",
+        {ActionId::ToggleParallelSnapTool, "ui.action.snapTool.parallel",
          TextId::SettingsParallel, std::nullopt, QKeySequence::UnknownKey, "7"},
-        {ActionId::TogglePerpendicularConstraintOption, "ui.action.constraintOption.perpendicular",
+        {ActionId::TogglePerpendicularSnapTool, "ui.action.snapTool.perpendicular",
          TextId::SettingsPerpendicular, std::nullopt, QKeySequence::UnknownKey, "8"},
-        {ActionId::ToggleTangentConstraintOption, "ui.action.constraintOption.tangent",
+        {ActionId::ToggleTangentSnapTool, "ui.action.snapTool.tangent",
          TextId::SettingsTangent, std::nullopt, QKeySequence::UnknownKey, "9"},
-        {ActionId::ToggleHorizontalConstraintOption, "ui.action.constraintOption.horizontal",
+        {ActionId::ToggleHorizontalSnapTool, "ui.action.snapTool.horizontal",
          TextId::SettingsHorizontal, std::nullopt, QKeySequence::UnknownKey, "0"},
-        {ActionId::ToggleVerticalConstraintOption, "ui.action.constraintOption.vertical",
+        {ActionId::ToggleVerticalSnapTool, "ui.action.snapTool.vertical",
          TextId::SettingsVertical, std::nullopt, QKeySequence::UnknownKey, "Shift+1"}
     };
-    static_assert(std::size(DEFINITIONS) == static_cast<std::size_t>(ActionId::ToggleVerticalConstraintOption) + 1);
+    static_assert(std::size(DEFINITIONS) == static_cast<std::size_t>(ActionId::ToggleVerticalSnapTool) + 1);
     static_assert([] {
         for (std::size_t index = 0; index < std::size(DEFINITIONS); ++index) {
             if (static_cast<std::size_t>(DEFINITIONS[index].id) != index) {
@@ -237,8 +237,8 @@ QKeySequence UI::constraintShortcut(const ConstraintType constraint) {
     return {};
 }
 
-QKeySequence UI::constraintOptionShortcut(const ConstraintOption option) {
-    for (const auto& definition : CONSTRAINT_OPTION_SHORTCUTS) {
+QKeySequence UI::snapToolShortcut(const SnapTool option) {
+    for (const auto& definition : SNAP_TOOL_SHORTCUTS) {
         if (definition.option == option) {
             return QKeySequence(QKeyCombination(definition.modifier, definition.key));
         }
@@ -246,31 +246,31 @@ QKeySequence UI::constraintOptionShortcut(const ConstraintOption option) {
     return {};
 }
 
-QString UI::constraintOptionShortcutLabel(const ConstraintOption option) {
-    QString label = constraintOptionShortcut(option).toString();
+QString UI::snapToolShortcutLabel(const SnapTool option) {
+    QString label = snapToolShortcut(option).toString();
     label.replace(QLatin1Char('+'), QStringLiteral(" + "));
     return label;
 }
 
-UI::ActionId UI::actionIdFor(const ConstraintOption option) {
+UI::ActionId UI::actionIdFor(const SnapTool option) {
     switch (option) {
-    case ConstraintOption::Coincident: return ActionId::ToggleCoincidentConstraintOption;
-    case ConstraintOption::Rays: return ActionId::ToggleRaysConstraintOption;
-    case ConstraintOption::Concentric: return ActionId::ToggleConcentricConstraintOption;
-    case ConstraintOption::Collinear: return ActionId::ToggleCollinearConstraintOption;
-    case ConstraintOption::Midpoint: return ActionId::ToggleMidpointConstraintOption;
-    case ConstraintOption::Quadrants: return ActionId::ToggleQuadrantsConstraintOption;
-    case ConstraintOption::Parallel: return ActionId::ToggleParallelConstraintOption;
-    case ConstraintOption::Perpendicular: return ActionId::TogglePerpendicularConstraintOption;
-    case ConstraintOption::Tangent: return ActionId::ToggleTangentConstraintOption;
-    case ConstraintOption::Horizontal: return ActionId::ToggleHorizontalConstraintOption;
-    case ConstraintOption::Vertical: return ActionId::ToggleVerticalConstraintOption;
+    case SnapTool::Coincident: return ActionId::ToggleCoincidentSnapTool;
+    case SnapTool::Rays: return ActionId::ToggleRaysSnapTool;
+    case SnapTool::Concentric: return ActionId::ToggleConcentricSnapTool;
+    case SnapTool::Collinear: return ActionId::ToggleCollinearSnapTool;
+    case SnapTool::Midpoint: return ActionId::ToggleMidpointSnapTool;
+    case SnapTool::Quadrants: return ActionId::ToggleQuadrantsSnapTool;
+    case SnapTool::Parallel: return ActionId::ToggleParallelSnapTool;
+    case SnapTool::Perpendicular: return ActionId::TogglePerpendicularSnapTool;
+    case SnapTool::Tangent: return ActionId::ToggleTangentSnapTool;
+    case SnapTool::Horizontal: return ActionId::ToggleHorizontalSnapTool;
+    case SnapTool::Vertical: return ActionId::ToggleVerticalSnapTool;
     }
     qFatal("Unknown constraint option");
 }
 
-std::optional<UI::ConstraintOption> UI::constraintOptionForAction(const ActionId id) {
-    for (const ConstraintOption option : CONSTRAINT_OPTIONS) {
+std::optional<UI::SnapTool> UI::snapToolForAction(const ActionId id) {
+    for (const SnapTool option : SNAP_TOOLS) {
         if (actionIdFor(option) == id) {
             return option;
         }

@@ -55,7 +55,7 @@ void UI::ActionSystem::setVisible(const ActionId id, const bool visible) {
 }
 
 void UI::ActionSystem::setConstraintShortcutsEnabled(const bool enabled) {
-    for (QAction *action : std::as_const(constraintOptionActions_)) {
+    for (QAction *action : std::as_const(snapToolActions_)) {
         action->setEnabled(enabled);
     }
 }
@@ -106,7 +106,7 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
     if (request.id == ActionId::ActivateSketchAction && (!tool || !isValidSketchAction(*tool))) {
         return;
     }
-    if (constraintOptionForAction(request.id) && !std::holds_alternative<bool>(request.payload)) {
+    if (snapToolForAction(request.id) && !std::holds_alternative<bool>(request.payload)) {
         return;
     }
     const auto& definition = actionDefinition(request.id);
@@ -125,7 +125,7 @@ void UI::ActionSystem::createActions(const Scope scope) {
     for (const auto& definition : actionDefinitions()) {
         const auto id = definition.id;
 #ifndef OURPAINT_WASM
-        if (scope == Scope::LightEditor && constraintOptionForAction(id)) {
+        if (scope == Scope::LightEditor && snapToolForAction(id)) {
             continue;
         }
 #endif
@@ -178,10 +178,10 @@ void UI::ActionSystem::createActions(const Scope scope) {
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
 #endif
         shortcutScope_->addAction(action);
-        if (constraintOptionForAction(id)) {
+        if (snapToolForAction(id)) {
             action->setCheckable(true);
             action->setAutoRepeat(false);
-            constraintOptionActions_.append(action);
+            snapToolActions_.append(action);
             connect(action, &QAction::triggered, this, [this, id, action](const bool enabled) {
                 QWidget *focusWidget = QApplication::focusWidget();
                 if (QApplication::activePopupWidget() || qobject_cast<QLineEdit *>(focusWidget) ||

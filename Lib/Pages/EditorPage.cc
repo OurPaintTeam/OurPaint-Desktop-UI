@@ -89,8 +89,8 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
     connect(toolsWidget_, &ToolsWidget::toolActivated, this, [this](const SketchAction& action) {
         actionSystem_->dispatch({ActionId::ActivateSketchAction, action});
     });
-    connect(toolsWidget_, &ToolsWidget::constraintOptionToggled, this,
-            [this](const ConstraintOption option, const bool enabled) {
+    connect(toolsWidget_, &ToolsWidget::snapToolToggled, this,
+            [this](const SnapTool option, const bool enabled) {
                 const ActionId action = actionIdFor(option);
                 actionSystem_->setActive(action, enabled);
                 actionSystem_->dispatch({action, enabled});
@@ -104,8 +104,8 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget *parent)
                 updateShortcutContext();
             });
 
-    for (const ConstraintOption option : CONSTRAINT_OPTIONS) {
-        setConstraintOptionActive(option, true);
+    for (const SnapTool option : SNAP_TOOLS) {
+        setSnapToolActive(option, true);
     }
 }
 
@@ -338,7 +338,7 @@ void UI::EditorPage::setSettings(const SettingsData& settings) {
     }
     snapEnabled_ = settings.snapEnabled();
     if (toolsWidget_) {
-        toolsWidget_->setConstraintOptionsEnabled(snapEnabled_);
+        toolsWidget_->setSnapToolsEnabled(snapEnabled_);
     }
     updateShortcutContext();
 }
@@ -353,10 +353,10 @@ void UI::EditorPage::updateShortcutContext() {
     actionSystem_->setConstraintShortcutsEnabled(editorVisible && snapEnabled_ && snapPanelActive);
 }
 
-void UI::EditorPage::setConstraintOptionActive(const ConstraintOption option,
+void UI::EditorPage::setSnapToolActive(const SnapTool option,
                                                 const bool active) {
     actionSystem_->setActive(actionIdFor(option), active);
     if (toolsWidget_) {
-        toolsWidget_->setConstraintOptionActive(option, active);
+        toolsWidget_->setSnapToolActive(option, active);
     }
 }

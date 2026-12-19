@@ -8,7 +8,7 @@
 #include <QVector>
 
 namespace UI {
-    class ConstraintOptionToolButton;
+    class SnapToolButton;
 }
 
 class QButtonGroup;
@@ -29,20 +29,20 @@ namespace UI {
         void setSketchActionsVisible(const QVector<SketchAction>& actions, bool visible);
         void setSketchActionsActive(const QVector<SketchAction>& actions, bool active);
         void setStackPage(ToolStackPage page);
-        void setConstraintOptionActive(ConstraintOption option, bool active);
-        void setConstraintOptionsEnabled(bool enabled);
+        void setSnapToolActive(SnapTool option, bool active);
+        void setSnapToolsEnabled(bool enabled);
         ToolStackPage stackPage() const;
 
     signals:
         void stackPageChanged(ToolStackPage page);
         void toolActivated(SketchAction action);
-        void constraintOptionToggled(UI::ConstraintOption option, bool enabled);
+        void snapToolToggled(UI::SnapTool option, bool enabled);
 
     private:
         QButtonGroup *buttonGroup_{nullptr};
         QStackedWidget *pageStack_{nullptr};
         ResponsiveToolStrip *sketchingToolStrip_{nullptr};
-        QVector<ConstraintOptionToolButton *> constraintOptionButtons_;
+        QVector<SnapToolButton *> snapToolButtons_;
     };
 }
 

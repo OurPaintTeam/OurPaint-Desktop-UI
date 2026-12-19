@@ -45,17 +45,17 @@ namespace UI {
         OpenRecentFilesMenu,
         DownloadDocument,
         DownloadAllDocuments,
-        ToggleCoincidentConstraintOption,
-        ToggleRaysConstraintOption,
-        ToggleConcentricConstraintOption,
-        ToggleCollinearConstraintOption,
-        ToggleMidpointConstraintOption,
-        ToggleQuadrantsConstraintOption,
-        ToggleParallelConstraintOption,
-        TogglePerpendicularConstraintOption,
-        ToggleTangentConstraintOption,
-        ToggleHorizontalConstraintOption,
-        ToggleVerticalConstraintOption
+        ToggleCoincidentSnapTool,
+        ToggleRaysSnapTool,
+        ToggleConcentricSnapTool,
+        ToggleCollinearSnapTool,
+        ToggleMidpointSnapTool,
+        ToggleQuadrantsSnapTool,
+        ToggleParallelSnapTool,
+        TogglePerpendicularSnapTool,
+        ToggleTangentSnapTool,
+        ToggleHorizontalSnapTool,
+        ToggleVerticalSnapTool
     };
 
     struct DocumentRenamePayload {

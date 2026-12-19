@@ -112,16 +112,17 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
     documentScrollArea_ = new QScrollArea(documentStack_);
     setWidgetName(*documentScrollArea_, WidgetName::DocumentListScrollArea);
     documentScrollArea_->setProperty("uiDocumentListScrollArea", true);
-    documentScrollArea_->setFrameShape(QFrame::NoFrame);
-    documentScrollArea_->setLineWidth(Metrics::ZERO_SIZE);
+    documentScrollArea_->setProperty("uiStartPageDocumentListScrollArea", true);
+    documentScrollArea_->setFrameShape(QFrame::Box);
+    documentScrollArea_->setLineWidth(Metrics::ONE_PIXEL);
     documentScrollArea_->setMidLineWidth(Metrics::ZERO_SIZE);
     documentScrollArea_->setWidgetResizable(true);
     documentScrollArea_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     documentScrollArea_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    documentScrollArea_->setBackgroundRole(QPalette::Window);
+    documentScrollArea_->setBackgroundRole(QPalette::Base);
     documentScrollArea_->setAutoFillBackground(true);
     setWidgetName(*documentScrollArea_->viewport(), WidgetName::DocumentListViewport);
-    documentScrollArea_->viewport()->setBackgroundRole(QPalette::Window);
+    documentScrollArea_->viewport()->setBackgroundRole(QPalette::Base);
     documentScrollArea_->viewport()->setAutoFillBackground(true);
     auto *scrollBar = documentScrollArea_->verticalScrollBar();
     setWidgetName(*scrollBar, WidgetName::DocumentListScrollBar);
@@ -130,7 +131,7 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
     scrollBar->update();
 
     auto *documentList = new QWidget(documentScrollArea_);
-    documentList->setBackgroundRole(QPalette::Window);
+    documentList->setBackgroundRole(QPalette::Base);
     documentsLayout_ = new QVBoxLayout(documentList);
     documentsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
                                          Metrics::ZERO_INSET, Metrics::ZERO_INSET);

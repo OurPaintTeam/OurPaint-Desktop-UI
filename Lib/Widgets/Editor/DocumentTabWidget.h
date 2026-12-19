@@ -28,6 +28,8 @@ namespace UI {
         void setDocumentName(const QString& name);
         void setDocumentInfo(const DocumentInfo& document);
         void setActive(bool active);
+        void setHasLeftTab(bool hasLeftTab);
+        void setDetachedPreviewAppearance(bool detached);
         bool isActive() const;
 
     signals:
@@ -46,11 +48,15 @@ namespace UI {
         int tabHeight() const;
 
         DocumentInfo document_;
+        QWidget *activeTabLeftMarker_{nullptr};
+        QWidget *activeTabRightMarker_{nullptr};
         QStackedWidget *nameStack_{nullptr};
         QPushButton *nameButton_{nullptr};
         RenameTabLineEdit *renameEditor_{nullptr};
         QToolButton *closeButton_{nullptr};
         bool active_{false};
+        bool hasLeftTab_{false};
+        bool detachedPreview_{false};
     };
 }
 

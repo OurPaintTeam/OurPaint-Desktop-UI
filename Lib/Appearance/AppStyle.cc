@@ -579,6 +579,16 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
         return;
     }
     const auto& colors = *currentPalette_;
+    if (widget && widget->property("uiStartPageDocumentListScrollArea").toBool() &&
+        element == PE_Frame) {
+        painter->save();
+        painter->setPen(QPen(QColor(Qt::red), Metrics::ONE_PIXEL));
+        painter->setBrush(Qt::NoBrush);
+        painter->drawRect(QRectF(option->rect).adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL,
+                                                          -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL));
+        painter->restore();
+        return;
+    }
     const bool panelActionButton = isFramelessPanelActionButton(widget);
     const bool fileAssociationCheckBox =
         widget && widget->property("uiFileAssociationCheckBox").toBool();
@@ -636,14 +646,6 @@ void UI::AppStyle::drawPrimitive(const PrimitiveElement element, const QStyleOpt
                                                                -Metrics::HALF_PIXEL,
                                                                -Metrics::HALF_PIXEL),
                                  Metrics::BUTTON_RADIUS, Metrics::BUTTON_RADIUS);
-        painter->restore();
-        return;
-    }
-    if (widget && widget->property("uiSettingsSeparator").toBool() && element == PE_Frame) {
-        painter->save();
-        painter->setPen(QPen(colors.panelSeparator, Metrics::SETTINGS_SEPARATOR_WIDTH));
-        painter->drawLine(option->rect.center().x(), option->rect.top(),
-                          option->rect.center().x(), option->rect.bottom());
         painter->restore();
         return;
     }
@@ -968,6 +970,8 @@ void UI::AppStyle::drawComplexControl(const ComplexControl control, const QStyle
                                                         -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL),
                                  Metrics::DOCUMENT_LIST_SCROLLBAR_RADIUS,
                                  Metrics::DOCUMENT_LIST_SCROLLBAR_RADIUS);
+        painter->setPen(colors.panelSeparator);
+        painter->setPen(colors.panelSeparator);
         painter->setBrush(widget->property("uiConsoleScrollBar").toBool()
                               ? colors.secondaryText
                               : DOCUMENT_SCROLLBAR_THUMB_COLOR);

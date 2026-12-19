@@ -9,7 +9,7 @@
 
 namespace {
     using UI::ConstraintType;
-    using UI::ConstraintOption;
+    using UI::SnapTool;
     using UI::SettingsField;
     using UI::PrimitiveType;
     using UI::SketchToolType;
@@ -93,34 +93,34 @@ namespace {
             ":/OurPaint/Videos/Constraints/Vertical.gif", QT_TRANSLATE_NOOP("UI", "Align selected points or segments vertically.")}
     };
 
-    struct ConstraintOptionDefinition {
-        ConstraintOption type;
+    struct SnapToolDefinition {
+        SnapTool type;
         const char *key;
         const char *displayName;
     };
 
-    constexpr std::array CONSTRAINT_OPTION_DEFINITIONS{
-        ConstraintOptionDefinition{ConstraintOption::Coincident,
+    constexpr std::array SNAP_TOOL_DEFINITIONS{
+        SnapToolDefinition{SnapTool::Coincident,
             "Coincident", QT_TRANSLATE_NOOP("UI", "Coincident")},
-        ConstraintOptionDefinition{ConstraintOption::Rays,
+        SnapToolDefinition{SnapTool::Rays,
             "Rays", QT_TRANSLATE_NOOP("UI", "Rays")},
-        ConstraintOptionDefinition{ConstraintOption::Concentric,
+        SnapToolDefinition{SnapTool::Concentric,
             "Concentric", QT_TRANSLATE_NOOP("UI", "Concentric")},
-        ConstraintOptionDefinition{ConstraintOption::Collinear,
+        SnapToolDefinition{SnapTool::Collinear,
             "Collinear", QT_TRANSLATE_NOOP("UI", "Collinear")},
-        ConstraintOptionDefinition{ConstraintOption::Midpoint,
+        SnapToolDefinition{SnapTool::Midpoint,
             "Midpoint", QT_TRANSLATE_NOOP("UI", "Midpoint")},
-        ConstraintOptionDefinition{ConstraintOption::Quadrants,
+        SnapToolDefinition{SnapTool::Quadrants,
             "Quadrants", QT_TRANSLATE_NOOP("UI", "Quadrants")},
-        ConstraintOptionDefinition{ConstraintOption::Parallel,
+        SnapToolDefinition{SnapTool::Parallel,
             "Parallel", QT_TRANSLATE_NOOP("UI", "Parallel")},
-        ConstraintOptionDefinition{ConstraintOption::Perpendicular,
+        SnapToolDefinition{SnapTool::Perpendicular,
             "Perpendicular", QT_TRANSLATE_NOOP("UI", "Perpendicular")},
-        ConstraintOptionDefinition{ConstraintOption::Tangent,
+        SnapToolDefinition{SnapTool::Tangent,
             "Tangent", QT_TRANSLATE_NOOP("UI", "Tangent")},
-        ConstraintOptionDefinition{ConstraintOption::Horizontal,
+        SnapToolDefinition{SnapTool::Horizontal,
             "Horizontal", QT_TRANSLATE_NOOP("UI", "Horizontal")},
-        ConstraintOptionDefinition{ConstraintOption::Vertical,
+        SnapToolDefinition{SnapTool::Vertical,
             "Vertical", QT_TRANSLATE_NOOP("UI", "Vertical")}
     };
 
@@ -169,27 +169,27 @@ QString UI::videoResourcePath(const ConstraintType type) {
     return QString::fromLatin1(definitionFor(type, CONSTRAINTS).videoResourcePath);
 }
 
-QString UI::iconResourcePath(const ConstraintOption type) {
+QString UI::iconResourcePath(const SnapTool type) {
     return QStringLiteral(":/OurPaint/Icons/Snap/%1.svg")
-        .arg(QString::fromLatin1(definitionFor(type, CONSTRAINT_OPTION_DEFINITIONS).key));
+        .arg(QString::fromLatin1(definitionFor(type, SNAP_TOOL_DEFINITIONS).key));
 }
 
-QString UI::videoResourcePath(const ConstraintOption type) {
+QString UI::videoResourcePath(const SnapTool type) {
     return QStringLiteral(":/OurPaint/Videos/Snap/%1.gif")
-        .arg(QString::fromLatin1(definitionFor(type, CONSTRAINT_OPTION_DEFINITIONS).key));
+        .arg(QString::fromLatin1(definitionFor(type, SNAP_TOOL_DEFINITIONS).key));
 }
 
-QString UI::displayName(const ConstraintOption type) {
-    return QCoreApplication::translate("UI", definitionFor(type, CONSTRAINT_OPTION_DEFINITIONS).displayName);
+QString UI::displayName(const SnapTool type) {
+    return QCoreApplication::translate("UI", definitionFor(type, SNAP_TOOL_DEFINITIONS).displayName);
 }
 
-QString UI::constraintOptionDescription(const ConstraintOption) {
+QString UI::snapToolDescription(const SnapTool) {
     return QCoreApplication::translate("UI", "Toggle whether this automatic constraint is available.");
 }
 
-QString UI::objectNameFor(const ConstraintOption type) {
-    return QStringLiteral("ui.tool.constraintOption.%1")
-        .arg(QString::fromLatin1(definitionFor(type, CONSTRAINT_OPTION_DEFINITIONS).key).toLower());
+QString UI::objectNameFor(const SnapTool type) {
+    return QStringLiteral("ui.tool.snapTool.%1")
+        .arg(QString::fromLatin1(definitionFor(type, SNAP_TOOL_DEFINITIONS).key).toLower());
 }
 
 QString UI::iconResourcePath(const SketchToolType type) {

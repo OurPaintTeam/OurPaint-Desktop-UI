@@ -120,20 +120,20 @@ UI::ToolsWidget::ToolsWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole:
     setWidgetName(*appearancePage, WidgetName::AppearanceToolsPage);
     pageStack_->addWidget(appearancePage);
 
-    auto *constraintOptionsPage = new ThemePanelWidget(ThemeColorRole::ToolsBackground, pageStack_);
-    setWidgetName(*constraintOptionsPage, WidgetName::ConstraintOptionsToolsPage);
-    auto *constraintOptionsStrip = new ResponsiveToolStrip(Metrics::TOOLS_BAR_HEIGHT,
+    auto *snapToolsPage = new ThemePanelWidget(ThemeColorRole::ToolsBackground, pageStack_);
+    setWidgetName(*snapToolsPage, WidgetName::SnapToolsPage);
+    auto *snapToolsStrip = new ResponsiveToolStrip(Metrics::TOOLS_BAR_HEIGHT,
                                                             Metrics::TOOL_ACTION_BUTTON_SIZE,
-                                                            constraintOptionsPage);
-    constraintOptionsPage->contentLayout()->addWidget(constraintOptionsStrip);
-    for (const ConstraintOption option : CONSTRAINT_OPTIONS) {
-        auto *button = new ConstraintOptionToolButton(option, constraintOptionsStrip);
-        constraintOptionButtons_.append(button);
-        constraintOptionsStrip->addItem(button);
-        connect(button, &ConstraintOptionToolButton::optionToggled,
-                this, &ToolsWidget::constraintOptionToggled);
+                                                            snapToolsPage);
+    snapToolsPage->contentLayout()->addWidget(snapToolsStrip);
+    for (const SnapTool option : SNAP_TOOLS) {
+        auto *button = new SnapToolButton(option, snapToolsStrip);
+        snapToolButtons_.append(button);
+        snapToolsStrip->addItem(button);
+        connect(button, &SnapToolButton::optionToggled,
+                this, &ToolsWidget::snapToolToggled);
     }
-    pageStack_->addWidget(constraintOptionsPage);
+    pageStack_->addWidget(snapToolsPage);
     contentLayout()->addWidget(pageStack_);
 }
 
@@ -276,9 +276,9 @@ void UI::ToolsWidget::setSketchActionsActive(const QVector<SketchAction>& action
     setToolButtonsHighlighted(actions, active);
 }
 
-void UI::ToolsWidget::setConstraintOptionActive(const ConstraintOption option,
+void UI::ToolsWidget::setSnapToolActive(const SnapTool option,
                                                  const bool active) {
-    for (ConstraintOptionToolButton *button : constraintOptionButtons_) {
+    for (SnapToolButton *button : snapToolButtons_) {
         if (button->option() == option) {
             button->setOptionEnabled(active);
             return;
@@ -286,8 +286,8 @@ void UI::ToolsWidget::setConstraintOptionActive(const ConstraintOption option,
     }
 }
 
-void UI::ToolsWidget::setConstraintOptionsEnabled(const bool enabled) {
-    for (ConstraintOptionToolButton *button : constraintOptionButtons_) {
+void UI::ToolsWidget::setSnapToolsEnabled(const bool enabled) {
+    for (SnapToolButton *button : snapToolButtons_) {
         button->setEnabled(enabled);
     }
 }

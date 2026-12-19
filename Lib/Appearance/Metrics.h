@@ -86,6 +86,9 @@ namespace UI::Metrics {
     inline constexpr int DOCUMENT_TABS_HEIGHT = TITLE_BAR_HEIGHT;
     inline constexpr int DOCUMENT_TAB_INACTIVE_HEIGHT = DOCUMENT_TABS_HEIGHT - FIVE_PIXELS;
     inline constexpr int DOCUMENT_TAB_TOP_RADIUS = TEN_PIXELS;
+    inline constexpr int DOCUMENT_TAB_ACTIVE_MARKER_WIDTH = TEN_PIXELS;
+    inline constexpr int DOCUMENT_TAB_ACTIVE_MARKER_RADIUS = TEN_PIXELS;
+
     inline constexpr int DOCUMENT_TABS_COLLAPSE_ANIMATION_MS = 190;
     inline constexpr int DOCUMENT_TABS_EXPAND_ANIMATION_MS = 220;
     inline constexpr int DOCUMENT_TABS_RIGHT_INSET = THREE_PIXELS;
@@ -218,7 +221,6 @@ namespace UI::Metrics {
     inline constexpr int SETTINGS_PANEL_WIDTH = 640;
     inline constexpr int SETTINGS_PANEL_HEIGHT = 450;
     inline constexpr int SETTINGS_CATEGORY_MINIMUM_WIDTH = 120;
-    inline constexpr int SETTINGS_SEPARATOR_WIDTH = TWO_PIXELS;
     inline constexpr int SETTINGS_CATEGORY_BUTTON_MINIMUM_HEIGHT = THIRTY_PIXELS;
     inline constexpr int SETTINGS_PATH_BUTTON_SIZE = SAVE_DIALOG_PATH_BUTTON_SIZE;
     inline constexpr int SETTINGS_PATH_ICON_SIZE = DOCUMENT_LOADER_BUTTON_ICON_SIZE;

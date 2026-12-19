@@ -49,16 +49,16 @@ namespace UI {
         Vertical
     };
 
-    enum class ConstraintOption {
+    enum class SnapTool {
         Coincident, Rays, Concentric, Collinear, Midpoint, Quadrants,
         Parallel, Perpendicular, Tangent, Horizontal, Vertical
     };
 
-    inline constexpr std::array CONSTRAINT_OPTIONS{
-        ConstraintOption::Coincident, ConstraintOption::Rays, ConstraintOption::Concentric,
-        ConstraintOption::Collinear, ConstraintOption::Midpoint, ConstraintOption::Quadrants,
-        ConstraintOption::Parallel, ConstraintOption::Perpendicular, ConstraintOption::Tangent,
-        ConstraintOption::Horizontal, ConstraintOption::Vertical
+    inline constexpr std::array SNAP_TOOLS{
+        SnapTool::Coincident, SnapTool::Rays, SnapTool::Concentric,
+        SnapTool::Collinear, SnapTool::Midpoint, SnapTool::Quadrants,
+        SnapTool::Parallel, SnapTool::Perpendicular, SnapTool::Tangent,
+        SnapTool::Horizontal, SnapTool::Vertical
     };
 
     enum class SketchToolType {
@@ -148,11 +148,11 @@ namespace UI {
     QString iconResourcePath(PrimitiveType type);
     QString iconResourcePath(ConstraintType type);
     QString videoResourcePath(ConstraintType type);
-    QString iconResourcePath(ConstraintOption type);
-    QString videoResourcePath(ConstraintOption type);
-    QString displayName(ConstraintOption type);
-    QString constraintOptionDescription(ConstraintOption type);
-    QString objectNameFor(ConstraintOption type);
+    QString iconResourcePath(SnapTool type);
+    QString videoResourcePath(SnapTool type);
+    QString displayName(SnapTool type);
+    QString snapToolDescription(SnapTool type);
+    QString objectNameFor(SnapTool type);
     QString iconResourcePath(SketchToolType type);
     bool isValidSketchAction(const SketchAction& action);
     QString displayName(PrimitiveType type);

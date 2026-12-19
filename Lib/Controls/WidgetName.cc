@@ -66,7 +66,7 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.editor.tools.sketching");
     case WidgetName::AppearanceToolsPage:
         return QStringLiteral("ui.editor.tools.appearance");
-    case WidgetName::ConstraintOptionsToolsPage:
+    case WidgetName::SnapToolsPage:
         return QStringLiteral("ui.editor.tools.constraints");
     case WidgetName::SketchingNavigationButton:
         return QStringLiteral("ui.editor.toolNavigation.sketching");
@@ -184,7 +184,7 @@ QString UI::objectNameFor(const WidgetName widgetName) {
         return QStringLiteral("ui.panel.settings.snap.grid.card");
     case WidgetName::SettingsSnapStepCard:
         return QStringLiteral("ui.panel.settings.snap.step.card");
-    case WidgetName::SettingsConstraintOptionsCard:
+    case WidgetName::SettingsSnapToolsCard:
         return QStringLiteral("ui.panel.settings.constraints.options");
     case WidgetName::SettingsCoincidentCheckBox:
         return QStringLiteral("ui.panel.settings.constraints.coincident");

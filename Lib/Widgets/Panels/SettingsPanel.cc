@@ -288,8 +288,9 @@ UI::SettingsPanel::SettingsPanel(QWidget *parent)
     auto *columnSeparator = new QFrame(this);
     columnSeparator->setFrameShape(QFrame::VLine);
     columnSeparator->setFrameShadow(QFrame::Plain);
-    columnSeparator->setFixedWidth(Metrics::SETTINGS_SEPARATOR_WIDTH);
-    columnSeparator->setProperty("uiSettingsSeparator", true);
+    columnSeparator->setLineWidth(Metrics::FRAMELESS_PANEL_SEPARATOR_HEIGHT);
+    columnSeparator->setFixedWidth(Metrics::FRAMELESS_PANEL_SEPARATOR_HEIGHT);
+    columnSeparator->setForegroundRole(QPalette::Midlight);
     columnsLayout->addWidget(columnSeparator);
 
     auto *informationScrollArea = makeScrollArea(this, WidgetName::SettingsInformationScrollBar);

@@ -117,9 +117,9 @@ void UI::UIManager::setActionActive(const ActionId actionId, const bool active) 
 #endif
 }
 
-void UI::UIManager::setConstraintOptionActive(const ConstraintOption option,
+void UI::UIManager::setSnapToolActive(const SnapTool option,
                                                     const bool active) {
-    mainWindow_->setConstraintOptionActive(option, active);
+    mainWindow_->setSnapToolActive(option, active);
 }
 
 void UI::UIManager::setActionVisible(const ActionId actionId, const bool visible) {

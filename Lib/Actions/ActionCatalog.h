@@ -35,10 +35,10 @@ namespace UI {
     QString actionObjectName(const SketchAction& action);
     QKeySequence constraintShortcut(ConstraintType constraint);
     QString constraintShortcutLabel(ConstraintType constraint);
-    QKeySequence constraintOptionShortcut(ConstraintOption option);
-    QString constraintOptionShortcutLabel(ConstraintOption option);
-    ActionId actionIdFor(ConstraintOption option);
-    std::optional<ConstraintOption> constraintOptionForAction(ActionId id);
+    QKeySequence snapToolShortcut(SnapTool option);
+    QString snapToolShortcutLabel(SnapTool option);
+    ActionId actionIdFor(SnapTool option);
+    std::optional<SnapTool> snapToolForAction(ActionId id);
 }
 
 #endif // OURPAINT_UI_ACTIONS_ACTIONCATALOG_H
