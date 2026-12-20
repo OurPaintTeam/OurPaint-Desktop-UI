@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [dev, main]
+    branches: [dev, main, new_ui]
   pull_request:
     branches: [dev, main]
 
@@ -10,7 +10,61 @@ permissions:
   contents: read
 
 jobs:
+  format:
+    name: Format changed C++ lines
+    if: github.event_name == 'push' && !github.event.deleted && (github.ref_name != 'new_ui' || contains(github.event.head_commit.message, '[format-trial]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.format.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install clang-format 18
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format-18
+
+      - name: Format and commit
+        id: format
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+            git cat-file -e "$BEFORE^{commit}" || git fetch --no-tags origin "$BEFORE"
+            status=0
+            git-clang-format-18 --binary clang-format-18 --style=file \
+              --extensions c,cc,cpp,cxx,h,hh,hpp,hxx "$BEFORE" || status=$?
+            # LLVM returns 1 when it applied formatting, 2 on errors.
+            if (( status != 0 )) && { (( status != 1 )) || git diff --quiet HEAD --; }; then
+              exit "$status"
+            fi
+          fi
+
+          if ! git diff --quiet HEAD --; then
+            current="$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)"
+            if [[ "$current" != "$GITHUB_SHA" ]]; then
+              echo "A newer push superseded this run; not writing to the branch."
+              echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -am "style: format changed C++ lines"
+            git push origin "HEAD:$GITHUB_REF"
+          fi
+
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: format
+    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: Build (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -40,6 +94,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.format.outputs.sha || github.sha }}
 
       - name: Install Linux build tools
         if: runner.os == 'Linux'
@@ -81,11 +137,15 @@ jobs:
         run: run-clang-tidy-18 -p build -j 2 '/Lib/.*\.cc$'
 
   linux-sanitizers:
+    needs: format
+    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: UI tests with ASan and LeakSanitizer (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.format.outputs.sha || github.sha }}
         with:
           persist-credentials: false
 
@@ -119,11 +179,15 @@ jobs:
         run: ctest --test-dir build-sanitizers --output-on-failure --no-tests=error --timeout 120
 
   wasm:
+    needs: format
+    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: Build (Qt WebAssembly)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.format.outputs.sha || github.sha }}
         with:
           persist-credentials: false
 
@@ -156,6 +220,8 @@ jobs:
         run: cmake --build build-wasm --target ourpaint_ui --parallel
 
   static-qt:
+    needs: format
+    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: Build with static Qt (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -171,6 +237,8 @@ jobs:
       STATIC_QT_DIR: ${{ github.workspace }}/.qt-static
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.format.outputs.sha || github.sha }}
         with:
           persist-credentials: false
 
