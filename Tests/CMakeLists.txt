@@ -17,6 +17,13 @@ add_test(NAME editor_document_tab
         COMMAND ourpaint_ui_tests editorShowsDocumentTab
 )
 
+add_test(NAME main_render_window_lifetime
+        COMMAND ourpaint_ui_tests mainRenderWindowLifetime
+)
+add_test(NAME light_editor_render_window_lifetime
+        COMMAND ourpaint_ui_tests lightEditorRenderWindowLifetime
+)
+
 add_test(NAME notification_screens
         COMMAND ourpaint_ui_tests notificationFollowsOwnerScreen
 )
@@ -25,7 +32,8 @@ set_tests_properties(notification_screens PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=NotificationScreens.json"
 )
 
-set_tests_properties(start_page_launch editor_document_tab PROPERTIES
+set_tests_properties(start_page_launch editor_document_tab
+        main_render_window_lifetime light_editor_render_window_lifetime PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 

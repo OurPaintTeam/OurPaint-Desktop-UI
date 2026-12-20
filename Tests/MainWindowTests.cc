@@ -1,4 +1,5 @@
 #include "../Lib/Actions/ActionSystem.h"
+#include "../Lib/Application/UIManager.h"
 #include "../Lib/Appearance/AppTheme.h"
 #include "../Lib/Appearance/Metrics.h"
 #include "../Lib/Controls/ToolButton.h"
@@ -15,6 +16,7 @@
 #include <QApplication>
 #include <QGuiApplication>
 #include <QPainter>
+#include <QPointer>
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -45,6 +47,8 @@ class MainWindowTests final : public QObject {
 private slots:
     void startPageIsVisibleOnLaunch();
     void editorShowsDocumentTab();
+    void mainRenderWindowLifetime();
+    void lightEditorRenderWindowLifetime();
     void notificationFollowsOwnerScreen();
 #ifdef Q_OS_LINUX
     void linuxWindowCorners();
@@ -99,6 +103,36 @@ void MainWindowTests::editorShowsDocumentTab() {
     QCOMPARE(tabs.constFirst()->document().id, TEST_DOCUMENT_ID);
     QCOMPARE(tabs.constFirst()->title(), document.name);
     QVERIFY(tabs.constFirst()->isActive());
+}
+
+void MainWindowTests::mainRenderWindowLifetime() {
+    UI::UIManager manager;
+    QPointer<QWindow> original = new QWindow;
+    manager.setMainEditorWindowRender(original.data());
+    QVERIFY(!original.isNull());
+
+    QPointer<QWindow> replacement = new QWindow;
+    manager.setMainEditorWindowRender(replacement.data());
+    QTRY_VERIFY(original.isNull());
+    QVERIFY(!replacement.isNull());
+
+    manager.clearMainEditorRender();
+    QTRY_VERIFY(replacement.isNull());
+}
+
+void MainWindowTests::lightEditorRenderWindowLifetime() {
+    UI::UIManager manager;
+    const UI::DocumentInfo document{
+        TEST_DOCUMENT_ID,
+        QStringLiteral("test.ourpaint"),
+        QStringLiteral("Test drawing")
+    };
+    QPointer<QWindow> render = new QWindow;
+    manager.createAndShowLightEditorWindowWithRenderWindow(document, render.data());
+    QVERIFY(!render.isNull());
+
+    manager.closeLightEditorWindow(document.id);
+    QTRY_VERIFY(render.isNull());
 }
 
 void MainWindowTests::notificationFollowsOwnerScreen() {
