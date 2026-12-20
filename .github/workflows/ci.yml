@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [dev, main, new_ui]
+    branches: [dev, main]
   pull_request:
     branches: [dev, main]
 
@@ -12,7 +12,7 @@ permissions:
 jobs:
   format:
     name: Format changed C++ lines
-    if: github.event_name == 'push' && !github.event.deleted && (github.ref_name != 'new_ui' || contains(github.event.head_commit.message, '[format-trial]'))
+    if: github.event_name == 'push' && !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -64,7 +64,7 @@ jobs:
 
   build:
     needs: format
-    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: Build (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -138,7 +138,7 @@ jobs:
 
   linux-sanitizers:
     needs: format
-    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: UI tests with ASan and LeakSanitizer (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -179,7 +179,7 @@ jobs:
 
   wasm:
     needs: format
-    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: Build (Qt WebAssembly)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -219,7 +219,7 @@ jobs:
 
   static-qt:
     needs: format
-    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: Build with static Qt (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
