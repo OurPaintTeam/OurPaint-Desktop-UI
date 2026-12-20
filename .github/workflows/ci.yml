@@ -112,11 +112,14 @@ jobs:
         run: cmake --build build-wasm --target ourpaint_ui --parallel
 
   static-qt:
-    name: Build with static Qt (${{ matrix.os }})
+    name: Build with static Qt (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022]
+        include:
+          - { os: ubuntu-24.04, compiler: GCC, cache_suffix: '' }
+          - { os: windows-2022, compiler: MSVC, cache_suffix: '' }
+          - { os: windows-2022, compiler: MinGW, cache_suffix: '-mingw' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     env:
@@ -139,17 +142,27 @@ jobs:
             libxcb-xinerama0-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev
 
       - name: Set up MSVC x64
-        if: runner.os == 'Windows'
+        if: matrix.compiler == 'MSVC'
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+
+      - name: Install MinGW 13.1
+        if: matrix.compiler == 'MinGW'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_mingw
+          tools: tools_mingw1310
+          no-qt-binaries: true
+          set-env: false
 
       - name: Cache static Qt
         id: qt-cache
         uses: actions/cache@v4
         with:
           path: ${{ env.STATIC_QT_DIR }}
-          key: static-qt-${{ matrix.os }}-${{ runner.arch }}-${{ env.QT_VERSION }}-v1
+          key: static-qt-${{ matrix.os }}-${{ runner.arch }}-${{ env.QT_VERSION }}${{ matrix.cache_suffix }}-v1
 
       - name: Get Qt sources
         if: steps.qt-cache.outputs.cache-hit != 'true'
@@ -163,22 +176,38 @@ jobs:
           mkdir qt-build
           cd qt-build
           ../qt-src/configure -release -static -opensource -confirm-license \
-            -prefix "$STATIC_QT_DIR" -nomake examples -nomake tests -xcb -opengl desktop
+            -prefix "$STATIC_QT_DIR" -nomake examples -nomake tests -xcb -opengl desktop \
+            -- -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON
           cmake --build . --parallel 4
           cmake --install .
 
-      - name: Build and install static Qt on Windows
-        if: runner.os == 'Windows' && steps.qt-cache.outputs.cache-hit != 'true'
+      - name: Build and install static Qt with MSVC
+        if: matrix.compiler == 'MSVC' && steps.qt-cache.outputs.cache-hit != 'true'
         shell: cmd
         run: |
           mkdir qt-build
           cd qt-build
-          call ..\qt-src\configure.bat -release -static -static-runtime -opensource -confirm-license -prefix "%STATIC_QT_DIR%" -nomake examples -nomake tests || exit /b 1
+          call ..\qt-src\configure.bat -release -static -static-runtime -opensource -confirm-license -prefix "%STATIC_QT_DIR%" -nomake examples -nomake tests -- -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON || exit /b 1
+          cmake --build . --parallel 4 || exit /b 1
+          cmake --install . || exit /b 1
+
+      - name: Build and install static Qt with MinGW
+        if: matrix.compiler == 'MinGW' && steps.qt-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: |
+          mkdir qt-build
+          cd qt-build
+          call ..\qt-src\configure.bat -release -static -platform win32-g++ -opensource -confirm-license -prefix "%STATIC_QT_DIR%" -nomake examples -nomake tests -- -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON || exit /b 1
           cmake --build . --parallel 4 || exit /b 1
           cmake --install . || exit /b 1
 
       - name: Configure UI with static Qt
+        if: matrix.compiler != 'MinGW'
         run: cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=${{ env.STATIC_QT_DIR }}" -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON
+
+      - name: Configure UI with static Qt and MinGW
+        if: matrix.compiler == 'MinGW'
+        run: cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=${{ env.STATIC_QT_DIR }}" -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 
       - name: Link UI test executable with static Qt
         run: cmake --build build-static --target ourpaint_ui_tests --parallel
