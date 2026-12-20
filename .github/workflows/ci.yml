@@ -80,3 +80,108 @@ jobs:
       - name: Lint C++
         if: runner.os == 'Linux'
         run: run-clang-tidy-18 -p build -j 2 '/Lib/.*\.cc$'
+
+  wasm:
+    name: Build (Qt WebAssembly)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Emscripten
+        uses: emscripten-core/setup-emsdk@v15
+        with:
+          version: '3.1.56'
+
+      - name: Install Qt for WebAssembly
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          target: wasm
+          arch: wasm_singlethread
+          cache: true
+
+      - name: Configure WebAssembly
+        run: |
+          "$QT_ROOT_DIR/bin/qt-cmake" -S . -B build-wasm -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+
+      - name: Build WebAssembly UI library
+        run: cmake --build build-wasm --target ourpaint_ui --parallel
+
+  static-qt:
+    name: Build with static Qt (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      QT_VERSION: '6.8.3'
+      STATIC_QT_DIR: ${{ github.workspace }}/.qt-static
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Qt build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config libgl1-mesa-dev libegl1-mesa-dev \
+            libfontconfig1-dev libfreetype-dev libx11-dev libx11-xcb-dev libxext-dev libxfixes-dev \
+            libxrender-dev libxcb1-dev libxcb-cursor-dev libxcb-glx0-dev libxcb-icccm4-dev \
+            libxcb-image0-dev libxcb-keysyms1-dev libxcb-randr0-dev libxcb-render-util0-dev \
+            libxcb-shape0-dev libxcb-shm0-dev libxcb-sync-dev libxcb-util-dev libxcb-xfixes0-dev \
+            libxcb-xinerama0-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev
+
+      - name: Set up MSVC x64
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Cache static Qt
+        id: qt-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STATIC_QT_DIR }}
+          key: static-qt-${{ matrix.os }}-${{ runner.arch }}-${{ env.QT_VERSION }}-v1
+
+      - name: Get Qt sources
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "v${{ env.QT_VERSION }}" https://github.com/qt/qt5.git qt-src
+          git -C qt-src submodule update --init --depth 1 qtbase qtsvg qttools
+
+      - name: Build and install static Qt on Linux
+        if: runner.os == 'Linux' && steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir qt-build
+          cd qt-build
+          ../qt-src/configure -release -static -opensource -confirm-license \
+            -prefix "$STATIC_QT_DIR" -nomake examples -nomake tests -xcb -opengl desktop
+          cmake --build . --parallel 4
+          cmake --install .
+
+      - name: Build and install static Qt on Windows
+        if: runner.os == 'Windows' && steps.qt-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: |
+          mkdir qt-build
+          cd qt-build
+          call ..\qt-src\configure.bat -release -static -static-runtime -opensource -confirm-license -prefix "%STATIC_QT_DIR%" -nomake examples -nomake tests || exit /b 1
+          cmake --build . --parallel 4 || exit /b 1
+          cmake --install . || exit /b 1
+
+      - name: Configure UI with static Qt
+        run: cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=${{ env.STATIC_QT_DIR }}" -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON
+
+      - name: Link UI test executable with static Qt
+        run: cmake --build build-static --target ourpaint_ui_tests --parallel
+
+      - name: Run UI tests with static Qt
+        run: ctest --test-dir build-static -C Release --output-on-failure --no-tests=error --timeout 60
