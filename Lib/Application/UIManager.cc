@@ -1,5 +1,8 @@
 #include "UIManager.h"
 
+#include <QWindow>
+#include <memory>
+
 #include "../Actions/ActionCatalog.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/TranslationManager.h"
@@ -307,8 +310,9 @@ void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId, const bool c
 
 #ifndef OURPAINT_WASM
 void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document, QWindow* renderWindow) {
+    std::unique_ptr<QWindow> render(renderWindow);
     if (auto* window = ensureLightEditorWindow(document)) {
-        window->setQWindowRender(renderWindow);
+        window->setQWindowRender(render.release());
         window->present();
     }
 }

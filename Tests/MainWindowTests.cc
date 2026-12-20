@@ -49,6 +49,7 @@ private slots:
     void editorShowsDocumentTab();
     void mainRenderWindowLifetime();
     void lightEditorRenderWindowLifetime();
+    void rejectedLightEditorReleasesRender();
     void notificationFollowsOwnerScreen();
 #ifdef Q_OS_LINUX
     void linuxWindowCorners();
@@ -121,8 +122,25 @@ void MainWindowTests::lightEditorRenderWindowLifetime() {
     manager.createAndShowLightEditorWindowWithRenderWindow(document, render.data());
     QVERIFY(!render.isNull());
 
-    manager.closeLightEditorWindow(document.id);
+    QPointer<QWindow> replacement = new QWindow;
+    manager.createAndShowLightEditorWindowWithRenderWindow(document, replacement.data());
     QTRY_VERIFY(render.isNull());
+    QVERIFY(!replacement.isNull());
+
+    manager.closeLightEditorWindow(document.id);
+    QTRY_VERIFY(replacement.isNull());
+}
+
+void MainWindowTests::rejectedLightEditorReleasesRender() {
+    UI::UIManager manager;
+    const UI::DocumentInfo invalidDocument{};
+    QPointer<QWindow> render = new QWindow;
+    manager.createAndShowLightEditorWindowWithRenderWindow(invalidDocument, render.data());
+    QVERIFY(render.isNull());
+    const auto windows = QApplication::topLevelWidgets();
+    for (const auto *window : windows) {
+        QVERIFY(window->objectName() != UI::objectNameFor(UI::WidgetName::LightEditorWindow));
+    }
 }
 
 void MainWindowTests::notificationFollowsOwnerScreen() {
