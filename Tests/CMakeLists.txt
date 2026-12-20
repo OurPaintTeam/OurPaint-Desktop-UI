@@ -8,6 +8,14 @@ target_link_libraries(ourpaint_ui_tests PRIVATE
 )
 
 ourpaintConfigureExecutable(ourpaint_ui_tests)
+
+# CTest runs these tests headlessly with QT_QPA_PLATFORM=offscreen.
+if(OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
+    if(NOT TARGET Qt6::QOffscreenIntegrationPlugin)
+        message(FATAL_ERROR "The static Qt kit must provide the offscreen platform plugin for UI tests.")
+    endif()
+    qt_import_plugins(ourpaint_ui_tests INCLUDE Qt6::QOffscreenIntegrationPlugin)
+endif()
 ourpaint_enable_warnings(ourpaint_ui_tests)
 
 add_test(NAME start_page_launch
