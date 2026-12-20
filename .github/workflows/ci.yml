@@ -57,22 +57,25 @@ jobs:
 
       - name: Configure Windows
         if: runner.os == 'Windows' && matrix.compiler == 'MSVC'
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+        run: cmake -S . -B build -DBUILD_TESTING=ON -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
 
       - name: Configure LLVM-MinGW
         if: runner.os == 'Windows' && matrix.compiler == 'LLVM-MinGW'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+        run: cmake -S . -B build -DBUILD_TESTING=ON -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 
       - name: Configure MinGW
         if: runner.os == 'Windows' && matrix.compiler == 'MinGW'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+        run: cmake -S . -B build -DBUILD_TESTING=ON -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 
       - name: Configure Linux
         if: runner.os == 'Linux'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+        run: cmake -S . -B build -DBUILD_TESTING=ON -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
-      - name: Build UI library
-        run: cmake --build build --config Release --target ourpaint_ui --parallel
+      - name: Build UI library and tests
+        run: cmake --build build --config Release --target ourpaint_ui_tests --parallel
+
+      - name: Run UI tests
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error --timeout 60
 
       - name: Lint C++
         if: runner.os == 'Linux'
