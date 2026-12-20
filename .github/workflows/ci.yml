@@ -81,6 +81,44 @@ jobs:
         if: runner.os == 'Linux'
         run: run-clang-tidy-18 -p build -j 2 '/Lib/.*\.cc$'
 
+  linux-sanitizers:
+    name: UI tests with ASan and LeakSanitizer (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang-18 llvm-18 libclang-rt-18-dev libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.4.3'
+          arch: gcc_64
+          cache: true
+
+      - name: Configure with sanitizers
+        run: |
+          cmake -S . -B build-sanitizers -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON \
+            "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" \
+            -DCMAKE_CXX_COMPILER=clang++-18 \
+            "-DCMAKE_CXX_FLAGS=-fsanitize=address -fno-omit-frame-pointer"
+
+      - name: Build sanitized UI tests
+        run: cmake --build build-sanitizers --target ourpaint_ui_tests --parallel 2
+
+      - name: Run UI tests with leak detection
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          ASAN_SYMBOLIZER_PATH: /usr/bin/llvm-symbolizer-18
+        run: ctest --test-dir build-sanitizers --output-on-failure --no-tests=error --timeout 120
+
   wasm:
     name: Build (Qt WebAssembly)
     runs-on: ubuntu-24.04
