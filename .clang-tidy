@@ -1,5 +1,5 @@
-Checks: '-*,readability-braces-around-statements,readability-else-after-return,readability-magic-numbers,clang-analyzer-core.NullDereference,clang-analyzer-core.DivideZero,bugprone-dangling-handle,bugprone-use-after-move'
-WarningsAsErrors: 'readability-*'
+Checks: '-*,readability-braces-around-statements,readability-else-after-return,readability-magic-numbers,clang-analyzer-core.NullDereference,clang-analyzer-core.DivideZero,bugprone-dangling-handle,bugprone-use-after-move,readability-function-cognitive-complexity,cppcoreguidelines-virtual-class-destructor,modernize-use-override,modernize-use-nullptr,performance-unnecessary-copy-initialization'
+WarningsAsErrors: 'readability-braces-around-statements,readability-else-after-return,readability-magic-numbers'
 HeaderFilterRegex: '(^|/)(App|Lib)/'
 CheckOptions:
   readability-braces-around-statements.ShortStatementLines: '0'
