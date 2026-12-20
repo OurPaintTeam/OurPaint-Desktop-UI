@@ -215,9 +215,8 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo &document, QWidget *
     nameButton_->setAutoFillBackground(false);
     nameButton_->setAttribute(Qt::WA_TranslucentBackground);
     nameButton->setDoubleClickHandler([this]() { beginRename(); });
-    nameButton->setDragHandlers(
-        [this](const QPoint &globalPosition, const bool detached) { emit dragMoved(this, globalPosition, detached); },
-        [this](const QPoint &globalPosition, const bool detached) { emit dragFinished(this, globalPosition, detached); });
+    nameButton->setDragHandlers([this](const QPoint &globalPosition, const bool detached) { emit dragMoved(this, globalPosition, detached); },
+                                [this](const QPoint &globalPosition, const bool detached) { emit dragFinished(this, globalPosition, detached); });
     nameButton->setContextMenuHandler([this](const QPoint &globalPosition) { emit contextMenuRequested(this, globalPosition); });
     nameStack_->addWidget(nameButton_);
 
