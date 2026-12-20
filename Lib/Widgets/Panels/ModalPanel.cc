@@ -10,6 +10,10 @@
 #include <QPushButton>
 #include <QScreen>
 
+namespace {
+    constexpr qsizetype ACCEPT_CANCEL_BUTTON_COUNT = 2;
+}
+
 UI::ModalPanel::ModalPanel(const TextId title, const QSize& size, QWidget *parent)
     : BaseFramelessPanel(title, parent) {
     setResizeEnabled(false);
@@ -44,7 +48,7 @@ QPushButton *UI::ModalPanel::addButtons(const TextId acceptText, const TextId ca
     const auto buttons = addButtonRow(
         {acceptText, cancelText},
         {QStringLiteral("ui.dialog.accept"), QStringLiteral("ui.dialog.cancel")});
-    if (buttons.size() != 2) {
+    if (buttons.size() != ACCEPT_CANCEL_BUTTON_COUNT) {
         return nullptr;
     }
     connect(buttons.at(1), &QPushButton::clicked, this, &QWidget::close);

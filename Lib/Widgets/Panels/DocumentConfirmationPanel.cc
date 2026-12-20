@@ -21,6 +21,12 @@
 #include <QPushButton>
 #include <QStandardPaths>
 
+namespace {
+    constexpr qsizetype SAVE_PATH_BUTTON_COUNT = 3;
+    constexpr qsizetype SAVE_PATH_CANCEL_BUTTON_INDEX = 2;
+    constexpr qsizetype DOWNLOAD_BUTTON_COUNT = 2;
+}
+
 UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
     const Operation operation, const DocumentInfo& document, QWidget *parent)
     : ModalPanel(operation == Operation::Delete ? TextId::DeleteDocumentConfirmationTitle
@@ -82,19 +88,19 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
             {QStringLiteral("ui.dialog.saveChanges"),
              QStringLiteral("ui.dialog.discardChanges"),
              QStringLiteral("ui.dialog.cancel")});
-        if (buttons.size() == 3) {
+        if (buttons.size() == SAVE_PATH_BUTTON_COUNT) {
             QPushButton *saveButton = buttons.at(0);
             saveButton->setDefault(true);
             saveButton->setFocus(Qt::OtherFocusReason);
             connect(saveButton, &QPushButton::clicked, this, &DocumentConfirmationPanel::confirm);
             connect(buttons.at(1), &QPushButton::clicked, this, &DocumentConfirmationPanel::discard);
-            connect(buttons.at(2), &QPushButton::clicked, this, &QWidget::close);
+            connect(buttons.at(SAVE_PATH_CANCEL_BUTTON_INDEX), &QPushButton::clicked, this, &QWidget::close);
         }
     } else if (operation_ == Operation::Download) {
         const auto buttons = addButtonRow(
             {TextId::FileDownload, TextId::ParameterCancel},
             {QStringLiteral("ui.dialog.downloadDocument"), QStringLiteral("ui.dialog.cancel")});
-        if (buttons.size() == 2) {
+        if (buttons.size() == DOWNLOAD_BUTTON_COUNT) {
             QPushButton *downloadButton = buttons.at(0);
             downloadButton->setDefault(true);
             downloadButton->setFocus(Qt::OtherFocusReason);
