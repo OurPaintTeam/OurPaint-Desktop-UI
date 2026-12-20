@@ -1,1 +1,1 @@
-int ourpaintFormatTrial(){return 43;}
+int ourpaintFormatTrial() { return 43; }
