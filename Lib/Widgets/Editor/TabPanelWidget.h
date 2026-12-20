@@ -5,6 +5,7 @@
 #include <QPointer>
 #include <QRect>
 #include <QVector>
+#include <optional>
 
 #include "../../Documents/DocumentInfo.h"
 #include "../ThemePanelWidget.h"
@@ -38,7 +39,7 @@ public:
     void renameDocumentTab(DocumentID documentId, const QString &newName);
     void closeDocumentTab(DocumentID documentId);
 #ifndef OURPAINT_WASM
-    void detachDocumentTab(DocumentID documentId);
+    void requestDocumentDetach(DocumentID documentId);
 #endif
     void setActiveTab(DocumentTabWidget *tab);
     bool activateDocumentTab(DocumentID documentId);
@@ -54,7 +55,7 @@ signals:
     void documentCloseRequested(UI::DocumentID documentId);
     void documentDeleteRequested(UI::DocumentID documentId);
 #ifndef OURPAINT_WASM
-    void documentTabDetached(UI::DocumentID documentId);
+    void documentDetachRequested(UI::DocumentID documentId);
 #endif
     void documentTabsEmpty();
 
@@ -106,6 +107,7 @@ private:
     DocumentTabWidget *pendingNewTab_{nullptr};
 #ifndef OURPAINT_WASM
     DocumentTabWidget *draggedTab_{nullptr};
+    std::optional<qsizetype> dragStartIndex_;
     DocumentTabWidget *floatingPreview_{nullptr};
     QWidget *tabPlaceholder_{nullptr};
     bool draggedTabStripHeightPinned_{false};

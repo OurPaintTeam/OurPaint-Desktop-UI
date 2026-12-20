@@ -84,7 +84,7 @@ public:
 
     void setDoubleClickHandler(std::function<void()> handler) { doubleClickHandler_ = std::move(handler); }
 
-    void setDragHandlers(std::function<void(const QPoint &, bool, bool)> moveHandler, std::function<void(const QPoint &, bool)> finishHandler) {
+    void setDragHandlers(std::function<void(const QPoint &, bool)> moveHandler, std::function<void(const QPoint &, bool)> finishHandler) {
         dragMoveHandler_ = std::move(moveHandler);
         dragFinishHandler_ = std::move(finishHandler);
     }
@@ -166,18 +166,17 @@ private:
         if (!dragging_ && !detach && qAbs(delta.x()) < QApplication::startDragDistance()) {
             return false;
         }
-        const bool started = !dragging_;
         dragging_ = true;
         detached_ = detached_ || detach;
         if (dragMoveHandler_) {
-            dragMoveHandler_(position, started, detached_);
+            dragMoveHandler_(position, detached_);
         }
         return true;
     }
 
     std::function<void()> doubleClickHandler_;
     std::function<void(const QPoint &)> contextMenuHandler_;
-    std::function<void(const QPoint &, bool, bool)> dragMoveHandler_;
+    std::function<void(const QPoint &, bool)> dragMoveHandler_;
     std::function<void(const QPoint &, bool)> dragFinishHandler_;
     QPoint pressGlobalPosition_;
     bool dragging_{false};
@@ -217,12 +216,7 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo &document, QWidget *
     nameButton_->setAttribute(Qt::WA_TranslucentBackground);
     nameButton->setDoubleClickHandler([this]() { beginRename(); });
     nameButton->setDragHandlers(
-        [this](const QPoint &globalPosition, const bool dragStarted, const bool detached) {
-            if (dragStarted) {
-                emit activated(this);
-            }
-            emit dragMoved(this, globalPosition, detached);
-        },
+        [this](const QPoint &globalPosition, const bool detached) { emit dragMoved(this, globalPosition, detached); },
         [this](const QPoint &globalPosition, const bool detached) { emit dragFinished(this, globalPosition, detached); });
     nameButton->setContextMenuHandler([this](const QPoint &globalPosition) { emit contextMenuRequested(this, globalPosition); });
     nameStack_->addWidget(nameButton_);

@@ -1,6 +1,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QGuiApplication>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QOpenGLWindow>
 #include <QPainter>
@@ -14,6 +15,7 @@
 #include <QTimer>
 #include <QWindow>
 
+#include "../Lib/Actions/ActionCatalog.h"
 #include "../Lib/Actions/ActionSystem.h"
 #include "../Lib/Appearance/AppTheme.h"
 #include "../Lib/Appearance/Metrics.h"
@@ -55,6 +57,10 @@ private slots:
     void linuxEditorWindow();
     void linuxOverflowPanelCorners();
 #endif
+    void detachWaitsForConfirmation_data();
+    void detachWaitsForConfirmation();
+    void rejectedDetachPreservesTabOrder();
+    void hostCanConfirmDetachImmediately();
 };
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
@@ -439,6 +445,121 @@ void MainWindowTests::linuxEditorWindow() {
     QTRY_VERIFY(!window.isVisible());
 }
 #endif
+
+namespace {
+void requestDetachFromMenu(UI::TabPanelWidget *tabs, UI::DocumentTabWidget *tab) {
+    tab->contextMenuRequested(tab, tab->mapToGlobal(tab->rect().center()));
+    auto *menu = tabs->findChild<QMenu *>(UI::objectNameFor(UI::WidgetName::TabContextMenu));
+    QVERIFY(menu);
+    auto *detach = menu->findChild<QAction *>(UI::actionObjectName(UI::ActionId::DetachDocument));
+    QVERIFY(detach);
+    detach->trigger();
+    menu->close();
+}
+}  // namespace
+
+void MainWindowTests::detachWaitsForConfirmation_data() {
+    QTest::addColumn<bool>("drag");
+    QTest::newRow("context menu") << false;
+    QTest::newRow("drag outside") << true;
+}
+
+void MainWindowTests::detachWaitsForConfirmation() {
+    QFETCH(bool, drag);
+    UI::MainWindow window;
+    window.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")});
+    auto *tabs = window.findChild<UI::TabPanelWidget *>();
+    QVERIFY(tabs && tabs->activeTab());
+    auto *tab = tabs->activeTab();
+    QSignalSpy requests(&window, &UI::MainWindow::actionRequested);
+    QSignalSpy changes(&window, &UI::MainWindow::activeDocumentChanged);
+    QSignalSpy startPage(&window, &UI::MainWindow::startPageShown);
+    if (drag) {
+        const auto outside = window.mapToGlobal(window.rect().center());
+        tab->dragMoved(tab, outside, true);
+        tab->dragFinished(tab, outside, true);
+    } else {
+        requestDetachFromMenu(tabs, tab);
+    }
+    QCOMPARE(requests.size(), 1);
+    const auto request = requests.first().first().value<UI::ActionRequest>();
+    QCOMPARE(request.id, UI::ActionId::DetachDocument);
+    const auto *id = std::get_if<UI::DocumentID>(&request.payload);
+    QVERIFY(id && *id == TEST_DOCUMENT_ID);
+    QCOMPARE(tabs->activeTab(), tab);
+    QVERIFY(tab->isVisible());
+    QCOMPARE(changes.size(), 0);
+    QCOMPARE(startPage.size(), 0);
+    QVERIFY(!tabs->findChild<UI::DocumentTabWidget *>(UI::objectNameFor(UI::WidgetName::FloatingDocumentTabPreview)));
+
+    // The host confirms only once the destination is ready.
+    window.closeDocumentTab(*id);
+    QVERIFY(!tabs->activeTab());
+    QCOMPARE(changes.size(), 1);
+    QCOMPARE(changes.first().first().toULongLong(), 0);
+    QCOMPARE(startPage.size(), 1);
+    QCOMPARE(requests.size(), 1);
+}
+
+void MainWindowTests::rejectedDetachPreservesTabOrder() {
+    UI::TabPanelWidget tabs;
+    constexpr UI::DocumentID OTHER_DOCUMENT_ID = 2;
+    auto *first = tabs.addDocumentTab({TEST_DOCUMENT_ID, {}, QStringLiteral("First")});
+    auto *second = tabs.addDocumentTab({OTHER_DOCUMENT_ID, {}, QStringLiteral("Second")});
+    QVERIFY(first && second);
+    tabs.show();
+    QTRY_VERIFY(first->isVisible() && first->x() < second->x());
+    QSignalSpy changes(&tabs, &UI::TabPanelWidget::activeTabChanged);
+    requestDetachFromMenu(&tabs, first);
+    QCOMPARE(tabs.activeTab(), second);
+    QVERIFY(first->isVisible());
+
+    const auto outside = tabs.mapToGlobal(QPoint(tabs.width(), tabs.height()));
+    const auto left = tabs.mapToGlobal(QPoint(0, tabs.rect().center().y()));
+    second->dragMoved(second, outside, true);
+    second->dragMoved(second, left, true);
+    second->dragFinished(second, outside, true);
+    QCOMPARE(changes.size(), 0);
+    QCOMPARE(tabs.activeTab(), second);
+    QTRY_VERIFY(first->isVisible() && second->isVisible() && first->x() < second->x());
+}
+
+void MainWindowTests::hostCanConfirmDetachImmediately() {
+    UI::UIManager manager;
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")};
+    manager.showDocument(document);
+    UI::TabPanelWidget *tabs = nullptr;
+    const auto windows = QApplication::topLevelWidgets();
+    for (auto *window : windows) {
+        if (qobject_cast<UI::MainWindow *>(window)) {
+            tabs = window->findChild<UI::TabPanelWidget *>();
+            break;
+        }
+    }
+    QVERIFY(tabs && tabs->activeTab());
+    QPointer<QWindow> destination;
+    QSignalSpy empty(tabs, &UI::TabPanelWidget::documentTabsEmpty);
+    connect(&manager, &UI::UIManager::actionRequested, &manager, [&](const UI::ActionRequest &request) {
+        const auto *id = std::get_if<UI::DocumentID>(&request.payload);
+        if (request.id != UI::ActionId::DetachDocument || !id || *id != document.id) {
+            return;
+        }
+        QVERIFY(tabs->activeTab() && tabs->activeTab()->isVisible());
+        destination = new QWindow;
+        manager.createAndShowLightEditorWindowWithRenderWindow(document, destination.data());
+        QVERIFY(destination && destination->parent());
+        manager.closeDocumentTab(*id);
+    });
+    auto *tab = tabs->activeTab();
+    const auto outside = tabs->mapToGlobal(QPoint(tabs->width(), tabs->height()));
+    tab->dragMoved(tab, outside, true);
+    tab->dragFinished(tab, outside, true);
+    QCOMPARE(empty.size(), 1);
+    QVERIFY(!tabs->activeTab());
+    QVERIFY(destination);
+    manager.closeLightEditorWindow(document.id);
+    QTRY_VERIFY(destination.isNull());
+}
 
 QTEST_MAIN(MainWindowTests)
 

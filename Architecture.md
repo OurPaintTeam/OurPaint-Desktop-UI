@@ -48,6 +48,12 @@ Here, `controller.handleUiAction()` belongs to the host. For a rename, for examp
 - [`LightEditorWindow`](Lib/Windows/LightEditorWindow.h) hosts [`LightEditorPage`](Lib/Pages/LightEditorPage.h) and a renderer for one document. The host opens it with `createAndShowLightEditorWindowWithRenderWindow(document, renderer)` using a valid nonzero document ID. The lightweight editor and its manager API are not compiled for WebAssembly.
 - [`RenderHostWidget`](Lib/Render/RenderHostWidget.h) supplies the render area's background and layout. The host can plug in **any renderer exposed as a `QWindow` supported by the target platform**, such as its own `QOpenGLWindow` subclass. Pass it to `setMainEditorWindowRender(renderer)` on desktop or WebAssembly, or to the lightweight editor method on desktop. The container owns the window once attached: replacing or clearing the render, or destroying its editor window, deletes it. Do not delete it from the host or attach the same instance to two containers. The UI does not supply or require a particular rendering engine.
 
+### Detaching a document on desktop
+
+The context menu and a drop outside the tab strip both send `ActionId::DetachDocument` with the source `DocumentID`. The source tab stays in place. The host prepares the new renderer and editor, then calls `UIManager::closeDocumentTab(id)` once the destination is ready. If the operation fails or is cancelled, leave the tab open. The host should keep the underlying document alive when it removes the source tab.
+
+For code using the tab widget directly, `requestDocumentDetach()` and `documentDetachRequested` replace `detachDocumentTab()` and `documentTabDetached`. The public `UIManager::actionRequested` payload is unchanged.
+
 ### Platform-specific window chrome
 
 [`BaseWindow`](Lib/Windows/BaseWindow.h), [`FramelessWindow`](Lib/Windows/Chrome/FramelessWindow.h), and [`FramelessBehavior`](Lib/Windows/Chrome/FramelessBehavior.h) separate the shared window and title-bar widgets from native window handling. On Windows, [`FramelessBehaviorWin.cc`](Lib/Windows/Chrome/FramelessBehaviorWin.cc) handles Win32/DWM integration and native hit testing. On Linux, Qt's system move and resize are used where available, with platform-specific handling for Wayland and X11. On WebAssembly the main window is anchored to the canvas; utility panels can use manual movement within the UI. The controls share the same visual design, but window-manager behavior depends on the platform.
