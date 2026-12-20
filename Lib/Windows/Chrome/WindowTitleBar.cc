@@ -1,14 +1,14 @@
 #include "WindowTitleBar.h"
 
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMouseEvent>
+
 #include "../../Appearance/Metrics.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
 #include "../../Localization/TranslationManager.h"
-
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QMouseEvent>
 
 UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent) {
     setWidgetName(*this, WidgetName::WindowTitleBar);
@@ -16,16 +16,13 @@ UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent) {
     setAutoFillBackground(false);
 
     mainLayout_ = new QHBoxLayout(this);
-    mainLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                    Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    mainLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     mainLayout_->setSpacing(Metrics::ZERO_SPACING);
     leftLayout_ = new QHBoxLayout;
-    leftLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                    Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    leftLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     leftLayout_->setSpacing(Metrics::TITLE_BAR_BUTTON_SPACING);
     rightLayout_ = new QHBoxLayout;
-    rightLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                     Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    rightLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     rightLayout_->setSpacing(Metrics::ZERO_SPACING);
     mainLayout_->addLayout(leftLayout_);
     leftSpacer_ = new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum);
@@ -36,8 +33,7 @@ UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent) {
     setWidgetName(*title_, WidgetName::WindowTitle);
     title_->setTextFormat(Qt::PlainText);
     title_->setAttribute(Qt::WA_TransparentForMouseEvents);
-    title_->setContentsMargins(Metrics::TITLE_BAR_LEFT_INSET, Metrics::ZERO_INSET,
-                               Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    title_->setContentsMargins(Metrics::TITLE_BAR_LEFT_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     title_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     leftLayout_->addWidget(title_, 1);
 
@@ -59,13 +55,9 @@ UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent) {
 #endif
 }
 
-QHBoxLayout *UI::WindowTitleBar::leftLayout() const {
-    return leftLayout_;
-}
+QHBoxLayout *UI::WindowTitleBar::leftLayout() const { return leftLayout_; }
 
-QHBoxLayout *UI::WindowTitleBar::rightLayout() const {
-    return rightLayout_;
-}
+QHBoxLayout *UI::WindowTitleBar::rightLayout() const { return rightLayout_; }
 
 void UI::WindowTitleBar::setLeftLayoutExpanding(const bool expanding) {
     if (expanding) {
@@ -104,7 +96,7 @@ void UI::WindowTitleBar::setStaticTitle(const TextId textId) {
     title_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 }
 
-void UI::WindowTitleBar::setTitleText(const QString& title) {
+void UI::WindowTitleBar::setTitleText(const QString &title) {
     if (!title_) {
         return;
     }
@@ -115,7 +107,7 @@ void UI::WindowTitleBar::setTitleText(const QString& title) {
     title_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 }
 
-UI::IWindowChrome::HitTest UI::WindowTitleBar::hitTest(const QPoint& posInWindow) const {
+UI::IWindowChrome::HitTest UI::WindowTitleBar::hitTest(const QPoint &posInWindow) const {
     const QPoint local = mapFrom(window(), posInWindow);
     if (!rect().contains(local)) {
         return HitTest::None;

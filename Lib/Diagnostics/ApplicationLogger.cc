@@ -4,44 +4,43 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
-#include <QScopedValueRollback>
 #include <QLoggingCategory>
 #include <QMutexLocker>
+#include <QScopedValueRollback>
 #include <QStandardPaths>
-
-#include <cstdlib>
 #include <cstdio>
+#include <cstdlib>
 #include <iostream>
 #include <mutex>
 #include <string>
 #include <utility>
 
 namespace {
-    struct ThreadLogContext {
-        QString category;
-        QString widgetName;
-    };
+struct ThreadLogContext {
+    QString category;
+    QString widgetName;
+};
 
-    constexpr std::size_t MAX_PENDING_BYTES = 16 * 1024;
-    constexpr qint64 MAX_LOG_FILE_SIZE_BYTES = 5 * 1024 * 1024;
-    constexpr qsizetype MAX_LOG_RECORD_SIZE_BYTES = 64 * 1024;
-    const QByteArray LOG_RECORD_TRUNCATION_MARKER = QByteArrayLiteral("...[record truncated]\n");
-    std::recursive_mutex LOGGER_LIFETIME;
-    UI::ApplicationLogger *ACTIVE_LOGGER = nullptr;
-    thread_local bool WRITING_RECORD = false;
-    thread_local ThreadLogContext THREAD_LOG_CONTEXT;
-    thread_local bool FORWARDING_QT_MESSAGE = false;
+constexpr std::size_t MAX_PENDING_BYTES = 16 * 1024;
+constexpr qint64 MAX_LOG_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+constexpr qsizetype MAX_LOG_RECORD_SIZE_BYTES = 64 * 1024;
+const QByteArray LOG_RECORD_TRUNCATION_MARKER = QByteArrayLiteral("...[record truncated]\n");
+std::recursive_mutex LOGGER_LIFETIME;
+UI::ApplicationLogger* ACTIVE_LOGGER = nullptr;
+thread_local bool WRITING_RECORD = false;
+thread_local ThreadLogContext THREAD_LOG_CONTEXT;
+thread_local bool FORWARDING_QT_MESSAGE = false;
 
-    QString sourceName(const QObject *source) {
-        if (!source) {
-            return {};
-        }
-        const QString name = source->objectName();
-        return name.isEmpty() ? QString::fromLatin1(source->metaObject()->className()) : name;
+QString sourceName(const QObject* source) {
+    if (!source) {
+        return {};
     }
+    const QString name = source->objectName();
+    return name.isEmpty() ? QString::fromLatin1(source->metaObject()->className()) : name;
+}
 
-    QString levelName(const UI::LogLevel level) {
-        switch (level) {
+QString levelName(const UI::LogLevel level) {
+    switch (level) {
         case UI::LogLevel::Debug:
             return QStringLiteral("DEBUG");
         case UI::LogLevel::Info:
@@ -52,12 +51,12 @@ namespace {
             return QStringLiteral("ERROR");
         case UI::LogLevel::Fatal:
             return QStringLiteral("FATAL");
-        }
-        return QStringLiteral("INFO");
     }
+    return QStringLiteral("INFO");
+}
 
-    QString categoryName(const UI::LogCategory category) {
-        switch (category) {
+QString categoryName(const UI::LogCategory category) {
+    switch (category) {
         case UI::LogCategory::General:
             return QStringLiteral("general");
         case UI::LogCategory::Startup:
@@ -82,12 +81,12 @@ namespace {
             return QStringLiteral("stderr");
         case UI::LogCategory::Exceptions:
             return QStringLiteral("exceptions");
-        }
-        return QStringLiteral("general");
     }
+    return QStringLiteral("general");
+}
 
-    UI::LogLevel levelForQtMessage(const QtMsgType type) {
-        switch (type) {
+UI::LogLevel levelForQtMessage(const QtMsgType type) {
+    switch (type) {
         case QtDebugMsg:
             return UI::LogLevel::Debug;
         case QtInfoMsg:
@@ -98,52 +97,48 @@ namespace {
             return UI::LogLevel::Error;
         case QtFatalMsg:
             return UI::LogLevel::Fatal;
-        }
-        return UI::LogLevel::Info;
     }
+    return UI::LogLevel::Info;
+}
 
-    QByteArray encodeBoundedRecord(const QString& line) {
-        QByteArray bytes = line.toUtf8();
-        if (bytes.size() <= MAX_LOG_RECORD_SIZE_BYTES) {
-            return bytes;
-        }
-
-        const qsizetype maximumPrefixBytes = MAX_LOG_RECORD_SIZE_BYTES - LOG_RECORD_TRUNCATION_MARKER.size();
-        qsizetype lowerBound = 0;
-        qsizetype upperBound = line.size();
-        while (lowerBound < upperBound) {
-            const qsizetype middle = lowerBound + (upperBound - lowerBound + 1) / 2;
-            if (line.left(middle).toUtf8().size() <= maximumPrefixBytes) {
-                lowerBound = middle;
-            } else {
-                upperBound = middle - 1;
-            }
-        }
-        if (lowerBound > 0 && lowerBound < line.size() &&
-            line.at(lowerBound - 1).isHighSurrogate() && line.at(lowerBound).isLowSurrogate()) {
-            --lowerBound;
-        }
-
-        bytes = line.left(lowerBound).toUtf8();
-        bytes.append(LOG_RECORD_TRUNCATION_MARKER);
+QByteArray encodeBoundedRecord(const QString& line) {
+    QByteArray bytes = line.toUtf8();
+    if (bytes.size() <= MAX_LOG_RECORD_SIZE_BYTES) {
         return bytes;
     }
+
+    const qsizetype maximumPrefixBytes = MAX_LOG_RECORD_SIZE_BYTES - LOG_RECORD_TRUNCATION_MARKER.size();
+    qsizetype lowerBound = 0;
+    qsizetype upperBound = line.size();
+    while (lowerBound < upperBound) {
+        const qsizetype middle = lowerBound + (upperBound - lowerBound + 1) / 2;
+        if (line.left(middle).toUtf8().size() <= maximumPrefixBytes) {
+            lowerBound = middle;
+        } else {
+            upperBound = middle - 1;
+        }
+    }
+    if (lowerBound > 0 && lowerBound < line.size() && line.at(lowerBound - 1).isHighSurrogate() && line.at(lowerBound).isLowSurrogate()) {
+        --lowerBound;
+    }
+
+    bytes = line.left(lowerBound).toUtf8();
+    bytes.append(LOG_RECORD_TRUNCATION_MARKER);
+    return bytes;
 }
+}  // namespace
 
 class UI::ApplicationLogger::TeeBuffer final : public std::streambuf {
 public:
-    TeeBuffer(ApplicationLogger& logger, std::streambuf *originalBuffer,
-              const LogCategory category)
-        : logger_(logger), originalBuffer_(originalBuffer), category_(category) {
-    }
+    TeeBuffer(ApplicationLogger& logger, std::streambuf* originalBuffer, const LogCategory category)
+        : logger_(logger), originalBuffer_(originalBuffer), category_(category) {}
 
     void flushPending() {
         std::lock_guard lock(mutex_);
         if (pending_.empty()) {
             return;
         }
-        logger_.writeRecord(LogLevel::Info, categoryName(category_),
-                            THREAD_LOG_CONTEXT.widgetName,
+        logger_.writeRecord(LogLevel::Info, categoryName(category_), THREAD_LOG_CONTEXT.widgetName,
                             QString::fromUtf8(pending_.data(), static_cast<qsizetype>(pending_.size())));
         pending_.clear();
     }
@@ -159,7 +154,7 @@ protected:
         return result;
     }
 
-    std::streamsize xsputn(const char *data, const std::streamsize size) override {
+    std::streamsize xsputn(const char* data, const std::streamsize size) override {
         if (!data || size <= 0) {
             return 0;
         }
@@ -168,12 +163,10 @@ protected:
         return written;
     }
 
-    int sync() override {
-        return originalBuffer_ ? originalBuffer_->pubsync() : 0;
-    }
+    int sync() override { return originalBuffer_ ? originalBuffer_->pubsync() : 0; }
 
 private:
-    void append(const char *data, const std::streamsize size) {
+    void append(const char* data, const std::streamsize size) {
         if (FORWARDING_QT_MESSAGE || WRITING_RECORD) {
             return;
         }
@@ -189,15 +182,14 @@ private:
             if (!pending_.empty() && pending_.back() == '\r') {
                 pending_.pop_back();
             }
-            logger_.writeRecord(category_ == LogCategory::StandardError ? LogLevel::Warning : LogLevel::Info,
-                                categoryName(category_), THREAD_LOG_CONTEXT.widgetName,
-                                QString::fromUtf8(pending_.data(), static_cast<qsizetype>(pending_.size())));
+            logger_.writeRecord(category_ == LogCategory::StandardError ? LogLevel::Warning : LogLevel::Info, categoryName(category_),
+                                THREAD_LOG_CONTEXT.widgetName, QString::fromUtf8(pending_.data(), static_cast<qsizetype>(pending_.size())));
             pending_.clear();
         }
     }
 
     ApplicationLogger& logger_;
-    std::streambuf *originalBuffer_{nullptr};
+    std::streambuf* originalBuffer_{nullptr};
     LogCategory category_;
     std::mutex mutex_;
     std::string pending_;
@@ -246,8 +238,7 @@ bool UI::ApplicationLogger::install() {
     logFilePath_ = QDir(logDirectory).filePath(QStringLiteral("OurPaint.log"));
     logFile_.setFileName(logFilePath_);
     if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Append)) {
-        const QString fallbackPath = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
-                                         .filePath(QStringLiteral("OurPaint.log"));
+        const QString fallbackPath = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(QStringLiteral("OurPaint.log"));
         logFile_.setFileName(fallbackPath);
         if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Append)) {
             return false;
@@ -270,17 +261,13 @@ bool UI::ApplicationLogger::install() {
     previousQtMessageHandler_ = qInstallMessageHandler(&ApplicationLogger::qtMessageHandler);
     previousTerminateHandler_ = std::set_terminate(&ApplicationLogger::terminateHandler);
     installed_ = true;
-    writeRecord(LogLevel::Info, QStringLiteral("startup"), {},
-                QStringLiteral("Logging initialized"));
+    writeRecord(LogLevel::Info, QStringLiteral("startup"), {}, QStringLiteral("Logging initialized"));
     return true;
 }
 
-QString UI::ApplicationLogger::logFilePath() const {
-    return logFilePath_;
-}
+QString UI::ApplicationLogger::logFilePath() const { return logFilePath_; }
 
-void UI::ApplicationLogger::write(const LogLevel level, const LogCategory category,
-                                  const QObject *source, const QString& message) {
+void UI::ApplicationLogger::write(const LogLevel level, const LogCategory category, const QObject* source, const QString& message) {
     QString resolvedCategory = categoryName(category);
     if (category == LogCategory::General && !THREAD_LOG_CONTEXT.category.isEmpty()) {
         resolvedCategory = THREAD_LOG_CONTEXT.category;
@@ -288,33 +275,25 @@ void UI::ApplicationLogger::write(const LogLevel level, const LogCategory catego
     write(level, resolvedCategory, source, message);
 }
 
-void UI::ApplicationLogger::write(const LogLevel level, const QString& category,
-                                  const QObject *source, const QString& message) {
+void UI::ApplicationLogger::write(const LogLevel level, const QString& category, const QObject* source, const QString& message) {
     std::lock_guard lock(LOGGER_LIFETIME);
-    ApplicationLogger *logger = ACTIVE_LOGGER;
+    ApplicationLogger* logger = ACTIVE_LOGGER;
     if (!logger) {
         return;
     }
     const QString widgetName = source ? sourceName(source) : THREAD_LOG_CONTEXT.widgetName;
     const QString resolvedCategory = category.isEmpty() ? THREAD_LOG_CONTEXT.category : category;
-    logger->writeRecord(level, resolvedCategory.isEmpty() ? QStringLiteral("general") : resolvedCategory,
-                        widgetName, message);
+    logger->writeRecord(level, resolvedCategory.isEmpty() ? QStringLiteral("general") : resolvedCategory, widgetName, message);
 }
 
-void UI::ApplicationLogger::qtMessageHandler(const QtMsgType type,
-                                             const QMessageLogContext& context,
-                                             const QString& message) {
+void UI::ApplicationLogger::qtMessageHandler(const QtMsgType type, const QMessageLogContext& context, const QString& message) {
     if (WRITING_RECORD || FORWARDING_QT_MESSAGE) {
         return;
     }
-    const QString qtCategory = QStringLiteral("qt.%1")
-                                   .arg(context.category ? QString::fromUtf8(context.category)
-                                                         : QStringLiteral("default"));
+    const QString qtCategory = QStringLiteral("qt.%1").arg(context.category ? QString::fromUtf8(context.category) : QStringLiteral("default"));
     QString detailedMessage = message;
     if (context.file) {
-        detailedMessage += QStringLiteral(" (%1:%2)")
-                               .arg(QFileInfo(QString::fromUtf8(context.file)).fileName())
-                               .arg(context.line);
+        detailedMessage += QStringLiteral(" (%1:%2)").arg(QFileInfo(QString::fromUtf8(context.file)).fileName()).arg(context.line);
     }
     if (context.function) {
         detailedMessage += QStringLiteral(" [%1]").arg(QString::fromUtf8(context.function));
@@ -325,8 +304,7 @@ void UI::ApplicationLogger::qtMessageHandler(const QtMsgType type,
         if (!ACTIVE_LOGGER) {
             return;
         }
-        ACTIVE_LOGGER->writeRecord(levelForQtMessage(type), qtCategory,
-                                   THREAD_LOG_CONTEXT.widgetName, detailedMessage);
+        ACTIVE_LOGGER->writeRecord(levelForQtMessage(type), qtCategory, THREAD_LOG_CONTEXT.widgetName, detailedMessage);
         previous = ACTIVE_LOGGER->previousQtMessageHandler_;
     }
     if (previous && previous != &ApplicationLogger::qtMessageHandler) {
@@ -349,8 +327,7 @@ void UI::ApplicationLogger::terminateHandler() {
                 message = QStringLiteral("Uncaught non-standard exception.");
             }
         }
-        ACTIVE_LOGGER->writeRecord(LogLevel::Fatal, QStringLiteral("exceptions"),
-                                   THREAD_LOG_CONTEXT.widgetName, message);
+        ACTIVE_LOGGER->writeRecord(LogLevel::Fatal, QStringLiteral("exceptions"), THREAD_LOG_CONTEXT.widgetName, message);
         previous = ACTIVE_LOGGER->previousTerminateHandler_;
         lock.unlock();
     }
@@ -360,17 +337,14 @@ void UI::ApplicationLogger::terminateHandler() {
     std::abort();
 }
 
-void UI::ApplicationLogger::writeRecord(const LogLevel level, const QString& category,
-                                        const QString& widgetName, const QString& message) {
+void UI::ApplicationLogger::writeRecord(const LogLevel level, const QString& category, const QString& widgetName, const QString& message) {
     if (WRITING_RECORD) {
         return;
     }
     const QScopedValueRollback writing(WRITING_RECORD, true);
     QString line = QStringLiteral("%1 [%2] [%3] [%4] %5")
-                             .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs),
-                                  levelName(level), category,
-                                  widgetName.isEmpty() ? QStringLiteral("-") : widgetName,
-                                  message);
+                       .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs), levelName(level), category,
+                            widgetName.isEmpty() ? QStringLiteral("-") : widgetName, message);
     line.replace(QLatin1Char('\r'), QStringLiteral("\\r"));
     line.replace(QLatin1Char('\n'), QStringLiteral("\\n"));
     line.append(QLatin1Char('\n'));
@@ -390,14 +364,12 @@ void UI::ApplicationLogger::writeRecord(const LogLevel level, const QString& cat
     if (currentSize < 0) {
         const QString error = logFile_.errorString();
         logFile_.close();
-        reportFileFailure(QStringLiteral("log file size could not be read (%1); file logging is disabled")
-                              .arg(error));
+        reportFileFailure(QStringLiteral("log file size could not be read (%1); file logging is disabled").arg(error));
         return;
     }
 
     QString rotationError;
-    if ((currentSize > MAX_LOG_FILE_SIZE_BYTES ||
-         bytes.size() > MAX_LOG_FILE_SIZE_BYTES - currentSize) && !rotateLogFile(rotationError)) {
+    if ((currentSize > MAX_LOG_FILE_SIZE_BYTES || bytes.size() > MAX_LOG_FILE_SIZE_BYTES - currentSize) && !rotateLogFile(rotationError)) {
         reportFileFailure(QStringLiteral("%1; file logging is disabled").arg(rotationError));
         return;
     }
@@ -450,12 +422,10 @@ bool UI::ApplicationLogger::rotateLogFile(QString& errorMessage) {
     }
 
     if (clearAndReopen()) {
-        errorMessage = QStringLiteral("log rotation failed (%1); the current log was cleared")
-                           .arg(rotationFailure);
+        errorMessage = QStringLiteral("log rotation failed (%1); the current log was cleared").arg(rotationFailure);
         return true;
     }
-    errorMessage = QStringLiteral("log rotation failed (%1); the current log could not be cleared")
-                       .arg(rotationFailure);
+    errorMessage = QStringLiteral("log rotation failed (%1); the current log could not be cleared").arg(rotationFailure);
     logFile_.close();
     return false;
 }
@@ -465,8 +435,7 @@ void UI::ApplicationLogger::reportFileFailure(const QString& message) {
         return;
     }
     fileFailureReported_ = true;
-    const QByteArray output = QStringLiteral("OurPaint logger: %1\n")
-                                 .arg(message).toLocal8Bit();
+    const QByteArray output = QStringLiteral("OurPaint logger: %1\n").arg(message).toLocal8Bit();
     std::fwrite(output.constData(), 1, static_cast<std::size_t>(output.size()), stderr);
     std::fflush(stderr);
 }
@@ -476,19 +445,15 @@ void UI::ApplicationLogger::reportRotationWarning(const QString& message) {
         return;
     }
     rotationWarningReported_ = true;
-    const QByteArray output = QStringLiteral("OurPaint logger: %1\n")
-                                 .arg(message).toLocal8Bit();
+    const QByteArray output = QStringLiteral("OurPaint logger: %1\n").arg(message).toLocal8Bit();
     std::fwrite(output.constData(), 1, static_cast<std::size_t>(output.size()), stderr);
     std::fflush(stderr);
 }
 
-UI::LogContextScope::LogContextScope(const LogCategory category, const QObject *source)
-    : LogContextScope(categoryName(category), source) {
-}
+UI::LogContextScope::LogContextScope(const LogCategory category, const QObject* source) : LogContextScope(categoryName(category), source) {}
 
-UI::LogContextScope::LogContextScope(const QString& category, const QObject *source)
-    : previousCategory_(THREAD_LOG_CONTEXT.category),
-      previousWidgetName_(THREAD_LOG_CONTEXT.widgetName) {
+UI::LogContextScope::LogContextScope(const QString& category, const QObject* source)
+    : previousCategory_(THREAD_LOG_CONTEXT.category), previousWidgetName_(THREAD_LOG_CONTEXT.widgetName) {
     THREAD_LOG_CONTEXT.category = category;
     THREAD_LOG_CONTEXT.widgetName = sourceName(source);
 }

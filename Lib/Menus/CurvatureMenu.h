@@ -4,10 +4,10 @@
 #include "BaseConstraintMenu.h"
 
 namespace UI {
-    class CurvatureMenu final : public BaseConstraintMenu {
-    public:
-        explicit CurvatureMenu(QWidget *parent = nullptr);
-    };
-}
+class CurvatureMenu final : public BaseConstraintMenu {
+public:
+    explicit CurvatureMenu(QWidget *parent = nullptr);
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_CURVATUREMENU_H
+#endif  // OURPAINT_UI_CURVATUREMENU_H

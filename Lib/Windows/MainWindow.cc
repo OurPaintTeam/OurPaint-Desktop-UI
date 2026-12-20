@@ -1,27 +1,27 @@
 #include "MainWindow.h"
-#include "WindowPlatform.h"
 
+#include <QCloseEvent>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QMoveEvent>
+#include <QOpenGLWindow>
+#include <QResizeEvent>
+#include <QScreen>
+#include <QStandardPaths>
+#include <QWindow>
+
+#include "../Actions/ActionSystem.h"
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
-#include "../Actions/ActionSystem.h"
 #include "../Diagnostics/ApplicationLogger.h"
-#include "../Localization/TranslationManager.h"
 #include "../Localization/LocalizationTypes.h"
+#include "../Localization/TranslationManager.h"
 #include "../Pages/EditorPage.h"
 #include "../Pages/StartPage.h"
 #include "../Widgets/NotificationToast.h"
-
-#include <QCloseEvent>
-#include <QFile>
-#include <QDir>
-#include <QFileDialog>
-#include <QFileInfo>
-#include <QOpenGLWindow>
-#include <QStandardPaths>
-#include <QMoveEvent>
-#include <QResizeEvent>
-#include <QScreen>
-#include <QWindow>
+#include "WindowPlatform.h"
 
 #ifdef OURPAINT_WASM
 #include <QUuid>
@@ -30,13 +30,14 @@
 #include <utility>
 
 namespace {
-    constexpr qint32 EDITOR_FIRST_FRAME_TIMEOUT_MS = 3000;
-    constexpr qint32 EDITOR_REVEAL_RETRY_INTERVAL_MS = 50;
-}
+constexpr qint32 EDITOR_FIRST_FRAME_TIMEOUT_MS = 3000;
+constexpr qint32 EDITOR_REVEAL_RETRY_INTERVAL_MS = 50;
+}  // namespace
 
-UI::MainWindow::MainWindow(QWidget *parent)
+UI::MainWindow::MainWindow(QWidget* parent)
     : BaseWindow(WidgetName::MainWindow, TextId::ApplicationName, parent),
-      actions_(new ActionSystem(this, this)), startPage_(new StartPage(*actions_, this)),
+      actions_(new ActionSystem(this, this)),
+      startPage_(new StartPage(*actions_, this)),
       editorPage_(new EditorPage(*actions_, this)) {
     addPage(startPage_);
     addPage(editorPage_);
@@ -44,14 +45,12 @@ UI::MainWindow::MainWindow(QWidget *parent)
 #ifdef OURPAINT_WASM
         QFile droppedFile(path);
         if (!droppedFile.open(QIODevice::ReadOnly)) {
-            ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
-                                     QStringLiteral("Could not read the dropped project file."));
+            ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this, QStringLiteral("Could not read the dropped project file."));
             return;
         }
         const QByteArray contents = droppedFile.readAll();
         if (droppedFile.error() != QFile::NoError) {
-            ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this,
-                                     QStringLiteral("Could not read the dropped project file."));
+            ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this, QStringLiteral("Could not read the dropped project file."));
             return;
         }
         const QString temporaryPath = createTemporaryFileCopy(QFileInfo(path).fileName(), contents);
@@ -80,23 +79,19 @@ UI::MainWindow::MainWindow(QWidget *parent)
     });
 }
 
-void UI::MainWindow::dispatchAction(ActionRequest request) {
-    actions_->dispatch(std::move(request));
-}
+void UI::MainWindow::dispatchAction(ActionRequest request) { actions_->dispatch(std::move(request)); }
 
 void UI::MainWindow::routeAction(const ActionRequest& request) {
     if (isPageCurrent(editorPage_)) {
         if (editorPage_->handleLocalAction(request)) {
             return;
         }
-    } else if (request.id == ActionId::ActivateSketchAction || request.id == ActionId::SaveDocument ||
-               request.id == ActionId::Undo || request.id == ActionId::Redo ||
-               isExportAction(request.id)) {
+    } else if (request.id == ActionId::ActivateSketchAction || request.id == ActionId::SaveDocument || request.id == ActionId::Undo ||
+               request.id == ActionId::Redo || isExportAction(request.id)) {
         return;
     }
     const bool project = request.id == ActionId::OpenDocumentFile;
-    if ((!project && request.id != ActionId::OpenScriptFile) ||
-        !std::holds_alternative<std::monostate>(request.payload)) {
+    if ((!project && request.id != ActionId::OpenScriptFile) || !std::holds_alternative<std::monostate>(request.payload)) {
         emit actionRequested(request);
         return;
     }
@@ -125,46 +120,37 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
     }
     const auto title = project ? TextId::OpenProjectTitle : TextId::OpenScriptTitle;
     const auto filter = project ? TextId::ProjectFileFilter : TextId::ScriptFileFilter;
-    const QString selectedPath = QFileDialog::getOpenFileName(
-        this, TranslationManager::translatedText(title), directory,
-        TranslationManager::translatedText(filter));
+    const QString selectedPath =
+        QFileDialog::getOpenFileName(this, TranslationManager::translatedText(title), directory, TranslationManager::translatedText(filter));
     if (!selectedPath.isEmpty()) {
         emit actionRequested({request.id, selectedPath});
     }
 #endif
 }
 #ifdef OURPAINT_WASM
-QString UI::MainWindow::createTemporaryFileCopy(const QString& fileName,
-                                               const QByteArray& contents) {
-    if (!importedFilesDirectory_.isValid() || fileName.isEmpty() ||
-        fileName == QStringLiteral(".") || fileName == QStringLiteral("..") ||
-        fileName.contains(QChar::Null) || fileName.contains(QLatin1Char('/')) ||
-        fileName.contains(QLatin1Char('\\'))) {
-        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
-                                 QStringLiteral("Could not prepare the selected file."));
+QString UI::MainWindow::createTemporaryFileCopy(const QString& fileName, const QByteArray& contents) {
+    if (!importedFilesDirectory_.isValid() || fileName.isEmpty() || fileName == QStringLiteral(".") || fileName == QStringLiteral("..") ||
+        fileName.contains(QChar::Null) || fileName.contains(QLatin1Char('/')) || fileName.contains(QLatin1Char('\\'))) {
+        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this, QStringLiteral("Could not prepare the selected file."));
         return {};
     }
 
-    const QString fileDirectory = QDir(importedFilesDirectory_.path())
-        .filePath(QUuid::createUuid().toString(QUuid::WithoutBraces));
+    const QString fileDirectory = QDir(importedFilesDirectory_.path()).filePath(QUuid::createUuid().toString(QUuid::WithoutBraces));
     if (!QDir().mkpath(fileDirectory)) {
-        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
-                                 QStringLiteral("Could not prepare the selected file."));
+        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this, QStringLiteral("Could not prepare the selected file."));
         return {};
     }
 
     const QString filePath = QDir(fileDirectory).filePath(fileName);
     QFile fileCopy(filePath);
     if (!fileCopy.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
-        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
-                                 QStringLiteral("Could not store the selected file."));
+        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this, QStringLiteral("Could not store the selected file."));
         return {};
     }
     if (fileCopy.write(contents) != contents.size() || !fileCopy.flush()) {
         fileCopy.close();
         QFile::remove(filePath);
-        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this,
-                                 QStringLiteral("Could not store the selected file."));
+        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this, QStringLiteral("Could not store the selected file."));
         return {};
     }
 
@@ -191,9 +177,7 @@ void UI::MainWindow::showStartPage() {
     present();
 }
 
-void UI::MainWindow::showEditorPage() {
-    presentEditorPage();
-}
+void UI::MainWindow::showEditorPage() { presentEditorPage(); }
 
 bool UI::MainWindow::activateDocumentTab(const DocumentID documentId) {
     if (!editorPage_->activateDocumentTab(documentId)) {
@@ -203,17 +187,11 @@ bool UI::MainWindow::activateDocumentTab(const DocumentID documentId) {
     return true;
 }
 
-void UI::MainWindow::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) {
-    startPage_->setDocuments(documents);
-}
+void UI::MainWindow::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) { startPage_->setDocuments(documents); }
 
-void UI::MainWindow::setRecentFiles(const QStringList& fullPaths) {
-    editorPage_->setRecentFiles(fullPaths);
-}
+void UI::MainWindow::setRecentFiles(const QStringList& fullPaths) { editorPage_->setRecentFiles(fullPaths); }
 
-void UI::MainWindow::renameStartPageDocument(const QString& path, const QString& newName) {
-    startPage_->renameDocument(path, newName);
-}
+void UI::MainWindow::renameStartPageDocument(const QString& path, const QString& newName) { startPage_->renameDocument(path, newName); }
 
 void UI::MainWindow::showDocument(const DocumentInfo& document) {
     editorPage_->openDocument(document);
@@ -225,103 +203,69 @@ void UI::MainWindow::createDocumentTab(const DocumentInfo& document) {
     presentEditorPage();
 }
 
-void UI::MainWindow::updateDocumentTabInfo(const DocumentInfo& document) {
-    editorPage_->updateDocumentTabInfo(document);
-}
+void UI::MainWindow::updateDocumentTabInfo(const DocumentInfo& document) { editorPage_->updateDocumentTabInfo(document); }
 
-void UI::MainWindow::renameDocumentTab(const DocumentID documentId, const QString& newName) {
-    editorPage_->renameDocumentTab(documentId, newName);
-}
+void UI::MainWindow::renameDocumentTab(const DocumentID documentId, const QString& newName) { editorPage_->renameDocumentTab(documentId, newName); }
 
-void UI::MainWindow::closeDocumentTab(const DocumentID documentId) {
-    editorPage_->closeDocumentTab(documentId);
-}
+void UI::MainWindow::closeDocumentTab(const DocumentID documentId) { editorPage_->closeDocumentTab(documentId); }
 
-void UI::MainWindow::setConstraintButtonsVisible(const QVector<ConstraintType>& constraints,
-                                                 const bool visible) {
+void UI::MainWindow::setConstraintButtonsVisible(const QVector<ConstraintType>& constraints, const bool visible) {
     editorPage_->setConstraintButtonsVisible(constraints, visible);
 }
 
-void UI::MainWindow::setToolButtonsHighlighted(const QVector<SketchAction>& actions,
-                                              const bool highlighted) {
+void UI::MainWindow::setToolButtonsHighlighted(const QVector<SketchAction>& actions, const bool highlighted) {
     editorPage_->setToolButtonsHighlighted(actions, highlighted);
 }
 
 void UI::MainWindow::setActionEnabled(const ActionId actionId, const bool enabled) {
-    if (actionId == ActionId::OpenFileMenu || actionId == ActionId::OpenExportMenu ||
-        actionId == ActionId::OpenAboutMenu) {
+    if (actionId == ActionId::OpenFileMenu || actionId == ActionId::OpenExportMenu || actionId == ActionId::OpenAboutMenu) {
         editorPage_->setMenuEnabled(actionId, enabled);
         return;
     }
     actions_->setEnabled(actionId, enabled);
 }
 
-void UI::MainWindow::setActionActive(const ActionId actionId, const bool active) {
-    actions_->setActive(actionId, active);
-}
+void UI::MainWindow::setActionActive(const ActionId actionId, const bool active) { actions_->setActive(actionId, active); }
 
-void UI::MainWindow::setSnapToolActive(const SnapTool option,
-                                                   const bool active) {
-    editorPage_->setSnapToolActive(option, active);
-}
+void UI::MainWindow::setSnapToolActive(const SnapTool option, const bool active) { editorPage_->setSnapToolActive(option, active); }
 
 void UI::MainWindow::setActionVisible(const ActionId actionId, const bool visible) {
-    if (actionId == ActionId::OpenFileMenu || actionId == ActionId::OpenExportMenu ||
-        actionId == ActionId::OpenAboutMenu) {
+    if (actionId == ActionId::OpenFileMenu || actionId == ActionId::OpenExportMenu || actionId == ActionId::OpenAboutMenu) {
         editorPage_->setMenuVisible(actionId, visible);
         return;
     }
     editorPage_->setActionVisible(actionId, visible);
 }
 
-void UI::MainWindow::setMenuEnabled(const ActionId menuAction, const bool enabled) {
-    editorPage_->setMenuEnabled(menuAction, enabled);
-}
+void UI::MainWindow::setMenuEnabled(const ActionId menuAction, const bool enabled) { editorPage_->setMenuEnabled(menuAction, enabled); }
 
-void UI::MainWindow::setMenuVisible(const ActionId menuAction, const bool visible) {
-    editorPage_->setMenuVisible(menuAction, visible);
-}
+void UI::MainWindow::setMenuVisible(const ActionId menuAction, const bool visible) { editorPage_->setMenuVisible(menuAction, visible); }
 
-void UI::MainWindow::setEditorPanelVisible(const EditorPanel panel, const bool visible) {
-    editorPage_->setEditorPanelVisible(panel, visible);
-}
+void UI::MainWindow::setEditorPanelVisible(const EditorPanel panel, const bool visible) { editorPage_->setEditorPanelVisible(panel, visible); }
 
-void UI::MainWindow::setDocumentTabCreationEnabled(const bool enabled) {
-    editorPage_->setDocumentTabCreationEnabled(enabled);
-}
+void UI::MainWindow::setDocumentTabCreationEnabled(const bool enabled) { editorPage_->setDocumentTabCreationEnabled(enabled); }
 
-void UI::MainWindow::setDocumentTabCreationVisible(const bool visible) {
-    editorPage_->setDocumentTabCreationVisible(visible);
-}
+void UI::MainWindow::setDocumentTabCreationVisible(const bool visible) { editorPage_->setDocumentTabCreationVisible(visible); }
 
-void UI::MainWindow::setSketchActionsEnabled(const QVector<SketchAction>& actions,
-                                             const bool enabled) {
+void UI::MainWindow::setSketchActionsEnabled(const QVector<SketchAction>& actions, const bool enabled) {
     editorPage_->setSketchActionsEnabled(actions, enabled);
 }
 
-void UI::MainWindow::setSketchActionsVisible(const QVector<SketchAction>& actions,
-                                             const bool visible) {
+void UI::MainWindow::setSketchActionsVisible(const QVector<SketchAction>& actions, const bool visible) {
     editorPage_->setSketchActionsVisible(actions, visible);
 }
 
-void UI::MainWindow::setSketchActionsActive(const QVector<SketchAction>& actions,
-                                            const bool active) {
-    editorPage_->setSketchActionsActive(actions, active);
-}
+void UI::MainWindow::setSketchActionsActive(const QVector<SketchAction>& actions, const bool active) { editorPage_->setSketchActionsActive(actions, active); }
 
-void UI::MainWindow::setToolNavigationButtonEnabled(const ToolStackPage page,
-                                                    const bool enabled) {
+void UI::MainWindow::setToolNavigationButtonEnabled(const ToolStackPage page, const bool enabled) {
     editorPage_->setToolNavigationButtonEnabled(page, enabled);
 }
 
-void UI::MainWindow::setToolNavigationButtonVisible(const ToolStackPage page,
-                                                    const bool visible) {
+void UI::MainWindow::setToolNavigationButtonVisible(const ToolStackPage page, const bool visible) {
     editorPage_->setToolNavigationButtonVisible(page, visible);
 }
 
-void UI::MainWindow::setToolNavigationPage(const ToolStackPage page) {
-    editorPage_->setToolNavigationPage(page);
-}
+void UI::MainWindow::setToolNavigationPage(const ToolStackPage page) { editorPage_->setToolNavigationPage(page); }
 
 void UI::MainWindow::setSettings(const SettingsData& settings) {
     editorPage_->setSettings(settings);
@@ -330,31 +274,26 @@ void UI::MainWindow::setSettings(const SettingsData& settings) {
 }
 
 void UI::MainWindow::clearMainEditorRender() {
-    if (auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data())) {
-        disconnect(openGLWindow, &QOpenGLWindow::frameSwapped,
-                   this, &MainWindow::revealEditorPage);
+    if (auto* openGLWindow = qobject_cast<QOpenGLWindow*>(mainEditorRender_.data())) {
+        disconnect(openGLWindow, &QOpenGLWindow::frameSwapped, this, &MainWindow::revealEditorPage);
     }
     mainEditorRender_.clear();
     editorPage_->clearRender();
     revealEditorPage();
 }
 
-void UI::MainWindow::setMainEditorWindowRender(QWindow *renderWindow) {
-    if (auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data())) {
-        disconnect(openGLWindow, &QOpenGLWindow::frameSwapped,
-                   this, &MainWindow::revealEditorPage);
+void UI::MainWindow::setMainEditorWindowRender(QWindow* renderWindow) {
+    if (auto* openGLWindow = qobject_cast<QOpenGLWindow*>(mainEditorRender_.data())) {
+        disconnect(openGLWindow, &QOpenGLWindow::frameSwapped, this, &MainWindow::revealEditorPage);
     }
     mainEditorRender_ = renderWindow;
     editorPage_->setQWindowRender(renderWindow);
-    if (auto *openGLWindow = qobject_cast<QOpenGLWindow *>(renderWindow)) {
-        connect(openGLWindow, &QOpenGLWindow::frameSwapped,
-                this, &MainWindow::revealEditorPage);
+    if (auto* openGLWindow = qobject_cast<QOpenGLWindow*>(renderWindow)) {
+        connect(openGLWindow, &QOpenGLWindow::frameSwapped, this, &MainWindow::revealEditorPage);
     }
 }
 
-void UI::MainWindow::setDofValue(const quint64 value) {
-    editorPage_->setDofValue(value);
-}
+void UI::MainWindow::setDofValue(const quint64 value) { editorPage_->setDofValue(value); }
 
 void UI::MainWindow::showNotification(const QString& message, const NotificationSeverity severity) {
     if (message.trimmed().isEmpty() || message.contains(QChar::Null)) {
@@ -362,9 +301,8 @@ void UI::MainWindow::showNotification(const QString& message, const Notification
     }
     if (!notificationToast_) {
         notificationToast_ = new NotificationToast(message, severity, this);
-        if (auto *owner = windowHandle()) {
-            connect(owner, &QWindow::screenChanged, notificationToast_,
-                    [this]() { positionNotification(); }, Qt::QueuedConnection);
+        if (auto* owner = windowHandle()) {
+            connect(owner, &QWindow::screenChanged, notificationToast_, [this]() { positionNotification(); }, Qt::QueuedConnection);
         }
     } else {
         notificationToast_->setMessage(message, severity);
@@ -384,13 +322,9 @@ void UI::MainWindow::hideNotification() {
     notificationToast_.clear();
 }
 
-bool UI::MainWindow::isNotificationPresentationReady() const {
-    return notificationPresentationReady_;
-}
+bool UI::MainWindow::isNotificationPresentationReady() const { return notificationPresentationReady_; }
 
-void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId,
-                                              const ActionId actionId,
-                                              const bool enabled) {
+void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId, const ActionId actionId, const bool enabled) {
     if (editorPage_->activeDocumentId() == documentId) {
         actions_->setEnabled(actionId, enabled);
     }
@@ -412,12 +346,12 @@ void UI::MainWindow::approveClose() {
     });
 }
 
-void UI::MainWindow::resizeEvent(QResizeEvent *event) {
+void UI::MainWindow::resizeEvent(QResizeEvent* event) {
     BaseWindow::resizeEvent(event);
     positionNotification();
 }
 
-void UI::MainWindow::moveEvent(QMoveEvent *event) {
+void UI::MainWindow::moveEvent(QMoveEvent* event) {
     BaseWindow::moveEvent(event);
     positionNotification();
 }
@@ -426,7 +360,7 @@ void UI::MainWindow::positionNotification() {
     if (!notificationToast_) {
         return;
     }
-    auto *display = screen();
+    auto* display = screen();
     if (!display) {
         return;
     }
@@ -437,8 +371,7 @@ void UI::MainWindow::positionNotification() {
         return;
     }
     const QSize size = notificationToast_->sizeHint().boundedTo(area.size());
-    const QPoint corner(width() - size.width() - Metrics::NOTIFICATION_CORNER_MARGIN,
-                        height() - size.height() - Metrics::NOTIFICATION_CORNER_MARGIN);
+    const QPoint corner(width() - size.width() - Metrics::NOTIFICATION_CORNER_MARGIN, height() - size.height() - Metrics::NOTIFICATION_CORNER_MARGIN);
     const QPoint position = mapToGlobal(corner);
     const qint32 x = qBound(area.x(), position.x(), area.x() + area.width() - size.width());
     const qint32 y = qBound(area.y(), position.y(), area.y() + area.height() - size.height());
@@ -462,7 +395,7 @@ void UI::MainWindow::presentEditorPage() {
     }
     const bool firstTransition = !hasShownEditor_ && isVisible() && isPageCurrent(startPage_);
     hasShownEditor_ = true;
-    const auto *openGLWindow = qobject_cast<QOpenGLWindow *>(mainEditorRender_.data());
+    const auto* openGLWindow = qobject_cast<QOpenGLWindow*>(mainEditorRender_.data());
     const bool waitForFirstFrame = openGLWindow && !openGLWindow->isValid();
     const bool pageAlreadyCurrent = isPageCurrent(editorPage_);
     if (!pageAlreadyCurrent || waitForFirstFrame) {
@@ -506,21 +439,18 @@ void UI::MainWindow::revealEditorPage() {
         updateNotificationPresentationReadiness();
         return;
     }
-    animateWindowOpacity(1.0, [this]() {
-        updateNotificationPresentationReadiness();
-    });
+    animateWindowOpacity(1.0, [this]() { updateNotificationPresentationReadiness(); });
 }
 
 void UI::MainWindow::updateNotificationPresentationReadiness() {
-    if (notificationPresentationReady_ || editorPageTransitionPending_ || editorWindowRevealPending_ ||
-        editorRevealPending_ || !isPageCurrent(editorPage_)) {
+    if (notificationPresentationReady_ || editorPageTransitionPending_ || editorWindowRevealPending_ || editorRevealPending_ || !isPageCurrent(editorPage_)) {
         return;
     }
     notificationPresentationReady_ = true;
     emit notificationPresentationReady();
 }
 
-void UI::MainWindow::closeEvent(QCloseEvent *event) {
+void UI::MainWindow::closeEvent(QCloseEvent* event) {
     if (!closeApproved_) {
         event->ignore();
         if (!closeAnimationRunning_) {

@@ -1,21 +1,20 @@
 #include "StartPage.h"
 
-#include "../Appearance/Metrics.h"
-#include "../Actions/ActionSystem.h"
-#include "../Controls/WidgetName.h"
-#include "../Windows/Chrome/TopBarStart.h"
-#include "../Widgets/Start/WelcomeWidget.h"
-#include "../Widgets/Start/DocumentLoaderWidget.h"
-
 #include <QHBoxLayout>
 
-UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(WidgetName::StartPage, parent) {
+#include "../Actions/ActionSystem.h"
+#include "../Appearance/Metrics.h"
+#include "../Controls/WidgetName.h"
+#include "../Widgets/Start/DocumentLoaderWidget.h"
+#include "../Widgets/Start/WelcomeWidget.h"
+#include "../Windows/Chrome/TopBarStart.h"
+
+UI::StartPage::StartPage(ActionSystem& actions, QWidget* parent) : BasePage(WidgetName::StartPage, parent) {
     setWindowTitleBar(new TopBarStart(this));
 
-    QWidget *pageContent = centerLayout()->parentWidget();
-    auto *panels = new QHBoxLayout;
-    panels->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                               Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    QWidget* pageContent = centerLayout()->parentWidget();
+    auto* panels = new QHBoxLayout;
+    panels->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     panels->setSpacing(Metrics::ZERO_SPACING);
     centerLayout()->addLayout(panels);
 
@@ -23,41 +22,24 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget *parent) : BasePage(Widg
     documentLoader_->setFixedWidth(Metrics::START_PAGE_DOCUMENT_LOADER_WIDTH);
     panels->addWidget(documentLoader_);
     connect(documentLoader_, &DocumentLoaderWidget::documentOpenRequested, &actions,
-            [&actions](const QString& path) {
-        actions.dispatch({ActionId::OpenDocumentFile, path});
-    });
-    connect(documentLoader_, &DocumentLoaderWidget::openDocumentFileRequested, &actions, [&actions] {
-        actions.dispatch({ActionId::OpenDocumentFile, {}});
-    });
-    connect(documentLoader_, &DocumentLoaderWidget::createFileRequested, &actions, [&actions](const QString& name) {
-        actions.dispatch({ActionId::CreateDocument, name.isEmpty() ? ActionPayload{} : ActionPayload{name}});
-    });
+            [&actions](const QString& path) { actions.dispatch({ActionId::OpenDocumentFile, path}); });
+    connect(documentLoader_, &DocumentLoaderWidget::openDocumentFileRequested, &actions, [&actions] { actions.dispatch({ActionId::OpenDocumentFile, {}}); });
+    connect(documentLoader_, &DocumentLoaderWidget::createFileRequested, &actions,
+            [&actions](const QString& name) { actions.dispatch({ActionId::CreateDocument, name.isEmpty() ? ActionPayload{} : ActionPayload{name}}); });
     connect(documentLoader_, &DocumentLoaderWidget::documentDeleteRequested, &actions,
-            [&actions](const QString& path) {
-        actions.dispatch({ActionId::DeleteDocument, path});
-    });
+            [&actions](const QString& path) { actions.dispatch({ActionId::DeleteDocument, path}); });
     connect(documentLoader_, &DocumentLoaderWidget::documentRenameRequested, &actions,
-            [&actions](const QString& path, const QString& name) {
-                actions.dispatch({ActionId::RenameDocument, DocumentRenameByPathPayload{path, name}});
-            });
+            [&actions](const QString& path, const QString& name) { actions.dispatch({ActionId::RenameDocument, DocumentRenameByPathPayload{path, name}}); });
     connect(documentLoader_, &DocumentLoaderWidget::documentDownloadRequested, &actions,
-            [&actions](const QString& path) {
-                actions.dispatch({ActionId::DownloadDocument, path});
-            });
+            [&actions](const QString& path) { actions.dispatch({ActionId::DownloadDocument, path}); });
 
-    auto *welcomeLayout = new QVBoxLayout;
-    welcomeLayout->setContentsMargins(Metrics::START_PAGE_WELCOME_INSET,
-                                      Metrics::START_PAGE_WELCOME_INSET,
-                                      Metrics::START_PAGE_WELCOME_INSET,
+    auto* welcomeLayout = new QVBoxLayout;
+    welcomeLayout->setContentsMargins(Metrics::START_PAGE_WELCOME_INSET, Metrics::START_PAGE_WELCOME_INSET, Metrics::START_PAGE_WELCOME_INSET,
                                       Metrics::START_PAGE_WELCOME_INSET);
     panels->addLayout(welcomeLayout, 1);
     welcomeLayout->addWidget(new WelcomeWidget(pageContent));
 }
 
-void UI::StartPage::setDocuments(const QVector<DocumentFileInfo>& documents) {
-    documentLoader_->setDocuments(documents);
-}
+void UI::StartPage::setDocuments(const QVector<DocumentFileInfo>& documents) { documentLoader_->setDocuments(documents); }
 
-void UI::StartPage::renameDocument(const QString& path, const QString& newName) {
-    documentLoader_->renameDocument(path, newName);
-}
+void UI::StartPage::renameDocument(const QString& path, const QString& newName) { documentLoader_->renameDocument(path, newName); }

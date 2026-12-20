@@ -4,22 +4,17 @@
 #include <QPoint>
 
 namespace UI {
-    class IWindowChrome {
-    public:
-        enum class HitTest {
-            None,
-            Caption,
-            Client,
-            Maximize
-        };
+class IWindowChrome {
+public:
+    enum class HitTest { None, Caption, Client, Maximize };
 
-        virtual ~IWindowChrome() = default;
+    virtual ~IWindowChrome() = default;
 
-        virtual HitTest hitTest(const QPoint& posInWindow) const = 0;
-        virtual void toggleMaximized() = 0;
-        virtual void setMaximizeHovered(bool hovered) = 0;
-        virtual void setMaximizedState(bool isMaximized) = 0;
-    };
-}
+    virtual HitTest hitTest(const QPoint& posInWindow) const = 0;
+    virtual void toggleMaximized() = 0;
+    virtual void setMaximizeHovered(bool hovered) = 0;
+    virtual void setMaximizedState(bool isMaximized) = 0;
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_IWINDOWCHROME_H
+#endif  // OURPAINT_UI_IWINDOWCHROME_H

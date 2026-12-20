@@ -1,10 +1,5 @@
 #include "ParameterInputPanel.h"
 
-#include "../../Appearance/Metrics.h"
-
-#include "../../Controls/WidgetName.h"
-#include "../../Localization/TranslationManager.h"
-
 #include <QEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -13,11 +8,14 @@
 #include <QRegularExpressionValidator>
 #include <QVBoxLayout>
 
-UI::ParameterInputPanel::ParameterInputPanel(
-    const DocumentID documentId, const ConstraintType constraint, QWidget *parent)
-    : ModalPanel(TextId::ParameterTitle,
-                 QSize(Metrics::PARAMETER_DIALOG_WIDTH, Metrics::PARAMETER_DIALOG_HEIGHT), parent),
-      documentId_(documentId), constraint_(constraint) {
+#include "../../Appearance/Metrics.h"
+#include "../../Controls/WidgetName.h"
+#include "../../Localization/TranslationManager.h"
+
+UI::ParameterInputPanel::ParameterInputPanel(const DocumentID documentId, const ConstraintType constraint, QWidget *parent)
+    : ModalPanel(TextId::ParameterTitle, QSize(Metrics::PARAMETER_DIALOG_WIDTH, Metrics::PARAMETER_DIALOG_HEIGHT), parent),
+      documentId_(documentId),
+      constraint_(constraint) {
     setWidgetName(*this, WidgetName::ParameterInputPanel);
 
     constraintLabel_ = new QLabel(this);
@@ -29,15 +27,12 @@ UI::ParameterInputPanel::ParameterInputPanel(
     setWidgetName(*valueInput_, WidgetName::ParameterValueInput);
     valueInput_->setProperty("uiSettingsInput", true);
     valueInput_->setMaxLength(Metrics::PARAMETER_INPUT_MAX_LENGTH);
-    valueInput_->setValidator(new QRegularExpressionValidator(
-        QRegularExpression(QStringLiteral("(?:0|[1-9][0-9]*)(?:[.,][0-9]+)?")), valueInput_));
+    valueInput_->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("(?:0|[1-9][0-9]*)(?:[.,][0-9]+)?")), valueInput_));
     centralLayout()->addWidget(valueInput_);
 
     auto *applyButton = addButtons(TextId::ParameterApply, TextId::ParameterCancel);
     applyButton->setEnabled(false);
-    connect(valueInput_, &QLineEdit::textChanged, this, [this, applyButton]() {
-        applyButton->setEnabled(valueInput_->hasAcceptableInput());
-    });
+    connect(valueInput_, &QLineEdit::textChanged, this, [this, applyButton]() { applyButton->setEnabled(valueInput_->hasAcceptableInput()); });
     connect(valueInput_, &QLineEdit::returnPressed, this, &ParameterInputPanel::acceptParameter);
     connect(applyButton, &QPushButton::clicked, this, &ParameterInputPanel::acceptParameter);
     updateConstraintName();
@@ -67,6 +62,4 @@ void UI::ParameterInputPanel::acceptParameter() {
     emit parameterAccepted(documentId_, constraint_, value);
 }
 
-void UI::ParameterInputPanel::updateConstraintName() {
-    constraintLabel_->setText(displayName(constraint_));
-}
+void UI::ParameterInputPanel::updateConstraintName() { constraintLabel_->setText(displayName(constraint_)); }

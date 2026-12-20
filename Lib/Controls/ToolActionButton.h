@@ -1,10 +1,10 @@
 #ifndef OURPAINT_UI_TOOLACTIONBUTTON_H
 #define OURPAINT_UI_TOOLACTIONBUTTON_H
 
-#include "SketchToolTypes.h"
-
 #include <QPointer>
 #include <QToolButton>
+
+#include "SketchToolTypes.h"
 
 class QContextMenuEvent;
 class QEnterEvent;
@@ -13,65 +13,65 @@ class QMouseEvent;
 class QTimer;
 
 namespace UI {
-    class ConstraintToolTipPanel;
+class ConstraintToolTipPanel;
 
-    class ToolActionButton : public QToolButton {
-        Q_OBJECT
+class ToolActionButton : public QToolButton {
+    Q_OBJECT
 
-    public:
-        explicit ToolActionButton(SketchAction action, QWidget *parent = nullptr);
+public:
+    explicit ToolActionButton(SketchAction action, QWidget *parent = nullptr);
 
-        const SketchAction& action() const;
-        void setAction(SketchAction action);
-        virtual bool setActiveAction(const SketchAction& action);
+    const SketchAction &action() const;
+    void setAction(SketchAction action);
+    virtual bool setActiveAction(const SketchAction &action);
 
-    signals:
-        void actionActivated(SketchAction action);
+signals:
+    void actionActivated(SketchAction action);
 
-    protected:
-        void nextCheckState() override;
-        virtual bool actionCanBeActivated() const;
-        void setSelectionMenu(QMenu *menu);
-        QMenu *selectionMenu() const;
-        void mousePressEvent(QMouseEvent *event) override;
-        void mouseReleaseEvent(QMouseEvent *event) override;
-        void contextMenuEvent(QContextMenuEvent *event) override;
-        void enterEvent(QEnterEvent *event) override;
-        void leaveEvent(QEvent *event) override;
-        void changeEvent(QEvent *event) override;
+protected:
+    void nextCheckState() override;
+    virtual bool actionCanBeActivated() const;
+    void setSelectionMenu(QMenu *menu);
+    QMenu *selectionMenu() const;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
+    void contextMenuEvent(QContextMenuEvent *event) override;
+    void enterEvent(QEnterEvent *event) override;
+    void leaveEvent(QEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
-    private:
-        void updateToolTip();
-        void showConstraintToolTip();
-        SketchAction action_;
-        QPointer<QMenu> selectionMenu_;
-        ConstraintToolTipPanel *constraintToolTip_{nullptr};
-        QTimer *constraintToolTipShowTimer_{nullptr};
-    };
+private:
+    void updateToolTip();
+    void showConstraintToolTip();
+    SketchAction action_;
+    QPointer<QMenu> selectionMenu_;
+    ConstraintToolTipPanel *constraintToolTip_{nullptr};
+    QTimer *constraintToolTipShowTimer_{nullptr};
+};
 
-    class SnapToolButton final : public QToolButton {
-        Q_OBJECT
+class SnapToolButton final : public QToolButton {
+    Q_OBJECT
 
-    public:
-        explicit SnapToolButton(SnapTool option, QWidget *parent = nullptr);
-        SnapTool option() const;
-        void setOptionEnabled(bool enabled);
+public:
+    explicit SnapToolButton(SnapTool option, QWidget *parent = nullptr);
+    SnapTool option() const;
+    void setOptionEnabled(bool enabled);
 
-    signals:
-        void optionToggled(UI::SnapTool option, bool enabled);
+signals:
+    void optionToggled(UI::SnapTool option, bool enabled);
 
-    protected:
-        void enterEvent(QEnterEvent *event) override;
-        void leaveEvent(QEvent *event) override;
-        void changeEvent(QEvent *event) override;
+protected:
+    void enterEvent(QEnterEvent *event) override;
+    void leaveEvent(QEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
-    private:
-        void updateOptionText();
-        void showConstraintToolTip();
-        SnapTool option_;
-        ConstraintToolTipPanel *constraintToolTip_{nullptr};
-        QTimer *constraintToolTipShowTimer_{nullptr};
-    };
-}
+private:
+    void updateOptionText();
+    void showConstraintToolTip();
+    SnapTool option_;
+    ConstraintToolTipPanel *constraintToolTip_{nullptr};
+    QTimer *constraintToolTipShowTimer_{nullptr};
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_TOOLACTIONBUTTON_H
+#endif  // OURPAINT_UI_TOOLACTIONBUTTON_H

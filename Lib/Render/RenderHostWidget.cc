@@ -1,22 +1,19 @@
 #include "RenderHostWidget.h"
 
-#include "../Appearance/Metrics.h"
-#include "../Controls/WidgetName.h"
-
 #include <QCoreApplication>
 #include <QEvent>
 #include <QVBoxLayout>
 #include <QWindow>
 
-UI::RenderHostWidget::RenderHostWidget(QWidget *parent)
-    : ThemePanelWidget(ThemeColorRole::RenderBackground, parent) {
+#include "../Appearance/Metrics.h"
+#include "../Controls/WidgetName.h"
+
+UI::RenderHostWidget::RenderHostWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::RenderBackground, parent) {
     setWidgetName(*this, WidgetName::RenderHost);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
-    contentLayout()->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                       Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    contentLayout()->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     contentLayout()->setSpacing(Metrics::ZERO_SPACING);
-
 }
 
 void UI::RenderHostWidget::setQWindowRender(QWindow *renderWindow) {
@@ -56,24 +53,24 @@ void UI::RenderHostWidget::setRenderVisible(const bool visible) {
 bool UI::RenderHostWidget::eventFilter(QObject *watched, QEvent *event) {
     if (watched == renderWidget_.data() && event) {
         switch (event->type()) {
-        case QEvent::Resize:
-            if (renderWindow_ && renderWindow_->isExposed()) {
-                renderWindow_->requestUpdate();
+            case QEvent::Resize:
+                if (renderWindow_ && renderWindow_->isExposed()) {
+                    renderWindow_->requestUpdate();
+                }
+                break;
+            case QEvent::DragEnter:
+            case QEvent::DragMove:
+            case QEvent::DragLeave:
+            case QEvent::Drop: {
+                QWidget *topLevelWindow = window();
+                if (topLevelWindow && topLevelWindow != this) {
+                    QCoreApplication::sendEvent(topLevelWindow, event);
+                    return true;
+                }
+                break;
             }
-            break;
-        case QEvent::DragEnter:
-        case QEvent::DragMove:
-        case QEvent::DragLeave:
-        case QEvent::Drop: {
-            QWidget *topLevelWindow = window();
-            if (topLevelWindow && topLevelWindow != this) {
-                QCoreApplication::sendEvent(topLevelWindow, event);
-                return true;
-            }
-            break;
-        }
-        default:
-            break;
+            default:
+                break;
         }
     }
     return ThemePanelWidget::eventFilter(watched, event);

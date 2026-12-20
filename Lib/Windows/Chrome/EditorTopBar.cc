@@ -1,5 +1,10 @@
 #include "EditorTopBar.h"
 
+#include <QAction>
+#include <QHBoxLayout>
+#include <QMenu>
+#include <QToolButton>
+
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics.h"
 #include "../../Controls/ToolButton.h"
@@ -9,28 +14,20 @@
 #include "../../Menus/FileMenu.h"
 #include "../../Widgets/ResponsiveToolStrip.h"
 
-#include <QAction>
-#include <QHBoxLayout>
-#include <QMenu>
-#include <QToolButton>
-
-UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
-    : WindowTitleBar(parent), actionSystem_(&actionSystem) {
+UI::EditorTopBar::EditorTopBar(ActionSystem &actionSystem, QWidget *parent) : WindowTitleBar(parent), actionSystem_(&actionSystem) {
     setWidgetName(*this, WidgetName::EditorTopBar);
     clearTitle();
     setLeftLayoutExpanding(true);
-    leftLayout()->setContentsMargins(Metrics::EDITOR_TOP_BAR_LEFT_INSET, Metrics::ZERO_INSET,
-                                     Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    leftLayout()->setContentsMargins(Metrics::EDITOR_TOP_BAR_LEFT_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     leftLayout()->setSpacing(Metrics::ZERO_SPACING);
     leftLayout()->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     rightLayout()->setSpacing(Metrics::EDITOR_TOP_BAR_RIGHT_BUTTON_SPACING);
 
-    leftToolStrip_ = new ResponsiveToolStrip(Metrics::TITLE_BAR_HEIGHT,
-                                              Metrics::TITLE_BAR_HEIGHT, this);
+    leftToolStrip_ = new ResponsiveToolStrip(Metrics::TITLE_BAR_HEIGHT, Metrics::TITLE_BAR_HEIGHT, this);
     leftLayout()->addWidget(leftToolStrip_, 1);
 
     const auto makeButton = [this, &actionSystem](const ActionId id, QWidget *parent) {
-        const auto& definition = actionDefinition(id);
+        const auto &definition = actionDefinition(id);
         Q_ASSERT(definition.buttonName);
         auto *button = new ToolButton(definition.buttonName.value(), parent);
         button->setFixedSize(Metrics::TITLE_BAR_HEIGHT, Metrics::TITLE_BAR_HEIGHT);
@@ -48,8 +45,7 @@ UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
     leftToolStrip_->addItem(makeButton(ActionId::Undo, leftToolStrip_));
     leftToolStrip_->addItem(makeButton(ActionId::Redo, leftToolStrip_));
     leftToolStrip_->addSeparator(Metrics::EDITOR_TOP_BAR_SEPARATOR_HEIGHT);
-    for (const auto id : {ActionId::ToggleDocumentTabs, ActionId::ToggleConsole,
-                          ActionId::ToggleConstructionTree}) {
+    for (const auto id : {ActionId::ToggleDocumentTabs, ActionId::ToggleConsole, ActionId::ToggleConstructionTree}) {
         leftToolStrip_->addItem(makeButton(id, leftToolStrip_));
     }
 #ifdef OURPAINT_WASM
@@ -67,26 +63,16 @@ UI::EditorTopBar::EditorTopBar(ActionSystem& actionSystem, QWidget *parent)
     aboutMenu_ = new AboutMenu(actionSystem, this);
 
     fileButton_->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(fileButton_, &QWidget::customContextMenuRequested, this, [this](const QPoint& position) {
-        fileMenu_->popup(fileButton_->mapToGlobal(position));
-    });
+    connect(fileButton_, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) { fileMenu_->popup(fileButton_->mapToGlobal(position)); });
     logoButton_->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(logoButton_, &QWidget::customContextMenuRequested, this, [this](const QPoint& position) {
-        aboutMenu_->popup(logoButton_->mapToGlobal(position));
-    });
+    connect(logoButton_, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) { aboutMenu_->popup(logoButton_->mapToGlobal(position)); });
 }
 
-void UI::EditorTopBar::showFileMenu() {
-    fileMenu_->popup(fileButton_->mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, fileButton_->height())));
-}
+void UI::EditorTopBar::showFileMenu() { fileMenu_->popup(fileButton_->mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, fileButton_->height()))); }
 
-void UI::EditorTopBar::setRecentFiles(const QStringList& fullPaths) {
-    fileMenu_->setRecentFiles(fullPaths);
-}
+void UI::EditorTopBar::setRecentFiles(const QStringList &fullPaths) { fileMenu_->setRecentFiles(fullPaths); }
 
-void UI::EditorTopBar::showAboutMenu() {
-    aboutMenu_->popup(logoButton_->mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, logoButton_->height())));
-}
+void UI::EditorTopBar::showAboutMenu() { aboutMenu_->popup(logoButton_->mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, logoButton_->height()))); }
 
 void UI::EditorTopBar::setActionVisible(const ActionId actionId, const bool visible) {
     if (!visible) {
@@ -131,14 +117,13 @@ void UI::EditorTopBar::setMenuVisible(const ActionId menuAction, const bool visi
 
 QMenu *UI::EditorTopBar::menuForAction(const ActionId menuAction) const {
     switch (menuAction) {
-    case ActionId::OpenFileMenu:
-        return fileMenu_;
-    case ActionId::OpenExportMenu:
-        return exportMenu_;
-    case ActionId::OpenAboutMenu:
-        return aboutMenu_;
-    default:
-        return nullptr;
+        case ActionId::OpenFileMenu:
+            return fileMenu_;
+        case ActionId::OpenExportMenu:
+            return exportMenu_;
+        case ActionId::OpenAboutMenu:
+            return aboutMenu_;
+        default:
+            return nullptr;
     }
 }
-

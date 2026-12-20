@@ -1,24 +1,13 @@
 #include "DocumentLoaderWidget.h"
 
-#include "../../Appearance/Metrics.h"
-
-#include "DocumentFileWidget.h"
-#include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
-#include "../../Controls/ButtonName.h"
-#include "../../Controls/ToolButton.h"
-#include "../../Controls/WidgetName.h"
-#include "../../Localization/LocalizationTypes.h"
-#include "../../Localization/TranslationManager.h"
-
 #include <QEvent>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QPalette>
-#include <QPainter>
 #include <QPaintEvent>
+#include <QPainter>
+#include <QPalette>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStackedWidget>
@@ -26,56 +15,55 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
-    : ThemePanelWidget(ThemeColorRole::PanelBackground, parent) {
+#include "../../Appearance/AppTheme.h"
+#include "../../Appearance/Metrics.h"
+#include "../../Controls/ButtonName.h"
+#include "../../Controls/ToolButton.h"
+#include "../../Controls/WidgetName.h"
+#include "../../Localization/LocalizationTypes.h"
+#include "../../Localization/TranslationManager.h"
+#include "DocumentFileWidget.h"
+
+UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::PanelBackground, parent) {
     setWidgetName(*this, WidgetName::DocumentLoader);
-    contentLayout()->setContentsMargins(Metrics::DOCUMENT_LOADER_INSET, Metrics::DOCUMENT_LOADER_INSET,
-                                       Metrics::DOCUMENT_LOADER_INSET, Metrics::DOCUMENT_LOADER_INSET);
+    contentLayout()->setContentsMargins(Metrics::DOCUMENT_LOADER_INSET, Metrics::DOCUMENT_LOADER_INSET, Metrics::DOCUMENT_LOADER_INSET,
+                                        Metrics::DOCUMENT_LOADER_INSET);
     contentLayout()->setSpacing(Metrics::ITEM_SPACING);
 
     auto *title = new QLabel(this);
     setWidgetName(*title, WidgetName::RecentProjectsTitle);
     title->setFont(AppTheme::font(TypographyRole::SectionTitle));
-    title->setContentsMargins(Metrics::DOCUMENT_LOADER_TITLE_LEFT_INSET,
-                              Metrics::DOCUMENT_LOADER_TITLE_TOP_INSET, Metrics::ZERO_INSET,
+    title->setContentsMargins(Metrics::DOCUMENT_LOADER_TITLE_LEFT_INSET, Metrics::DOCUMENT_LOADER_TITLE_TOP_INSET, Metrics::ZERO_INSET,
                               Metrics::DOCUMENT_LOADER_TITLE_BOTTOM_INSET);
     TranslationManager::instance().registerLabel(*title, TextId::RecentProjects);
     contentLayout()->addWidget(title);
 
     auto *headerLayout = new QHBoxLayout;
-    headerLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                    Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    headerLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     headerLayout->setSpacing(Metrics::ITEM_SPACING);
 
     projectSearchInput_ = new QLineEdit(this);
     setWidgetName(*projectSearchInput_, WidgetName::ProjectSearchInput);
     projectSearchInput_->setMinimumHeight(Metrics::DOCUMENT_LOADER_INPUT_HEIGHT);
-    projectSearchInput_->setTextMargins(Metrics::ITEM_SPACING, Metrics::ZERO_INSET,
-                                        Metrics::ITEM_SPACING, Metrics::ZERO_INSET);
+    projectSearchInput_->setTextMargins(Metrics::ITEM_SPACING, Metrics::ZERO_INSET, Metrics::ITEM_SPACING, Metrics::ZERO_INSET);
     projectSearchInput_->setProperty("uiSettingsInput", true);
     projectSearchInput_->setClearButtonEnabled(true);
     TranslationManager::instance().registerPlaceholder(*projectSearchInput_, TextId::ProjectSearchPlaceholder);
     headerLayout->addWidget(projectSearchInput_, 1);
 
     auto *openDirectoryButton = new ToolButton(ButtonName::OpenDirectory, this);
-    openDirectoryButton->setFixedSize(Metrics::DOCUMENT_LOADER_BUTTON_SIZE,
-                                      Metrics::DOCUMENT_LOADER_BUTTON_SIZE);
-    openDirectoryButton->setIconSize(QSize(Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE,
-                                  Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE));
+    openDirectoryButton->setFixedSize(Metrics::DOCUMENT_LOADER_BUTTON_SIZE, Metrics::DOCUMENT_LOADER_BUTTON_SIZE);
+    openDirectoryButton->setIconSize(QSize(Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE, Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE));
     openDirectoryButton->setFocusPolicy(Qt::NoFocus);
     headerLayout->addWidget(openDirectoryButton);
     connect(openDirectoryButton, &QToolButton::clicked, this, &DocumentLoaderWidget::openDocumentFileRequested);
 
     auto *createButton = new ToolButton(ButtonName::CreateDocument, this);
-    createButton->setFixedSize(Metrics::DOCUMENT_LOADER_BUTTON_SIZE,
-                               Metrics::DOCUMENT_LOADER_BUTTON_SIZE);
-    createButton->setIconSize(QSize(Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE,
-                                 Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE));
+    createButton->setFixedSize(Metrics::DOCUMENT_LOADER_BUTTON_SIZE, Metrics::DOCUMENT_LOADER_BUTTON_SIZE);
+    createButton->setIconSize(QSize(Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE, Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE));
     createButton->setFocusPolicy(Qt::NoFocus);
     headerLayout->addWidget(createButton);
-    const auto requestCreation = [this]() {
-        emit createFileRequested(projectSearchInput_->text().trimmed());
-    };
+    const auto requestCreation = [this]() { emit createFileRequested(projectSearchInput_->text().trimmed()); };
     connect(createButton, &QToolButton::clicked, this, requestCreation);
     connect(projectSearchInput_, &QLineEdit::returnPressed, this, requestCreation);
     contentLayout()->addLayout(headerLayout);
@@ -133,8 +121,7 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
     auto *documentList = new QWidget(documentScrollArea_);
     documentList->setBackgroundRole(QPalette::Base);
     documentsLayout_ = new QVBoxLayout(documentList);
-    documentsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                         Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    documentsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     documentsLayout_->setSpacing(Metrics::ITEM_SPACING);
     documentsLayout_->addStretch(1);
     documentScrollArea_->setWidget(documentList);
@@ -145,7 +132,7 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent)
     documentStack_->setCurrentWidget(emptyStateLabel_);
 }
 
-void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentFileInfo>& documents) {
+void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentFileInfo> &documents) {
     projectSearchInput_->clear();
     QHash<QString, DocumentFileWidget *> previous;
     previous.swap(documentWidgets_);
@@ -153,7 +140,7 @@ void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentFileInfo>& doc
     documentWidgets_.reserve(documents.size());
     documentInfos_.reserve(documents.size());
     int index = 0;
-    for (const auto& document : documents) {
+    for (const auto &document : documents) {
         if (document.path.isEmpty() || documentWidgets_.contains(document.path)) {
             continue;
         }
@@ -186,9 +173,9 @@ void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentFileInfo>& doc
     applyProjectFilter();
 }
 
-UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentFileInfo& document) {
+UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentFileInfo &document) {
     auto *row = new DocumentFileWidget(document, documentScrollArea_->widget());
-    connect(row, &DocumentFileWidget::activated, this, [this, row](const QString& path) {
+    connect(row, &DocumentFileWidget::activated, this, [this, row](const QString &path) {
         if (selectedDocumentWidget_) {
             selectedDocumentWidget_->setSelected(false);
         }
@@ -198,12 +185,11 @@ UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentFileIn
     });
     connect(row, &DocumentFileWidget::deleteRequested, this, &DocumentLoaderWidget::documentDeleteRequested);
     connect(row, &DocumentFileWidget::renameRequested, this, &DocumentLoaderWidget::documentRenameRequested);
-    connect(row, &DocumentFileWidget::downloadRequested,
-            this, &DocumentLoaderWidget::documentDownloadRequested);
+    connect(row, &DocumentFileWidget::downloadRequested, this, &DocumentLoaderWidget::documentDownloadRequested);
     return row;
 }
 
-void UI::DocumentLoaderWidget::renameDocument(const QString& path, const QString& newName) {
+void UI::DocumentLoaderWidget::renameDocument(const QString &path, const QString &newName) {
     if (auto *row = documentWidgets_.value(path)) {
         row->setDocumentName(newName);
         auto documentInfo = documentInfos_.value(path);
@@ -223,8 +209,7 @@ void UI::DocumentLoaderWidget::applyProjectFilter() {
     bool hasVisibleProjects = false;
     for (auto it = documentWidgets_.cbegin(); it != documentWidgets_.cend(); ++it) {
         const DocumentFileInfo document = documentInfos_.value(it.key());
-        const bool matches = query.isEmpty() || document.name.contains(query, Qt::CaseInsensitive) ||
-                             document.path.contains(query, Qt::CaseInsensitive);
+        const bool matches = query.isEmpty() || document.name.contains(query, Qt::CaseInsensitive) || document.path.contains(query, Qt::CaseInsensitive);
         it.value()->setVisible(matches);
         hasVisibleProjects = hasVisibleProjects || matches;
     }
@@ -242,6 +227,5 @@ void UI::DocumentLoaderWidget::paintEvent(QPaintEvent *event) {
         return;
     }
     QPainter painter(this);
-    painter.fillRect(QRect(width() - Metrics::ONE_PIXEL, Metrics::ZERO_INSET,
-                           Metrics::ONE_PIXEL, height()), AppTheme::currentPalette().panelBorder);
+    painter.fillRect(QRect(width() - Metrics::ONE_PIXEL, Metrics::ZERO_INSET, Metrics::ONE_PIXEL, height()), AppTheme::currentPalette().panelBorder);
 }

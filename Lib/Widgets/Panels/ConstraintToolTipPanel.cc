@@ -1,5 +1,18 @@
 #include "ConstraintToolTipPanel.h"
 
+#include <QEnterEvent>
+#include <QFont>
+#include <QFrame>
+#include <QGuiApplication>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QMovie>
+#include <QPainter>
+#include <QScreen>
+#include <QTimer>
+#include <QVBoxLayout>
+
 #include "../../Actions/ActionCatalog.h"
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics.h"
@@ -7,21 +20,7 @@
 #include "../../Localization/TranslationManager.h"
 #include "../../Resources/ResourceInitializer.h"
 
-#include <QEnterEvent>
-#include <QFrame>
-#include <QFont>
-#include <QGuiApplication>
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QIcon>
-#include <QMovie>
-#include <QPainter>
-#include <QScreen>
-#include <QTimer>
-#include <QVBoxLayout>
-
-UI::ConstraintToolTipPanel::ConstraintToolTipPanel(QWidget *parent)
-    : QWidget(parent, Qt::ToolTip | Qt::FramelessWindowHint) {
+UI::ConstraintToolTipPanel::ConstraintToolTipPanel(QWidget *parent) : QWidget(parent, Qt::ToolTip | Qt::FramelessWindowHint) {
     initializeResources();
     setWidgetName(*this, WidgetName::ConstraintToolTipPanel);
     setAttribute(Qt::WA_TranslucentBackground);
@@ -30,22 +29,19 @@ UI::ConstraintToolTipPanel::ConstraintToolTipPanel(QWidget *parent)
     setFixedSize(Metrics::CONSTRAINT_TOOLTIP_WIDTH, Metrics::CONSTRAINT_TOOLTIP_HEIGHT);
 
     auto *mainLayout = new QHBoxLayout(this);
-    mainLayout->setContentsMargins(Metrics::ITEM_SPACING, Metrics::ITEM_SPACING,
-                                   Metrics::ITEM_SPACING, Metrics::ITEM_SPACING);
+    mainLayout->setContentsMargins(Metrics::ITEM_SPACING, Metrics::ITEM_SPACING, Metrics::ITEM_SPACING, Metrics::ITEM_SPACING);
     mainLayout->setSpacing(Metrics::ITEM_SPACING);
 
     animationLabel_ = new QLabel(this);
     setWidgetName(*animationLabel_, WidgetName::ConstraintToolTipPreview);
-    animationLabel_->setFixedSize(Metrics::CONSTRAINT_TOOLTIP_PREVIEW_WIDTH,
-                                  Metrics::CONSTRAINT_TOOLTIP_PREVIEW_HEIGHT);
+    animationLabel_->setFixedSize(Metrics::CONSTRAINT_TOOLTIP_PREVIEW_WIDTH, Metrics::CONSTRAINT_TOOLTIP_PREVIEW_HEIGHT);
     animationLabel_->setAlignment(Qt::AlignCenter);
     mainLayout->addWidget(animationLabel_);
 
     textFrame_ = new QFrame(this);
     setWidgetName(*textFrame_, WidgetName::ConstraintToolTipContent);
     auto *textLayout = new QVBoxLayout(textFrame_);
-    textLayout->setContentsMargins(Metrics::SIX_PIXELS, Metrics::SIX_PIXELS,
-                                   Metrics::SIX_PIXELS, Metrics::SIX_PIXELS);
+    textLayout->setContentsMargins(Metrics::SIX_PIXELS, Metrics::SIX_PIXELS, Metrics::SIX_PIXELS, Metrics::SIX_PIXELS);
     textLayout->setSpacing(Metrics::FOUR_PIXELS);
 
     nameLabel_ = new QLabel(textFrame_);
@@ -74,8 +70,7 @@ UI::ConstraintToolTipPanel::ConstraintToolTipPanel(QWidget *parent)
     shortcutValueLabel_->setFont(AppTheme::font(TypographyRole::ToolTip));
 
     auto *shortcutLayout = new QHBoxLayout;
-    shortcutLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                       Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    shortcutLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     shortcutLayout->setSpacing(Metrics::FOUR_PIXELS);
     shortcutLayout->addWidget(shortcutTitleLabel_);
     shortcutLayout->addWidget(shortcutValueLabel_);
@@ -117,9 +112,7 @@ void UI::ConstraintToolTipPanel::showFor(const SnapTool option, QWidget *anchor)
     raise();
 }
 
-void UI::ConstraintToolTipPanel::showForMenuAction(const ConstraintType constraint,
-                                                   const QRect& menuGlobalRect,
-                                                   const QRect& actionGlobalRect) {
+void UI::ConstraintToolTipPanel::showForMenuAction(const ConstraintType constraint, const QRect &menuGlobalRect, const QRect &actionGlobalRect) {
     option_.reset();
     constraint_ = constraint;
     updateContent();
@@ -129,13 +122,9 @@ void UI::ConstraintToolTipPanel::showForMenuAction(const ConstraintType constrai
     raise();
 }
 
-void UI::ConstraintToolTipPanel::scheduleHide() {
-    hideTimer_->start();
-}
+void UI::ConstraintToolTipPanel::scheduleHide() { hideTimer_->start(); }
 
-void UI::ConstraintToolTipPanel::cancelHide() {
-    hideTimer_->stop();
-}
+void UI::ConstraintToolTipPanel::cancelHide() { hideTimer_->stop(); }
 
 void UI::ConstraintToolTipPanel::enterEvent(QEnterEvent *event) {
     cancelHide();
@@ -161,9 +150,8 @@ void UI::ConstraintToolTipPanel::paintEvent(QPaintEvent *event) {
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(AppTheme::currentPalette().panelBorder);
     painter.setBrush(AppTheme::currentPalette().panelBackground);
-    painter.drawRoundedRect(rect().adjusted(Metrics::ONE_PIXEL, Metrics::ONE_PIXEL,
-                                            -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL),
-                            Metrics::EIGHT_PIXELS, Metrics::EIGHT_PIXELS);
+    painter.drawRoundedRect(rect().adjusted(Metrics::ONE_PIXEL, Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL), Metrics::EIGHT_PIXELS,
+                            Metrics::EIGHT_PIXELS);
 }
 
 void UI::ConstraintToolTipPanel::changeEvent(QEvent *event) {
@@ -176,10 +164,9 @@ void UI::ConstraintToolTipPanel::changeEvent(QEvent *event) {
 }
 
 void UI::ConstraintToolTipPanel::updatePaletteColors() {
-    const auto& colors = AppTheme::currentPalette();
-    textFrame_->setStyleSheet(QStringLiteral(
-        "QFrame[objectName=\"ui.tooltip.constraint.content\"] { "
-        "background-color: %1; border: 1px solid %2; border-radius: %3px; }")
+    const auto &colors = AppTheme::currentPalette();
+    textFrame_->setStyleSheet(QStringLiteral("QFrame[objectName=\"ui.tooltip.constraint.content\"] { "
+                                             "background-color: %1; border: 1px solid %2; border-radius: %3px; }")
                                   .arg(colors.mainWidgetBackground.name(), colors.panelBorder.name())
                                   .arg(Metrics::SIX_PIXELS));
 
@@ -194,10 +181,8 @@ void UI::ConstraintToolTipPanel::updatePaletteColors() {
 
 void UI::ConstraintToolTipPanel::updateContent() {
     nameLabel_->setText(option_ ? displayName(*option_) : displayName(constraint_));
-    descriptionLabel_->setText(option_ ? snapToolDescription(*option_)
-                                       : constraintDescription(constraint_));
-    const QString shortcut = option_ ? snapToolShortcutLabel(*option_)
-                                      : constraintShortcutLabel(constraint_);
+    descriptionLabel_->setText(option_ ? snapToolDescription(*option_) : constraintDescription(constraint_));
+    const QString shortcut = option_ ? snapToolShortcutLabel(*option_) : constraintShortcutLabel(constraint_);
     shortcutTitleLabel_->setVisible(!shortcut.isEmpty());
     shortcutValueLabel_->setVisible(!shortcut.isEmpty());
     shortcutValueLabel_->setText(shortcut);
@@ -213,16 +198,14 @@ void UI::ConstraintToolTipPanel::updateContent() {
     const QString videoPath = option_ ? videoResourcePath(*option_) : videoResourcePath(constraint_);
     auto *movie = new QMovie(videoPath, QByteArrayLiteral("gif"), this);
     if (movie->isValid()) {
-        movie->setScaledSize(QSize(Metrics::CONSTRAINT_TOOLTIP_PREVIEW_WIDTH,
-                                   Metrics::CONSTRAINT_TOOLTIP_PREVIEW_HEIGHT));
+        movie->setScaledSize(QSize(Metrics::CONSTRAINT_TOOLTIP_PREVIEW_WIDTH, Metrics::CONSTRAINT_TOOLTIP_PREVIEW_HEIGHT));
         movie_ = movie;
         animationLabel_->setMovie(movie_);
         movie_->start();
     } else {
         delete movie;
         const QString iconPath = option_ ? iconResourcePath(*option_) : iconResourcePath(constraint_);
-        animationLabel_->setPixmap(QIcon(iconPath).pixmap(Metrics::CONSTRAINT_TOOLTIP_ICON_SIZE,
-                                                          Metrics::CONSTRAINT_TOOLTIP_ICON_SIZE));
+        animationLabel_->setPixmap(QIcon(iconPath).pixmap(Metrics::CONSTRAINT_TOOLTIP_ICON_SIZE, Metrics::CONSTRAINT_TOOLTIP_ICON_SIZE));
     }
 }
 
@@ -247,8 +230,7 @@ void UI::ConstraintToolTipPanel::updatePosition(QWidget *anchor) {
     move(targetPosition);
 }
 
-void UI::ConstraintToolTipPanel::updateMenuActionPosition(const QRect& menuGlobalRect,
-                                                          const QRect& actionGlobalRect) {
+void UI::ConstraintToolTipPanel::updateMenuActionPosition(const QRect &menuGlobalRect, const QRect &actionGlobalRect) {
     QPoint targetPosition(menuGlobalRect.right() + Metrics::CONSTRAINT_TOOLTIP_OFFSET,
                           actionGlobalRect.center().y() - height() / Metrics::VERTICAL_CENTER_DIVISOR);
     QScreen *screen = QGuiApplication::screenAt(actionGlobalRect.center());

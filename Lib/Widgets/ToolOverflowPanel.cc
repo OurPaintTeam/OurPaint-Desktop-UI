@@ -1,34 +1,33 @@
 #include "ToolOverflowPanel.h"
 
-#include "../Appearance/AppTheme.h"
-#include "../Appearance/Metrics.h"
-
-#include <QFrame>
 #include <QEvent>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QHideEvent>
-#include <QPalette>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QPainterPath>
-#include <QPaintEvent>
+#include <QPalette>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QVBoxLayout>
 
+#include "../Appearance/AppTheme.h"
+#include "../Appearance/Metrics.h"
+
 namespace {
-    Qt::WindowFlags toolOverflowPanelFlags() {
-        const Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus;
+Qt::WindowFlags toolOverflowPanelFlags() {
+    const Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus;
 #ifdef Q_OS_LINUX
-        return flags | Qt::ToolTip;
+    return flags | Qt::ToolTip;
 #else
-        return flags | Qt::Tool;
+    return flags | Qt::Tool;
 #endif
-    }
 }
+}  // namespace
 
 UI::ToolOverflowPanel::ToolOverflowPanel(const int buttonSize, QWidget *parent)
-    : QWidget(parent, toolOverflowPanelFlags()),
-      buttonSize_(qMax(Metrics::ONE_PIXEL, buttonSize)) {
+    : QWidget(parent, toolOverflowPanelFlags()), buttonSize_(qMax(Metrics::ONE_PIXEL, buttonSize)) {
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_StyledBackground, false);
     setBackgroundRole(QPalette::Window);
@@ -36,8 +35,8 @@ UI::ToolOverflowPanel::ToolOverflowPanel(const int buttonSize, QWidget *parent)
     setAutoFillBackground(false);
 
     auto *panelLayout = new QVBoxLayout(this);
-    panelLayout->setContentsMargins(Metrics::TOOLS_OVERFLOW_PANEL_INSET, Metrics::TOOLS_OVERFLOW_PANEL_INSET,
-                               Metrics::TOOLS_OVERFLOW_PANEL_INSET, Metrics::TOOLS_OVERFLOW_PANEL_INSET);
+    panelLayout->setContentsMargins(Metrics::TOOLS_OVERFLOW_PANEL_INSET, Metrics::TOOLS_OVERFLOW_PANEL_INSET, Metrics::TOOLS_OVERFLOW_PANEL_INSET,
+                                    Metrics::TOOLS_OVERFLOW_PANEL_INSET);
     panelLayout->setSpacing(Metrics::ZERO_SPACING);
 
     scrollArea_ = new QScrollArea(this);
@@ -58,8 +57,7 @@ UI::ToolOverflowPanel::ToolOverflowPanel(const int buttonSize, QWidget *parent)
     contentWidget_->setAutoFillBackground(true);
     contentWidget_->setFixedHeight(buttonSize_);
     contentLayout_ = new QHBoxLayout(contentWidget_);
-    contentLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                       Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    contentLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     contentLayout_->setSpacing(Metrics::TOOLS_OVERFLOW_CONTENT_SPACING);
     scrollArea_->setWidget(contentWidget_);
 
@@ -68,24 +66,17 @@ UI::ToolOverflowPanel::ToolOverflowPanel(const int buttonSize, QWidget *parent)
     setViewportWidth(Metrics::ONE_PIXEL);
 }
 
-QHBoxLayout *UI::ToolOverflowPanel::contentLayout() const {
-    return contentLayout_;
-}
+QHBoxLayout *UI::ToolOverflowPanel::contentLayout() const { return contentLayout_; }
 
-QWidget *UI::ToolOverflowPanel::contentWidget() const {
-    return contentWidget_;
-}
+QWidget *UI::ToolOverflowPanel::contentWidget() const { return contentWidget_; }
 
-void UI::ToolOverflowPanel::setContentWidth(const int width) {
-    contentWidget_->setFixedSize(qMax(Metrics::ONE_PIXEL, width), buttonSize_);
-}
+void UI::ToolOverflowPanel::setContentWidth(const int width) { contentWidget_->setFixedSize(qMax(Metrics::ONE_PIXEL, width), buttonSize_); }
 
 void UI::ToolOverflowPanel::setViewportWidth(const int width) {
     const int safeWidth = qMax(Metrics::ONE_PIXEL, width);
     scrollArea_->setFixedWidth(safeWidth);
     setFixedSize(safeWidth + Metrics::TOOLS_OVERFLOW_PANEL_TOTAL_INSET,
-                 buttonSize_ + Metrics::TOOL_SCROLLBAR_HEIGHT +
-                     Metrics::TOOLS_OVERFLOW_PANEL_TOTAL_INSET);
+                 buttonSize_ + Metrics::TOOL_SCROLLBAR_HEIGHT + Metrics::TOOLS_OVERFLOW_PANEL_TOTAL_INSET);
 }
 
 void UI::ToolOverflowPanel::updateSurfaceBackground() {
@@ -113,8 +104,7 @@ void UI::ToolOverflowPanel::paintEvent(QPaintEvent *event) {
     painter.fillRect(rect(), Qt::transparent);
     painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
     painter.setRenderHint(QPainter::Antialiasing);
-    const QRectF panelRect = QRectF(rect()).adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL,
-                                                               -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL);
+    const QRectF panelRect = QRectF(rect()).adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL);
     QPainterPath panelPath;
     panelPath.addRoundedRect(panelRect, Metrics::MENU_RADIUS, Metrics::MENU_RADIUS);
 

@@ -4,12 +4,12 @@
 #include "BaseFramelessPanel.h"
 
 namespace UI {
-    class AboutApplicationPanel final : public BaseFramelessPanel {
-        Q_OBJECT
+class AboutApplicationPanel final : public BaseFramelessPanel {
+    Q_OBJECT
 
-    public:
-        explicit AboutApplicationPanel(QWidget *parent = nullptr);
-    };
-}
+public:
+    explicit AboutApplicationPanel(QWidget *parent = nullptr);
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_ABOUTAPPLICATIONPANEL_H
+#endif  // OURPAINT_UI_ABOUTAPPLICATIONPANEL_H

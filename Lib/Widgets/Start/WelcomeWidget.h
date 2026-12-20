@@ -4,10 +4,10 @@
 #include <QWidget>
 
 namespace UI {
-    class WelcomeWidget final : public QWidget {
-    public:
-        explicit WelcomeWidget(QWidget *parent = nullptr);
-    };
-}
+class WelcomeWidget final : public QWidget {
+public:
+    explicit WelcomeWidget(QWidget *parent = nullptr);
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_WELCOMEWIDGET_H
+#endif  // OURPAINT_UI_WELCOMEWIDGET_H

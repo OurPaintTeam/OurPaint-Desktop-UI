@@ -2,13 +2,7 @@
 #define OURPAINT_UI_UICONTROLTYPES_H
 
 namespace UI {
-    enum class EditorPanel {
-        DocumentTabs,
-        Console,
-        ConstructionTree,
-        Settings,
-        AboutApplication
-    };
+enum class EditorPanel { DocumentTabs, Console, ConstructionTree, Settings, AboutApplication };
 }
 
-#endif // OURPAINT_UI_UICONTROLTYPES_H
+#endif  // OURPAINT_UI_UICONTROLTYPES_H

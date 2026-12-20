@@ -1,22 +1,19 @@
 #include "CircleMenu.h"
 
-#include "../Controls/WidgetName.h"
-
 #include <QAction>
 
+#include "../Controls/WidgetName.h"
+
 namespace {
-    constexpr qsizetype CIRCLE_MENU_ACTION_COUNT = 6;
-    constexpr qsizetype FIRST_CIRCLE_GROUP_ACTION_INDEX = 2;
-    constexpr qsizetype TANGENT_CIRCLE_GROUP_ACTION_INDEX = 4;
-}
+constexpr qsizetype CIRCLE_MENU_ACTION_COUNT = 6;
+constexpr qsizetype FIRST_CIRCLE_GROUP_ACTION_INDEX = 2;
+constexpr qsizetype TANGENT_CIRCLE_GROUP_ACTION_INDEX = 4;
+}  // namespace
 
 UI::CircleMenu::CircleMenu(QWidget *parent)
-    : BaseToolsMenu({PrimitiveType::CircleByRadius,
-                     PrimitiveType::CircleByDiameter,
-                     PrimitiveType::CircleThroughTwoPoints,
-                     PrimitiveType::CircleThroughThreePoints,
-                     PrimitiveType::CircleTangentToTwoLines,
-                     PrimitiveType::CircleTangentToThreeLines}, parent) {
+    : BaseToolsMenu({PrimitiveType::CircleByRadius, PrimitiveType::CircleByDiameter, PrimitiveType::CircleThroughTwoPoints,
+                     PrimitiveType::CircleThroughThreePoints, PrimitiveType::CircleTangentToTwoLines, PrimitiveType::CircleTangentToThreeLines},
+                    parent) {
     setWidgetName(*this, WidgetName::CircleMenu);
     const QList<QAction *> circleActions = actions();
     if (circleActions.size() == CIRCLE_MENU_ACTION_COUNT) {

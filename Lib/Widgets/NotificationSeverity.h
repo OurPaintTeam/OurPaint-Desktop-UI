@@ -2,10 +2,7 @@
 #define OURPAINT_UI_NOTIFICATIONSEVERITY_H
 
 namespace UI {
-    enum class NotificationSeverity {
-        Info,
-        Error
-    };
+enum class NotificationSeverity { Info, Error };
 }
 
-#endif // OURPAINT_UI_NOTIFICATIONSEVERITY_H
+#endif  // OURPAINT_UI_NOTIFICATIONSEVERITY_H

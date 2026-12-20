@@ -4,10 +4,10 @@
 #include "BaseConstraintMenu.h"
 
 namespace UI {
-    class DistanceMenu final : public BaseConstraintMenu {
-    public:
-        explicit DistanceMenu(QWidget *parent = nullptr);
-    };
-}
+class DistanceMenu final : public BaseConstraintMenu {
+public:
+    explicit DistanceMenu(QWidget *parent = nullptr);
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_DISTANCEMENU_H
+#endif  // OURPAINT_UI_DISTANCEMENU_H

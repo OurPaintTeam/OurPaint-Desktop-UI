@@ -13,17 +13,13 @@
 
 UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
-    connect(mainWindow_.get(), &MainWindow::actionRequested,
-            this, &UIManager::actionRequested);
-    connect(mainWindow_.get(), &MainWindow::recentFilesHovered,
-            this, &UIManager::recentFilesHovered);
+    connect(mainWindow_.get(), &MainWindow::actionRequested, this, &UIManager::actionRequested);
+    connect(mainWindow_.get(), &MainWindow::recentFilesHovered, this, &UIManager::recentFilesHovered);
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
     connect(mainWindow_.get(), &MainWindow::activeDocumentChanged, this, &UIManager::activeDocumentChanged);
     connect(mainWindow_.get(), &MainWindow::editorWindowClosed, this, &UIManager::editorWindowClosed);
-    connect(mainWindow_.get(), &MainWindow::notificationPresentationReady,
-            this, &UIManager::notificationPresentationReady);
-    connect(mainWindow_.get(), &MainWindow::closeRequested,
-            this, &UIManager::applicationCloseRequested);
+    connect(mainWindow_.get(), &MainWindow::notificationPresentationReady, this, &UIManager::notificationPresentationReady);
+    connect(mainWindow_.get(), &MainWindow::closeRequested, this, &UIManager::applicationCloseRequested);
 }
 
 UI::UIManager::~UIManager() {
@@ -35,41 +31,23 @@ UI::UIManager::~UIManager() {
 #endif
 }
 
-void UI::UIManager::showStartPage() {
-    mainWindow_->showStartPage();
-}
+void UI::UIManager::showStartPage() { mainWindow_->showStartPage(); }
 
-void UI::UIManager::showEditorPage() {
-    mainWindow_->showEditorPage();
-}
+void UI::UIManager::showEditorPage() { mainWindow_->showEditorPage(); }
 
-bool UI::UIManager::activateDocumentTab(const DocumentID documentId) {
-    return mainWindow_->activateDocumentTab(documentId);
-}
+bool UI::UIManager::activateDocumentTab(const DocumentID documentId) { return mainWindow_->activateDocumentTab(documentId); }
 
-void UI::UIManager::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) {
-    mainWindow_->setStartPageDocuments(documents);
-}
+void UI::UIManager::setStartPageDocuments(const QVector<DocumentFileInfo>& documents) { mainWindow_->setStartPageDocuments(documents); }
 
-void UI::UIManager::setRecentFiles(const QStringList& fullPaths) {
-    mainWindow_->setRecentFiles(fullPaths);
-}
+void UI::UIManager::setRecentFiles(const QStringList& fullPaths) { mainWindow_->setRecentFiles(fullPaths); }
 
-void UI::UIManager::renameStartPageDocument(const QString& path, const QString& newName) {
-    mainWindow_->renameStartPageDocument(path, newName);
-}
+void UI::UIManager::renameStartPageDocument(const QString& path, const QString& newName) { mainWindow_->renameStartPageDocument(path, newName); }
 
-void UI::UIManager::showDocument(const DocumentInfo& document) {
-    mainWindow_->showDocument(document);
-}
+void UI::UIManager::showDocument(const DocumentInfo& document) { mainWindow_->showDocument(document); }
 
-void UI::UIManager::createDocumentTab(const DocumentInfo& document) {
-    mainWindow_->createDocumentTab(document);
-}
+void UI::UIManager::createDocumentTab(const DocumentInfo& document) { mainWindow_->createDocumentTab(document); }
 
-void UI::UIManager::updateDocumentTabInfo(const DocumentInfo& document) {
-    mainWindow_->updateDocumentTabInfo(document);
-}
+void UI::UIManager::updateDocumentTabInfo(const DocumentInfo& document) { mainWindow_->updateDocumentTabInfo(document); }
 
 void UI::UIManager::renameDocumentTab(const DocumentID documentId, const QString& newName) {
     mainWindow_->renameDocumentTab(documentId, newName);
@@ -81,17 +59,13 @@ void UI::UIManager::renameDocumentTab(const DocumentID documentId, const QString
 #endif
 }
 
-void UI::UIManager::closeDocumentTab(const DocumentID documentId) {
-    mainWindow_->closeDocumentTab(documentId);
-}
+void UI::UIManager::closeDocumentTab(const DocumentID documentId) { mainWindow_->closeDocumentTab(documentId); }
 
-void UI::UIManager::setConstraintButtonsVisible(QVector<ConstraintType> constraints,
-                                                const bool visible) {
+void UI::UIManager::setConstraintButtonsVisible(QVector<ConstraintType> constraints, const bool visible) {
     mainWindow_->setConstraintButtonsVisible(constraints, visible);
 }
 
-void UI::UIManager::setToolButtonsHighlighted(QVector<SketchAction> actions,
-                                              const bool highlighted) {
+void UI::UIManager::setToolButtonsHighlighted(QVector<SketchAction> actions, const bool highlighted) {
     mainWindow_->setToolButtonsHighlighted(actions, highlighted);
 }
 
@@ -117,10 +91,7 @@ void UI::UIManager::setActionActive(const ActionId actionId, const bool active) 
 #endif
 }
 
-void UI::UIManager::setSnapToolActive(const SnapTool option,
-                                                    const bool active) {
-    mainWindow_->setSnapToolActive(option, active);
-}
+void UI::UIManager::setSnapToolActive(const SnapTool option, const bool active) { mainWindow_->setSnapToolActive(option, active); }
 
 void UI::UIManager::setActionVisible(const ActionId actionId, const bool visible) {
     mainWindow_->setActionVisible(actionId, visible);
@@ -133,70 +104,35 @@ void UI::UIManager::setActionVisible(const ActionId actionId, const bool visible
 #endif
 }
 
-void UI::UIManager::setMenuEnabled(const ActionId menuAction, const bool enabled) {
-    mainWindow_->setMenuEnabled(menuAction, enabled);
-}
+void UI::UIManager::setMenuEnabled(const ActionId menuAction, const bool enabled) { mainWindow_->setMenuEnabled(menuAction, enabled); }
 
-void UI::UIManager::setMenuVisible(const ActionId menuAction, const bool visible) {
-    mainWindow_->setMenuVisible(menuAction, visible);
-}
+void UI::UIManager::setMenuVisible(const ActionId menuAction, const bool visible) { mainWindow_->setMenuVisible(menuAction, visible); }
 
-void UI::UIManager::setEditorPanelVisible(const EditorPanel panel, const bool visible) {
-    mainWindow_->setEditorPanelVisible(panel, visible);
-}
+void UI::UIManager::setEditorPanelVisible(const EditorPanel panel, const bool visible) { mainWindow_->setEditorPanelVisible(panel, visible); }
 
-void UI::UIManager::setDocumentTabCreationEnabled(const bool enabled) {
-    mainWindow_->setDocumentTabCreationEnabled(enabled);
-}
+void UI::UIManager::setDocumentTabCreationEnabled(const bool enabled) { mainWindow_->setDocumentTabCreationEnabled(enabled); }
 
-void UI::UIManager::setDocumentTabCreationVisible(const bool visible) {
-    mainWindow_->setDocumentTabCreationVisible(visible);
-}
+void UI::UIManager::setDocumentTabCreationVisible(const bool visible) { mainWindow_->setDocumentTabCreationVisible(visible); }
 
-void UI::UIManager::setSketchActionsEnabled(QVector<SketchAction> actions,
-                                            const bool enabled) {
-    mainWindow_->setSketchActionsEnabled(actions, enabled);
-}
+void UI::UIManager::setSketchActionsEnabled(QVector<SketchAction> actions, const bool enabled) { mainWindow_->setSketchActionsEnabled(actions, enabled); }
 
-void UI::UIManager::setSketchActionsVisible(QVector<SketchAction> actions,
-                                            const bool visible) {
-    mainWindow_->setSketchActionsVisible(actions, visible);
-}
+void UI::UIManager::setSketchActionsVisible(QVector<SketchAction> actions, const bool visible) { mainWindow_->setSketchActionsVisible(actions, visible); }
 
-void UI::UIManager::setSketchActionsActive(QVector<SketchAction> actions,
-                                           const bool active) {
-    mainWindow_->setSketchActionsActive(actions, active);
-}
+void UI::UIManager::setSketchActionsActive(QVector<SketchAction> actions, const bool active) { mainWindow_->setSketchActionsActive(actions, active); }
 
-void UI::UIManager::setToolNavigationButtonEnabled(const ToolStackPage page,
-                                                   const bool enabled) {
-    mainWindow_->setToolNavigationButtonEnabled(page, enabled);
-}
+void UI::UIManager::setToolNavigationButtonEnabled(const ToolStackPage page, const bool enabled) { mainWindow_->setToolNavigationButtonEnabled(page, enabled); }
 
-void UI::UIManager::setToolNavigationButtonVisible(const ToolStackPage page,
-                                                   const bool visible) {
-    mainWindow_->setToolNavigationButtonVisible(page, visible);
-}
+void UI::UIManager::setToolNavigationButtonVisible(const ToolStackPage page, const bool visible) { mainWindow_->setToolNavigationButtonVisible(page, visible); }
 
-void UI::UIManager::setToolNavigationPage(const ToolStackPage page) {
-    mainWindow_->setToolNavigationPage(page);
-}
+void UI::UIManager::setToolNavigationPage(const ToolStackPage page) { mainWindow_->setToolNavigationPage(page); }
 
-void UI::UIManager::setSettings(const SettingsData& settings) {
-    mainWindow_->setSettings(settings);
-}
+void UI::UIManager::setSettings(const SettingsData& settings) { mainWindow_->setSettings(settings); }
 
-void UI::UIManager::clearMainEditorRender() {
-    mainWindow_->clearMainEditorRender();
-}
+void UI::UIManager::clearMainEditorRender() { mainWindow_->clearMainEditorRender(); }
 
-void UI::UIManager::setMainEditorWindowRender(QWindow *renderWindow) {
-    mainWindow_->setMainEditorWindowRender(renderWindow);
-}
+void UI::UIManager::setMainEditorWindowRender(QWindow* renderWindow) { mainWindow_->setMainEditorWindowRender(renderWindow); }
 
-void UI::UIManager::setMainEditorDofValue(const quint64 value) {
-    mainWindow_->setDofValue(value);
-}
+void UI::UIManager::setMainEditorDofValue(const quint64 value) { mainWindow_->setDofValue(value); }
 
 #ifndef OURPAINT_WASM
 void UI::UIManager::setLightEditorDofValue(const DocumentID documentId, const quint64 value) {
@@ -215,8 +151,7 @@ bool UI::UIManager::activateExistingModal() {
     return true;
 }
 
-bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath,
-                                       const QString& validationError) {
+bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath, const QString& validationError) {
 #ifdef OURPAINT_WASM
     static_cast<void>(suggestedPath);
     static_cast<void>(validationError);
@@ -226,37 +161,31 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
     if (document.id == 0 || activateExistingModal()) {
         return false;
     }
-    QWidget *owner = mainWindow_.get();
+    QWidget* owner = mainWindow_.get();
 #ifndef OURPAINT_WASM
     const auto light = lightEditorWindows_.value(document.id);
     if (light && !light->isClosing()) {
         owner = light;
     }
 #endif
-    const DocumentInfo target{document.id,
-                              suggestedPath.isEmpty() ? document.path : suggestedPath,
-                              document.name};
-    auto *panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::SavePath,
-                                                target, owner);
+    const DocumentInfo target{document.id, suggestedPath.isEmpty() ? document.path : suggestedPath, document.name};
+    auto* panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::SavePath, target, owner);
     if (!validationError.isEmpty()) {
         panel->setValidationError(validationError);
     }
     activeModal_ = panel;
-    connect(panel, &DocumentConfirmationPanel::confirmed, this,
-            [this](const DocumentID documentId, const QString& path) {
-                activeModal_.clear();
-                emit savePathSelected(documentId, path);
-            });
-    connect(panel, &DocumentConfirmationPanel::cancelled, this,
-            [this](const DocumentID documentId) {
-                activeModal_.clear();
-                emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
-            });
-    connect(panel, &DocumentConfirmationPanel::discarded, this,
-            [this](const DocumentID documentId) {
-                activeModal_.clear();
-                emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Discard);
-            });
+    connect(panel, &DocumentConfirmationPanel::confirmed, this, [this](const DocumentID documentId, const QString& path) {
+        activeModal_.clear();
+        emit savePathSelected(documentId, path);
+    });
+    connect(panel, &DocumentConfirmationPanel::cancelled, this, [this](const DocumentID documentId) {
+        activeModal_.clear();
+        emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
+    });
+    connect(panel, &DocumentConfirmationPanel::discarded, this, [this](const DocumentID documentId) {
+        activeModal_.clear();
+        emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Discard);
+    });
     panel->present();
     return true;
 #endif
@@ -266,26 +195,23 @@ bool UI::UIManager::showDownloadDialog(const DocumentInfo& document) {
     if (document.id == 0 || activateExistingModal()) {
         return false;
     }
-    QWidget *owner = mainWindow_.get();
+    QWidget* owner = mainWindow_.get();
 #ifndef OURPAINT_WASM
     const auto light = lightEditorWindows_.value(document.id);
     if (light && !light->isClosing()) {
         owner = light;
     }
 #endif
-    auto *panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::Download,
-                                                document, owner);
+    auto* panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::Download, document, owner);
     activeModal_ = panel;
-    connect(panel, &DocumentConfirmationPanel::downloadConfirmed, this,
-            [this](const DocumentID documentId) {
-                activeModal_.clear();
-                emit documentDownloadConfirmed(documentId);
-            });
-    connect(panel, &DocumentConfirmationPanel::cancelled, this,
-            [this](const DocumentID documentId) {
-                activeModal_.clear();
-                emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
-            });
+    connect(panel, &DocumentConfirmationPanel::downloadConfirmed, this, [this](const DocumentID documentId) {
+        activeModal_.clear();
+        emit documentDownloadConfirmed(documentId);
+    });
+    connect(panel, &DocumentConfirmationPanel::cancelled, this, [this](const DocumentID documentId) {
+        activeModal_.clear();
+        emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
+    });
     panel->present();
     return true;
 }
@@ -294,20 +220,19 @@ bool UI::UIManager::showUnsavedChanges(const DocumentInfo& document) {
     if (document.id == 0 || activateExistingModal()) {
         return false;
     }
-    QWidget *owner = mainWindow_.get();
+    QWidget* owner = mainWindow_.get();
 #ifndef OURPAINT_WASM
     const auto light = lightEditorWindows_.value(document.id);
     if (light && !light->isClosing()) {
         owner = light;
     }
 #endif
-    auto *panel = new UnsavedChangesPanel(document, owner);
+    auto* panel = new UnsavedChangesPanel(document, owner);
     activeModal_ = panel;
-    connect(panel, &UnsavedChangesPanel::choiceMade, this,
-            [this](const DocumentID documentId, const UnsavedChangesChoice choice) {
-                activeModal_.clear();
-                emit unsavedChangesChoice(documentId, choice);
-            });
+    connect(panel, &UnsavedChangesPanel::choiceMade, this, [this](const DocumentID documentId, const UnsavedChangesChoice choice) {
+        activeModal_.clear();
+        emit unsavedChangesChoice(documentId, choice);
+    });
     panel->present();
     return true;
 }
@@ -336,14 +261,14 @@ void UI::UIManager::showParameterInput(const DocumentID documentId, const Constr
     if (documentId == 0 || !isValidSketchAction(constraint) || activateExistingModal()) {
         return;
     }
-    QWidget *owner = mainWindow_.get();
+    QWidget* owner = mainWindow_.get();
 #ifndef OURPAINT_WASM
     const auto light = lightEditorWindows_.value(documentId);
     if (light && !light->isClosing()) {
         owner = light;
     }
 #endif
-    auto *panel = new ParameterInputPanel(documentId, constraint, owner);
+    auto* panel = new ParameterInputPanel(documentId, constraint, owner);
     activeModal_ = panel;
     connect(panel, &ParameterInputPanel::parameterAccepted, this, &UIManager::parameterAccepted);
     panel->present();
@@ -361,13 +286,9 @@ void UI::UIManager::hideNotification() {
     }
 }
 
-bool UI::UIManager::isNotificationPresentationReady() const {
-    return mainWindow_ && mainWindow_->isNotificationPresentationReady();
-}
+bool UI::UIManager::isNotificationPresentationReady() const { return mainWindow_ && mainWindow_->isNotificationPresentationReady(); }
 
-void UI::UIManager::setDocumentActionEnabled(const DocumentID documentId,
-                                             const ActionId actionId,
-                                             const bool enabled) {
+void UI::UIManager::setDocumentActionEnabled(const DocumentID documentId, const ActionId actionId, const bool enabled) {
     if (mainWindow_) {
         mainWindow_->setDocumentActionEnabled(documentId, actionId, enabled);
     }
@@ -379,23 +300,20 @@ void UI::UIManager::setDocumentActionEnabled(const DocumentID documentId,
 #endif
 }
 
-void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId,
-                                       const bool canUndo,
-                                       const bool canRedo) {
+void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId, const bool canUndo, const bool canRedo) {
     setDocumentActionEnabled(documentId, ActionId::Undo, canUndo);
     setDocumentActionEnabled(documentId, ActionId::Redo, canRedo);
 }
 
 #ifndef OURPAINT_WASM
-void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document,
-                                                                  QWindow *renderWindow) {
-    if (auto *window = ensureLightEditorWindow(document)) {
+void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document, QWindow* renderWindow) {
+    if (auto* window = ensureLightEditorWindow(document)) {
         window->setQWindowRender(renderWindow);
         window->present();
     }
 }
 
-UI::LightEditorWindow *UI::UIManager::ensureLightEditorWindow(const DocumentInfo& document) {
+UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo& document) {
     const DocumentID documentId = document.id;
     if (documentId == 0) {
         return nullptr;
@@ -405,35 +323,29 @@ UI::LightEditorWindow *UI::UIManager::ensureLightEditorWindow(const DocumentInfo
         window = new LightEditorWindow(document);
         window->setAttribute(Qt::WA_DeleteOnClose);
         lightEditorWindows_.insert(documentId, window);
-        connect(window, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
-            mainWindow_->dispatchAction({ActionId::OpenDocumentFile, path});
+        connect(window, &BaseWindow::projectFileDropped, this,
+                [this](const QString& path) { mainWindow_->dispatchAction({ActionId::OpenDocumentFile, path}); });
+        connect(window, &LightEditorWindow::actionRequested, this, [this, documentId](ActionRequest request) {
+            if ((request.id == ActionId::OpenDocumentFile || request.id == ActionId::OpenScriptFile) &&
+                std::holds_alternative<std::monostate>(request.payload)) {
+                mainWindow_->dispatchAction(request);
+                return;
+            }
+            if (request.id == ActionId::ActivateSketchAction) {
+                if (const auto* action = std::get_if<SketchAction>(&request.payload)) {
+                    request.payload = DocumentSketchPayload{documentId, *action};
+                }
+            } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
+                request.payload = documentId;
+            } else if ((request.id == ActionId::SaveDocument || request.id == ActionId::DownloadDocument || request.id == ActionId::Undo ||
+                        request.id == ActionId::Redo || request.id == ActionId::ReturnDocumentToMain) &&
+                       std::holds_alternative<std::monostate>(request.payload)) {
+                request.payload = documentId;
+            }
+            emit actionRequested(request);
         });
-        connect(window, &LightEditorWindow::actionRequested, this,
-                [this, documentId](ActionRequest request) {
-                    if ((request.id == ActionId::OpenDocumentFile ||
-                         request.id == ActionId::OpenScriptFile) &&
-                        std::holds_alternative<std::monostate>(request.payload)) {
-                        mainWindow_->dispatchAction(request);
-                        return;
-                    }
-                    if (request.id == ActionId::ActivateSketchAction) {
-                        if (const auto *action = std::get_if<SketchAction>(&request.payload)) {
-                            request.payload = DocumentSketchPayload{documentId, *action};
-                        }
-                    } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
-                        request.payload = documentId;
-                    } else if ((request.id == ActionId::SaveDocument ||
-                                request.id == ActionId::DownloadDocument ||
-                                request.id == ActionId::Undo || request.id == ActionId::Redo ||
-                                request.id == ActionId::ReturnDocumentToMain) &&
-                               std::holds_alternative<std::monostate>(request.payload)) {
-                        request.payload = documentId;
-                    }
-                    emit actionRequested(request);
-                });
         connect(window, &LightEditorWindow::closedRequested, this, &UIManager::lightEditorClosed);
-        connect(window, &LightEditorWindow::closeRequested,
-                this, &UIManager::lightEditorCloseRequested);
+        connect(window, &LightEditorWindow::closeRequested, this, &UIManager::lightEditorCloseRequested);
         connect(window, &QObject::destroyed, this, [this, documentId]() {
             // A replacement may already exist while the previous window awaits deferred deletion.
             if (lightEditorWindows_.value(documentId).isNull()) {
@@ -452,6 +364,4 @@ void UI::UIManager::closeLightEditorWindow(const DocumentID documentId) {
 }
 #endif
 
-bool UI::UIManager::setLanguage(const UiLanguage language) {
-    return TranslationManager::instance().setLanguage(language);
-}
+bool UI::UIManager::setLanguage(const UiLanguage language) { return TranslationManager::instance().setLanguage(language); }

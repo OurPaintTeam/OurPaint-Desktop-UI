@@ -1,23 +1,19 @@
 #include "ThemePanelWidget.h"
 
-#include "../Appearance/Metrics.h"
-
 #include <QEvent>
 #include <QVBoxLayout>
 
-UI::ThemePanelWidget::ThemePanelWidget(const ThemeColorRole colorRole, QWidget *parent)
-    : QWidget(parent), colorRole_(colorRole) {
+#include "../Appearance/Metrics.h"
+
+UI::ThemePanelWidget::ThemePanelWidget(const ThemeColorRole colorRole, QWidget *parent) : QWidget(parent), colorRole_(colorRole) {
     setBackgroundRole(QPalette::Window);
     updateBackground();
     contentLayout_ = new QVBoxLayout(this);
-    contentLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                       Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    contentLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     contentLayout_->setSpacing(Metrics::ZERO_SPACING);
 }
 
-QVBoxLayout *UI::ThemePanelWidget::contentLayout() const {
-    return contentLayout_;
-}
+QVBoxLayout *UI::ThemePanelWidget::contentLayout() const { return contentLayout_; }
 
 void UI::ThemePanelWidget::updateBackground() {
     const QColor color = AppTheme::currentPalette().color(colorRole_);

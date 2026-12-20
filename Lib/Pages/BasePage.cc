@@ -1,10 +1,10 @@
 #include "BasePage.h"
 
+#include <QVBoxLayout>
+
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Windows/Chrome/WindowTitleBar.h"
-
-#include <QVBoxLayout>
 
 UI::BasePage::BasePage(const WidgetName name, QWidget *parent) : QWidget(parent) {
     setWidgetName(*this, name);
@@ -12,8 +12,7 @@ UI::BasePage::BasePage(const WidgetName name, QWidget *parent) : QWidget(parent)
     setAutoFillBackground(true);
 
     auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                   Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    mainLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     auto *mainWidget = new QWidget(this);
     setWidgetName(*mainWidget, WidgetName::PageMainWidget);
     mainWidget->setBackgroundRole(QPalette::Window);
@@ -21,8 +20,7 @@ UI::BasePage::BasePage(const WidgetName name, QWidget *parent) : QWidget(parent)
     mainLayout->addWidget(mainWidget);
 
     auto *pageLayout = new QVBoxLayout(mainWidget);
-    pageLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                   Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    pageLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     pageLayout->setSpacing(Metrics::ZERO_SPACING);
     topBarLayout_ = new QHBoxLayout;
     pageLayout->addLayout(topBarLayout_);
@@ -34,13 +32,9 @@ UI::BasePage::BasePage(const WidgetName name, QWidget *parent) : QWidget(parent)
     pageLayout->addLayout(centerLayout_, 1);
 }
 
-UI::IWindowChrome *UI::BasePage::windowChrome() const {
-    return titleBar_;
-}
+UI::IWindowChrome *UI::BasePage::windowChrome() const { return titleBar_; }
 
-QVBoxLayout *UI::BasePage::centerLayout() const {
-    return centerLayout_;
-}
+QVBoxLayout *UI::BasePage::centerLayout() const { return centerLayout_; }
 
 void UI::BasePage::setWindowTitleBar(WindowTitleBar *titleBar) {
     if (!titleBar || titleBar == titleBar_) {

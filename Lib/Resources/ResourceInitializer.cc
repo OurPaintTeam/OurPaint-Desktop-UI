@@ -1,7 +1,6 @@
 #include "ResourceInitializer.h"
 
 #include <QResource>
-
 #include <mutex>
 
 // Q_INIT_RESOURCE must resolve the generated symbols in the global namespace.

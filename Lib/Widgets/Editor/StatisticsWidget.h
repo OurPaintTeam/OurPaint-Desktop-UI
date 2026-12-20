@@ -6,14 +6,14 @@
 class QLabel;
 
 namespace UI {
-    class StatisticsWidget final : public ThemePanelWidget {
-    public:
-        explicit StatisticsWidget(QWidget *parent = nullptr);
-        void setDofValue(quint64 value);
+class StatisticsWidget final : public ThemePanelWidget {
+public:
+    explicit StatisticsWidget(QWidget *parent = nullptr);
+    void setDofValue(quint64 value);
 
-    private:
-        QLabel *dofValueLabel_{nullptr};
-    };
-}
+private:
+    QLabel *dofValueLabel_{nullptr};
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_STATISTICSWIDGET_H
+#endif  // OURPAINT_UI_STATISTICSWIDGET_H

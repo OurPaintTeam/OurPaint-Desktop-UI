@@ -8,25 +8,25 @@ class QVBoxLayout;
 class QWindow;
 
 namespace UI {
-    class StatisticsWidget;
-    class WorkspaceWidget;
-    class BaseEditorPage : public BasePage {
-    public:
-        void setDofValue(quint64 value);
-        void setQWindowRender(QWindow *renderWindow);
-        void setRenderVisible(bool visible);
-        void clearRender();
+class StatisticsWidget;
+class WorkspaceWidget;
+class BaseEditorPage : public BasePage {
+public:
+    void setDofValue(quint64 value);
+    void setQWindowRender(QWindow *renderWindow);
+    void setRenderVisible(bool visible);
+    void clearRender();
 
-    protected:
-        explicit BaseEditorPage(WidgetName name, QWidget *parent = nullptr);
-        void addWorkspaceHeaderWidget(QWidget *widget);
-        void addWorkspaceControl(QWidget *widget, int horizontalInset);
+protected:
+    explicit BaseEditorPage(WidgetName name, QWidget *parent = nullptr);
+    void addWorkspaceHeaderWidget(QWidget *widget);
+    void addWorkspaceControl(QWidget *widget, int horizontalInset);
 
-    private:
-        QVBoxLayout *workspaceControlsLayout_{nullptr};
-        WorkspaceWidget *workspaceWidget_{nullptr};
-        StatisticsWidget *statisticsWidget_{nullptr};
-    };
-}
+private:
+    QVBoxLayout *workspaceControlsLayout_{nullptr};
+    WorkspaceWidget *workspaceWidget_{nullptr};
+    StatisticsWidget *statisticsWidget_{nullptr};
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_BASEEDITORPAGE_H
+#endif  // OURPAINT_UI_BASEEDITORPAGE_H

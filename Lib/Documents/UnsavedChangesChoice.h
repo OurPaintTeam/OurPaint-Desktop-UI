@@ -2,11 +2,7 @@
 #define OURPAINT_UI_UNSAVEDCHANGESCHOICE_H
 
 namespace UI {
-    enum class UnsavedChangesChoice {
-        Save,
-        Discard,
-        Cancel
-    };
+enum class UnsavedChangesChoice { Save, Discard, Cancel };
 }
 
-#endif // OURPAINT_UI_UNSAVEDCHANGESCHOICE_H
+#endif  // OURPAINT_UI_UNSAVEDCHANGESCHOICE_H

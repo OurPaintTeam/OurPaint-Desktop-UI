@@ -1,16 +1,16 @@
 #include "ExportMenu.h"
 
+#include <QMenu>
+#include <QShowEvent>
+
 #include "../Actions/ActionCatalog.h"
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "FileMenu.h"
 
-#include <QMenu>
-#include <QShowEvent>
-
-UI::ExportMenu::ExportMenu(ActionSystem& actionSystem, QWidget *parent) : BaseMenu(parent) {
+UI::ExportMenu::ExportMenu(ActionSystem &actionSystem, QWidget *parent) : BaseMenu(parent) {
     setWidgetName(*this, WidgetName::ExportMenu);
-    for (const auto& entry : actionDefinitions()) {
+    for (const auto &entry : actionDefinitions()) {
         if (entry.exportAction) {
             addAction(actionSystem.action(entry.id));
         }
@@ -30,7 +30,6 @@ void UI::ExportMenu::showEvent(QShowEvent *event) {
     const QRect menuFrame = frameGeometry();
     const int panelRight = parentFrame.left() + parentPanelWidth - Metrics::ONE_PIXEL;
     const bool opensToLeft = menuFrame.center().x() < panelRight;
-    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width()
-                                    : panelRight + Metrics::ONE_PIXEL;
+    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width() : panelRight + Metrics::ONE_PIXEL;
     move(targetX, menuFrame.top());
 }

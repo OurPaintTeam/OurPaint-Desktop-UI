@@ -4,10 +4,10 @@
 #include "BaseToolsMenu.h"
 
 namespace UI {
-    class CircleMenu final : public BaseToolsMenu {
-    public:
-        explicit CircleMenu(QWidget *parent = nullptr);
-    };
-}
+class CircleMenu final : public BaseToolsMenu {
+public:
+    explicit CircleMenu(QWidget *parent = nullptr);
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_CIRCLEMENU_H
+#endif  // OURPAINT_UI_CIRCLEMENU_H

@@ -1,12 +1,5 @@
 #include "SettingsPanel.h"
 
-#include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
-#include "../../Controls/ToolButton.h"
-#include "../../Controls/WidgetName.h"
-#include "../../Diagnostics/ApplicationLogger.h"
-#include "../../Localization/TranslationManager.h"
-
 #include <QAbstractItemView>
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -18,17 +11,24 @@
 #include <QLabel>
 #include <QListView>
 #include <QPaintEvent>
+#include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
-#include <QPainter>
 #include <QPushButton>
-#include <QResizeEvent>
 #include <QRegion>
+#include <QResizeEvent>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStyleOptionButton>
+
+#include "../../Appearance/AppTheme.h"
+#include "../../Appearance/Metrics.h"
+#include "../../Controls/ToolButton.h"
+#include "../../Controls/WidgetName.h"
+#include "../../Diagnostics/ApplicationLogger.h"
+#include "../../Localization/TranslationManager.h"
 #ifndef OURPAINT_WASM
 #include <QDir>
 #include <QFileDialog>
@@ -36,242 +36,224 @@
 #endif
 #include <QStackedWidget>
 #include <QVBoxLayout>
-
 #include <utility>
 
 namespace {
-    namespace Metrics = UI::Metrics;
+namespace Metrics = UI::Metrics;
 
-    class SettingsCard final : public QFrame {
-    public:
-        explicit SettingsCard(QWidget *parent = nullptr)
-            : QFrame(parent) {
-            setFrameShape(QFrame::NoFrame);
-        }
+class SettingsCard final : public QFrame {
+public:
+    explicit SettingsCard(QWidget *parent = nullptr) : QFrame(parent) { setFrameShape(QFrame::NoFrame); }
 
-    protected:
-        void paintEvent(QPaintEvent *event) override {
-            QFrame::paintEvent(event);
-            QPainter painter(this);
+protected:
+    void paintEvent(QPaintEvent *event) override {
+        QFrame::paintEvent(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const auto &colors = UI::AppTheme::currentPalette();
+        painter.setPen(colors.panelBorder);
+        painter.setBrush(isEnabled() ? colors.mainWidgetBackground : colors.disabledSurface);
+        painter.drawRoundedRect(rect().adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL),
+                                Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
+    }
+};
+
+class SettingsCheckBox final : public QCheckBox {
+public:
+    explicit SettingsCheckBox(QWidget *parent = nullptr) : QCheckBox(parent) {
+        setMouseTracking(true);
+        setAttribute(Qt::WA_Hover);
+        setMinimumHeight(Metrics::SETTINGS_CHECKBOX_CARD_HEIGHT);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+
+    void setCardBackgroundEnabled(const bool enabled) {
+        cardBackgroundEnabled_ = enabled;
+        update();
+    }
+
+protected:
+    bool hitButton(const QPoint &position) const override { return rect().contains(position); }
+
+    void paintEvent(QPaintEvent *) override {
+        QPainter painter(this);
+        if (cardBackgroundEnabled_) {
             painter.setRenderHint(QPainter::Antialiasing);
-            const auto& colors = UI::AppTheme::currentPalette();
-            painter.setPen(colors.panelBorder);
+            const auto &colors = UI::AppTheme::currentPalette();
+            const QRectF cardRect = QRectF(rect()).adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL);
+            painter.setPen(Qt::NoPen);
             painter.setBrush(isEnabled() ? colors.mainWidgetBackground : colors.disabledSurface);
-            painter.drawRoundedRect(rect().adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL,
-                                                    -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL),
-                                    Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
-        }
-    };
-
-    class SettingsCheckBox final : public QCheckBox {
-    public:
-        explicit SettingsCheckBox(QWidget *parent = nullptr)
-            : QCheckBox(parent) {
-            setMouseTracking(true);
-            setAttribute(Qt::WA_Hover);
-            setMinimumHeight(Metrics::SETTINGS_CHECKBOX_CARD_HEIGHT);
-            setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        }
-
-        void setCardBackgroundEnabled(const bool enabled) {
-            cardBackgroundEnabled_ = enabled;
-            update();
-        }
-
-    protected:
-        bool hitButton(const QPoint& position) const override {
-            return rect().contains(position);
-        }
-
-        void paintEvent(QPaintEvent *) override {
-            QPainter painter(this);
-            if (cardBackgroundEnabled_) {
-                painter.setRenderHint(QPainter::Antialiasing);
-                const auto& colors = UI::AppTheme::currentPalette();
-                const QRectF cardRect = QRectF(rect()).adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL,
-                                                                -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL);
-                painter.setPen(Qt::NoPen);
-                painter.setBrush(isEnabled() ? colors.mainWidgetBackground : colors.disabledSurface);
-                painter.drawRoundedRect(cardRect, Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
-                if (isEnabled() && (isDown() || isChecked() || underMouse())) {
-                    const QColor overlay = isDown() ? colors.surfacePressed
-                                                    : (isChecked() ? colors.surfaceSelected : colors.surfaceHover);
-                    painter.setBrush(overlay);
-                    painter.drawRoundedRect(cardRect, Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
-                }
-                painter.setPen(colors.panelBorder);
-                painter.setBrush(Qt::NoBrush);
+            painter.drawRoundedRect(cardRect, Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
+            if (isEnabled() && (isDown() || isChecked() || underMouse())) {
+                const QColor overlay = isDown() ? colors.surfacePressed : (isChecked() ? colors.surfaceSelected : colors.surfaceHover);
+                painter.setBrush(overlay);
                 painter.drawRoundedRect(cardRect, Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
             }
-            QStyleOptionButton option;
-            initStyleOption(&option);
-            if (cardBackgroundEnabled_) {
-                option.rect.adjust(Metrics::SETTINGS_CHECKBOX_HORIZONTAL_INSET, Metrics::ZERO_INSET,
-                                   -Metrics::SETTINGS_CHECKBOX_HORIZONTAL_INSET, Metrics::ZERO_INSET);
-            }
-            style()->drawControl(QStyle::CE_CheckBox, &option, &painter, this);
+            painter.setPen(colors.panelBorder);
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRoundedRect(cardRect, Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
         }
-
-    private:
-        bool cardBackgroundEnabled_{true};
-    };
-
-    class SettingsPathLabel final : public QLabel {
-    public:
-        explicit SettingsPathLabel(QWidget *parent = nullptr)
-            : QLabel(parent) {
-            setTextFormat(Qt::PlainText);
-            setWordWrap(false);
+        QStyleOptionButton option;
+        initStyleOption(&option);
+        if (cardBackgroundEnabled_) {
+            option.rect.adjust(Metrics::SETTINGS_CHECKBOX_HORIZONTAL_INSET, Metrics::ZERO_INSET, -Metrics::SETTINGS_CHECKBOX_HORIZONTAL_INSET,
+                               Metrics::ZERO_INSET);
         }
-
-        void setFullPath(const QString& path) {
-            fullPath_ = path;
-            setToolTip(fullPath_);
-            setAccessibleDescription(fullPath_);
-            updateDisplayedPath();
-        }
-
-        QString fullPath() const {
-            return fullPath_;
-        }
-
-    protected:
-        void resizeEvent(QResizeEvent *event) override {
-            QLabel::resizeEvent(event);
-            updateDisplayedPath();
-        }
-
-    private:
-        void updateDisplayedPath() {
-            const QFontMetrics metrics(font());
-            setText(metrics.elidedText(fullPath_, Qt::ElideMiddle, contentsRect().width()));
-        }
-
-        QString fullPath_;
-    };
-
-    void setPathLabelText(QLabel *label, const QString& path) {
-        if (auto *settingsPathLabel = dynamic_cast<SettingsPathLabel *>(label)) {
-            settingsPathLabel->setFullPath(path);
-        } else if (label) {
-            label->setText(path);
-            label->setToolTip(path);
-        }
+        style()->drawControl(QStyle::CE_CheckBox, &option, &painter, this);
     }
 
-#ifndef OURPAINT_WASM
-    QString pathLabelFullPath(const QLabel *label) {
-        if (const auto *settingsPathLabel = dynamic_cast<const SettingsPathLabel *>(label)) {
-            return settingsPathLabel->fullPath();
-        }
-        return label ? label->text() : QString();
-    }
-#endif
+private:
+    bool cardBackgroundEnabled_{true};
+};
 
-    class SettingsComboBox final : public QComboBox {
-    public:
-        explicit SettingsComboBox(QWidget *parent = nullptr)
-            : QComboBox(parent) {
-        }
-
-    protected:
-        void showPopup() override {
-            configurePopup();
-            QComboBox::showPopup();
-            configurePopup();
-        }
-
-    private:
-        void configurePopup() {
-            QAbstractItemView *popupView = view();
-            if (!popupView) {
-                return;
-            }
-
-            QWidget *popup = popupView->window();
-            if (!popup || popup == this) {
-                return;
-            }
-
-            popup->setProperty("uiSettingsComboPopup", true);
-            popup->setProperty("uiSettingsComboPopupSurface", true);
-            popup->setAttribute(Qt::WA_StyledBackground);
-            popup->setAttribute(Qt::WA_TranslucentBackground);
-            QPalette popupPalette = UI::AppTheme::currentPalette().toQPalette();
-            popupPalette.setColor(QPalette::Window, UI::AppTheme::currentPalette().panelBackground);
-            popupPalette.setColor(QPalette::Base, UI::AppTheme::currentPalette().panelBackground);
-            popup->setPalette(popupPalette);
-            popupView->setPalette(popupPalette);
-            popupView->viewport()->setPalette(popupPalette);
-            if (auto *popupFrame = qobject_cast<QFrame *>(popup)) {
-                popupFrame->setFrameShape(QFrame::NoFrame);
-            }
-            QPainterPath popupShape;
-            popupShape.addRoundedRect(QRectF(popup->rect()), Metrics::MENU_RADIUS, Metrics::MENU_RADIUS);
-            popup->setMask(QRegion(popupShape.toFillPolygon().toPolygon()));
-            popupView->setProperty("uiSettingsComboPopup", true);
-            popupView->setAttribute(Qt::WA_StyledBackground);
-            popupView->setFrameShape(QFrame::NoFrame);
-            popupView->viewport()->setProperty("uiSettingsComboPopup", true);
-            popupView->viewport()->setAttribute(Qt::WA_StyledBackground);
-            popupView->viewport()->setAutoFillBackground(false);
-            popup->update();
-        }
-    };
-
-    QScrollArea *makeScrollArea(QWidget *parent, const UI::WidgetName scrollBarName) {
-        auto *scrollArea = new QScrollArea(parent);
-        scrollArea->setFrameShape(QFrame::NoFrame);
-        scrollArea->setWidgetResizable(true);
-        scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-        scrollArea->setProperty("uiDocumentListScrollArea", true);
-        UI::setWidgetName(*scrollArea->verticalScrollBar(), scrollBarName);
-        scrollArea->verticalScrollBar()->setProperty("uiDocumentListScrollBar", true);
-        scrollArea->setAutoFillBackground(false);
-        scrollArea->viewport()->setAutoFillBackground(false);
-        return scrollArea;
+class SettingsPathLabel final : public QLabel {
+public:
+    explicit SettingsPathLabel(QWidget *parent = nullptr) : QLabel(parent) {
+        setTextFormat(Qt::PlainText);
+        setWordWrap(false);
     }
 
-    QWidget *makeScrollContent(QScrollArea *scrollArea, QVBoxLayout **layout) {
-        auto *content = new QWidget(scrollArea);
-        *layout = new QVBoxLayout(content);
-        (*layout)->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET,
-                                       Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
-        (*layout)->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
-        scrollArea->setWidget(content);
-        content->setAutoFillBackground(false);
-        return content;
+    void setFullPath(const QString &path) {
+        fullPath_ = path;
+        setToolTip(fullPath_);
+        setAccessibleDescription(fullPath_);
+        updateDisplayedPath();
     }
 
-    QLabel *makeTranslatedLabel(const UI::TextId textId, QWidget *parent) {
-        auto *label = new QLabel(parent);
-        UI::TranslationManager::instance().registerLabel(*label, textId);
-        return label;
+    QString fullPath() const { return fullPath_; }
+
+protected:
+    void resizeEvent(QResizeEvent *event) override {
+        QLabel::resizeEvent(event);
+        updateDisplayedPath();
     }
 
-    void setComboData(QComboBox *combo, const int data) {
-        if (!combo) {
-            return;
-        }
-        const QSignalBlocker blocker(combo);
-        const int index = combo->findData(data);
-        if (index >= 0) {
-            combo->setCurrentIndex(index);
-        }
+private:
+    void updateDisplayedPath() {
+        const QFontMetrics metrics(font());
+        setText(metrics.elidedText(fullPath_, Qt::ElideMiddle, contentsRect().width()));
     }
 
+    QString fullPath_;
+};
+
+void setPathLabelText(QLabel *label, const QString &path) {
+    if (auto *settingsPathLabel = dynamic_cast<SettingsPathLabel *>(label)) {
+        settingsPathLabel->setFullPath(path);
+    } else if (label) {
+        label->setText(path);
+        label->setToolTip(path);
+    }
 }
 
-UI::SettingsPanel::SettingsPanel(QWidget *parent)
-    : BaseFramelessPanel(TextId::EditorSettingsTooltip, parent) {
+#ifndef OURPAINT_WASM
+QString pathLabelFullPath(const QLabel *label) {
+    if (const auto *settingsPathLabel = dynamic_cast<const SettingsPathLabel *>(label)) {
+        return settingsPathLabel->fullPath();
+    }
+    return label ? label->text() : QString();
+}
+#endif
+
+class SettingsComboBox final : public QComboBox {
+public:
+    explicit SettingsComboBox(QWidget *parent = nullptr) : QComboBox(parent) {}
+
+protected:
+    void showPopup() override {
+        configurePopup();
+        QComboBox::showPopup();
+        configurePopup();
+    }
+
+private:
+    void configurePopup() {
+        QAbstractItemView *popupView = view();
+        if (!popupView) {
+            return;
+        }
+
+        QWidget *popup = popupView->window();
+        if (!popup || popup == this) {
+            return;
+        }
+
+        popup->setProperty("uiSettingsComboPopup", true);
+        popup->setProperty("uiSettingsComboPopupSurface", true);
+        popup->setAttribute(Qt::WA_StyledBackground);
+        popup->setAttribute(Qt::WA_TranslucentBackground);
+        QPalette popupPalette = UI::AppTheme::currentPalette().toQPalette();
+        popupPalette.setColor(QPalette::Window, UI::AppTheme::currentPalette().panelBackground);
+        popupPalette.setColor(QPalette::Base, UI::AppTheme::currentPalette().panelBackground);
+        popup->setPalette(popupPalette);
+        popupView->setPalette(popupPalette);
+        popupView->viewport()->setPalette(popupPalette);
+        if (auto *popupFrame = qobject_cast<QFrame *>(popup)) {
+            popupFrame->setFrameShape(QFrame::NoFrame);
+        }
+        QPainterPath popupShape;
+        popupShape.addRoundedRect(QRectF(popup->rect()), Metrics::MENU_RADIUS, Metrics::MENU_RADIUS);
+        popup->setMask(QRegion(popupShape.toFillPolygon().toPolygon()));
+        popupView->setProperty("uiSettingsComboPopup", true);
+        popupView->setAttribute(Qt::WA_StyledBackground);
+        popupView->setFrameShape(QFrame::NoFrame);
+        popupView->viewport()->setProperty("uiSettingsComboPopup", true);
+        popupView->viewport()->setAttribute(Qt::WA_StyledBackground);
+        popupView->viewport()->setAutoFillBackground(false);
+        popup->update();
+    }
+};
+
+QScrollArea *makeScrollArea(QWidget *parent, const UI::WidgetName scrollBarName) {
+    auto *scrollArea = new QScrollArea(parent);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scrollArea->setProperty("uiDocumentListScrollArea", true);
+    UI::setWidgetName(*scrollArea->verticalScrollBar(), scrollBarName);
+    scrollArea->verticalScrollBar()->setProperty("uiDocumentListScrollBar", true);
+    scrollArea->setAutoFillBackground(false);
+    scrollArea->viewport()->setAutoFillBackground(false);
+    return scrollArea;
+}
+
+QWidget *makeScrollContent(QScrollArea *scrollArea, QVBoxLayout **layout) {
+    auto *content = new QWidget(scrollArea);
+    *layout = new QVBoxLayout(content);
+    (*layout)->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
+    (*layout)->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
+    scrollArea->setWidget(content);
+    content->setAutoFillBackground(false);
+    return content;
+}
+
+QLabel *makeTranslatedLabel(const UI::TextId textId, QWidget *parent) {
+    auto *label = new QLabel(parent);
+    UI::TranslationManager::instance().registerLabel(*label, textId);
+    return label;
+}
+
+void setComboData(QComboBox *combo, const int data) {
+    if (!combo) {
+        return;
+    }
+    const QSignalBlocker blocker(combo);
+    const int index = combo->findData(data);
+    if (index >= 0) {
+        combo->setCurrentIndex(index);
+    }
+}
+
+}  // namespace
+
+UI::SettingsPanel::SettingsPanel(QWidget *parent) : BaseFramelessPanel(TextId::EditorSettingsTooltip, parent) {
     setWidgetName(*this, WidgetName::SettingsPanel);
     resize(Metrics::SETTINGS_PANEL_WIDTH, Metrics::SETTINGS_PANEL_HEIGHT);
     setResizeEnabled(false);
 
     auto *columnsLayout = new QHBoxLayout;
-    columnsLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                     Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    columnsLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     columnsLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
     centralLayout()->addLayout(columnsLayout);
 
@@ -316,22 +298,17 @@ UI::SettingsPanel::SettingsPanel(QWidget *parent)
     settingsPages_->addWidget(snapPage);
     settingsPages_->setCurrentWidget(generalPage);
 
-    QPushButton *generalButton = addCategoryButton(TextId::SettingsGeneralCategory,
-                                                   WidgetName::SettingsGeneralCategoryButton,
-                                                   SettingsCategory::General,
+    QPushButton *generalButton = addCategoryButton(TextId::SettingsGeneralCategory, WidgetName::SettingsGeneralCategoryButton, SettingsCategory::General,
                                                    categoryButtonsGroup, categoriesLayout);
-    addCategoryButton(TextId::SettingsSnapCategory, WidgetName::SettingsSnapCategoryButton,
-                      SettingsCategory::Snap, categoryButtonsGroup, categoriesLayout);
+    addCategoryButton(TextId::SettingsSnapCategory, WidgetName::SettingsSnapCategoryButton, SettingsCategory::Snap, categoryButtonsGroup, categoriesLayout);
     categoriesLayout->addStretch(1);
     generalButton->setChecked(true);
     setSettings(settingsData_);
 }
 
-UI::SettingsData UI::SettingsPanel::getSettings() const {
-    return settingsData_;
-}
+UI::SettingsData UI::SettingsPanel::getSettings() const { return settingsData_; }
 
-void UI::SettingsPanel::setSettings(const SettingsData& settings) {
+void UI::SettingsPanel::setSettings(const SettingsData &settings) {
     settingsData_ = settings;
     if (scriptsPathLabel_) {
         setPathLabelText(scriptsPathLabel_, settingsData_.defaultScriptsDirectory());
@@ -340,7 +317,7 @@ void UI::SettingsPanel::setSettings(const SettingsData& settings) {
         setPathLabelText(projectsPathLabel_, settingsData_.defaultProjectsDirectory());
     }
 
-    for (const auto& [field, control] : std::as_const(flags_).asKeyValueRange()) {
+    for (const auto &[field, control] : std::as_const(flags_).asKeyValueRange()) {
         const QSignalBlocker blocker(control.button);
         const bool enabled = settings.value(field).toBool();
         control.button->setChecked(enabled);
@@ -351,7 +328,7 @@ void UI::SettingsPanel::setSettings(const SettingsData& settings) {
     if (constraintSettings_) {
         constraintSettings_->setEnabled(settings.snapEnabled());
     }
-    for (const auto& [field, control] : std::as_const(steps_).asKeyValueRange()) {
+    for (const auto &[field, control] : std::as_const(steps_).asKeyValueRange()) {
         const QSignalBlocker blockSlider(control.slider);
         const QSignalBlocker blockInput(control.input);
         const double value = settings.value(field).toDouble();
@@ -363,9 +340,8 @@ void UI::SettingsPanel::setSettings(const SettingsData& settings) {
     setComboData(themeCombo_, static_cast<int>(settings.theme()));
 }
 
-QCheckBox *UI::SettingsPanel::createFlag(const SettingsField field, const WidgetName name,
-                                        const TextId text, QWidget *parent, QWidget *dependent,
-                                        const bool card) {
+QCheckBox *UI::SettingsPanel::createFlag(const SettingsField field, const WidgetName name, const TextId text, QWidget *parent, QWidget *dependent,
+                                         const bool card) {
     auto *button = new SettingsCheckBox(parent);
     setWidgetName(*button, name);
     button->setProperty("uiSettingsCheckBox", true);
@@ -384,8 +360,7 @@ QCheckBox *UI::SettingsPanel::createFlag(const SettingsField field, const Widget
     return button;
 }
 
-QPushButton *UI::SettingsPanel::addCategoryButton(const TextId textId, const WidgetName widgetName,
-                                                  const SettingsCategory category, QButtonGroup *group,
+QPushButton *UI::SettingsPanel::addCategoryButton(const TextId textId, const WidgetName widgetName, const SettingsCategory category, QButtonGroup *group,
                                                   QVBoxLayout *layout) {
     auto *button = new QPushButton;
     setWidgetName(*button, widgetName);
@@ -409,22 +384,20 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
     auto *page = new QWidget;
     setWidgetName(*page, WidgetName::SettingsGeneralPage);
     auto *layout = new QVBoxLayout(page);
-    layout->setContentsMargins(Metrics::SETTINGS_SECTION_INSET, Metrics::SETTINGS_SECTION_INSET,
-                               Metrics::SETTINGS_SECTION_INSET, Metrics::SETTINGS_SECTION_INSET);
+    layout->setContentsMargins(Metrics::SETTINGS_SECTION_INSET, Metrics::SETTINGS_SECTION_INSET, Metrics::SETTINGS_SECTION_INSET,
+                               Metrics::SETTINGS_SECTION_INSET);
     layout->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
 
     const auto addDirectoryField = [
 #ifndef OURPAINT_WASM
-        this,
+                                       this,
 #endif
-        layout, page](const SettingsField field, const TextId titleId,
-       const WidgetName titleName, const WidgetName cardName, const WidgetName pathName,
-       const WidgetName buttonName, const ButtonName iconButtonName) {
+                                       layout, page](const SettingsField field, const TextId titleId, const WidgetName titleName, const WidgetName cardName,
+                                                     const WidgetName pathName, const WidgetName buttonName, const ButtonName iconButtonName) {
         auto *card = new SettingsCard(page);
         setWidgetName(*card, cardName);
         auto *cardLayout = new QVBoxLayout(card);
-        cardLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET,
-                                       Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
+        cardLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
         cardLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
 
         auto *title = makeTranslatedLabel(titleId, card);
@@ -435,8 +408,7 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         cardLayout->addWidget(title);
 
         auto *row = new QHBoxLayout;
-        row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+        row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
         row->setSpacing(Metrics::ITEM_SPACING);
 
         auto *pathLabel = new SettingsPathLabel(card);
@@ -454,46 +426,37 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         auto *openDirectoryButton = new ToolButton(iconButtonName, card);
         setWidgetName(*openDirectoryButton, buttonName);
         openDirectoryButton->setIconSize(QSize(Metrics::SETTINGS_PATH_ICON_SIZE, Metrics::SETTINGS_PATH_ICON_SIZE));
-        openDirectoryButton->setFixedSize(Metrics::SETTINGS_PATH_BUTTON_SIZE,
-                                          Metrics::SETTINGS_PATH_BUTTON_SIZE);
+        openDirectoryButton->setFixedSize(Metrics::SETTINGS_PATH_BUTTON_SIZE, Metrics::SETTINGS_PATH_BUTTON_SIZE);
         openDirectoryButton->setAccessibleName(TranslationManager::translatedText(TextId::SettingsSelectDirectory));
         row->addWidget(openDirectoryButton, 0, Qt::AlignTop);
-        connect(openDirectoryButton, &QToolButton::clicked, this, [this, pathLabel, field] {
-            browseForDirectory(field, pathLabel);
-        });
+        connect(openDirectoryButton, &QToolButton::clicked, this, [this, pathLabel, field] { browseForDirectory(field, pathLabel); });
 #endif
         cardLayout->addLayout(row);
         layout->addWidget(card);
         return pathLabel;
     };
 
-    scriptsPathLabel_ = addDirectoryField(
-        SettingsField::DefaultScriptsDirectory, TextId::SettingsDefaultScriptsDirectory,
-        WidgetName::SettingsScriptsDirectoryTitle, WidgetName::SettingsScriptsDirectoryCard,
-        WidgetName::SettingsScriptsPathLabel,
-        WidgetName::SettingsScriptsDirectoryButton, ButtonName::SettingsScriptsDirectory);
-    projectsPathLabel_ = addDirectoryField(
-        SettingsField::DefaultProjectsDirectory, TextId::SettingsDefaultProjectsDirectory,
-        WidgetName::SettingsProjectsDirectoryTitle, WidgetName::SettingsProjectsDirectoryCard,
-        WidgetName::SettingsProjectsPathLabel,
-        WidgetName::SettingsProjectsDirectoryButton, ButtonName::SettingsProjectsDirectory);
+    scriptsPathLabel_ =
+        addDirectoryField(SettingsField::DefaultScriptsDirectory, TextId::SettingsDefaultScriptsDirectory, WidgetName::SettingsScriptsDirectoryTitle,
+                          WidgetName::SettingsScriptsDirectoryCard, WidgetName::SettingsScriptsPathLabel, WidgetName::SettingsScriptsDirectoryButton,
+                          ButtonName::SettingsScriptsDirectory);
+    projectsPathLabel_ =
+        addDirectoryField(SettingsField::DefaultProjectsDirectory, TextId::SettingsDefaultProjectsDirectory, WidgetName::SettingsProjectsDirectoryTitle,
+                          WidgetName::SettingsProjectsDirectoryCard, WidgetName::SettingsProjectsPathLabel, WidgetName::SettingsProjectsDirectoryButton,
+                          ButtonName::SettingsProjectsDirectory);
 
-    layout->addWidget(createFlag(SettingsField::NotificationsEnabled, WidgetName::SettingsNotificationsCheckBox,
-                                 TextId::SettingsNotifications, page));
-    layout->addWidget(createFlag(SettingsField::HideConstraintRendering,
-                                 WidgetName::SettingsHideConstraintRenderingCheckBox,
-                                 TextId::SettingsHideConstraintRendering, page));
+    layout->addWidget(createFlag(SettingsField::NotificationsEnabled, WidgetName::SettingsNotificationsCheckBox, TextId::SettingsNotifications, page));
+    layout->addWidget(
+        createFlag(SettingsField::HideConstraintRendering, WidgetName::SettingsHideConstraintRenderingCheckBox, TextId::SettingsHideConstraintRendering, page));
 
     auto *form = new QFormLayout;
-    form->setContentsMargins(Metrics::ZERO_INSET, Metrics::SETTINGS_FORM_TOP_INSET,
-                             Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    form->setContentsMargins(Metrics::ZERO_INSET, Metrics::SETTINGS_FORM_TOP_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     form->setHorizontalSpacing(Metrics::SETTINGS_FORM_HORIZONTAL_SPACING);
     form->setVerticalSpacing(Metrics::SETTINGS_FORM_VERTICAL_SPACING);
     form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
-    const auto addCombo = [this, form, page]<typename Value>(
-        const SettingsField field, const TextId text, const WidgetName labelName,
-        const WidgetName comboName, void (SettingsData::*setter)(Value)) {
+    const auto addCombo = [this, form, page]<typename Value>(const SettingsField field, const TextId text, const WidgetName labelName,
+                                                             const WidgetName comboName, void (SettingsData::*setter)(Value)) {
         auto *label = makeTranslatedLabel(text, page);
         setWidgetName(*label, labelName);
         auto *combo = new SettingsComboBox(page);
@@ -522,8 +485,8 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         TranslationManager::instance().registerComboBoxItem(*combo, combo->count() - 1, text);
     };
 
-    solverCombo_ = addCombo(SettingsField::Solver, TextId::SettingsSolver, WidgetName::SettingsSolverLabel,
-                            WidgetName::SettingsSolverCombo, &SettingsData::setSolver);
+    solverCombo_ =
+        addCombo(SettingsField::Solver, TextId::SettingsSolver, WidgetName::SettingsSolverLabel, WidgetName::SettingsSolverCombo, &SettingsData::setSolver);
     const QSignalBlocker blockSolver(solverCombo_);
     solverCombo_->addItem(QStringLiteral("ML"), static_cast<int>(SolverAlgorithm::ML));
     solverCombo_->addItem(QStringLiteral("LM"), static_cast<int>(SolverAlgorithm::LM));
@@ -531,16 +494,15 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
     addChoice(solverCombo_, SolverAlgorithm::Newton, TextId::SolverNewton);
     addChoice(solverCombo_, SolverAlgorithm::NewtonGauss, TextId::SolverNewtonGauss);
 
-    languageCombo_ = addCombo(SettingsField::Language, TextId::SettingsLanguage,
-                              WidgetName::SettingsLanguageLabel, WidgetName::SettingsLanguageCombo,
+    languageCombo_ = addCombo(SettingsField::Language, TextId::SettingsLanguage, WidgetName::SettingsLanguageLabel, WidgetName::SettingsLanguageCombo,
                               &SettingsData::setLanguage);
     const QSignalBlocker blockLanguage(languageCombo_);
     languageCombo_->addItem(QStringLiteral("Русский"), static_cast<int>(UiLanguage::Russian));
     languageCombo_->addItem(QStringLiteral("Беларуская"), static_cast<int>(UiLanguage::Belarusian));
     languageCombo_->addItem(QStringLiteral("English"), static_cast<int>(UiLanguage::English));
 
-    themeCombo_ = addCombo(SettingsField::Theme, TextId::SettingsTheme, WidgetName::SettingsThemeLabel,
-                           WidgetName::SettingsThemeCombo, &SettingsData::setTheme);
+    themeCombo_ =
+        addCombo(SettingsField::Theme, TextId::SettingsTheme, WidgetName::SettingsThemeLabel, WidgetName::SettingsThemeCombo, &SettingsData::setTheme);
     const QSignalBlocker blockTheme(themeCombo_);
     addChoice(themeCombo_, ThemeVariant::Main, TextId::SettingsThemeMain);
     addChoice(themeCombo_, ThemeVariant::Dark, TextId::SettingsThemeDark);
@@ -554,21 +516,16 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
     auto *page = new QWidget;
     setWidgetName(*page, WidgetName::SettingsSnapPage);
     auto *layout = new QVBoxLayout(page);
-    layout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET,
-                               Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
+    layout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
     layout->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
 
-    const auto addStep = [this, page, layout](const SettingsField toggleField,
-                                               const SettingsField stepField, const TextId toggleText,
-                                               const TextId stepText, const WidgetName checkName,
-                                               const WidgetName cardName, const WidgetName labelName,
-                                               const WidgetName controlsName, const WidgetName sliderName,
-                                               const WidgetName inputName) {
+    const auto addStep = [this, page, layout](const SettingsField toggleField, const SettingsField stepField, const TextId toggleText, const TextId stepText,
+                                              const WidgetName checkName, const WidgetName cardName, const WidgetName labelName, const WidgetName controlsName,
+                                              const WidgetName sliderName, const WidgetName inputName) {
         auto *card = new SettingsCard(page);
         setWidgetName(*card, cardName);
         auto *cardLayout = new QVBoxLayout(card);
-        cardLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET,
-                                       Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
+        cardLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
         cardLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
 
         auto *controls = new QWidget(card);
@@ -576,8 +533,7 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
         cardLayout->addWidget(createFlag(toggleField, checkName, toggleText, card, controls, false));
 
         auto *row = new QHBoxLayout(controls);
-        row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+        row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
         row->setSpacing(Metrics::ITEM_SPACING);
         auto *slider = new QSlider(Qt::Horizontal, controls);
         setWidgetName(*slider, sliderName);
@@ -595,9 +551,7 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
         row->addWidget(input);
         steps_.insert(stepField, {slider, input});
 
-        connect(slider, &QSlider::valueChanged, input, [input](const int value) {
-            input->setValue(static_cast<double>(value));
-        });
+        connect(slider, &QSlider::valueChanged, input, [input](const int value) { input->setValue(static_cast<double>(value)); });
         connect(input, &QDoubleSpinBox::valueChanged, this, [this, slider, stepField](const double value) {
             slider->setValue(qRound(value));
             if (stepField == SettingsField::GridStep) {
@@ -609,8 +563,7 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
         });
 
         auto *form = new QFormLayout;
-        form->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                 Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+        form->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
         form->setHorizontalSpacing(Metrics::SETTINGS_FORM_HORIZONTAL_SPACING);
         auto *label = makeTranslatedLabel(stepText, page);
         setWidgetName(*label, labelName);
@@ -619,24 +572,21 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
         layout->addWidget(card);
     };
 
-    addStep(SettingsField::GridEnabled, SettingsField::GridStep, TextId::SettingsGrid,
-            TextId::SettingsGridStep, WidgetName::SettingsGridCheckBox, WidgetName::SettingsGridStepCard,
-            WidgetName::SettingsGridStepLabel, WidgetName::SettingsGridStepControls,
-            WidgetName::SettingsGridStepSlider, WidgetName::SettingsGridStepInput);
-    addStep(SettingsField::SnapEnabled, SettingsField::SnapStep, TextId::SettingsSnap,
-            TextId::SettingsSnapStep, WidgetName::SettingsSnapCheckBox, WidgetName::SettingsSnapStepCard,
-            WidgetName::SettingsSnapStepLabel, WidgetName::SettingsSnapStepControls,
-            WidgetName::SettingsSnapStepSlider, WidgetName::SettingsSnapStepInput);
+    addStep(SettingsField::GridEnabled, SettingsField::GridStep, TextId::SettingsGrid, TextId::SettingsGridStep, WidgetName::SettingsGridCheckBox,
+            WidgetName::SettingsGridStepCard, WidgetName::SettingsGridStepLabel, WidgetName::SettingsGridStepControls, WidgetName::SettingsGridStepSlider,
+            WidgetName::SettingsGridStepInput);
+    addStep(SettingsField::SnapEnabled, SettingsField::SnapStep, TextId::SettingsSnap, TextId::SettingsSnapStep, WidgetName::SettingsSnapCheckBox,
+            WidgetName::SettingsSnapStepCard, WidgetName::SettingsSnapStepLabel, WidgetName::SettingsSnapStepControls, WidgetName::SettingsSnapStepSlider,
+            WidgetName::SettingsSnapStepInput);
 
     constraintSettings_ = new SettingsCard(page);
     setWidgetName(*constraintSettings_, WidgetName::SettingsConstraintControls);
     auto *constraintSettingsLayout = new QVBoxLayout(constraintSettings_);
-    constraintSettingsLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET,
-                                                 Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
+    constraintSettingsLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET,
+                                                 Metrics::SETTINGS_CARD_INSET);
     constraintSettingsLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
-    constraintSettingsLayout->addWidget(createFlag(
-        SettingsField::AutomaticConstraintsEnabled, WidgetName::SettingsAutoConstraintsCheckBox,
-        TextId::SettingsAutoConstraints, constraintSettings_, nullptr, false));
+    constraintSettingsLayout->addWidget(createFlag(SettingsField::AutomaticConstraintsEnabled, WidgetName::SettingsAutoConstraintsCheckBox,
+                                                   TextId::SettingsAutoConstraints, constraintSettings_, nullptr, false));
     layout->addWidget(constraintSettings_);
     const auto snapCheckBox = flags_.value(SettingsField::SnapEnabled).button;
     connect(snapCheckBox, &QCheckBox::toggled, constraintSettings_, &QWidget::setEnabled);
@@ -656,9 +606,8 @@ void UI::SettingsPanel::browseForDirectory(const SettingsField field, QLabel *pa
             currentPath = QDir::homePath();
         }
     }
-    const QString selectedPath = QFileDialog::getExistingDirectory(
-        this, TranslationManager::translatedText(TextId::SettingsSelectDirectory), currentPath,
-        QFileDialog::ShowDirsOnly);
+    const QString selectedPath =
+        QFileDialog::getExistingDirectory(this, TranslationManager::translatedText(TextId::SettingsSelectDirectory), currentPath, QFileDialog::ShowDirsOnly);
     if (selectedPath.isEmpty()) {
         return;
     }
@@ -679,8 +628,6 @@ void UI::SettingsPanel::browseForDirectory(const SettingsField field, QLabel *pa
 void UI::SettingsPanel::commitChange(const SettingsField field) {
     const auto category = SettingsData::categoryFor(field);
     ApplicationLogger::write(LogLevel::Info, LogCategory::Settings, this,
-                             QStringLiteral("Changed setting field %1 in category %2")
-                                 .arg(static_cast<int>(field))
-                                 .arg(static_cast<int>(category)));
+                             QStringLiteral("Changed setting field %1 in category %2").arg(static_cast<int>(field)).arg(static_cast<int>(category)));
     emit settingChanged(category, field, settingsData_.value(field));
 }

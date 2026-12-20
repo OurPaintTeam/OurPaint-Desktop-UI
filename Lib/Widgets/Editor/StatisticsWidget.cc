@@ -1,21 +1,19 @@
 #include "StatisticsWidget.h"
 
+#include <QHBoxLayout>
+#include <QLabel>
+
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 
-#include <QHBoxLayout>
-#include <QLabel>
-
-UI::StatisticsWidget::StatisticsWidget(QWidget *parent)
-    : ThemePanelWidget(ThemeColorRole::StatisticsBackground, parent) {
+UI::StatisticsWidget::StatisticsWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::StatisticsBackground, parent) {
     setWidgetName(*this, WidgetName::StatisticsPanel);
     setFixedHeight(Metrics::STATISTICS_PANEL_HEIGHT);
 
     auto *layout = new QHBoxLayout;
-    layout->setContentsMargins(Metrics::TEN_PIXELS, Metrics::ZERO_INSET,
-                               Metrics::SIX_PIXELS, Metrics::ZERO_INSET);
+    layout->setContentsMargins(Metrics::TEN_PIXELS, Metrics::ZERO_INSET, Metrics::SIX_PIXELS, Metrics::ZERO_INSET);
     layout->setSpacing(Metrics::FOUR_PIXELS);
     contentLayout()->addLayout(layout);
 
@@ -32,6 +30,4 @@ UI::StatisticsWidget::StatisticsWidget(QWidget *parent)
     layout->addStretch(1);
 }
 
-void UI::StatisticsWidget::setDofValue(const quint64 value) {
-    dofValueLabel_->setText(QString::number(value));
-}
+void UI::StatisticsWidget::setDofValue(const quint64 value) { dofValueLabel_->setText(QString::number(value)); }

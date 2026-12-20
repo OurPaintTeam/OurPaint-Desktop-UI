@@ -1,14 +1,14 @@
 #include "BaseToolsMenu.h"
 
-#include "../Controls/SketchToolTypes.h"
-#include "../Controls/WidgetName.h"
-#include "../Resources/ResourceInitializer.h"
-
 #include <QAction>
 #include <QEvent>
 #include <QIcon>
 
-UI::BaseToolsMenu::BaseToolsMenu(const QList<PrimitiveType>& tools, QWidget *parent) : BaseMenu(parent) {
+#include "../Controls/SketchToolTypes.h"
+#include "../Controls/WidgetName.h"
+#include "../Resources/ResourceInitializer.h"
+
+UI::BaseToolsMenu::BaseToolsMenu(const QList<PrimitiveType> &tools, QWidget *parent) : BaseMenu(parent) {
     initializeResources();
     setWidgetName(*this, WidgetName::BaseToolsMenu);
 
@@ -28,14 +28,11 @@ UI::BaseToolsMenu::BaseToolsMenu(const QList<PrimitiveType>& tools, QWidget *par
 
 void UI::BaseToolsMenu::setCurrentPrimitive(const PrimitiveType type) {
     for (auto action = actions_.cbegin(); action != actions_.cend(); ++action) {
-        action.key()->setChecked(action.value() == type && action.key()->isVisible() &&
-                                 action.key()->isEnabled());
+        action.key()->setChecked(action.value() == type && action.key()->isVisible() && action.key()->isEnabled());
     }
 }
 
-bool UI::BaseToolsMenu::containsPrimitive(const PrimitiveType type) const {
-    return actions_.values().contains(type);
-}
+bool UI::BaseToolsMenu::containsPrimitive(const PrimitiveType type) const { return actions_.values().contains(type); }
 
 bool UI::BaseToolsMenu::isPrimitiveEnabled(const PrimitiveType type) const {
     for (auto action = actions_.cbegin(); action != actions_.cend(); ++action) {

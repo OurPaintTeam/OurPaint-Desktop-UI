@@ -1,9 +1,9 @@
 #include "RenameTabLineEdit.h"
 
-#include "../../Controls/WidgetName.h"
-
 #include <QFocusEvent>
 #include <QKeyEvent>
+
+#include "../../Controls/WidgetName.h"
 
 UI::RenameTabLineEdit::RenameTabLineEdit(QWidget *parent) : QLineEdit(parent) {
     setWidgetName(*this, WidgetName::RenameTabLineEdit);
@@ -19,14 +19,10 @@ UI::RenameTabLineEdit::RenameTabLineEdit(QWidget *parent) : QLineEdit(parent) {
     inputPalette.setColor(QPalette::Base, Qt::transparent);
     inputPalette.setColor(QPalette::Window, Qt::transparent);
     setPalette(inputPalette);
-    connect(this, &QLineEdit::textChanged, this, [this]() {
-        submittedForCurrentFocus_ = false;
-    });
+    connect(this, &QLineEdit::textChanged, this, [this]() { submittedForCurrentFocus_ = false; });
 }
 
-void UI::RenameTabLineEdit::setCancelOnFocusOut(const bool cancel) {
-    cancelOnFocusOut_ = cancel;
-}
+void UI::RenameTabLineEdit::setCancelOnFocusOut(const bool cancel) { cancelOnFocusOut_ = cancel; }
 
 void UI::RenameTabLineEdit::keyPressEvent(QKeyEvent *event) {
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {

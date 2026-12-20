@@ -6,18 +6,18 @@
 class QTreeView;
 
 namespace UI {
-    class ConstructionTreeModel;
+class ConstructionTreeModel;
 
-    class ConstructionTreePanel final : public BaseFramelessPanel {
-        Q_OBJECT
+class ConstructionTreePanel final : public BaseFramelessPanel {
+    Q_OBJECT
 
-    public:
-        explicit ConstructionTreePanel(QWidget *parent = nullptr);
+public:
+    explicit ConstructionTreePanel(QWidget *parent = nullptr);
 
-    private:
-        ConstructionTreeModel *model_{nullptr};
-        QTreeView *treeView_{nullptr};
-    };
-}
+private:
+    ConstructionTreeModel *model_{nullptr};
+    QTreeView *treeView_{nullptr};
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_CONSTRUCTIONTREEPANEL_H
+#endif  // OURPAINT_UI_CONSTRUCTIONTREEPANEL_H

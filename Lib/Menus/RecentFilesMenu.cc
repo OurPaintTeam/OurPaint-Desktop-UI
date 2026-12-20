@@ -1,24 +1,23 @@
 #include "RecentFilesMenu.h"
 
-#include "FileMenu.h"
+#include <QAction>
+#include <QCursor>
+#include <QEvent>
+#include <QFileInfo>
+#include <QFontMetrics>
+#include <QMenu>
+#include <QShowEvent>
+#include <QToolTip>
+
 #include "../Actions/ActionSystem.h"
 #include "../Actions/ActionTypes.h"
 #include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/LocalizationTypes.h"
 #include "../Localization/TranslationManager.h"
+#include "FileMenu.h"
 
-#include <QAction>
-#include <QEvent>
-#include <QFileInfo>
-#include <QFontMetrics>
-#include <QCursor>
-#include <QToolTip>
-#include <QMenu>
-#include <QShowEvent>
-
-UI::RecentFilesMenu::RecentFilesMenu(ActionSystem& actionSystem, QWidget *parent)
-    : BaseMenu(parent), actionSystem_(&actionSystem) {
+UI::RecentFilesMenu::RecentFilesMenu(ActionSystem &actionSystem, QWidget *parent) : BaseMenu(parent), actionSystem_(&actionSystem) {
     setWidgetName(*this, WidgetName::RecentFilesMenu);
     connect(this, &QMenu::hovered, this, [this](QAction *action) {
         if (!action || !action->isEnabled() || action == emptyStateAction_) {
@@ -28,25 +27,22 @@ UI::RecentFilesMenu::RecentFilesMenu(ActionSystem& actionSystem, QWidget *parent
         const QString path = action->data().toString();
         const QFileInfo fileInfo(path);
         const QString fileName = fileInfo.fileName();
-        const QString tooltip = fileInfo.isAbsolute() ? path
-            : (fileName.isEmpty() ? action->text() : fileName);
+        const QString tooltip = fileInfo.isAbsolute() ? path : (fileName.isEmpty() ? action->text() : fileName);
         if (tooltip.isEmpty()) {
             QToolTip::hideText();
             return;
         }
         QToolTip::showText(QCursor::pos(), tooltip, this);
     });
-    connect(this, &QMenu::aboutToHide, this, []() {
-        QToolTip::hideText();
-    });
+    connect(this, &QMenu::aboutToHide, this, []() { QToolTip::hideText(); });
     emptyStateAction_ = addAction(QString());
     emptyStateAction_->setEnabled(false);
     updateEmptyStateText();
 }
 
-void UI::RecentFilesMenu::setRecentFiles(const QStringList& fullPaths) {
+void UI::RecentFilesMenu::setRecentFiles(const QStringList &fullPaths) {
     recentFiles_.clear();
-    for (const QString& path : fullPaths) {
+    for (const QString &path : fullPaths) {
         if (!path.trimmed().isEmpty() && !recentFiles_.contains(path)) {
             recentFiles_.append(path);
         }
@@ -62,7 +58,7 @@ void UI::RecentFilesMenu::setRecentFiles(const QStringList& fullPaths) {
     }
 
     qsizetype index = 0;
-    for (const QString& path : recentFiles_) {
+    for (const QString &path : recentFiles_) {
         const QString fileName = QFileInfo(path).fileName();
         auto *action = addAction(fileName.isEmpty() ? path : fileName);
         assignObjectName(*action, QStringLiteral("ui.action.document.recentFile.%1").arg(index));
@@ -78,15 +74,14 @@ void UI::RecentFilesMenu::setRecentFiles(const QStringList& fullPaths) {
     }
 }
 
-int UI::RecentFilesMenu::itemContentWidth(const QFont& font) const {
+int UI::RecentFilesMenu::itemContentWidth(const QFont &font) const {
     const QFontMetrics metrics(font);
     int labelWidth = metrics.horizontalAdvance(TranslationManager::translatedText(TextId::NoRecentFiles));
-    for (const QString& path : recentFiles_) {
+    for (const QString &path : recentFiles_) {
         const QString fileName = QFileInfo(path).fileName();
         labelWidth = qMax(labelWidth, metrics.horizontalAdvance(fileName.isEmpty() ? path : fileName));
     }
-    return Metrics::MENU_EXPORT_TEXT_LEFT_INSET + labelWidth +
-           Metrics::MENU_EXPORT_TEXT_RIGHT_INSET;
+    return Metrics::MENU_EXPORT_TEXT_LEFT_INSET + labelWidth + Metrics::MENU_EXPORT_TEXT_RIGHT_INSET;
 }
 
 void UI::RecentFilesMenu::showEvent(QShowEvent *event) {
@@ -102,8 +97,7 @@ void UI::RecentFilesMenu::showEvent(QShowEvent *event) {
     const QRect menuFrame = frameGeometry();
     const int panelRight = parentFrame.left() + parentPanelWidth - Metrics::ONE_PIXEL;
     const bool opensToLeft = menuFrame.center().x() < panelRight;
-    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width()
-                                    : panelRight + Metrics::ONE_PIXEL;
+    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width() : panelRight + Metrics::ONE_PIXEL;
     move(targetX, menuFrame.top());
 }
 

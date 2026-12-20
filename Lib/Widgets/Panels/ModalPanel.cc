@@ -1,28 +1,24 @@
 #include "ModalPanel.h"
 
-#include "../../Appearance/Metrics.h"
-
-#include "../../Controls/WidgetName.h"
-#include "../../Localization/TranslationManager.h"
-
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QPushButton>
 #include <QScreen>
 
+#include "../../Appearance/Metrics.h"
+#include "../../Controls/WidgetName.h"
+#include "../../Localization/TranslationManager.h"
+
 namespace {
-    constexpr qsizetype ACCEPT_CANCEL_BUTTON_COUNT = 2;
+constexpr qsizetype ACCEPT_CANCEL_BUTTON_COUNT = 2;
 }
 
-UI::ModalPanel::ModalPanel(const TextId title, const QSize& size, QWidget *parent)
-    : BaseFramelessPanel(title, parent) {
+UI::ModalPanel::ModalPanel(const TextId title, const QSize &size, QWidget *parent) : BaseFramelessPanel(title, parent) {
     setResizeEnabled(false);
     setFixedSize(size);
     setWindowModality(Qt::ApplicationModal);
     setAttribute(Qt::WA_DeleteOnClose);
-    centralLayout()->setContentsMargins(Metrics::MODAL_PANEL_INSET_LEFT,
-                                        Metrics::MODAL_PANEL_INSET_TOP,
-                                        Metrics::MODAL_PANEL_INSET_RIGHT,
+    centralLayout()->setContentsMargins(Metrics::MODAL_PANEL_INSET_LEFT, Metrics::MODAL_PANEL_INSET_TOP, Metrics::MODAL_PANEL_INSET_RIGHT,
                                         Metrics::MODAL_PANEL_INSET_BOTTOM);
     centralLayout()->setSpacing(Metrics::MODAL_PANEL_SPACING);
 }
@@ -45,9 +41,7 @@ void UI::ModalPanel::present() {
 }
 
 QPushButton *UI::ModalPanel::addButtons(const TextId acceptText, const TextId cancelText) {
-    const auto buttons = addButtonRow(
-        {acceptText, cancelText},
-        {QStringLiteral("ui.dialog.accept"), QStringLiteral("ui.dialog.cancel")});
+    const auto buttons = addButtonRow({acceptText, cancelText}, {QStringLiteral("ui.dialog.accept"), QStringLiteral("ui.dialog.cancel")});
     if (buttons.size() != ACCEPT_CANCEL_BUTTON_COUNT) {
         return nullptr;
     }
@@ -55,16 +49,14 @@ QPushButton *UI::ModalPanel::addButtons(const TextId acceptText, const TextId ca
     return buttons.at(0);
 }
 
-QVector<QPushButton *> UI::ModalPanel::addButtonRow(const QVector<TextId>& buttonTexts,
-                                                    const QStringList& objectNames) {
+QVector<QPushButton *> UI::ModalPanel::addButtonRow(const QVector<TextId> &buttonTexts, const QStringList &objectNames) {
     QVector<QPushButton *> buttons;
     if (buttonTexts.isEmpty() || buttonTexts.size() != objectNames.size()) {
         return buttons;
     }
 
     auto *row = new QHBoxLayout;
-    row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                            Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     row->setSpacing(Metrics::MODAL_PANEL_SPACING);
     row->addStretch(1);
     for (qsizetype index = 0; index < buttonTexts.size(); ++index) {

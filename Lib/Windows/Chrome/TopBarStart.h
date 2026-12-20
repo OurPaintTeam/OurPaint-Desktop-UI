@@ -6,13 +6,13 @@
 class QPaintEvent;
 
 namespace UI {
-    class TopBarStart final : public WindowTitleBar {
-    public:
-        explicit TopBarStart(QWidget *parent = nullptr);
+class TopBarStart final : public WindowTitleBar {
+public:
+    explicit TopBarStart(QWidget *parent = nullptr);
 
-    protected:
-        void paintEvent(QPaintEvent *event) override;
-    };
-}
+protected:
+    void paintEvent(QPaintEvent *event) override;
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_TOPBARSTART_H
+#endif  // OURPAINT_UI_TOPBARSTART_H

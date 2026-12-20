@@ -1,89 +1,85 @@
 #include "TabPanelWidget.h"
 
-#include "DocumentTabWidget.h"
-#include "../../Appearance/Metrics.h"
-#include "../../Controls/ToolButton.h"
-#include "../../Controls/WidgetName.h"
-#include "../../Localization/TranslationManager.h"
-#include "../../Menus/BaseMenu.h"
-#include "../Panels/DocumentConfirmationPanel.h"
-#include "../../Windows/WindowPlatform.h"
-
 #include <QAction>
-#include <QCursor>
-#include <QButtonGroup>
 #include <QApplication>
+#include <QButtonGroup>
+#include <QCursor>
 #include <QEasingCurve>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QHash>
 #include <QMouseEvent>
 #include <QParallelAnimationGroup>
+#include <QPointer>
 #include <QPropertyAnimation>
 #include <QPushButton>
-#include <QPointer>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTimer>
 #include <QWheelEvent>
 
+#include "../../Appearance/Metrics.h"
+#include "../../Controls/ToolButton.h"
+#include "../../Controls/WidgetName.h"
+#include "../../Localization/TranslationManager.h"
+#include "../../Menus/BaseMenu.h"
+#include "../../Windows/WindowPlatform.h"
+#include "../Panels/DocumentConfirmationPanel.h"
+#include "DocumentTabWidget.h"
+
 namespace {
-    class TabViewport final : public QScrollArea {
-    public:
-        explicit TabViewport(QWidget *parent) : QScrollArea(parent) {
-            UI::assignObjectName(*this, QStringLiteral("ui.tabs.viewport"));
-            setFrameShape(QFrame::NoFrame);
-            setFocusPolicy(Qt::NoFocus);
-            setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-            setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-            setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
-            setMaximumWidth(UI::Metrics::ZERO_SIZE);
-            auto *strip = new QWidget;
-            UI::assignObjectName(*strip, QStringLiteral("ui.tabs.strip"));
-            setWidget(strip);
-            strip->installEventFilter(this);
-            strip->setAutoFillBackground(false);
-            viewport()->setAutoFillBackground(false);
-            setAutoFillBackground(false);
-        }
+class TabViewport final : public QScrollArea {
+public:
+    explicit TabViewport(QWidget *parent) : QScrollArea(parent) {
+        UI::assignObjectName(*this, QStringLiteral("ui.tabs.viewport"));
+        setFrameShape(QFrame::NoFrame);
+        setFocusPolicy(Qt::NoFocus);
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
+        setMaximumWidth(UI::Metrics::ZERO_SIZE);
+        auto *strip = new QWidget;
+        UI::assignObjectName(*strip, QStringLiteral("ui.tabs.strip"));
+        setWidget(strip);
+        strip->installEventFilter(this);
+        strip->setAutoFillBackground(false);
+        viewport()->setAutoFillBackground(false);
+        setAutoFillBackground(false);
+    }
 
-    protected:
-        bool eventFilter(QObject *watched, QEvent *event) override {
-            if (watched == widget() && event->type() == QEvent::Resize) {
-                setMaximumWidth(widget()->width());
-            }
-            return QScrollArea::eventFilter(watched, event);
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (watched == widget() && event->type() == QEvent::Resize) {
+            setMaximumWidth(widget()->width());
         }
+        return QScrollArea::eventFilter(watched, event);
+    }
 
-        void wheelEvent(QWheelEvent *event) override {
-            auto *bar = horizontalScrollBar();
-            const auto delta = event->angleDelta();
-            const int pixels = event->pixelDelta().y();
-            if (bar->maximum() > 0 && (pixels || delta.y())) {
-                bar->setValue(bar->value() - (pixels ? pixels : delta.y()));
-                event->accept();
-                return;
-            }
-            QScrollArea::wheelEvent(event);
+    void wheelEvent(QWheelEvent *event) override {
+        auto *bar = horizontalScrollBar();
+        const auto delta = event->angleDelta();
+        const int pixels = event->pixelDelta().y();
+        if (bar->maximum() > 0 && (pixels || delta.y())) {
+            bar->setValue(bar->value() - (pixels ? pixels : delta.y()));
+            event->accept();
+            return;
         }
-    };
-}
+        QScrollArea::wheelEvent(event);
+    }
+};
+}  // namespace
 
-UI::TabPanelWidget::TabPanelWidget(QWidget *parent)
-    : ThemePanelWidget(ThemeColorRole::DocumentTabsBackground, parent),
-      buttonGroup_(new QButtonGroup(this)) {
+UI::TabPanelWidget::TabPanelWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::DocumentTabsBackground, parent), buttonGroup_(new QButtonGroup(this)) {
     setWidgetName(*this, WidgetName::DocumentTabs);
     setFixedHeight(Metrics::DOCUMENT_TABS_HEIGHT);
     buttonGroup_->setExclusive(true);
 
     auto *row = new QHBoxLayout;
-    row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                            Metrics::DOCUMENT_TABS_RIGHT_INSET, Metrics::ZERO_INSET);
+    row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::DOCUMENT_TABS_RIGHT_INSET, Metrics::ZERO_INSET);
     row->setSpacing(Metrics::ZERO_SPACING);
     tabViewport_ = new TabViewport(this);
     tabsLayout_ = new QHBoxLayout(tabViewport_->widget());
-    tabsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                    Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    tabsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     tabsLayout_->setSpacing(Metrics::DOCUMENT_TAB_SPACING);
     tabsLayout_->setSizeConstraint(QLayout::SetFixedSize);
     row->addWidget(tabViewport_, 1);
@@ -106,9 +102,7 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent)
     connect(addTabButton_, &QToolButton::clicked, this, &TabPanelWidget::beginNewDocumentTab);
 }
 
-int UI::TabPanelWidget::collapseHeight() const {
-    return maximumHeight();
-}
+int UI::TabPanelWidget::collapseHeight() const { return maximumHeight(); }
 
 void UI::TabPanelWidget::setCollapseHeight(const int height) {
     const int boundedHeight = qMax(Metrics::ZERO_SIZE, qMin(height, Metrics::DOCUMENT_TABS_HEIGHT));
@@ -123,15 +117,11 @@ void UI::TabPanelWidget::restoreExpandedHeightConstraints() {
     addTabButton_->setFixedHeight(Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT);
 }
 
-void UI::TabPanelWidget::setDocumentTabCreationEnabled(const bool enabled) {
-    addTabButton_->setEnabled(enabled);
-}
+void UI::TabPanelWidget::setDocumentTabCreationEnabled(const bool enabled) { addTabButton_->setEnabled(enabled); }
 
-void UI::TabPanelWidget::setDocumentTabCreationVisible(const bool visible) {
-    addTabButton_->setVisible(visible);
-}
+void UI::TabPanelWidget::setDocumentTabCreationVisible(const bool visible) { addTabButton_->setVisible(visible); }
 
-UI::DocumentTabWidget *UI::TabPanelWidget::addDocumentTab(const DocumentInfo& document) {
+UI::DocumentTabWidget *UI::TabPanelWidget::addDocumentTab(const DocumentInfo &document) {
     if (document.id == 0) {
         return nullptr;
     }
@@ -144,7 +134,7 @@ UI::DocumentTabWidget *UI::TabPanelWidget::addDocumentTab(const DocumentInfo& do
     return createTabWidget(document);
 }
 
-void UI::TabPanelWidget::createDocumentTab(const DocumentInfo& document) {
+void UI::TabPanelWidget::createDocumentTab(const DocumentInfo &document) {
     if (document.id == 0) {
         return;
     }
@@ -162,7 +152,7 @@ void UI::TabPanelWidget::createDocumentTab(const DocumentInfo& document) {
     addDocumentTab(document);
 }
 
-void UI::TabPanelWidget::updateDocumentTabInfo(const DocumentInfo& document) {
+void UI::TabPanelWidget::updateDocumentTabInfo(const DocumentInfo &document) {
     for (auto *tab : tabs_) {
         if (tab->document().id == document.id) {
             tab->setDocumentInfo(document);
@@ -171,7 +161,7 @@ void UI::TabPanelWidget::updateDocumentTabInfo(const DocumentInfo& document) {
     }
 }
 
-void UI::TabPanelWidget::renameDocumentTab(const DocumentID documentId, const QString& newName) {
+void UI::TabPanelWidget::renameDocumentTab(const DocumentID documentId, const QString &newName) {
     for (auto *tab : tabs_) {
         if (tab->document().id == documentId) {
             tab->setDocumentName(newName);
@@ -229,9 +219,7 @@ bool UI::TabPanelWidget::activateDocumentTab(const DocumentID documentId) {
     return false;
 }
 
-UI::DocumentTabWidget *UI::TabPanelWidget::activeTab() const {
-    return activeTab_;
-}
+UI::DocumentTabWidget *UI::TabPanelWidget::activeTab() const { return activeTab_; }
 
 void UI::TabPanelWidget::revealActiveTab() {
     if (revealPending_) {
@@ -259,8 +247,7 @@ bool UI::TabPanelWidget::eventFilter(QObject *watched, QEvent *event) {
         return ThemePanelWidget::eventFilter(watched, event);
     }
 
-    if ((event->type() == QEvent::WindowDeactivate && watched == window()) ||
-        (event->type() == QEvent::Hide && watched == this)) {
+    if ((event->type() == QEvent::WindowDeactivate && watched == window()) || (event->type() == QEvent::Hide && watched == this)) {
         dockDraggedTab();
         return false;
     }
@@ -282,7 +269,7 @@ bool UI::TabPanelWidget::eventFilter(QObject *watched, QEvent *event) {
     return ThemePanelWidget::eventFilter(watched, event);
 }
 
-UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo& document) {
+UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo &document) {
     auto *tab = new DocumentTabWidget(document, tabViewport_->widget());
     tabs_.append(tab);
     buttonGroup_->addButton(tab->nameButton());
@@ -293,30 +280,27 @@ UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo& d
     connect(tab, &DocumentTabWidget::dragMoved, this, &TabPanelWidget::handleTabDragMoved);
     connect(tab, &DocumentTabWidget::dragFinished, this, &TabPanelWidget::handleTabDragFinished);
     connect(tab, &DocumentTabWidget::contextMenuRequested, this, &TabPanelWidget::showTabContextMenu);
-    connect(tab, &DocumentTabWidget::nameSubmitted, this,
-            [this](const DocumentID documentId, const QString& name) {
-                if (documentId == 0) {
-                    emit documentCreationRequested(name);
-                    return;
-                }
-                emit documentRenameRequested(documentId, name);
-            });
-    connect(tab, &DocumentTabWidget::renameCanceled, this,
-            [this, tab](const DocumentID documentId) {
-                if (documentId == 0) {
-                    removeTabWidget(tab);
-                    return;
-                }
-                tab->cancelRename();
-            });
-    connect(tab, &DocumentTabWidget::closeRequested, this,
-            [this, tab](const DocumentID documentId) {
-                if (documentId == 0) {
-                    removeTabWidget(tab);
-                    return;
-                }
-                emit documentCloseRequested(documentId);
-            });
+    connect(tab, &DocumentTabWidget::nameSubmitted, this, [this](const DocumentID documentId, const QString &name) {
+        if (documentId == 0) {
+            emit documentCreationRequested(name);
+            return;
+        }
+        emit documentRenameRequested(documentId, name);
+    });
+    connect(tab, &DocumentTabWidget::renameCanceled, this, [this, tab](const DocumentID documentId) {
+        if (documentId == 0) {
+            removeTabWidget(tab);
+            return;
+        }
+        tab->cancelRename();
+    });
+    connect(tab, &DocumentTabWidget::closeRequested, this, [this, tab](const DocumentID documentId) {
+        if (documentId == 0) {
+            removeTabWidget(tab);
+            return;
+        }
+        emit documentCloseRequested(documentId);
+    });
 
     setActiveTab(tab);
     return tab;
@@ -332,17 +316,15 @@ void UI::TabPanelWidget::beginNewDocumentTab() {
     revealActiveTab();
 }
 
-void UI::TabPanelWidget::showDeleteConfirmation(const DocumentInfo& document) {
+void UI::TabPanelWidget::showDeleteConfirmation(const DocumentInfo &document) {
     if (!deleteConfirmationPanel_ || !deleteConfirmationPanel_->isVisible()) {
-        deleteConfirmationPanel_ = new DocumentConfirmationPanel(
-            DocumentConfirmationPanel::Operation::Delete, document, this);
-        connect(deleteConfirmationPanel_, &DocumentConfirmationPanel::confirmed,
-                this, &TabPanelWidget::documentDeleteRequested);
+        deleteConfirmationPanel_ = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::Delete, document, this);
+        connect(deleteConfirmationPanel_, &DocumentConfirmationPanel::confirmed, this, &TabPanelWidget::documentDeleteRequested);
     }
     deleteConfirmationPanel_->present();
 }
 
-void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint& globalPosition) {
+void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint &globalPosition) {
     if (!tab || !tabs_.contains(tab) || tab == pendingNewTab_ || tab->document().id == 0) {
         return;
     }
@@ -379,12 +361,12 @@ void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint
     closeRightAction->setEnabled(contextIndex >= 0 && contextIndex < tabs_.size() - 1);
 
     connect(menu, &QMenu::triggered, this,
-            [this, tabGuard, documentId, renameAction, deleteAction, closeAction,
-             closeOthersAction, closeLeftAction, closeRightAction, closeAllAction
+            [this, tabGuard, documentId, renameAction, deleteAction, closeAction, closeOthersAction, closeLeftAction, closeRightAction, closeAllAction
 #ifndef OURPAINT_WASM
-             , detachAction
+             ,
+             detachAction
 #endif
-            ](QAction *selectedAction) {
+    ](QAction *selectedAction) {
                 if (!selectedAction || !tabGuard || !tabs_.contains(tabGuard.data())) {
                     return;
                 }
@@ -411,8 +393,7 @@ void UI::TabPanelWidget::showTabContextMenu(DocumentTabWidget *tab, const QPoint
                 const int selectedTabIndex = tabs_.indexOf(tabGuard.data());
                 QVector<DocumentID> documentIdsToClose;
                 for (int index = 0; index < tabs_.size(); ++index) {
-                    const bool closeTab = selectedAction == closeAllAction ||
-                                          (selectedAction == closeOthersAction && index != selectedTabIndex) ||
+                    const bool closeTab = selectedAction == closeAllAction || (selectedAction == closeOthersAction && index != selectedTabIndex) ||
                                           (selectedAction == closeLeftAction && index < selectedTabIndex) ||
                                           (selectedAction == closeRightAction && index > selectedTabIndex);
                     if (closeTab && tabs_.at(index)->document().id != 0) {
@@ -467,8 +448,7 @@ void UI::TabPanelWidget::reorderTab(DocumentTabWidget *tab, const int globalX) {
     animateTabStripShift(startingGeometries, animatedWidgets, tab);
 }
 
-void UI::TabPanelWidget::handleTabDragMoved(DocumentTabWidget *tab, const QPoint& globalPosition,
-                                            const bool detached) {
+void UI::TabPanelWidget::handleTabDragMoved(DocumentTabWidget *tab, const QPoint &globalPosition, const bool detached) {
 #ifdef OURPAINT_WASM
     Q_UNUSED(detached);
     reorderTab(tab, globalPosition.x());
@@ -489,8 +469,7 @@ void UI::TabPanelWidget::handleTabDragMoved(DocumentTabWidget *tab, const QPoint
 #endif
 }
 
-void UI::TabPanelWidget::handleTabDragFinished(DocumentTabWidget *tab, const QPoint& globalPosition,
-                                              const bool detached) {
+void UI::TabPanelWidget::handleTabDragFinished(DocumentTabWidget *tab, const QPoint &globalPosition, const bool detached) {
 #ifdef OURPAINT_WASM
     Q_UNUSED(tab);
     Q_UNUSED(globalPosition);
@@ -510,7 +489,7 @@ void UI::TabPanelWidget::handleTabDragFinished(DocumentTabWidget *tab, const QPo
 }
 
 #ifndef OURPAINT_WASM
-void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoint& globalPosition) {
+void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoint &globalPosition) {
     if (!tab || tab == pendingNewTab_ || draggedTab_) {
         return;
     }
@@ -546,8 +525,7 @@ void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
     if (!usesWayland()) {
         const Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus;
         const bool x11 = QGuiApplication::platformName() == QStringLiteral("xcb");
-        floatingPreview_->setWindowFlags(x11 ? flags | Qt::ToolTip | Qt::WindowTransparentForInput
-                                             : flags | Qt::Tool);
+        floatingPreview_->setWindowFlags(x11 ? flags | Qt::ToolTip | Qt::WindowTransparentForInput : flags | Qt::Tool);
     }
     floatingPreview_->setAttribute(Qt::WA_TranslucentBackground);
     floatingPreview_->setAttribute(Qt::WA_NoSystemBackground);
@@ -559,9 +537,7 @@ void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
         // A cursor surface follows the pointer even over the embedded native canvas.
         floatingPreview_->resize(tab->size());
         QApplication::setOverrideCursor(QCursor(floatingPreview_->grab()));
-        connect(floatingPreview_, &QObject::destroyed, qApp, []() {
-            QApplication::restoreOverrideCursor();
-        });
+        connect(floatingPreview_, &QObject::destroyed, qApp, []() { QApplication::restoreOverrideCursor(); });
     } else {
         floatingPreview_->move(globalPosition - floatingPreview_->rect().center());
         floatingPreview_->show();
@@ -572,7 +548,7 @@ void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
     }
 }
 
-void UI::TabPanelWidget::updateDetachedTabDrag(const QPoint& globalPosition) {
+void UI::TabPanelWidget::updateDetachedTabDrag(const QPoint &globalPosition) {
     if (!draggedTab_ || !floatingPreview_) {
         return;
     }
@@ -742,18 +718,15 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
     contentLayout()->activate();
 }
 
-void UI::TabPanelWidget::updateAddTabSpacing() {
-    addTabSpacing_->setFixedWidth(tabs_.isEmpty() ? Metrics::ZERO_SIZE : Metrics::DOCUMENT_TAB_SPACING);
-}
+void UI::TabPanelWidget::updateAddTabSpacing() { addTabSpacing_->setFixedWidth(tabs_.isEmpty() ? Metrics::ZERO_SIZE : Metrics::DOCUMENT_TAB_SPACING); }
 
 #ifndef OURPAINT_WASM
-void UI::TabPanelWidget::moveFloatingPreview(const QPoint& globalPosition) {
+void UI::TabPanelWidget::moveFloatingPreview(const QPoint &globalPosition) {
     if (!floatingPreview_) {
         return;
     }
 
-    const QPoint targetPosition = globalPosition - QPoint(floatingPreview_->width() / 2,
-                                                           floatingPreview_->height() / 2);
+    const QPoint targetPosition = globalPosition - QPoint(floatingPreview_->width() / 2, floatingPreview_->height() / 2);
     if (floatingPreview_->pos() == targetPosition) {
         return;
     }
@@ -774,9 +747,7 @@ void UI::TabPanelWidget::moveFloatingPreview(const QPoint& globalPosition) {
     animation->start();
 }
 
-bool UI::TabPanelWidget::isDockPosition(const QPoint& globalPosition) const {
-    return isVisible() && rect().contains(mapFromGlobal(globalPosition));
-}
+bool UI::TabPanelWidget::isDockPosition(const QPoint &globalPosition) const { return isVisible() && rect().contains(mapFromGlobal(globalPosition)); }
 #endif
 
 void UI::TabPanelWidget::stopReorderAnimation() {
@@ -817,9 +788,8 @@ QHash<QWidget *, QRect> UI::TabPanelWidget::captureTabStripGeometries() const {
     return geometries;
 }
 
-void UI::TabPanelWidget::animateTabStripShift(const QHash<QWidget *, QRect>& startingGeometries,
-                                             const QVector<QWidget *>& animatedWidgets,
-                                             QWidget *excludedWidget) {
+void UI::TabPanelWidget::animateTabStripShift(const QHash<QWidget *, QRect> &startingGeometries, const QVector<QWidget *> &animatedWidgets,
+                                              QWidget *excludedWidget) {
     auto *animationGroup = new QParallelAnimationGroup(this);
     for (auto *widget : animatedWidgets) {
         if (!widget || widget == excludedWidget || !startingGeometries.contains(widget)) {
@@ -847,13 +817,12 @@ void UI::TabPanelWidget::animateTabStripShift(const QHash<QWidget *, QRect>& sta
     }
 
     reorderAnimation_ = animationGroup;
-    connect(animationGroup, &QParallelAnimationGroup::finished, this,
-            [this, animationGroup]() {
-                if (reorderAnimation_ == animationGroup) {
-                    reorderAnimation_ = nullptr;
-                }
-                animationGroup->deleteLater();
-            });
+    connect(animationGroup, &QParallelAnimationGroup::finished, this, [this, animationGroup]() {
+        if (reorderAnimation_ == animationGroup) {
+            reorderAnimation_ = nullptr;
+        }
+        animationGroup->deleteLater();
+    });
     animationGroup->start();
 }
 

@@ -1,22 +1,20 @@
 #include "WelcomeWidget.h"
 
-#include "../../Appearance/Metrics.h"
+#include <QIcon>
+#include <QLabel>
+#include <QVBoxLayout>
 
 #include "../../Appearance/AppTheme.h"
+#include "../../Appearance/Metrics.h"
 #include "../../Controls/ButtonName.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
 #include "../../Localization/TranslationManager.h"
 
-#include <QIcon>
-#include <QLabel>
-#include <QVBoxLayout>
-
 UI::WelcomeWidget::WelcomeWidget(QWidget *parent) : QWidget(parent) {
     setWidgetName(*this, WidgetName::WelcomePanel);
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                               Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    layout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     layout->setSpacing(Metrics::START_PAGE_WELCOME_SPACING);
     layout->addStretch(1);
     auto *logo = new QLabel(this);

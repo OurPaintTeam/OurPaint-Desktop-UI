@@ -1,25 +1,22 @@
 #include "LightEditorWindow.h"
 
-#include "../Appearance/Metrics.h"
+#include <QCloseEvent>
+
 #include "../Actions/ActionSystem.h"
+#include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/LocalizationTypes.h"
 #include "../Pages/LightEditorPage.h"
 
-#include <QCloseEvent>
-
-UI::LightEditorWindow::LightEditorWindow(const DocumentInfo& document, QWidget *parent)
-    : BaseWindow(WidgetName::LightEditorWindow, TextId::LightEditorTitle, parent),
-      documentId_(document.id) {
+UI::LightEditorWindow::LightEditorWindow(const DocumentInfo &document, QWidget *parent)
+    : BaseWindow(WidgetName::LightEditorWindow, TextId::LightEditorTitle, parent), documentId_(document.id) {
     actions_ = new ActionSystem(this, this, ActionSystem::Scope::LightEditor);
     connect(actions_, &ActionSystem::actionRequested, this, &LightEditorWindow::actionRequested);
     page_ = new LightEditorPage(document, *actions_, this);
     addPage(page_);
 }
 
-bool UI::LightEditorWindow::isClosing() const {
-    return closing_;
-}
+bool UI::LightEditorWindow::isClosing() const { return closing_; }
 
 void UI::LightEditorWindow::approveClose() {
     if (closing_) {
@@ -37,36 +34,19 @@ void UI::LightEditorWindow::approveClose() {
     });
 }
 
-void UI::LightEditorWindow::setQWindowRender(QWindow *renderWindow) {
-    page_->setQWindowRender(renderWindow);
-}
+void UI::LightEditorWindow::setQWindowRender(QWindow *renderWindow) { page_->setQWindowRender(renderWindow); }
 
-void UI::LightEditorWindow::setDofValue(const quint64 value) {
-    page_->setDofValue(value);
-}
+void UI::LightEditorWindow::setDofValue(const quint64 value) { page_->setDofValue(value); }
 
-void UI::LightEditorWindow::setDocumentName(const QString& name) {
-    page_->setDocumentName(name);
-}
+void UI::LightEditorWindow::setDocumentName(const QString &name) { page_->setDocumentName(name); }
 
-void UI::LightEditorWindow::setDocumentActionEnabled(const ActionId actionId,
-                                                      const bool enabled) {
-    actions_->setEnabled(actionId, enabled);
-}
+void UI::LightEditorWindow::setDocumentActionEnabled(const ActionId actionId, const bool enabled) { actions_->setEnabled(actionId, enabled); }
 
-void UI::LightEditorWindow::setDocumentActionActive(const ActionId actionId,
-                                                     const bool active) {
-    actions_->setActive(actionId, active);
-}
+void UI::LightEditorWindow::setDocumentActionActive(const ActionId actionId, const bool active) { actions_->setActive(actionId, active); }
 
-void UI::LightEditorWindow::setDocumentActionVisible(const ActionId actionId,
-                                                      const bool visible) {
-    actions_->setVisible(actionId, visible);
-}
+void UI::LightEditorWindow::setDocumentActionVisible(const ActionId actionId, const bool visible) { actions_->setVisible(actionId, visible); }
 
-bool UI::LightEditorWindow::acceptsProjectFileDrops() const {
-    return false;
-}
+bool UI::LightEditorWindow::acceptsProjectFileDrops() const { return false; }
 
 void UI::LightEditorWindow::closeEvent(QCloseEvent *event) {
     if (!closeApproved_) {

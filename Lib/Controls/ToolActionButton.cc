@@ -1,25 +1,22 @@
 #include "ToolActionButton.h"
-#include "WidgetName.h"
+
+#include <QContextMenuEvent>
+#include <QEnterEvent>
+#include <QEvent>
+#include <QIcon>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QSignalBlocker>
+#include <QTimer>
+#include <utility>
 
 #include "../Actions/ActionCatalog.h"
 #include "../Appearance/Metrics.h"
 #include "../Resources/ResourceInitializer.h"
 #include "../Widgets/Panels/ConstraintToolTipPanel.h"
+#include "WidgetName.h"
 
-#include <QContextMenuEvent>
-#include <QEnterEvent>
-#include <QMenu>
-#include <QMouseEvent>
-#include <QIcon>
-#include <QEvent>
-#include <QTimer>
-#include <QEnterEvent>
-#include <QSignalBlocker>
-
-#include <utility>
-
-UI::ToolActionButton::ToolActionButton(SketchAction action, QWidget *parent)
-    : QToolButton(parent) {
+UI::ToolActionButton::ToolActionButton(SketchAction action, QWidget *parent) : QToolButton(parent) {
     initializeResources();
     setIconSize(QSize(Metrics::TOOL_ACTION_ICON_SIZE, Metrics::TOOL_ACTION_ICON_SIZE));
     setFixedSize(Metrics::TOOL_ACTION_BUTTON_SIZE, Metrics::TOOL_ACTION_BUTTON_SIZE);
@@ -35,18 +32,14 @@ UI::ToolActionButton::ToolActionButton(SketchAction action, QWidget *parent)
     });
 }
 
-const UI::SketchAction& UI::ToolActionButton::action() const {
-    return action_;
-}
+const UI::SketchAction &UI::ToolActionButton::action() const { return action_; }
 
 void UI::ToolActionButton::setAction(SketchAction action) {
     if (!isValidSketchAction(action) || (action == action_ && !objectName().isEmpty())) {
         return;
     }
     action_ = std::move(action);
-    const auto iconPath = std::visit([](const auto type) {
-        return iconResourcePath(type);
-    }, action_);
+    const auto iconPath = std::visit([](const auto type) { return iconResourcePath(type); }, action_);
     const QString name = actionObjectName(action_);
 
     assignObjectName(*this, name);
@@ -62,7 +55,7 @@ void UI::ToolActionButton::setAction(SketchAction action) {
     }
 }
 
-bool UI::ToolActionButton::setActiveAction(const SketchAction& action) {
+bool UI::ToolActionButton::setActiveAction(const SketchAction &action) {
     if (action_ != action || !isEnabled() || isHidden()) {
         return false;
     }
@@ -70,17 +63,12 @@ bool UI::ToolActionButton::setActiveAction(const SketchAction& action) {
     return true;
 }
 
-void UI::ToolActionButton::nextCheckState() {
-}
+void UI::ToolActionButton::nextCheckState() {}
 
-bool UI::ToolActionButton::actionCanBeActivated() const {
-    return true;
-}
+bool UI::ToolActionButton::actionCanBeActivated() const { return true; }
 
 void UI::ToolActionButton::updateToolTip() {
-    const auto text = std::visit([](const auto type) {
-        return displayName(type);
-    }, action_);
+    const auto text = std::visit([](const auto type) { return displayName(type); }, action_);
     if (std::holds_alternative<ConstraintType>(action_)) {
         setToolTip(QString());
     } else {
@@ -89,9 +77,7 @@ void UI::ToolActionButton::updateToolTip() {
     setAccessibleName(text);
 }
 
-QMenu *UI::ToolActionButton::selectionMenu() const {
-    return selectionMenu_.data();
-}
+QMenu *UI::ToolActionButton::selectionMenu() const { return selectionMenu_.data(); }
 
 void UI::ToolActionButton::setSelectionMenu(QMenu *menu) {
     if (!menu) {
@@ -143,8 +129,7 @@ void UI::ToolActionButton::enterEvent(QEnterEvent *event) {
             constraintToolTipShowTimer_ = new QTimer(this);
             constraintToolTipShowTimer_->setSingleShot(true);
             constraintToolTipShowTimer_->setInterval(Metrics::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
-            connect(constraintToolTipShowTimer_, &QTimer::timeout,
-                    this, &ToolActionButton::showConstraintToolTip);
+            connect(constraintToolTipShowTimer_, &QTimer::timeout, this, &ToolActionButton::showConstraintToolTip);
         }
         if (constraintToolTip_) {
             constraintToolTip_->cancelHide();
@@ -184,9 +169,7 @@ void UI::ToolActionButton::changeEvent(QEvent *event) {
     }
 }
 
-UI::SnapToolButton::SnapToolButton(
-    const SnapTool option, QWidget *parent)
-    : QToolButton(parent), option_(option) {
+UI::SnapToolButton::SnapToolButton(const SnapTool option, QWidget *parent) : QToolButton(parent), option_(option) {
     initializeResources();
     setIconSize(QSize(Metrics::TOOL_ACTION_ICON_SIZE, Metrics::TOOL_ACTION_ICON_SIZE));
     setFixedSize(Metrics::TOOL_ACTION_BUTTON_SIZE, Metrics::TOOL_ACTION_BUTTON_SIZE);
@@ -207,9 +190,7 @@ UI::SnapToolButton::SnapToolButton(
     });
 }
 
-UI::SnapTool UI::SnapToolButton::option() const {
-    return option_;
-}
+UI::SnapTool UI::SnapToolButton::option() const { return option_; }
 
 void UI::SnapToolButton::setOptionEnabled(const bool enabled) {
     const QSignalBlocker blocker(this);
@@ -217,9 +198,7 @@ void UI::SnapToolButton::setOptionEnabled(const bool enabled) {
     repaint();
 }
 
-void UI::SnapToolButton::updateOptionText() {
-    setAccessibleName(displayName(option_));
-}
+void UI::SnapToolButton::updateOptionText() { setAccessibleName(displayName(option_)); }
 
 void UI::SnapToolButton::enterEvent(QEnterEvent *event) {
     QToolButton::enterEvent(event);
@@ -227,8 +206,7 @@ void UI::SnapToolButton::enterEvent(QEnterEvent *event) {
         constraintToolTipShowTimer_ = new QTimer(this);
         constraintToolTipShowTimer_->setSingleShot(true);
         constraintToolTipShowTimer_->setInterval(Metrics::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
-        connect(constraintToolTipShowTimer_, &QTimer::timeout,
-                this, &SnapToolButton::showConstraintToolTip);
+        connect(constraintToolTipShowTimer_, &QTimer::timeout, this, &SnapToolButton::showConstraintToolTip);
     }
     if (constraintToolTip_) {
         constraintToolTip_->cancelHide();

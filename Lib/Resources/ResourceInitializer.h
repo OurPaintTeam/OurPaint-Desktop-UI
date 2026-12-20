@@ -2,7 +2,7 @@
 #define OURPAINT_UI_RESOURCEINITIALIZER_H
 
 namespace UI {
-    void initializeResources();
+void initializeResources();
 }
 
-#endif // OURPAINT_UI_RESOURCEINITIALIZER_H
+#endif  // OURPAINT_UI_RESOURCEINITIALIZER_H

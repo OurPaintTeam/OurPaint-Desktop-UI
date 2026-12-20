@@ -1,5 +1,20 @@
 #include "ResponsiveToolStrip.h"
 
+#include <QAbstractButton>
+#include <QApplication>
+#include <QEvent>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QHideEvent>
+#include <QPaintEvent>
+#include <QPainter>
+#include <QPalette>
+#include <QResizeEvent>
+#include <QShowEvent>
+#include <QWidget>
+#include <algorithm>
+#include <iterator>
+
 #include "../Appearance/AppTheme.h"
 #include "../Appearance/Metrics.h"
 #include "../Controls/ToolActionButton.h"
@@ -7,47 +22,31 @@
 #include "../Controls/WidgetName.h"
 #include "ToolOverflowPanel.h"
 
-#include <QAbstractButton>
-#include <QApplication>
-#include <QEvent>
-#include <QFrame>
-#include <QHBoxLayout>
-#include <QHideEvent>
-#include <QPainter>
-#include <QPalette>
-#include <QPaintEvent>
-#include <QResizeEvent>
-#include <QShowEvent>
-#include <QWidget>
-
-#include <algorithm>
-#include <iterator>
-
 namespace {
-    namespace Metrics = UI::Metrics;
+namespace Metrics = UI::Metrics;
 
-    class StripDivider final : public QWidget {
-    public:
-        explicit StripDivider(const int height, QWidget *parent) : QWidget(parent) {
-            UI::setWidgetName(*this, UI::WidgetName::ResponsiveToolStripSeparator);
-            setFixedSize(Metrics::ONE_PIXEL, qMax(Metrics::ONE_PIXEL, height));
-            setAttribute(Qt::WA_TransparentForMouseEvents);
-        }
+class StripDivider final : public QWidget {
+public:
+    explicit StripDivider(const int height, QWidget *parent) : QWidget(parent) {
+        UI::setWidgetName(*this, UI::WidgetName::ResponsiveToolStripSeparator);
+        setFixedSize(Metrics::ONE_PIXEL, qMax(Metrics::ONE_PIXEL, height));
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+    }
 
-    protected:
-        void paintEvent(QPaintEvent *event) override {
-            QWidget::paintEvent(event);
-            QPainter painter(this);
-            painter.fillRect(rect(), UI::AppTheme::currentPalette().primaryText);
-        }
-    };
+protected:
+    void paintEvent(QPaintEvent *event) override {
+        QWidget::paintEvent(event);
+        QPainter painter(this);
+        painter.fillRect(rect(), UI::AppTheme::currentPalette().primaryText);
+    }
+};
 
-    void clearLayout(QLayout *layout) {
-        while (QLayoutItem *item = layout->takeAt(0)) {
-            delete item;
-        }
+void clearLayout(QLayout *layout) {
+    while (QLayoutItem *item = layout->takeAt(0)) {
+        delete item;
     }
 }
+}  // namespace
 
 UI::ResponsiveToolStrip::ResponsiveToolStrip(const int stripHeight, const int buttonSize, QWidget *parent)
     : QWidget(parent), stripHeight_(qMax(Metrics::ONE_PIXEL, stripHeight)), buttonSize_(qMax(Metrics::ONE_PIXEL, buttonSize)) {
@@ -66,8 +65,8 @@ UI::ResponsiveToolStrip::ResponsiveToolStrip(const int stripHeight, const int bu
 
     overflowButton_ = new ToolButton(ButtonName::OverflowButtons, this);
     overflowButton_->setFixedSize(buttonSize_, buttonSize_);
-    overflowButton_->setIconSize(QSize(qMin(Metrics::TOOLS_OVERFLOW_ICON_MAX_SIZE, buttonSize_ - Metrics::TOOLS_OVERFLOW_ICON_INSET), qMin(Metrics::TOOLS_OVERFLOW_ICON_MAX_SIZE,
-                                                              buttonSize_ - Metrics::TOOLS_OVERFLOW_ICON_INSET)));
+    overflowButton_->setIconSize(QSize(qMin(Metrics::TOOLS_OVERFLOW_ICON_MAX_SIZE, buttonSize_ - Metrics::TOOLS_OVERFLOW_ICON_INSET),
+                                       qMin(Metrics::TOOLS_OVERFLOW_ICON_MAX_SIZE, buttonSize_ - Metrics::TOOLS_OVERFLOW_ICON_INSET)));
     overflowButton_->setFocusPolicy(Qt::NoFocus);
     overflowButton_->setToolButtonStyle(Qt::ToolButtonIconOnly);
     overflowButton_->hide();
@@ -98,27 +97,24 @@ void UI::ResponsiveToolStrip::addItem(QWidget *item, const bool canOverflow) {
     if (!item) {
         return;
     }
-    for (const StripItem& existing : items_) {
+    for (const StripItem &existing : items_) {
         if (existing.widget == item) {
             return;
         }
     }
 
     item->setParent(this);
-    const QSize fixedSize = item->minimumSize() == item->maximumSize()
-                                ? item->minimumSize()
-                                : item->sizeHint().expandedTo(item->minimumSizeHint());
+    const QSize fixedSize = item->minimumSize() == item->maximumSize() ? item->minimumSize() : item->sizeHint().expandedTo(item->minimumSizeHint());
     item->setFixedSize(qMax(Metrics::ONE_PIXEL, fixedSize.width()), qMax(Metrics::ONE_PIXEL, fixedSize.height()));
     item->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     items_.append({item, canOverflow, false, true});
 
     if (auto *actionButton = qobject_cast<ToolActionButton *>(item)) {
-        connect(actionButton, &ToolActionButton::actionActivated, this,
-                [this](const SketchAction&) {
-                    if (overflowPanel_ && overflowPanel_->isVisible()) {
-                        overflowPanel_->hide();
-                    }
-                });
+        connect(actionButton, &ToolActionButton::actionActivated, this, [this](const SketchAction &) {
+            if (overflowPanel_ && overflowPanel_->isVisible()) {
+                overflowPanel_->hide();
+            }
+        });
     }
     if (auto *button = qobject_cast<QAbstractButton *>(item)) {
         connect(button, &QAbstractButton::clicked, this, [this]() {
@@ -138,9 +134,7 @@ void UI::ResponsiveToolStrip::setItemAvailable(QWidget *widget, const bool avail
     if (!widget) {
         return;
     }
-    auto item = std::find_if(items_.begin(), items_.end(), [widget](const StripItem& entry) {
-        return entry.widget == widget && !entry.separator;
-    });
+    auto item = std::find_if(items_.begin(), items_.end(), [widget](const StripItem &entry) { return entry.widget == widget && !entry.separator; });
     if (item == items_.end() || item->available == available) {
         return;
     }
@@ -165,9 +159,7 @@ void UI::ResponsiveToolStrip::addSeparator(const int height) {
     }
 }
 
-QSize UI::ResponsiveToolStrip::minimumSizeHint() const {
-    return {0, stripHeight_};
-}
+QSize UI::ResponsiveToolStrip::minimumSizeHint() const { return {0, stripHeight_}; }
 
 void UI::ResponsiveToolStrip::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
@@ -193,8 +185,7 @@ bool UI::ResponsiveToolStrip::eventFilter(QObject *watched, QEvent *event) {
 
     if (event->type() == QEvent::MouseButtonPress) {
         auto *target = qobject_cast<QWidget *>(watched);
-        if (target && target != overflowButton_ && target != overflowPanel_.data() &&
-            !overflowPanel_->isAncestorOf(target)) {
+        if (target && target != overflowButton_ && target != overflowPanel_.data() && !overflowPanel_->isAncestorOf(target)) {
             overflowPanel_->hide();
         }
     } else if (watched == overlayWindow_.data()) {
@@ -231,19 +222,18 @@ void UI::ResponsiveToolStrip::rebuildWidths() {
     }
 }
 
-bool UI::ResponsiveToolStrip::separatorVisible(const qsizetype itemIndex,
-                                               const QSet<QWidget *>& hiddenItems) const {
+bool UI::ResponsiveToolStrip::separatorVisible(const qsizetype itemIndex, const QSet<QWidget *> &hiddenItems) const {
     bool hasVisibleItemOnLeft = false;
     bool hasVisibleItemOnRight = false;
     for (qsizetype index = 0; index < itemIndex; ++index) {
-        const StripItem& item = items_.at(index);
+        const StripItem &item = items_.at(index);
         if (!item.separator && item.available && !hiddenItems.contains(item.widget)) {
             hasVisibleItemOnLeft = true;
             break;
         }
     }
     for (qsizetype index = itemIndex + 1; index < items_.size(); ++index) {
-        const StripItem& item = items_.at(index);
+        const StripItem &item = items_.at(index);
         if (!item.separator && !hiddenItems.contains(item.widget)) {
             hasVisibleItemOnRight = true;
             break;
@@ -252,14 +242,12 @@ bool UI::ResponsiveToolStrip::separatorVisible(const qsizetype itemIndex,
     return hasVisibleItemOnLeft && hasVisibleItemOnRight;
 }
 
-int UI::ResponsiveToolStrip::requiredWidth(const QSet<QWidget *>& hiddenItems) const {
+int UI::ResponsiveToolStrip::requiredWidth(const QSet<QWidget *> &hiddenItems) const {
     int totalWidth = Metrics::ZERO_SIZE;
     int visibleItemCount = 0;
     for (qsizetype index = 0; index < items_.size(); ++index) {
-        const StripItem& item = items_.at(index);
-        const bool visible = item.available &&
-                             (item.separator ? separatorVisible(index, hiddenItems)
-                                             : !hiddenItems.contains(item.widget));
+        const StripItem &item = items_.at(index);
+        const bool visible = item.available && (item.separator ? separatorVisible(index, hiddenItems) : !hiddenItems.contains(item.widget));
         if (!visible) {
             continue;
         }
@@ -303,13 +291,11 @@ void UI::ResponsiveToolStrip::updateResponsiveVisibility() {
     }
 
     for (qsizetype index = 0; index < items_.size(); ++index) {
-        const StripItem& item = items_.at(index);
+        const StripItem &item = items_.at(index);
         if (!item.widget || item.widget->parentWidget() != this) {
             continue;
         }
-        const bool hidden = !item.available ||
-                            (item.separator ? !separatorVisible(index, desiredHiddenItems_)
-                                            : desiredHiddenItems_.contains(item.widget));
+        const bool hidden = !item.available || (item.separator ? !separatorVisible(index, desiredHiddenItems_) : desiredHiddenItems_.contains(item.widget));
         item.widget->setVisible(!hidden);
     }
 
@@ -325,7 +311,7 @@ void UI::ResponsiveToolStrip::layoutMainItems() {
     const int centerY = qMax(Metrics::ZERO_INSET, (height() - buttonSize_) / 2);
 
     for (qsizetype index = 0; index < items_.size(); ++index) {
-        const StripItem& item = items_.at(index);
+        const StripItem &item = items_.at(index);
         QWidget *widget = item.widget;
         if (!widget || widget->parentWidget() != this || widget->isHidden()) {
             continue;
@@ -366,7 +352,7 @@ void UI::ResponsiveToolStrip::showOverflowPanel() {
     clearOverflowLayout();
     int previousGroup = -1;
     int groupIndex = 0;
-    for (const StripItem& item : items_) {
+    for (const StripItem &item : items_) {
         if (item.separator) {
             ++groupIndex;
             continue;
@@ -375,8 +361,7 @@ void UI::ResponsiveToolStrip::showOverflowPanel() {
             continue;
         }
         if (previousGroup >= 0 && previousGroup != groupIndex) {
-            auto *separator = new StripDivider(buttonSize_ - Metrics::TWO_PIXELS,
-                                                  overflowPanel_->contentWidget());
+            auto *separator = new StripDivider(buttonSize_ - Metrics::TWO_PIXELS, overflowPanel_->contentWidget());
             panelSeparators_.append(separator);
             overflowPanel_->contentLayout()->addWidget(separator, 0, Qt::AlignVCenter);
         }
@@ -424,8 +409,7 @@ void UI::ResponsiveToolStrip::positionOverflowPanel() {
 
     const int frameInsets = Metrics::RESPONSIVE_PANEL_FRAME_INSET;
     const int maxPanelWidth = qMax(Metrics::ONE_PIXEL, rootWindow->width() - frameInsets);
-    const int viewportWidth = qMin(overflowPanel_->contentWidget()->width(),
-                                   qMax(Metrics::ONE_PIXEL, maxPanelWidth - frameInsets));
+    const int viewportWidth = qMin(overflowPanel_->contentWidget()->width(), qMax(Metrics::ONE_PIXEL, maxPanelWidth - frameInsets));
     overflowPanel_->setViewportWidth(viewportWidth);
 
     const QPoint anchor = overflowButton_->mapTo(rootWindow, QPoint(Metrics::ZERO_INSET, overflowButton_->height()));
@@ -438,10 +422,8 @@ void UI::ResponsiveToolStrip::positionOverflowPanel() {
     if (y + panelSize.height() > rootWindow->height()) {
         y = overflowButton_->mapTo(rootWindow, QPoint(Metrics::ZERO_COORDINATE, Metrics::ZERO_COORDINATE)).y() - panelSize.height();
     }
-    x = qBound(Metrics::ZERO_COORDINATE, x,
-               qMax(Metrics::ZERO_COORDINATE, rootWindow->width() - panelSize.width()));
-    y = qBound(Metrics::ZERO_COORDINATE, y,
-               qMax(Metrics::ZERO_COORDINATE, rootWindow->height() - panelSize.height()));
+    x = qBound(Metrics::ZERO_COORDINATE, x, qMax(Metrics::ZERO_COORDINATE, rootWindow->width() - panelSize.width()));
+    y = qBound(Metrics::ZERO_COORDINATE, y, qMax(Metrics::ZERO_COORDINATE, rootWindow->height() - panelSize.height()));
     overflowPanel_->move(rootWindow->mapToGlobal(QPoint(x, y)));
 }
 

@@ -4,10 +4,10 @@
 #include "BaseConstraintMenu.h"
 
 namespace UI {
-    class OrientationMenu final : public BaseConstraintMenu {
-    public:
-        explicit OrientationMenu(QWidget *parent = nullptr);
-    };
-}
+class OrientationMenu final : public BaseConstraintMenu {
+public:
+    explicit OrientationMenu(QWidget *parent = nullptr);
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_ORIENTATIONMENU_H
+#endif  // OURPAINT_UI_ORIENTATIONMENU_H

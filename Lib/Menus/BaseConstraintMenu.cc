@@ -1,11 +1,5 @@
 #include "BaseConstraintMenu.h"
 
-#include "../Appearance/Metrics.h"
-
-#include "../Controls/WidgetName.h"
-#include "../Resources/ResourceInitializer.h"
-#include "../Widgets/Panels/ConstraintToolTipPanel.h"
-
 #include <QAction>
 #include <QEvent>
 #include <QIcon>
@@ -13,16 +7,19 @@
 #include <QRect>
 #include <QTimer>
 
-UI::BaseConstraintMenu::BaseConstraintMenu(const std::span<const ConstraintType> constraints, QWidget *parent)
-    : BaseMenu(parent) {
+#include "../Appearance/Metrics.h"
+#include "../Controls/WidgetName.h"
+#include "../Resources/ResourceInitializer.h"
+#include "../Widgets/Panels/ConstraintToolTipPanel.h"
+
+UI::BaseConstraintMenu::BaseConstraintMenu(const std::span<const ConstraintType> constraints, QWidget *parent) : BaseMenu(parent) {
     initializeResources();
     setWidgetName(*this, WidgetName::BaseConstraintMenu);
 
     constraintToolTipShowTimer_ = new QTimer(this);
     constraintToolTipShowTimer_->setSingleShot(true);
     constraintToolTipShowTimer_->setInterval(Metrics::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
-    connect(constraintToolTipShowTimer_, &QTimer::timeout,
-            this, &BaseConstraintMenu::showHoveredConstraintToolTip);
+    connect(constraintToolTipShowTimer_, &QTimer::timeout, this, &BaseConstraintMenu::showHoveredConstraintToolTip);
     connect(this, &QMenu::hovered, this, [this](QAction *action) {
         constraintToolTipShowTimer_->stop();
         if (constraintToolTip_) {
@@ -62,14 +59,11 @@ UI::BaseConstraintMenu::BaseConstraintMenu(const std::span<const ConstraintType>
 
 void UI::BaseConstraintMenu::setCurrentConstraint(const ConstraintType constraint) {
     for (auto action = actions_.cbegin(); action != actions_.cend(); ++action) {
-        action.key()->setChecked(action.value() == constraint && action.key()->isVisible() &&
-                                 action.key()->isEnabled());
+        action.key()->setChecked(action.value() == constraint && action.key()->isVisible() && action.key()->isEnabled());
     }
 }
 
-bool UI::BaseConstraintMenu::containsConstraint(const ConstraintType constraint) const {
-    return actions_.values().contains(constraint);
-}
+bool UI::BaseConstraintMenu::containsConstraint(const ConstraintType constraint) const { return actions_.values().contains(constraint); }
 
 bool UI::BaseConstraintMenu::isConstraintVisible(const ConstraintType constraint) const {
     for (auto action = actions_.cbegin(); action != actions_.cend(); ++action) {
@@ -116,8 +110,7 @@ bool UI::BaseConstraintMenu::isConstraintEnabled(const ConstraintType constraint
     return false;
 }
 
-bool UI::BaseConstraintMenu::setConstraintEnabled(const ConstraintType constraint,
-                                                  const bool enabled) {
+bool UI::BaseConstraintMenu::setConstraintEnabled(const ConstraintType constraint, const bool enabled) {
     for (auto action = actions_.begin(); action != actions_.end(); ++action) {
         if (action.value() == constraint) {
             action.key()->setEnabled(enabled);

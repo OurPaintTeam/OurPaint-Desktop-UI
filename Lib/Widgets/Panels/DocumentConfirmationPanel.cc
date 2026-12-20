@@ -1,14 +1,7 @@
 #include "DocumentConfirmationPanel.h"
 
-#include "../../Appearance/Metrics.h"
-
-#include "../../Controls/ButtonName.h"
-#include "../../Controls/ToolButton.h"
-#include "../../Controls/WidgetName.h"
-#include "../../Localization/TranslationManager.h"
-
-#include <QDir>
 #include <QCloseEvent>
+#include <QDir>
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -16,41 +9,45 @@
 #include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLineEdit>
 #include <QLayout>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QStandardPaths>
 
-namespace {
-    constexpr qsizetype SAVE_PATH_BUTTON_COUNT = 3;
-    constexpr qsizetype SAVE_PATH_CANCEL_BUTTON_INDEX = 2;
-    constexpr qsizetype DOWNLOAD_BUTTON_COUNT = 2;
-}
+#include "../../Appearance/Metrics.h"
+#include "../../Controls/ButtonName.h"
+#include "../../Controls/ToolButton.h"
+#include "../../Controls/WidgetName.h"
+#include "../../Localization/TranslationManager.h"
 
-UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
-    const Operation operation, const DocumentInfo& document, QWidget *parent)
-    : ModalPanel(operation == Operation::Delete ? TextId::DeleteDocumentConfirmationTitle
-                : (operation == Operation::Download ? TextId::DownloadDocumentConfirmationTitle
-                                                    : TextId::SaveDocumentConfirmationTitle),
-                operation == Operation::SavePath
+namespace {
+constexpr qsizetype SAVE_PATH_BUTTON_COUNT = 3;
+constexpr qsizetype SAVE_PATH_CANCEL_BUTTON_INDEX = 2;
+constexpr qsizetype DOWNLOAD_BUTTON_COUNT = 2;
+}  // namespace
+
+UI::DocumentConfirmationPanel::DocumentConfirmationPanel(const Operation operation, const DocumentInfo &document, QWidget *parent)
+    : ModalPanel(operation == Operation::Delete
+                     ? TextId::DeleteDocumentConfirmationTitle
+                     : (operation == Operation::Download ? TextId::DownloadDocumentConfirmationTitle : TextId::SaveDocumentConfirmationTitle),
+                 operation == Operation::SavePath
                      ? QSize(Metrics::SAVE_AS_DIALOG_WIDTH, Metrics::SAVE_AS_DIALOG_HEIGHT)
-                     : QSize(Metrics::SAVE_DIALOG_WIDTH,
-                             operation == Operation::Delete
-                                 ? Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT
-                                 : (operation == Operation::Download
-                                        ? Metrics::DOWNLOAD_DIALOG_HEIGHT
-                                        : Metrics::SAVE_DIALOG_HEIGHT)), parent),
-      operation_(operation), document_(document) {
+                     : QSize(Metrics::SAVE_DIALOG_WIDTH, operation == Operation::Delete ? Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT
+                                                                                        : (operation == Operation::Download ? Metrics::DOWNLOAD_DIALOG_HEIGHT
+                                                                                                                            : Metrics::SAVE_DIALOG_HEIGHT)),
+                 parent),
+      operation_(operation),
+      document_(document) {
     switch (operation_) {
-    case Operation::Delete:
-        setWidgetName(*this, WidgetName::DocumentDeleteConfirmationPanel);
-        break;
-    case Operation::SavePath:
-        setWidgetName(*this, WidgetName::DocumentSavePathPanel);
-        break;
-    case Operation::Download:
-        setWidgetName(*this, WidgetName::DocumentDownloadPanel);
-        break;
+        case Operation::Delete:
+            setWidgetName(*this, WidgetName::DocumentDeleteConfirmationPanel);
+            break;
+        case Operation::SavePath:
+            setWidgetName(*this, WidgetName::DocumentSavePathPanel);
+            break;
+        case Operation::Download:
+            setWidgetName(*this, WidgetName::DocumentDownloadPanel);
+            break;
     }
     promptLabel_ = new QLabel(this);
     if (operation_ == Operation::Delete) {
@@ -68,9 +65,7 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
     centralLayout()->addWidget(promptLabel_);
     if (operation_ == Operation::SavePath || operation_ == Operation::Download) {
         documentNameLabel_ = new QLabel(this);
-        setWidgetName(*documentNameLabel_, operation_ == Operation::SavePath
-                                               ? WidgetName::DocumentSavePathName
-                                               : WidgetName::DocumentDownloadName);
+        setWidgetName(*documentNameLabel_, operation_ == Operation::SavePath ? WidgetName::DocumentSavePathName : WidgetName::DocumentDownloadName);
         documentNameLabel_->setTextFormat(Qt::PlainText);
         documentNameLabel_->setWordWrap(false);
         QFont nameFont = documentNameLabel_->font();
@@ -83,11 +78,9 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
         }
     }
     if (operation_ == Operation::SavePath) {
-        const auto buttons = addButtonRow(
-            {TextId::FileSave, TextId::DiscardChanges, TextId::ParameterCancel},
-            {QStringLiteral("ui.dialog.saveChanges"),
-             QStringLiteral("ui.dialog.discardChanges"),
-             QStringLiteral("ui.dialog.cancel")});
+        const auto buttons =
+            addButtonRow({TextId::FileSave, TextId::DiscardChanges, TextId::ParameterCancel},
+                         {QStringLiteral("ui.dialog.saveChanges"), QStringLiteral("ui.dialog.discardChanges"), QStringLiteral("ui.dialog.cancel")});
         if (buttons.size() == SAVE_PATH_BUTTON_COUNT) {
             QPushButton *saveButton = buttons.at(0);
             saveButton->setDefault(true);
@@ -97,9 +90,8 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
             connect(buttons.at(SAVE_PATH_CANCEL_BUTTON_INDEX), &QPushButton::clicked, this, &QWidget::close);
         }
     } else if (operation_ == Operation::Download) {
-        const auto buttons = addButtonRow(
-            {TextId::FileDownload, TextId::ParameterCancel},
-            {QStringLiteral("ui.dialog.downloadDocument"), QStringLiteral("ui.dialog.cancel")});
+        const auto buttons =
+            addButtonRow({TextId::FileDownload, TextId::ParameterCancel}, {QStringLiteral("ui.dialog.downloadDocument"), QStringLiteral("ui.dialog.cancel")});
         if (buttons.size() == DOWNLOAD_BUTTON_COUNT) {
             QPushButton *downloadButton = buttons.at(0);
             downloadButton->setDefault(true);
@@ -116,7 +108,7 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(
     updatePrompt();
 }
 
-void UI::DocumentConfirmationPanel::setValidationError(const QString& message) {
+void UI::DocumentConfirmationPanel::setValidationError(const QString &message) {
     if (errorLabel_) {
         errorLabel_->setText(message);
         errorLabel_->show();
@@ -133,8 +125,7 @@ void UI::DocumentConfirmationPanel::addPathInput() {
     centralLayout()->addWidget(pathLabel);
 
     auto *pathLayout = new QHBoxLayout;
-    pathLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET,
-                                   Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    pathLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
     pathLayout->setSpacing(Metrics::SAVE_DIALOG_PATH_SPACING);
     pathInput_ = new QLineEdit(this);
     setWidgetName(*pathInput_, WidgetName::DocumentSavePathInput);
@@ -146,8 +137,7 @@ void UI::DocumentConfirmationPanel::addPathInput() {
     auto *directoryButton = new ToolButton(ButtonName::OpenDirectory, this);
     setWidgetName(*directoryButton, WidgetName::DocumentSavePathDirectoryButton);
     directoryButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    directoryButton->setFixedSize(Metrics::SAVE_DIALOG_PATH_BUTTON_SIZE,
-                                  Metrics::SAVE_DIALOG_PATH_BUTTON_SIZE);
+    directoryButton->setFixedSize(Metrics::SAVE_DIALOG_PATH_BUTTON_SIZE, Metrics::SAVE_DIALOG_PATH_BUTTON_SIZE);
     pathLayout->addWidget(directoryButton);
     centralLayout()->addLayout(pathLayout);
 
@@ -184,9 +174,8 @@ void UI::DocumentConfirmationPanel::browseForDirectory() {
     if (currentDirectory.isEmpty() || !QDir(currentDirectory).exists()) {
         currentDirectory = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     }
-    const QString selectedDirectory = QFileDialog::getExistingDirectory(
-        this, TranslationManager::translatedText(TextId::SettingsSelectDirectory), currentDirectory,
-        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+    const QString selectedDirectory = QFileDialog::getExistingDirectory(this, TranslationManager::translatedText(TextId::SettingsSelectDirectory),
+                                                                        currentDirectory, QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
     if (selectedDirectory.isEmpty()) {
         return;
     }
@@ -225,37 +214,26 @@ void UI::DocumentConfirmationPanel::discard() {
 
 void UI::DocumentConfirmationPanel::updatePrompt() {
     if (operation_ == Operation::Delete) {
-        promptLabel_->setText(TranslationManager::translatedText(
-                                  TextId::DeleteDocumentConfirmationPrompt).arg(document_.name));
+        promptLabel_->setText(TranslationManager::translatedText(TextId::DeleteDocumentConfirmationPrompt).arg(document_.name));
         updateDeletePanelSize();
         return;
     }
 
-    const int horizontalInsets = Metrics::FRAMELESS_PANEL_LAYOUT_INSET * 2 +
-                                 Metrics::MODAL_PANEL_INSET_LEFT +
-                                 Metrics::MODAL_PANEL_INSET_RIGHT;
+    const int horizontalInsets = Metrics::FRAMELESS_PANEL_LAYOUT_INSET * 2 + Metrics::MODAL_PANEL_INSET_LEFT + Metrics::MODAL_PANEL_INSET_RIGHT;
     const int availableWidth = qMax(Metrics::ZERO_SIZE, width() - horizontalInsets);
-    const TextId promptId = operation_ == Operation::Download
-                                ? TextId::DownloadDocumentConfirmationPrompt
-                                : TextId::SaveDocumentConfirmationPrompt;
+    const TextId promptId = operation_ == Operation::Download ? TextId::DownloadDocumentConfirmationPrompt : TextId::SaveDocumentConfirmationPrompt;
     const QString prompt = TranslationManager::translatedText(promptId);
-    promptLabel_->setText(QFontMetrics(promptLabel_->font())
-                              .elidedText(prompt, Qt::ElideRight, availableWidth));
+    promptLabel_->setText(QFontMetrics(promptLabel_->font()).elidedText(prompt, Qt::ElideRight, availableWidth));
     promptLabel_->setToolTip(prompt);
     if (documentNameLabel_) {
-        documentNameLabel_->setText(QFontMetrics(documentNameLabel_->font())
-                                        .elidedText(document_.name, Qt::ElideMiddle, availableWidth));
+        documentNameLabel_->setText(QFontMetrics(documentNameLabel_->font()).elidedText(document_.name, Qt::ElideMiddle, availableWidth));
         documentNameLabel_->setToolTip(document_.name);
     }
 }
 
 void UI::DocumentConfirmationPanel::updateDeletePanelSize() {
     promptLabel_->setMinimumWidth(Metrics::ZERO_SIZE);
-    promptLabel_->setMaximumWidth(Metrics::SAVE_DIALOG_WIDTH -
-                                  Metrics::MODAL_PANEL_INSET_LEFT -
-                                  Metrics::MODAL_PANEL_INSET_RIGHT);
-    const int panelHeight = qMax(Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT,
-                                 layout()->sizeHint().height());
+    promptLabel_->setMaximumWidth(Metrics::SAVE_DIALOG_WIDTH - Metrics::MODAL_PANEL_INSET_LEFT - Metrics::MODAL_PANEL_INSET_RIGHT);
+    const int panelHeight = qMax(Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT, layout()->sizeHint().height());
     setFixedSize(Metrics::SAVE_DIALOG_WIDTH, panelHeight);
 }
-

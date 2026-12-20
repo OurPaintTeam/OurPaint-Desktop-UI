@@ -4,10 +4,10 @@
 #include "BaseToolsMenu.h"
 
 namespace UI {
-    class ArcMenu final : public BaseToolsMenu {
-    public:
-        explicit ArcMenu(QWidget *parent = nullptr);
-    };
-}
+class ArcMenu final : public BaseToolsMenu {
+public:
+    explicit ArcMenu(QWidget *parent = nullptr);
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_ARCMENU_H
+#endif  // OURPAINT_UI_ARCMENU_H

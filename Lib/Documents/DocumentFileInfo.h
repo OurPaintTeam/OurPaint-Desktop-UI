@@ -4,10 +4,10 @@
 #include <QString>
 
 namespace UI {
-    struct DocumentFileInfo {
-        QString name;
-        QString path;
-    };
-}
+struct DocumentFileInfo {
+    QString name;
+    QString path;
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_DOCUMENTFILEINFO_H
+#endif  // OURPAINT_UI_DOCUMENTFILEINFO_H

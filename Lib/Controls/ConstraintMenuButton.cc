@@ -2,27 +2,24 @@
 
 #include "../Menus/BaseConstraintMenu.h"
 
-UI::ConstraintMenuButton::ConstraintMenuButton(const ConstraintType initialConstraint,
-                                               BaseConstraintMenu *menu, QWidget *parent)
+UI::ConstraintMenuButton::ConstraintMenuButton(const ConstraintType initialConstraint, BaseConstraintMenu *menu, QWidget *parent)
     : ToolActionButton(initialConstraint, parent) {
     setSelectionMenu(menu);
     if (!menu) {
         return;
     }
     menu->setCurrentConstraint(initialConstraint);
-    connect(menu, &BaseConstraintMenu::constraintSelected, this,
-            [this](const ConstraintType constraint) {
-                setChecked(false);
-                setAction(constraint);
-                emit actionActivated(action());
-            });
+    connect(menu, &BaseConstraintMenu::constraintSelected, this, [this](const ConstraintType constraint) {
+        setChecked(false);
+        setAction(constraint);
+        emit actionActivated(action());
+    });
 }
 
-bool UI::ConstraintMenuButton::setActiveAction(const SketchAction& action) {
+bool UI::ConstraintMenuButton::setActiveAction(const SketchAction &action) {
     const auto *constraint = std::get_if<ConstraintType>(&action);
     auto *menu = qobject_cast<BaseConstraintMenu *>(selectionMenu());
-    if (!menu || !constraint || !menu->isConstraintVisible(*constraint) ||
-        !menu->isConstraintEnabled(*constraint) || !isEnabled() || isHidden()) {
+    if (!menu || !constraint || !menu->isConstraintVisible(*constraint) || !menu->isConstraintEnabled(*constraint) || !isEnabled() || isHidden()) {
         return false;
     }
     menu->setCurrentConstraint(*constraint);
@@ -31,8 +28,7 @@ bool UI::ConstraintMenuButton::setActiveAction(const SketchAction& action) {
     return true;
 }
 
-bool UI::ConstraintMenuButton::setConstraintEnabled(const ConstraintType constraint,
-                                                    const bool enabled) {
+bool UI::ConstraintMenuButton::setConstraintEnabled(const ConstraintType constraint, const bool enabled) {
     auto *menu = qobject_cast<BaseConstraintMenu *>(selectionMenu());
     if (!menu || !menu->setConstraintEnabled(constraint, enabled)) {
         return false;
@@ -64,6 +60,5 @@ bool UI::ConstraintMenuButton::hasVisibleConstraints() const {
 bool UI::ConstraintMenuButton::actionCanBeActivated() const {
     const auto *constraint = std::get_if<ConstraintType>(&action());
     const auto *menu = qobject_cast<const BaseConstraintMenu *>(selectionMenu());
-    return constraint && menu && menu->isConstraintVisible(*constraint) &&
-           menu->isConstraintEnabled(*constraint);
+    return constraint && menu && menu->isConstraintVisible(*constraint) && menu->isConstraintEnabled(*constraint);
 }

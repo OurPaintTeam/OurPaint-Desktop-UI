@@ -1,12 +1,5 @@
 #include "BaseWindow.h"
 
-#include "../Appearance/Metrics.h"
-#include "../Controls/WidgetName.h"
-#include "../Localization/TranslationManager.h"
-#include "../Pages/BasePage.h"
-#include "Chrome/IWindowChrome.h"
-#include "WindowPlatform.h"
-
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
@@ -14,8 +7,8 @@
 #include <QGraphicsOpacityEffect>
 #include <QLayout>
 #include <QMimeData>
-#include <QPropertyAnimation>
 #include <QPointer>
+#include <QPropertyAnimation>
 #include <QSet>
 #include <QSizePolicy>
 #include <QStackedLayout>
@@ -23,47 +16,51 @@
 #include <QTimer>
 #include <QUrl>
 #include <QWindow>
-
 #include <utility>
 
+#include "../Appearance/Metrics.h"
+#include "../Controls/WidgetName.h"
+#include "../Localization/TranslationManager.h"
+#include "../Pages/BasePage.h"
+#include "Chrome/IWindowChrome.h"
+#include "WindowPlatform.h"
+
 namespace {
-    constexpr qint32 WINDOW_FADE_DURATION_MS = 180;
+constexpr qint32 WINDOW_FADE_DURATION_MS = 180;
 
-    QStringList projectFiles(const QMimeData *data) {
-        QStringList paths;
-        if (!data || !data->hasUrls()) {
-            return paths;
-        }
-        QSet<QString> seen;
-        const auto urls = data->urls();
-        for (const auto& url : urls) {
-            if (!url.isValid() || !url.isLocalFile() || !url.host().isEmpty() ||
-                url.hasQuery() || url.hasFragment()) {
-                continue;
-            }
-
-            const QString path = url.toLocalFile();
-            if (path.isEmpty() || path.contains(QChar::Null) || seen.contains(path)) {
-                continue;
-            }
-            seen.insert(path);
-            paths.append(path);
-        }
+QStringList projectFiles(const QMimeData *data) {
+    QStringList paths;
+    if (!data || !data->hasUrls()) {
         return paths;
     }
-
-    void acceptProjectFileDrag(QDropEvent *event) {
-        if ((event->possibleActions() & Qt::CopyAction) && !projectFiles(event->mimeData()).isEmpty()) {
-            event->setDropAction(Qt::CopyAction);
-            event->accept();
-        } else {
-            event->ignore();
+    QSet<QString> seen;
+    const auto urls = data->urls();
+    for (const auto &url : urls) {
+        if (!url.isValid() || !url.isLocalFile() || !url.host().isEmpty() || url.hasQuery() || url.hasFragment()) {
+            continue;
         }
+
+        const QString path = url.toLocalFile();
+        if (path.isEmpty() || path.contains(QChar::Null) || seen.contains(path)) {
+            continue;
+        }
+        seen.insert(path);
+        paths.append(path);
     }
+    return paths;
 }
 
-UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *parent)
-    : FramelessWindow(parent), pageStack_(new QStackedWidget(this)) {
+void acceptProjectFileDrag(QDropEvent *event) {
+    if ((event->possibleActions() & Qt::CopyAction) && !projectFiles(event->mimeData()).isEmpty()) {
+        event->setDropAction(Qt::CopyAction);
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
+}  // namespace
+
+UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *parent) : FramelessWindow(parent), pageStack_(new QStackedWidget(this)) {
     setWidgetName(*this, name);
     TranslationManager::instance().registerWindowTitle(*this, title);
     setFocusPolicy(Qt::StrongFocus);
@@ -77,12 +74,9 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
     }
     setCentralWidget(pageStack_);
     setAcceptDrops(true);
-    setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH,
-                   Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
+    setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH, Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
 
-    connect(pageStack_, &QStackedWidget::currentChanged, this, [this]() {
-        refreshChrome();
-    });
+    connect(pageStack_, &QStackedWidget::currentChanged, this, [this]() { refreshChrome(); });
 }
 
 void UI::BaseWindow::present(const bool animateAppearance, std::function<void()> finished) {
@@ -124,8 +118,7 @@ void UI::BaseWindow::present(const bool animateAppearance, std::function<void()>
     });
 }
 
-void UI::BaseWindow::animateWindowOpacity(const qreal targetOpacity,
-                                         std::function<void()> finished) {
+void UI::BaseWindow::animateWindowOpacity(const qreal targetOpacity, std::function<void()> finished) {
     if (usesWayland()) {
         if (finished) {
             // A close request must return before its completion callback calls close() again.
@@ -145,19 +138,16 @@ void UI::BaseWindow::animateWindowOpacity(const qreal targetOpacity,
     animation->setDuration(WINDOW_FADE_DURATION_MS);
     animation->setStartValue(windowOpacity());
     animation->setEndValue(targetOpacity);
-    animation->setEasingCurve(targetOpacity > windowOpacity()
-                                  ? QEasingCurve::OutCubic
-                                  : QEasingCurve::InCubic);
-    connect(animation, &QPropertyAnimation::finished, this,
-            [this, animation, finished = std::move(finished)]() mutable {
-                if (windowOpacityAnimation_.data() == animation) {
-                    windowOpacityAnimation_.clear();
-                }
-                animation->deleteLater();
-                if (finished) {
-                    finished();
-                }
-            });
+    animation->setEasingCurve(targetOpacity > windowOpacity() ? QEasingCurve::OutCubic : QEasingCurve::InCubic);
+    connect(animation, &QPropertyAnimation::finished, this, [this, animation, finished = std::move(finished)]() mutable {
+        if (windowOpacityAnimation_.data() == animation) {
+            windowOpacityAnimation_.clear();
+        }
+        animation->deleteLater();
+        if (finished) {
+            finished();
+        }
+    });
     animation->start();
 }
 
@@ -190,18 +180,19 @@ void UI::BaseWindow::fadeInPage(BasePage *page, std::function<void()> finished) 
     animation->setStartValue(0.0);
     animation->setEndValue(1.0);
     animation->setEasingCurve(QEasingCurve::OutCubic);
-    connect(animation, &QPropertyAnimation::finished, page,
-            [page, finished = std::move(finished)]() {
-                page->setGraphicsEffect(nullptr);
-                if (finished) {
-                    finished();
-                }
-            }, Qt::QueuedConnection);
+    connect(
+        animation, &QPropertyAnimation::finished, page,
+        [page, finished = std::move(finished)]() {
+            page->setGraphicsEffect(nullptr);
+            if (finished) {
+                finished();
+            }
+        },
+        Qt::QueuedConnection);
     animation->start();
 }
 
-void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransition,
-                                    std::function<void()> finished) {
+void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransition, std::function<void()> finished) {
     if (!page || pageStack_->indexOf(page) < 0) {
         return;
     }
@@ -245,8 +236,7 @@ void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransi
         }
     } else {
         pendingPage_ = page;
-        animateWindowOpacity(0.0, [this, page, preserveWindowSize, currentWindowSize,
-                                   fadeInAfterTransition, finished = std::move(finished)]() mutable {
+        animateWindowOpacity(0.0, [this, page, preserveWindowSize, currentWindowSize, fadeInAfterTransition, finished = std::move(finished)]() mutable {
             if (pendingPage_ != page) {
                 return;
             }
@@ -314,18 +304,14 @@ void UI::BaseWindow::finishPageTransition() {
     }
 }
 
-bool UI::BaseWindow::isPageCurrent(const BasePage *page) const {
-    return page && pageStack_->currentWidget() == page;
-}
+bool UI::BaseWindow::isPageCurrent(const BasePage *page) const { return page && pageStack_->currentWidget() == page; }
 
 UI::IWindowChrome *UI::BaseWindow::windowChrome() const {
     const auto *page = qobject_cast<BasePage *>(pageStack_->currentWidget());
     return page ? page->windowChrome() : nullptr;
 }
 
-bool UI::BaseWindow::acceptsProjectFileDrops() const {
-    return true;
-}
+bool UI::BaseWindow::acceptsProjectFileDrops() const { return true; }
 
 void UI::BaseWindow::dragEnterEvent(QDragEnterEvent *event) {
     if (!acceptsProjectFileDrops()) {
@@ -356,7 +342,7 @@ void UI::BaseWindow::dropEvent(QDropEvent *event) {
     event->setDropAction(Qt::CopyAction);
     event->accept();
     const QPointer<BaseWindow> guard(this);
-    for (const auto& path : paths) {
+    for (const auto &path : paths) {
         emit projectFileDropped(path);
         if (!guard) {
             return;

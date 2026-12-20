@@ -4,9 +4,7 @@
 #include <QGuiApplication>
 
 namespace UI {
-    inline bool usesWayland() {
-        return QGuiApplication::platformName().startsWith(QStringLiteral("wayland"));
-    }
-}
+inline bool usesWayland() { return QGuiApplication::platformName().startsWith(QStringLiteral("wayland")); }
+}  // namespace UI
 
-#endif // OURPAINT_UI_WINDOWPLATFORM_H
+#endif  // OURPAINT_UI_WINDOWPLATFORM_H

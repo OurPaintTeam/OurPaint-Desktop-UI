@@ -1,11 +1,11 @@
 #include "NotificationManager.h"
 
-#include "../Appearance/Metrics.h"
 #include <Application/UIManager.h>
 #include <Controls/WidgetName.h>
 
-UI::NotificationManager::NotificationManager(UI::UIManager& uiManager)
-    : QObject(nullptr), uiManager_(uiManager) {
+#include "../Appearance/Metrics.h"
+
+UI::NotificationManager::NotificationManager(UI::UIManager& uiManager) : QObject(nullptr), uiManager_(uiManager) {
     assignObjectName(*this, QStringLiteral("ui.notifications"));
     assignObjectName(displayTimer_, QStringLiteral("ui.notifications.timeout"));
     displayTimer_.setSingleShot(true);
@@ -13,8 +13,7 @@ UI::NotificationManager::NotificationManager(UI::UIManager& uiManager)
         showing_ = false;
         showNext();
     });
-    QObject::connect(&uiManager_, &UIManager::notificationPresentationReady,
-                     this, &NotificationManager::showNext);
+    QObject::connect(&uiManager_, &UIManager::notificationPresentationReady, this, &NotificationManager::showNext);
 }
 
 void UI::NotificationManager::enqueue(const QString& message, const NotificationSeverity severity) {

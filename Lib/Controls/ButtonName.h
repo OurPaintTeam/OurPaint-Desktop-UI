@@ -4,35 +4,35 @@
 #include <QString>
 
 namespace UI {
-    enum class ButtonName {
-        MinimizeWindow,
-        MaximizeWindow,
-        RestoreWindow,
-        CloseWindow,
-        EditorLogo,
-        EditorFile,
-        EditorUndo,
-        EditorRedo,
-        EditorDocumentTabs,
-        EditorConsole,
-        EditorConstructionTree,
-        EditorSettings,
-        NewDocumentTab,
+enum class ButtonName {
+    MinimizeWindow,
+    MaximizeWindow,
+    RestoreWindow,
+    CloseWindow,
+    EditorLogo,
+    EditorFile,
+    EditorUndo,
+    EditorRedo,
+    EditorDocumentTabs,
+    EditorConsole,
+    EditorConstructionTree,
+    EditorSettings,
+    NewDocumentTab,
 #ifndef OURPAINT_WASM
-        LightEditorHome,
+    LightEditorHome,
 #endif
-        CreateDocument,
-        OpenDirectory,
-        SettingsScriptsDirectory,
-        SettingsProjectsDirectory,
-        DeleteDocument,
-        EditDocument,
-        DownloadDocument,
-        OverflowButtons
-    };
+    CreateDocument,
+    OpenDirectory,
+    SettingsScriptsDirectory,
+    SettingsProjectsDirectory,
+    DeleteDocument,
+    EditDocument,
+    DownloadDocument,
+    OverflowButtons
+};
 
-    QString objectNameFor(ButtonName name);
-    QString buttonIconResourcePath(ButtonName name);
-}
+QString objectNameFor(ButtonName name);
+QString buttonIconResourcePath(ButtonName name);
+}  // namespace UI
 
-#endif // OURPAINT_UI_BUTTONNAME_H
+#endif  // OURPAINT_UI_BUTTONNAME_H

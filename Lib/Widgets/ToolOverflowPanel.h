@@ -1,9 +1,9 @@
 #ifndef OURPAINT_UI_WIDGETS_TOOLOVERFLOWPANEL_H
 #define OURPAINT_UI_WIDGETS_TOOLOVERFLOWPANEL_H
 
-#include "../Appearance/Metrics.h"
-
 #include <QWidget>
+
+#include "../Appearance/Metrics.h"
 
 class QHBoxLayout;
 class QEvent;
@@ -11,33 +11,33 @@ class QHideEvent;
 class QScrollArea;
 
 namespace UI {
-    class ToolOverflowPanel final : public QWidget {
-        Q_OBJECT
+class ToolOverflowPanel final : public QWidget {
+    Q_OBJECT
 
-    public:
-        explicit ToolOverflowPanel(int buttonSize, QWidget *parent = nullptr);
+public:
+    explicit ToolOverflowPanel(int buttonSize, QWidget *parent = nullptr);
 
-        QHBoxLayout *contentLayout() const;
-        QWidget *contentWidget() const;
-        void setContentWidth(int width);
-        void setViewportWidth(int width);
+    QHBoxLayout *contentLayout() const;
+    QWidget *contentWidget() const;
+    void setContentWidth(int width);
+    void setViewportWidth(int width);
 
-    signals:
-        void hidden();
+signals:
+    void hidden();
 
-    protected:
-        void paintEvent(QPaintEvent *event) override;
-        void changeEvent(QEvent *event) override;
-        void hideEvent(QHideEvent *event) override;
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void changeEvent(QEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
-    private:
-        void updateSurfaceBackground();
+private:
+    void updateSurfaceBackground();
 
-        QScrollArea *scrollArea_{nullptr};
-        QWidget *contentWidget_{nullptr};
-        QHBoxLayout *contentLayout_{nullptr};
-        int buttonSize_{Metrics::ZERO_SIZE};
-    };
-}
+    QScrollArea *scrollArea_{nullptr};
+    QWidget *contentWidget_{nullptr};
+    QHBoxLayout *contentLayout_{nullptr};
+    int buttonSize_{Metrics::ZERO_SIZE};
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_WIDGETS_TOOLOVERFLOWPANEL_H
+#endif  // OURPAINT_UI_WIDGETS_TOOLOVERFLOWPANEL_H

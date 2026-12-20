@@ -4,10 +4,10 @@
 #include <QMenu>
 
 namespace UI {
-    class BaseMenu : public QMenu {
-    public:
-        explicit BaseMenu(QWidget *parent = nullptr);
-    };
-}
+class BaseMenu : public QMenu {
+public:
+    explicit BaseMenu(QWidget *parent = nullptr);
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_BASEMENU_H
+#endif  // OURPAINT_UI_BASEMENU_H

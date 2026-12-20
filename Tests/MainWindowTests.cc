@@ -1,45 +1,45 @@
+#include <QAction>
+#include <QApplication>
+#include <QGuiApplication>
+#include <QMouseEvent>
+#include <QOpenGLWindow>
+#include <QPainter>
+#include <QPointer>
+#include <QPropertyAnimation>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QScreen>
+#include <QSignalSpy>
+#include <QTest>
+#include <QTimer>
+#include <QWindow>
+
 #include "../Lib/Actions/ActionSystem.h"
-#include "../Lib/Application/UIManager.h"
 #include "../Lib/Appearance/AppTheme.h"
 #include "../Lib/Appearance/Metrics.h"
+#include "../Lib/Application/UIManager.h"
 #include "../Lib/Controls/ToolButton.h"
 #include "../Lib/Controls/WidgetName.h"
 #include "../Lib/Pages/EditorPage.h"
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
 #include "../Lib/Widgets/Editor/TabPanelWidget.h"
 #include "../Lib/Widgets/NotificationToast.h"
-#include "../Lib/Widgets/ToolOverflowPanel.h"
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
+#include "../Lib/Widgets/ToolOverflowPanel.h"
 #include "../Lib/Windows/MainWindow.h"
 
-#include <QAction>
-#include <QApplication>
-#include <QGuiApplication>
-#include <QPainter>
-#include <QPointer>
-#include <QPropertyAnimation>
-#include <QPushButton>
-#include <QSignalSpy>
-#include <QMouseEvent>
-#include <QOpenGLWindow>
-#include <QRegularExpression>
-#include <QScreen>
-#include <QTest>
-#include <QTimer>
-#include <QWindow>
-
 namespace {
-    constexpr UI::DocumentID TEST_DOCUMENT_ID = 1;
+constexpr UI::DocumentID TEST_DOCUMENT_ID = 1;
 #ifdef Q_OS_LINUX
-    class TestRenderWindow final : public QOpenGLWindow {
-    protected:
-        void paintGL() override {
-            QPainter painter(this);
-            painter.fillRect(QRect(QPoint(), size()), Qt::cyan);
-        }
-    };
+class TestRenderWindow final : public QOpenGLWindow {
+protected:
+    void paintGL() override {
+        QPainter painter(this);
+        painter.fillRect(QRect(QPoint(), size()), Qt::cyan);
+    }
+};
 #endif
-}
+}  // namespace
 
 class MainWindowTests final : public QObject {
     Q_OBJECT
@@ -74,11 +74,7 @@ void MainWindowTests::editorShowsDocumentTab() {
     UI::MainWindow window;
     window.show();
 
-    const UI::DocumentInfo document{
-        TEST_DOCUMENT_ID,
-        QStringLiteral("test.ourpaint"),
-        QStringLiteral("Test drawing")
-    };
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, QStringLiteral("test.ourpaint"), QStringLiteral("Test drawing")};
     const auto size = window.size();
     window.showDocument(document);
     const auto fadeName = QStringLiteral("ui.window.firstEditorFade");
@@ -89,13 +85,11 @@ void MainWindowTests::editorShowsDocumentTab() {
     QVERIFY(!window.findChild<QPropertyAnimation *>(fadeName));
     QCOMPARE(window.size(), size);
 
-    auto *editorPage = window.findChild<UI::EditorPage *>(
-        UI::objectNameFor(UI::WidgetName::EditorPage));
+    auto *editorPage = window.findChild<UI::EditorPage *>(UI::objectNameFor(UI::WidgetName::EditorPage));
     QVERIFY(editorPage);
     QTRY_VERIFY(editorPage->isVisible());
 
-    auto *tabsPanel = editorPage->findChild<UI::TabPanelWidget *>(
-        UI::objectNameFor(UI::WidgetName::DocumentTabs));
+    auto *tabsPanel = editorPage->findChild<UI::TabPanelWidget *>(UI::objectNameFor(UI::WidgetName::DocumentTabs));
     QVERIFY(tabsPanel);
 
     const auto tabs = tabsPanel->findChildren<UI::DocumentTabWidget *>();
@@ -122,11 +116,7 @@ void MainWindowTests::mainRenderWindowLifetime() {
 
 void MainWindowTests::lightEditorRenderWindowLifetime() {
     UI::UIManager manager;
-    const UI::DocumentInfo document{
-        TEST_DOCUMENT_ID,
-        QStringLiteral("test.ourpaint"),
-        QStringLiteral("Test drawing")
-    };
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, QStringLiteral("test.ourpaint"), QStringLiteral("Test drawing")};
     QPointer<QWindow> render = new QWindow;
     manager.createAndShowLightEditorWindowWithRenderWindow(document, render.data());
     QVERIFY(!render.isNull());
@@ -192,11 +182,11 @@ void MainWindowTests::linuxWindowCorners() {
     QVERIFY(close && close->isVisible());
     close->setNativeHover(true);
 
-    const auto checkCorners = [&window](bool rounded, const QColor& background) {
+    const auto checkCorners = [&window](bool rounded, const QColor &background) {
         const QImage frame = window.grab().toImage();
         QVERIFY(!frame.isNull());
         const QRect bounds = frame.rect();
-        for (const QPoint& corner : {bounds.topLeft(), bounds.topRight(), bounds.bottomLeft(), bounds.bottomRight()}) {
+        for (const QPoint &corner : {bounds.topLeft(), bounds.topRight(), bounds.bottomLeft(), bounds.bottomRight()}) {
             QCOMPARE(frame.pixelColor(corner).alpha(), rounded ? 0 : 255);
         }
         if (!rounded) {
@@ -216,7 +206,7 @@ void MainWindowTests::linuxWindowCorners() {
         QVERIFY(smoothEdge);
     };
 
-    const auto& colors = UI::AppTheme::currentPalette();
+    const auto &colors = UI::AppTheme::currentPalette();
     checkCorners(true, colors.danger);
     close->setDown(true);
     checkCorners(true, colors.dangerPressed);
@@ -259,13 +249,11 @@ void MainWindowTests::linuxOverflowPanelCorners() {
     }
     root.show();
     QVERIFY(QTest::qWaitForWindowExposed(&root));
-    auto *overflowButton = root.findChild<UI::ToolButton *>(
-        UI::objectNameFor(UI::ButtonName::OverflowButtons));
+    auto *overflowButton = root.findChild<UI::ToolButton *>(UI::objectNameFor(UI::ButtonName::OverflowButtons));
     QVERIFY(overflowButton);
     QTRY_VERIFY(!overflowButton->isHidden());
     QTest::mouseClick(overflowButton, Qt::LeftButton);
-    auto *openedPanel = root.findChild<UI::ToolOverflowPanel *>(
-        UI::objectNameFor(UI::WidgetName::ResponsiveToolStripOverflowPanel));
+    auto *openedPanel = root.findChild<UI::ToolOverflowPanel *>(UI::objectNameFor(UI::WidgetName::ResponsiveToolStripOverflowPanel));
     QVERIFY(openedPanel);
     QTRY_VERIFY(openedPanel->isVisible());
     QTRY_VERIFY(openedPanel->windowHandle() && openedPanel->windowHandle()->isExposed());
@@ -284,9 +272,7 @@ void MainWindowTests::linuxEditorWindow() {
     QSize presented;
     UI::MainWindow window;
     auto *surface = new TestRenderWindow;
-    connect(surface, &QOpenGLWindow::frameSwapped, &window, [surface, &presented]() {
-        presented = surface->size();
-    });
+    connect(surface, &QOpenGLWindow::frameSwapped, &window, [surface, &presented]() { presented = surface->size(); });
     window.setMainEditorWindowRender(surface);
     window.showStartPage();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -330,9 +316,8 @@ void MainWindowTests::linuxEditorWindow() {
     auto *handle = window.windowHandle();
     QVERIFY(handle);
     // Inspect each move before native enter/leave events can change the cursor again.
-    const auto hover = [handle](const QPoint& point) {
-        QMouseEvent move(QEvent::MouseMove, point, handle->mapToGlobal(point),
-                         Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    const auto hover = [handle](const QPoint &point) {
+        QMouseEvent move(QEvent::MouseMove, point, handle->mapToGlobal(point), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
         QCoreApplication::sendEvent(handle, &move);
     };
     hover(QPoint(EDGE, center.y()));
@@ -376,8 +361,7 @@ void MainWindowTests::linuxEditorWindow() {
     const QPoint outside = window.mapToGlobal(center);
     QVERIFY(!QGuiApplication::overrideCursor());
     tab->dragMoved(tab, outside, true);
-    auto *preview = tabs->findChild<UI::DocumentTabWidget *>(
-        UI::objectNameFor(UI::WidgetName::FloatingDocumentTabPreview));
+    auto *preview = tabs->findChild<UI::DocumentTabWidget *>(UI::objectNameFor(UI::WidgetName::FloatingDocumentTabPreview));
     QVERIFY(preview);
     if (wayland) {
         QVERIFY(!preview->isWindow());
@@ -403,7 +387,7 @@ void MainWindowTests::linuxEditorWindow() {
     const QSize initialSurface = container->size();
     const QPoint margin(UI::Metrics::NOTIFICATION_CORNER_MARGIN, UI::Metrics::NOTIFICATION_CORNER_MARGIN);
     const QSize delta(UI::Metrics::EIGHTY_PIXELS, UI::Metrics::FORTY_PIXELS);
-    for (const QSize& requested : {initial + delta, initial - delta, initial}) {
+    for (const QSize &requested : {initial + delta, initial - delta, initial}) {
         presented = {};
         window.resize(requested);
         QTRY_COMPARE(window.size(), requested);
@@ -441,8 +425,8 @@ void MainWindowTests::linuxEditorWindow() {
     QVERIFY(window.updatesEnabled());
     presented = {};
     window.resize(initial);
-    QTRY_VERIFY(container->isVisible() && surface->isExposed() &&
-                window.size() == initial && container->size() == initialSurface && presented == initialSurface);
+    QTRY_VERIFY(container->isVisible() && surface->isExposed() && window.size() == initial && container->size() == initialSurface &&
+                presented == initialSurface);
     QCOMPARE(surface->size(), initialSurface);
     const QImage rendered = surface->grabFramebuffer();
     QVERIFY(!rendered.isNull());

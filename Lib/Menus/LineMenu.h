@@ -4,10 +4,10 @@
 #include "BaseToolsMenu.h"
 
 namespace UI {
-    class LineMenu final : public BaseToolsMenu {
-    public:
-        explicit LineMenu(QWidget *parent = nullptr);
-    };
-}
+class LineMenu final : public BaseToolsMenu {
+public:
+    explicit LineMenu(QWidget *parent = nullptr);
+};
+}  // namespace UI
 
-#endif // OURPAINT_UI_LINEMENU_H
+#endif  // OURPAINT_UI_LINEMENU_H
