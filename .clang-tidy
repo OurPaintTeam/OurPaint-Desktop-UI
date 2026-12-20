@@ -1,4 +1,4 @@
-Checks: '-*,readability-braces-around-statements,readability-else-after-return,readability-magic-numbers'
+Checks: '-*,readability-braces-around-statements,readability-else-after-return,readability-magic-numbers,clang-analyzer-core.NullDereference,clang-analyzer-core.DivideZero,bugprone-dangling-handle,bugprone-use-after-move'
 WarningsAsErrors: 'readability-*'
 HeaderFilterRegex: '(^|/)(App|Lib)/'
 CheckOptions:
