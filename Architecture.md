@@ -1,7 +1,65 @@
 # Architecture
 
-## Rendering host
+## Host application and `UIManager`
 
-`RenderHostWidget` provides the render area's background and layout margins. It owns one `QWindow` renderer and deletes the previous renderer when it is replaced. The editor page uses this interface for desktop and WebAssembly renderers.
+[`UIManager`](Lib/Application/UIManager.h) is the single public entry point for integrating the UI. The host links `OurPaint::UI`, creates a `QApplication`, then creates a `UI::UIManager` on the GUI thread. The manager owns the main window and coordinates pages, tabs, dialogs, commands, and render surfaces. The host owns the document model, persistence, geometry and solver logic, and renderer implementation. A UI request is not a completed document operation.
 
-Passing a renderer through `UIManager` transfers ownership to the UI; the caller must not delete it afterward. The public contract is documented in `UIManager.h`.
+| Public API area | Representative methods |
+| --- | --- |
+| Navigation and start page | `showStartPage()`, `showEditorPage()`, `setStartPageDocuments()`, `setRecentFiles()` |
+| Documents and tabs | `showDocument()`, `createDocumentTab()`, `activateDocumentTab()`, `updateDocumentTabInfo()`, `renameDocumentTab()`, `closeDocumentTab()` |
+| Rendering and editor state | `setMainEditorWindowRender()`, `clearMainEditorRender()`, `setMainEditorDofValue()`, `setDocumentActionEnabled()`, `setUndoRedoEnabled()` |
+| Tools, menus, and layout | `setActionEnabled()`, `setActionActive()`, `setActionVisible()`, `setMenuVisible()`, `setEditorPanelVisible()`, `setToolNavigationPage()` |
+| Settings and language | `setSettings()`, `setLanguage()` |
+| Dialogs and shutdown | `showSavePathDialog()` (desktop), `showDownloadDialog()`, `showUnsavedChanges()`, `showParameterInput()`, `approveApplicationClose()` |
+| Lightweight editor (desktop only) | `createAndShowLightEditorWindowWithRenderWindow()`, `setLightEditorDofValue()`, `closeLightEditorWindow()`, `approveLightEditorClose()` |
+
+Connect the manager's signals before presenting the first page:
+
+| Signal | What the host does with it |
+| --- | --- |
+| `actionRequested(ActionRequest)` | Dispatch by `request.id` and inspect the typed `request.payload`. This is the command channel for actions such as opening, saving, renaming, closing, undo/redo, tools, and settings. |
+| `activeDocumentChanged(documentId)`, `startPageShown()`, `recentFilesHovered()` | Synchronize the active document and refresh start-page or recent-file data as needed. A document ID of zero means no active tab. |
+| `savePathSelected(documentId, fullPath)`, `documentDownloadConfirmed(documentId)`, `unsavedChangesChoice(documentId, choice)` | Handle the selected path, perform the download, or apply the user's save/discard/cancel decision. The dialogs do not persist project data. |
+| `parameterAccepted(documentId, constraint, value)` | Apply the accepted parameter to the host's document or solver. |
+| `applicationCloseRequested()`, `editorWindowClosed()` | Resolve unsaved work before calling `approveApplicationClose()`. The second signal reports the window has closed. |
+| `lightEditorCloseRequested(documentId)`, `lightEditorClosed(documentId)` | The desktop-only equivalents for a lightweight editor. Approve with `approveLightEditorClose(documentId)` when the host is ready. |
+| `notificationPresentationReady()` | Report that the window can present a notification after a page or render transition. |
+
+For example, after creating `QApplication` and the application's controller:
+
+```cpp
+UI::UIManager ui;
+QObject::connect(&ui, &UI::UIManager::actionRequested, &ui,
+                 [&controller](const UI::ActionRequest& request) {
+                     controller.handleUiAction(request);
+                 });
+ui.showStartPage();
+```
+
+Here, `controller.handleUiAction()` belongs to the host. For a rename, for example, the host updates its document and calls `renameDocumentTab()` once the change succeeds. This keeps menus and widgets independent of the document engine and lets a different host reuse the same interface.
+
+[`ActionCatalog`](Lib/Actions/ActionCatalog.h) describes the available actions. [`ActionSystem`](Lib/Actions/ActionSystem.h) binds `QAction` instances, shortcuts, and buttons and sends [`ActionRequest`](Lib/Actions/ActionTypes.h) values. Each window has its own action scope; the host can handle requests through the same manager.
+
+## Windows, pages, tabs, and rendering
+
+- [`MainWindow`](Lib/Windows/MainWindow.h) hosts [`StartPage`](Lib/Pages/StartPage.h) and [`EditorPage`](Lib/Pages/EditorPage.h). `showStartPage()` and `showEditorPage()` switch between them. The first transition from the visible start page fades in the editor; when a supplied `QOpenGLWindow` is not yet valid, the main window can wait for the renderer before revealing the editor, with a timeout.
+- [`TabPanelWidget`](Lib/Widgets/Editor/TabPanelWidget.h) manages the tab strip; [`DocumentTabWidget`](Lib/Widgets/Editor/DocumentTabWidget.h) represents one document tab. [`DocumentInfo`](Lib/Documents/DocumentInfo.h) carries the document ID, path, and name. The editor routes tab actions through `ActionSystem` and announces the active document through `UIManager`; the host remains responsible for creating, opening, renaming, and closing documents.
+- [`LightEditorWindow`](Lib/Windows/LightEditorWindow.h) hosts [`LightEditorPage`](Lib/Pages/LightEditorPage.h) and a renderer for one document. The host opens it with `createAndShowLightEditorWindowWithRenderWindow(document, renderer)` using a valid nonzero document ID. The lightweight editor and its manager API are not compiled for WebAssembly.
+- [`RenderHostWidget`](Lib/Render/RenderHostWidget.h) supplies the render area's background and layout. The host can plug in **any renderer exposed as a `QWindow` supported by the target platform**, such as its own `QOpenGLWindow` subclass. Pass it to `setMainEditorWindowRender(renderer)` on desktop or WebAssembly, or to the lightweight editor method on desktop. The container owns the window once attached: replacing or clearing the render, or destroying its editor window, deletes it. Do not delete it from the host or attach the same instance to two containers. The UI does not supply or require a particular rendering engine.
+
+### Platform-specific window chrome
+
+[`BaseWindow`](Lib/Windows/BaseWindow.h), [`FramelessWindow`](Lib/Windows/Chrome/FramelessWindow.h), and [`FramelessBehavior`](Lib/Windows/Chrome/FramelessBehavior.h) separate the shared window and title-bar widgets from native window handling. On Windows, [`FramelessBehaviorWin.cc`](Lib/Windows/Chrome/FramelessBehaviorWin.cc) handles Win32/DWM integration and native hit testing. On Linux, Qt's system move and resize are used where available, with platform-specific handling for Wayland and X11. On WebAssembly the main window is anchored to the canvas; utility panels can use manual movement within the UI. The controls share the same visual design, but window-manager behavior depends on the platform.
+
+## Shared UI services
+
+| Class or module | Responsibility |
+| --- | --- |
+| [`Metrics`](Lib/Appearance/Metrics.h) | Central sizes, margins, spacing, radii, and other layout constants. |
+| [`AppTheme`](Lib/Appearance/AppTheme.h), [`AppStyle`](Lib/Appearance/AppStyle.h) | Shared palettes, typography roles, and custom Qt control painting. The application defines the visual style instead of inheriting each system's default widget theme. |
+| [`TranslationManager`](Lib/Localization/TranslationManager.h) | Binds `TextId` values to labels, buttons, actions, tooltips, and other text; updates existing widgets when the UI language changes. |
+| [`ResourceInitializer`](Lib/Resources/ResourceInitializer.cc) | `initializeResources()` registers Qt resources once: icons, fonts, compiled translations, and the GIF previews used for constraints and snapping. See [icons](Lib/Resources/Resources_icons.qrc) and [previews](Lib/Resources/Resources_videos.qrc). |
+| [`WidgetName`](Lib/Controls/WidgetName.h), [`ButtonName`](Lib/Controls/ButtonName.h) | Central typed widget and button identifiers. `setWidgetName()` assigns stable Qt object names for lookup, tests, and diagnostics; button identifiers also map to icon resources. |
+| [`ApplicationLogger`](Lib/Diagnostics/ApplicationLogger.h), `LogContextScope` | On `install()`, the logger captures Qt messages and standard C++ streams. Records carry a level, category, and, when available, the widget's object name. Desktop logs are written to a rotating file; WebAssembly writes to standard error. `LogContextScope` adds context to messages within a scope. |
+| [`SettingsData`](Lib/Settings/SettingsData.h), [`SettingsPanel`](Lib/Widgets/Panels/SettingsPanel.h) | `SettingsData` carries typed values such as language, theme, solver, grid, and snapping. `SettingsPanel` emits `settingChanged`; the editor forwards it as `ActionId::UpdateSettings` with a `SettingsChangePayload`. The host can validate and persist the change and send the resulting settings back through `UIManager::setSettings()`. |
