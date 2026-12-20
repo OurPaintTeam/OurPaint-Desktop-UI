@@ -1,6 +1,14 @@
 #ifndef OURPAINT_UI_UIMANAGER_H
 #define OURPAINT_UI_UIMANAGER_H
 
+#include <QAbstractItemModel>
+#include <QHash>
+#include <QObject>
+#include <QPointer>
+#include <QStringList>
+#include <QVector>
+#include <memory>
+
 #include "../Actions/ActionTypes.h"
 #include "../Documents/DocumentFileInfo.h"
 #include "../Documents/DocumentInfo.h"
@@ -9,14 +17,6 @@
 #include "../Settings/SettingsData.h"
 #include "../Widgets/NotificationSeverity.h"
 #include "UIControlTypes.h"
-
-#include <QAbstractItemModel>
-#include <QHash>
-#include <QObject>
-#include <QPointer>
-#include <QStringList>
-#include <QVector>
-#include <memory>
 
 class QWindow;
 
