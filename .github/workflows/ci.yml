@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [dev, main]
+    branches: [dev, main, new_ui]
   pull_request:
     branches: [dev, main]
 
@@ -64,7 +64,7 @@ jobs:
 
   build:
     needs: format
-    if: ${{ !cancelled() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
+    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: Build (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -138,7 +138,7 @@ jobs:
 
   linux-sanitizers:
     needs: format
-    if: ${{ !cancelled() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
+    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: UI tests with ASan and LeakSanitizer (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -179,7 +179,7 @@ jobs:
 
   wasm:
     needs: format
-    if: ${{ !cancelled() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
+    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: Build (Qt WebAssembly)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -219,7 +219,7 @@ jobs:
 
   static-qt:
     needs: format
-    if: ${{ !cancelled() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
+    if: ${{ !cancelled() && github.ref_name != 'new_ui' && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     name: Build with static Qt (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
