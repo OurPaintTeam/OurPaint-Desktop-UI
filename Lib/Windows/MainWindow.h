@@ -19,6 +19,7 @@
 #include <QTemporaryDir>
 #endif
 
+class QAbstractItemModel;
 class QCloseEvent;
 class QMoveEvent;
 class QResizeEvent;
@@ -48,6 +49,7 @@ public:
     void updateDocumentTabInfo(const DocumentInfo& document);
     void renameDocumentTab(DocumentID documentId, const QString& newName);
     void closeDocumentTab(DocumentID documentId);
+    void setConstructionTreeModel(DocumentID documentId, QAbstractItemModel* model);
     void setConstraintButtonsVisible(const QVector<ConstraintType>& constraints, bool visible);
     void setToolButtonsHighlighted(const QVector<SketchAction>& actions, bool highlighted);
     void setActionEnabled(ActionId actionId, bool enabled);

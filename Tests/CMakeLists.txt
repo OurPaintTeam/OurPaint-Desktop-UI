@@ -18,6 +18,11 @@ if(OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
 endif()
 ourpaint_enable_warnings(ourpaint_ui_tests)
 
+add_test(NAME construction_tree_documents
+        COMMAND ourpaint_ui_tests constructionTreeStartsEmpty constructionTreeFollowsDocument constructionTreeReleasesBindings
+)
+set_tests_properties(construction_tree_documents PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 add_test(NAME start_page_launch
         COMMAND ourpaint_ui_tests startPageIsVisibleOnLaunch
 )

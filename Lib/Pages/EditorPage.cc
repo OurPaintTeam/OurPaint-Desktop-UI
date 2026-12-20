@@ -205,6 +205,8 @@ void UI::EditorPage::renameDocumentTab(const DocumentID documentId, const QStrin
 
 void UI::EditorPage::closeDocumentTab(const DocumentID documentId) { documentTabs_->closeDocumentTab(documentId); }
 
+void UI::EditorPage::setConstructionTreeModel(QAbstractItemModel* model) { constructionTreePanel_->setModel(model); }
+
 void UI::EditorPage::setConstraintButtonsVisible(const QVector<ConstraintType>& constraints, const bool visible) {
     toolsWidget_->setConstraintButtonsVisible(constraints, visible);
 }

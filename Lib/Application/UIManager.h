@@ -10,9 +10,8 @@
 #include "../Widgets/NotificationSeverity.h"
 #include "UIControlTypes.h"
 
-#ifndef OURPAINT_WASM
+#include <QAbstractItemModel>
 #include <QHash>
-#endif
 #include <QObject>
 #include <QPointer>
 #include <QStringList>
@@ -46,6 +45,8 @@ public:
     void updateDocumentTabInfo(const DocumentInfo& document);
     void renameDocumentTab(DocumentID documentId, const QString& newName);
     void closeDocumentTab(DocumentID documentId);
+    // The host owns the model. Pass nullptr to clear the binding for this document.
+    void setConstructionTreeModel(DocumentID documentId, QAbstractItemModel* model);
     void setConstraintButtonsVisible(QVector<ConstraintType> constraints, bool visible);
     void setToolButtonsHighlighted(QVector<SketchAction> actions, bool highlighted);
     void setActionEnabled(ActionId actionId, bool enabled);
@@ -118,6 +119,7 @@ private:
 #endif
     bool activateExistingModal();
     QPointer<ModalPanel> activeModal_;
+    QHash<DocumentID, QPointer<QAbstractItemModel>> constructionTreeModels_;
     std::unique_ptr<MainWindow> mainWindow_;
 #ifndef OURPAINT_WASM
     QHash<DocumentID, QPointer<LightEditorWindow>> lightEditorWindows_;

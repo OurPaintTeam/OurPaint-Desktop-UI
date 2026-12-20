@@ -209,6 +209,12 @@ void UI::MainWindow::renameDocumentTab(const DocumentID documentId, const QStrin
 
 void UI::MainWindow::closeDocumentTab(const DocumentID documentId) { editorPage_->closeDocumentTab(documentId); }
 
+void UI::MainWindow::setConstructionTreeModel(const DocumentID documentId, QAbstractItemModel* model) {
+    if (editorPage_->activeDocumentId() == documentId) {
+        editorPage_->setConstructionTreeModel(model);
+    }
+}
+
 void UI::MainWindow::setConstraintButtonsVisible(const QVector<ConstraintType>& constraints, const bool visible) {
     editorPage_->setConstraintButtonsVisible(constraints, visible);
 }
