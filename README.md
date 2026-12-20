@@ -53,6 +53,18 @@ cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/kit
 cmake --build build --config Release --target ourpaint_ui
 ```
 
+### Static Qt
+
+`ourpaint_ui` is always a static library. To link it into an executable that uses static Qt, use a **static Qt kit** and enable `OURPAINT_STATIC_BUILD`. This mode supports Linux and Windows (MSVC, MinGW, and LLVM-MinGW). Use the same compiler and architecture that were used to build the Qt kit. For MSVC, build Qt with `-static -static-runtime`.
+
+```sh
+cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/path/to/static/Qt -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON
+cmake --build build-static --target ourpaint_ui_tests
+ctest --test-dir build-static -C Release --output-on-failure --no-tests=error
+```
+
+Run the commands in an x64 Developer Command Prompt for MSVC, or put your MinGW or LLVM-MinGW compiler on `PATH` and select it with `-DCMAKE_CXX_COMPILER` if needed. The test executable verifies that the static UI library links and starts; this repository does not build the host application. Static Qt does not remove dependencies on operating-system libraries.
+
 ### WebAssembly
 
 Use a [Qt for WebAssembly kit and its matching Emscripten SDK](https://doc.qt.io/qt-6.5/wasm.html). Configure with the kit's `qt-cmake` (`qt-cmake.bat` on Windows):
@@ -63,7 +75,3 @@ cmake --build build-wasm --target ourpaint_ui
 ```
 
 Emscripten sets the CMake variable `EMSCRIPTEN`. When it is set, the library selects its Web-specific sources and exports the C++ macro `OURPAINT_WASM` to targets linked against `OurPaint::UI`. Do not pass either as a manual substitute for the WebAssembly toolchain. This builds only a static library; the host application supplies its own executable entry point and browser page. Its public UI entry point is still `UI::UIManager`. For browser downloads, `showDownloadDialog()` and `documentDownloadConfirmed` handle confirmation; the host performs the download.
-
-## High-DPI notifications
-
-Notifications appear above the embedded render window. On Wayland, a non-grabbing popup is anchored to the bottom-right corner of the owner. On X11, a tooltip window keeps the requested position. Other platforms use tool windows. All positions and sizes are in Qt device-independent pixels. When the main window moves between displays, the popup follows its parent on Wayland. On desktops with global window coordinates, the UI keeps it within the owner's available screen area. See the [Qt High DPI documentation](https://doc.qt.io/qt-6/highdpi.html).
