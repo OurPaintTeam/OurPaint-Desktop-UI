@@ -38,7 +38,8 @@ UI::MainWindow::MainWindow(QWidget* parent)
     : BaseWindow(WidgetName::MainWindow, TextId::ApplicationName, parent),
       actions_(new ActionSystem(this, this)),
       startPage_(new StartPage(*actions_, this)),
-      editorPage_(new EditorPage(*actions_, this)) {
+      editorPage_(new EditorPage(*actions_, this)),
+      editorRevealTimeout_(this) {
     addPage(startPage_);
     addPage(editorPage_);
     connect(this, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
@@ -66,6 +67,7 @@ UI::MainWindow::MainWindow(QWidget* parent)
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
     connect(editorPage_, &EditorPage::recentFilesHovered, this, &MainWindow::recentFilesHovered);
     connect(editorPage_, &EditorPage::documentTabsEmpty, this, &MainWindow::showStartPage);
+    assignObjectName(editorRevealTimeout_, QStringLiteral("ui.window.firstFrameTimeout"));
     editorRevealTimeout_.setSingleShot(true);
     connect(&editorRevealTimeout_, &QTimer::timeout, this, [this]() {
         if (!editorRevealPending_) {
@@ -160,14 +162,16 @@ QString UI::MainWindow::createTemporaryFileCopy(const QString& fileName, const Q
 #endif
 
 void UI::MainWindow::showStartPage() {
+    if (closeAnimationRunning_) {
+        return;
+    }
     if (editorPageTransitionPending_ && editorPage_->graphicsEffect()) {
         editorPage_->setGraphicsEffect(nullptr);
     }
     editorPage_->setRenderVisible(true);
-    editorRevealPending_ = false;
+    cancelEditorReveal();
     editorPageTransitionPending_ = false;
     editorWindowRevealPending_ = false;
-    editorRevealTimeout_.stop();
     if (!notificationPresentationReady_) {
         notificationPresentationReady_ = true;
         emit notificationPresentationReady();
@@ -335,6 +339,7 @@ void UI::MainWindow::approveClose() {
         return;
     }
     closeAnimationRunning_ = true;
+    cancelEditorReveal();
     if (!isVisible()) {
         closeApproved_ = true;
         close();
@@ -390,7 +395,7 @@ void UI::MainWindow::positionNotification() {
 }
 
 void UI::MainWindow::presentEditorPage() {
-    if (editorPageTransitionPending_ && editorPage_->graphicsEffect()) {
+    if (closeAnimationRunning_ || (editorPageTransitionPending_ && editorPage_->graphicsEffect())) {
         return;
     }
     const bool firstTransition = !hasShownEditor_ && isVisible() && isPageCurrent(startPage_);
@@ -403,11 +408,15 @@ void UI::MainWindow::presentEditorPage() {
     }
     editorPageTransitionPending_ = !pageAlreadyCurrent;
     editorWindowRevealPending_ = true;
-    editorRevealPending_ = waitForFirstFrame;
     if (waitForFirstFrame) {
+        editorRevealPending_ = true;
         editorRevealTimeout_.start(EDITOR_FIRST_FRAME_TIMEOUT_MS);
-    } else {
-        editorRevealTimeout_.stop();
+    } else if (editorRevealPending_) {
+        cancelEditorReveal();
+        // The current page will not get a second entrance animation.
+        if (pageAlreadyCurrent && !usesWayland()) {
+            setWindowOpacity(1.0);
+        }
     }
 
     const auto pageReady = [this]() {
@@ -428,13 +437,17 @@ void UI::MainWindow::presentEditorPage() {
     });
 }
 
+void UI::MainWindow::cancelEditorReveal() {
+    editorRevealPending_ = false;
+    editorRevealTimeout_.stop();
+}
+
 void UI::MainWindow::revealEditorPage() {
-    if (!editorRevealPending_ || !isPageCurrent(editorPage_)) {
+    if (closeAnimationRunning_ || !editorRevealPending_ || !isPageCurrent(editorPage_)) {
         return;
     }
 
-    editorRevealPending_ = false;
-    editorRevealTimeout_.stop();
+    cancelEditorReveal();
     if (windowOpacity() == 1.0) {
         updateNotificationPresentationReadiness();
         return;
@@ -443,7 +456,8 @@ void UI::MainWindow::revealEditorPage() {
 }
 
 void UI::MainWindow::updateNotificationPresentationReadiness() {
-    if (notificationPresentationReady_ || editorPageTransitionPending_ || editorWindowRevealPending_ || editorRevealPending_ || !isPageCurrent(editorPage_)) {
+    if (closeAnimationRunning_ || notificationPresentationReady_ || editorPageTransitionPending_ || editorWindowRevealPending_ || editorRevealPending_ ||
+        !isPageCurrent(editorPage_)) {
         return;
     }
     notificationPresentationReady_ = true;

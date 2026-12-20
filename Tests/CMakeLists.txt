@@ -21,6 +21,11 @@ ourpaint_enable_warnings(ourpaint_ui_tests)
 add_test(NAME start_page_launch
         COMMAND ourpaint_ui_tests startPageIsVisibleOnLaunch
 )
+add_test(NAME editor_window_lifecycle
+        COMMAND ourpaint_ui_tests replacementRevealsPendingEditor approvedCloseSurvivesFirstFrame rejectedCloseAllowsFirstFrame
+)
+set_tests_properties(editor_window_lifecycle PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 add_test(NAME editor_document_tab
         COMMAND ourpaint_ui_tests editorShowsDocumentTab
 )
