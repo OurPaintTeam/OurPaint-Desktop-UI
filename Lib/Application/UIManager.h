@@ -86,8 +86,8 @@ public:
     void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
     void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
 #ifndef OURPAINT_WASM
-    // Transfers ownership to the UI. The UI deletes the render when replaced or when its
-    // window is destroyed; the caller must not delete it after this call.
+    // Transfers ownership even on rejection. A rejected render is destroyed immediately.
+    // An accepted render lives until replacement or window destruction.
     void createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document, QWindow* renderWindow);
     void closeLightEditorWindow(DocumentID documentId);
 #endif

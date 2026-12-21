@@ -34,7 +34,7 @@ add_test(NAME main_render_window_lifetime
         COMMAND ourpaint_ui_tests mainRenderWindowLifetime
 )
 add_test(NAME light_editor_render_window_lifetime
-        COMMAND ourpaint_ui_tests lightEditorRenderWindowLifetime
+        COMMAND ourpaint_ui_tests lightEditorRenderWindowLifetime rejectedLightEditorReleasesRender
 )
 
 add_test(NAME notification_screens
