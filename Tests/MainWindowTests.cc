@@ -494,7 +494,10 @@ void MainWindowTests::editorShowsDocumentTab() {
     window.showDocument(document);
     const auto fadeName = QStringLiteral("ui.window.firstEditorFade");
     auto *fade = window.findChild<QPropertyAnimation *>(fadeName);
-    QVERIFY(fade && fade->state() == QAbstractAnimation::Running);
+    QVERIFY(fade);
+    // A zero-duration fade stops immediately, but page readiness is still queued.
+    const auto expectedState = fade->duration() == 0 ? QAbstractAnimation::Stopped : QAbstractAnimation::Running;
+    QCOMPARE(fade->state(), expectedState);
     QVERIFY(!window.isNotificationPresentationReady());
     QTRY_VERIFY(window.isNotificationPresentationReady());
     QVERIFY(!window.findChild<QPropertyAnimation *>(fadeName));
