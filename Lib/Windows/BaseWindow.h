@@ -30,6 +30,7 @@ protected:
     void setCurrentPage(BasePage *page, bool fadeInAfterTransition = true, std::function<void()> finished = {});
     void fadeInPage(BasePage *page, std::function<void()> finished);
     void animateWindowOpacity(qreal targetOpacity, std::function<void()> finished = {});
+    void stopWindowOpacityAnimation();
     bool isPageCurrent(const BasePage *page) const;
     IWindowChrome *windowChrome() const override;
     virtual bool acceptsProjectFileDrops() const;

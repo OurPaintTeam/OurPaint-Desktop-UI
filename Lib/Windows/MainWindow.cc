@@ -6,7 +6,6 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMoveEvent>
-#include <QOpenGLWindow>
 #include <QResizeEvent>
 #include <QScreen>
 #include <QStandardPaths>
@@ -14,7 +13,6 @@
 
 #include "../Actions/ActionSystem.h"
 #include "../Appearance/Metrics.h"
-#include "../Controls/ObjectName.h"
 #include "../Controls/WidgetName.h"
 #include "../Diagnostics/ApplicationLogger.h"
 #include "../Localization/LocalizationTypes.h"
@@ -30,17 +28,11 @@
 
 #include <utility>
 
-namespace {
-constexpr qint32 EDITOR_FIRST_FRAME_TIMEOUT_MS = 3000;
-constexpr qint32 EDITOR_REVEAL_RETRY_INTERVAL_MS = 50;
-}  // namespace
-
 UI::MainWindow::MainWindow(QWidget* parent)
     : BaseWindow(WidgetName::MainWindow, TextId::ApplicationName, parent),
       actions_(new ActionSystem(this, this)),
       startPage_(new StartPage(*actions_, this)),
-      editorPage_(new EditorPage(*actions_, this)),
-      editorRevealTimeout_(this) {
+      editorPage_(new EditorPage(*actions_, this)) {
     addPage(startPage_);
     addPage(editorPage_);
     connect(this, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
@@ -69,18 +61,8 @@ UI::MainWindow::MainWindow(QWidget* parent)
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
     connect(editorPage_, &EditorPage::recentFilesHovered, this, &MainWindow::recentFilesHovered);
     connect(editorPage_, &EditorPage::documentTabsEmpty, this, &MainWindow::showStartPage);
-    assignObjectName(editorRevealTimeout_, ObjectName::FIRST_FRAME_TIMEOUT);
-    editorRevealTimeout_.setSingleShot(true);
-    connect(&editorRevealTimeout_, &QTimer::timeout, this, [this]() {
-        if (!editorRevealPending_) {
-            return;
-        }
-        if (!isPageCurrent(editorPage_)) {
-            editorRevealTimeout_.start(EDITOR_REVEAL_RETRY_INTERVAL_MS);
-            return;
-        }
-        revealEditorPage();
-    });
+    connect(&firstFrameWaiter_, &FirstFrameWaiter::ready, this, &MainWindow::revealEditorPage);
+    connect(&firstFrameWaiter_, &FirstFrameWaiter::renderDestroyed, this, &MainWindow::revealEditorPage);
 }
 
 void UI::MainWindow::dispatchAction(ActionRequest request) { actions_->dispatch(std::move(request)); }
@@ -166,18 +148,17 @@ QString UI::MainWindow::createTemporaryFileCopy(const QString& fileName, const Q
 #endif
 
 void UI::MainWindow::showStartPage() {
-    if (closeAnimationRunning_) {
+    if (isClosing()) {
         return;
     }
-    if (editorPageTransitionPending_ && editorPage_->graphicsEffect()) {
+    const bool notify = !isNotificationPresentationReady();
+    firstFrameWaiter_.cancel();
+    if (phase_ == Phase::EnteringEditor && editorPage_->graphicsEffect()) {
         editorPage_->setGraphicsEffect(nullptr);
     }
+    phase_ = Phase::StartPage;
     editorPage_->setRenderVisible(true);
-    cancelEditorReveal();
-    editorPageTransitionPending_ = false;
-    editorWindowRevealPending_ = false;
-    if (!notificationPresentationReady_) {
-        notificationPresentationReady_ = true;
+    if (notify) {
         emit notificationPresentationReady();
     }
     setCurrentPage(startPage_);
@@ -288,23 +269,31 @@ void UI::MainWindow::setSettings(const SettingsData& settings) {
 }
 
 void UI::MainWindow::clearMainEditorRender() {
-    if (auto* openGLWindow = qobject_cast<QOpenGLWindow*>(mainEditorRender_.data())) {
-        disconnect(openGLWindow, &QOpenGLWindow::frameSwapped, this, &MainWindow::revealEditorPage);
-    }
+    firstFrameWaiter_.cancel();
     mainEditorRender_.clear();
     editorPage_->clearRender();
     revealEditorPage();
 }
 
 void UI::MainWindow::setMainEditorWindowRender(QWindow* renderWindow) {
-    if (auto* openGLWindow = qobject_cast<QOpenGLWindow*>(mainEditorRender_.data())) {
-        disconnect(openGLWindow, &QOpenGLWindow::frameSwapped, this, &MainWindow::revealEditorPage);
+    if (!renderWindow || mainEditorRender_ == renderWindow) {
+        return;
     }
+    firstFrameWaiter_.cancel();
     mainEditorRender_ = renderWindow;
     editorPage_->setQWindowRender(renderWindow);
-    if (auto* openGLWindow = qobject_cast<QOpenGLWindow*>(renderWindow)) {
-        connect(openGLWindow, &QOpenGLWindow::frameSwapped, this, &MainWindow::revealEditorPage);
+    if (!isPresentingEditor()) {
+        return;
     }
+    firstFrameWaiter_.start(mainEditorRender_);
+    if (phase_ == Phase::RevealingEditor && firstFrameWaiter_.isWaiting()) {
+        stopWindowOpacityAnimation();
+        phase_ = Phase::WaitingForFrame;
+        if (!usesWayland()) {
+            setWindowOpacity(0.0);
+        }
+    }
+    revealEditorPage();
 }
 
 void UI::MainWindow::setDofValue(const quint64 value) { editorPage_->setDofValue(value); }
@@ -336,7 +325,7 @@ void UI::MainWindow::hideNotification() {
     notificationToast_.clear();
 }
 
-bool UI::MainWindow::isNotificationPresentationReady() const { return notificationPresentationReady_; }
+bool UI::MainWindow::isNotificationPresentationReady() const { return phase_ == Phase::StartPage || phase_ == Phase::Editor; }
 
 void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId, const ActionId actionId, const bool enabled) {
     if (editorPage_->activeDocumentId() == documentId) {
@@ -344,21 +333,23 @@ void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId, const
     }
 }
 
+bool UI::MainWindow::isClosing() const { return phase_ == Phase::Closing || phase_ == Phase::CloseApproved; }
+
 void UI::MainWindow::approveClose() {
-    if (closeAnimationRunning_) {
+    if (isClosing()) {
         return;
     }
-    closeAnimationRunning_ = true;
-    cancelEditorReveal();
-    if (!isVisible()) {
-        closeApproved_ = true;
+    phase_ = Phase::Closing;
+    firstFrameWaiter_.cancel();
+    const auto finishClose = [this]() {
+        phase_ = Phase::CloseApproved;
         close();
-        return;
+    };
+    if (isVisible()) {
+        animateWindowOpacity(0.0, finishClose);
+    } else {
+        finishClose();
     }
-    animateWindowOpacity(0.0, [this]() {
-        closeApproved_ = true;
-        close();
-    });
 }
 
 void UI::MainWindow::resizeEvent(QResizeEvent* event) {
@@ -404,86 +395,73 @@ void UI::MainWindow::positionNotification() {
     }
 }
 
+bool UI::MainWindow::isPresentingEditor() const {
+    return phase_ == Phase::EnteringEditor || phase_ == Phase::WaitingForFrame || phase_ == Phase::RevealingEditor;
+}
+
 void UI::MainWindow::presentEditorPage() {
-    if (closeAnimationRunning_ || (editorPageTransitionPending_ && editorPage_->graphicsEffect())) {
+    if (isClosing() || isPresentingEditor()) {
         return;
     }
-    const bool firstTransition = !hasShownEditor_ && isVisible() && isPageCurrent(startPage_);
-    hasShownEditor_ = true;
-    const auto* openGLWindow = qobject_cast<QOpenGLWindow*>(mainEditorRender_.data());
-    const bool waitForFirstFrame = openGLWindow && !openGLWindow->isValid();
-    const bool pageAlreadyCurrent = isPageCurrent(editorPage_);
-    if (!pageAlreadyCurrent || waitForFirstFrame) {
-        notificationPresentationReady_ = false;
-    }
-    editorPageTransitionPending_ = !pageAlreadyCurrent;
-    editorWindowRevealPending_ = true;
-    if (waitForFirstFrame) {
-        editorRevealPending_ = true;
-        editorRevealTimeout_.start(EDITOR_FIRST_FRAME_TIMEOUT_MS);
-    } else if (editorRevealPending_) {
-        cancelEditorReveal();
-        // The current page will not get a second entrance animation.
-        if (pageAlreadyCurrent && !usesWayland()) {
-            setWindowOpacity(1.0);
-        }
+    firstFrameWaiter_.start(mainEditorRender_);
+    if (phase_ == Phase::Editor && !firstFrameWaiter_.isWaiting()) {
+        present();
+        return;
     }
 
-    const auto pageReady = [this]() {
-        editorPageTransitionPending_ = false;
-        editorPage_->setRenderVisible(true);
-        updateNotificationPresentationReadiness();
-    };
+    const bool firstTransition = !hasShownEditor_ && isVisible() && isPageCurrent(startPage_);
+    hasShownEditor_ = true;
+    phase_ = Phase::EnteringEditor;
+    const auto pageReady = [this]() { editorPageEntered(); };
     if (firstTransition) {
         // The embedded native render window ignores the page's QWidget opacity effect.
         editorPage_->setRenderVisible(false);
         fadeInPage(editorPage_, pageReady);
     } else {
-        setCurrentPage(editorPage_, !waitForFirstFrame, pageReady);
+        // Reveal only after both the page transition and the frame wait have finished.
+        setCurrentPage(editorPage_, false, pageReady);
     }
-    present(!waitForFirstFrame, [this]() {
-        editorWindowRevealPending_ = false;
-        updateNotificationPresentationReadiness();
-    });
 }
 
-void UI::MainWindow::cancelEditorReveal() {
-    editorRevealPending_ = false;
-    editorRevealTimeout_.stop();
+void UI::MainWindow::editorPageEntered() {
+    if (phase_ != Phase::EnteringEditor) {
+        return;
+    }
+    editorPage_->setRenderVisible(true);
+    phase_ = Phase::WaitingForFrame;
+    present(false);
+    revealEditorPage();
 }
 
 void UI::MainWindow::revealEditorPage() {
-    if (closeAnimationRunning_ || !editorRevealPending_ || !isPageCurrent(editorPage_)) {
+    if (phase_ != Phase::WaitingForFrame || firstFrameWaiter_.isWaiting()) {
         return;
     }
-
-    cancelEditorReveal();
+    phase_ = Phase::RevealingEditor;
     if (windowOpacity() == 1.0) {
-        updateNotificationPresentationReadiness();
+        finishEditorReveal();
         return;
     }
-    animateWindowOpacity(1.0, [this]() { updateNotificationPresentationReadiness(); });
+    animateWindowOpacity(1.0, [this]() { finishEditorReveal(); });
 }
 
-void UI::MainWindow::updateNotificationPresentationReadiness() {
-    if (closeAnimationRunning_ || notificationPresentationReady_ || editorPageTransitionPending_ || editorWindowRevealPending_ || editorRevealPending_ ||
-        !isPageCurrent(editorPage_)) {
+void UI::MainWindow::finishEditorReveal() {
+    if (phase_ != Phase::RevealingEditor) {
         return;
     }
-    notificationPresentationReady_ = true;
+    phase_ = Phase::Editor;
     emit notificationPresentationReady();
 }
 
 void UI::MainWindow::closeEvent(QCloseEvent* event) {
-    if (!closeApproved_) {
+    if (phase_ != Phase::CloseApproved) {
         event->ignore();
-        if (!closeAnimationRunning_) {
+        if (!isClosing()) {
             emit closeRequested();
         }
         return;
     }
-    closeApproved_ = false;
-    closeAnimationRunning_ = false;
+    phase_ = Phase::Closed;
     const bool closingEditorPage = isPageCurrent(editorPage_);
     BaseWindow::closeEvent(event);
     if (closingEditorPage && event->isAccepted()) {

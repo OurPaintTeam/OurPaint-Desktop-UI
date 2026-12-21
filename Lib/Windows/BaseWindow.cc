@@ -118,6 +118,15 @@ void UI::BaseWindow::present(const bool animateAppearance, std::function<void()>
     });
 }
 
+void UI::BaseWindow::stopWindowOpacityAnimation() {
+    if (windowOpacityAnimation_) {
+        auto *animation = windowOpacityAnimation_.data();
+        windowOpacityAnimation_.clear();
+        animation->stop();
+        animation->deleteLater();
+    }
+}
+
 void UI::BaseWindow::animateWindowOpacity(const qreal targetOpacity, std::function<void()> finished) {
     if (usesWayland()) {
         if (finished) {
@@ -126,12 +135,7 @@ void UI::BaseWindow::animateWindowOpacity(const qreal targetOpacity, std::functi
         }
         return;
     }
-    if (windowOpacityAnimation_) {
-        QPropertyAnimation *previousAnimation = windowOpacityAnimation_.data();
-        windowOpacityAnimation_.clear();
-        previousAnimation->stop();
-        previousAnimation->deleteLater();
-    }
+    stopWindowOpacityAnimation();
 
     auto *animation = new QPropertyAnimation(this, "windowOpacity", this);
     windowOpacityAnimation_ = animation;
@@ -278,12 +282,7 @@ void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransi
 
 void UI::BaseWindow::finishPageTransition() {
     if (pendingPage_) {
-        if (windowOpacityAnimation_) {
-            QPropertyAnimation *animation = windowOpacityAnimation_.data();
-            windowOpacityAnimation_.clear();
-            animation->stop();
-            animation->deleteLater();
-        }
+        stopWindowOpacityAnimation();
         if (pageStack_->indexOf(pendingPage_) >= 0) {
             pageStack_->setCurrentWidget(pendingPage_);
         }

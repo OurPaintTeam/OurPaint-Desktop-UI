@@ -26,10 +26,17 @@ set_tests_properties(construction_tree_documents PROPERTIES ENVIRONMENT "QT_QPA_
 add_test(NAME start_page_launch
         COMMAND ourpaint_ui_tests startPageIsVisibleOnLaunch
 )
-add_test(NAME editor_window_lifecycle
-        COMMAND ourpaint_ui_tests replacementRevealsPendingEditor approvedCloseSurvivesFirstFrame rejectedCloseAllowsFirstFrame
+add_test(NAME first_frame_waiter
+        COMMAND ourpaint_ui_tests frameCompletesWaitOnce timeoutCompletesWaitOnce cancelledWaitStaysSilent
+                destroyedRenderCancelsWait replacementIgnoresOldFrames
 )
-set_tests_properties(editor_window_lifecycle PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+add_test(NAME editor_window_lifecycle
+        COMMAND ourpaint_ui_tests frameBeforePageTransition returnToStartCancelsWait
+                replacementRevealsPendingEditor replacementDiscardsQueuedTimeout
+                replacementDuringRevealWaitsForNewFrame readyRenderReleasesWaitWithoutReopening approvedCloseBlocksNotifications
+                approvedCloseSurvivesFirstFrame rejectedCloseAllowsFirstFrame
+)
+set_tests_properties(first_frame_waiter editor_window_lifecycle PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME editor_document_tab
         COMMAND ourpaint_ui_tests editorShowsDocumentTab
