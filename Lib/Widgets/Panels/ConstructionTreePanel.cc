@@ -23,7 +23,6 @@
 namespace {
 constexpr int NUMERIC_EDITOR_DECIMAL_PLACES = 3;
 constexpr double NUMERIC_EDITOR_STEP = 0.1;
-constexpr qint32 CATEGORY_DEPTH = 1;
 
 class ConstructionTreeDelegate final : public QStyledItemDelegate {
 public:
@@ -128,5 +127,5 @@ void UI::ConstructionTreePanel::setModel(QAbstractItemModel *model) {
         treeView_->header()->resizeSection(ConstructionTreeModel::NameColumn, Metrics::CONSTRUCTION_TREE_NAME_COLUMN_WIDTH);
         treeView_->header()->setSectionResizeMode(ConstructionTreeModel::ValueColumn, QHeaderView::Stretch);
     }
-    treeView_->expandToDepth(CATEGORY_DEPTH);
+    treeView_->expandToDepth(Metrics::CONSTRUCTION_TREE_DEFAULT_EXPANSION_DEPTH);
 }
