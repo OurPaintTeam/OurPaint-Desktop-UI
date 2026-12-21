@@ -8,14 +8,14 @@
 
 ## Working branches
 
-Use one branch per issue. Name it `<type>/<issue-number>-<short-slug>`, with lowercase, hyphen-separated words:
+Use one branch per issue. Name new branches `<type>/<issue_number>_<short_slug>`. Use only lowercase ASCII letters (`a`–`z`), digits, and underscores in each part, with a slash after the type. Separate words with `_`; do not use uppercase letters, spaces, or hyphens:
 
 | Prefix | Use for | Example |
 | --- | --- | --- |
-| `fix/` | Bug fixes and regressions | `fix/42-window-focus` |
-| `feature/` | New functionality or interface improvements | `feature/43-tools-panel` |
-| `test/` | Test coverage, reproductions, or isolated platform checks | `test/44-macos-smoke` |
-| `build/` | CMake, dependencies, packaging, or CI changes | `build/45-qt-matrix` |
+| `fix/` | Bug fixes and regressions | `fix/42_window_focus` |
+| `feature/` | New functionality or interface improvements | `feature/43_tools_panel` |
+| `test/` | Test coverage, reproductions, or isolated platform checks | `test/44_macos_smoke` |
+| `build/` | CMake, dependencies, packaging, or CI changes | `build/45_qt_matrix` |
 
 These prefixes group branches; they are not directories in the source tree. If a fix depends on code in an in-flight feature branch, branch from that feature and target it in the PR. The feature PR still goes into `dev`.
 
