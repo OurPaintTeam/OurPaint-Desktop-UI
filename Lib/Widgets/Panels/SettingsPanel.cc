@@ -512,6 +512,49 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
     return page;
 }
 
+namespace UI {
+namespace {
+struct StepControlSpec {
+    SettingsField toggleField;
+    SettingsField stepField;
+    TextId toggleText;
+    TextId stepText;
+    WidgetName checkBoxName;
+    WidgetName cardName;
+    WidgetName labelName;
+    WidgetName controlsName;
+    WidgetName sliderName;
+    WidgetName inputName;
+};
+
+constexpr StepControlSpec GRID_STEP{
+    .toggleField = SettingsField::GridEnabled,
+    .stepField = SettingsField::GridStep,
+    .toggleText = TextId::SettingsGrid,
+    .stepText = TextId::SettingsGridStep,
+    .checkBoxName = WidgetName::SettingsGridCheckBox,
+    .cardName = WidgetName::SettingsGridStepCard,
+    .labelName = WidgetName::SettingsGridStepLabel,
+    .controlsName = WidgetName::SettingsGridStepControls,
+    .sliderName = WidgetName::SettingsGridStepSlider,
+    .inputName = WidgetName::SettingsGridStepInput,
+};
+
+constexpr StepControlSpec SNAP_STEP{
+    .toggleField = SettingsField::SnapEnabled,
+    .stepField = SettingsField::SnapStep,
+    .toggleText = TextId::SettingsSnap,
+    .stepText = TextId::SettingsSnapStep,
+    .checkBoxName = WidgetName::SettingsSnapCheckBox,
+    .cardName = WidgetName::SettingsSnapStepCard,
+    .labelName = WidgetName::SettingsSnapStepLabel,
+    .controlsName = WidgetName::SettingsSnapStepControls,
+    .sliderName = WidgetName::SettingsSnapStepSlider,
+    .inputName = WidgetName::SettingsSnapStepInput,
+};
+}  // namespace
+}  // namespace UI
+
 QWidget *UI::SettingsPanel::createSnapSettingsPage() {
     auto *page = new QWidget;
     setWidgetName(*page, WidgetName::SettingsSnapPage);
@@ -519,40 +562,38 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
     layout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
     layout->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
 
-    const auto addStep = [this, page, layout](const SettingsField toggleField, const SettingsField stepField, const TextId toggleText, const TextId stepText,
-                                              const WidgetName checkName, const WidgetName cardName, const WidgetName labelName, const WidgetName controlsName,
-                                              const WidgetName sliderName, const WidgetName inputName) {
+    const auto addStep = [this, page, layout](const StepControlSpec &spec) {
         auto *card = new SettingsCard(page);
-        setWidgetName(*card, cardName);
+        setWidgetName(*card, spec.cardName);
         auto *cardLayout = new QVBoxLayout(card);
         cardLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
         cardLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
 
         auto *controls = new QWidget(card);
-        setWidgetName(*controls, controlsName);
-        cardLayout->addWidget(createFlag(toggleField, checkName, toggleText, card, controls, false));
+        setWidgetName(*controls, spec.controlsName);
+        cardLayout->addWidget(createFlag(spec.toggleField, spec.checkBoxName, spec.toggleText, card, controls, false));
 
         auto *row = new QHBoxLayout(controls);
         row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
         row->setSpacing(Metrics::ITEM_SPACING);
         auto *slider = new QSlider(Qt::Horizontal, controls);
-        setWidgetName(*slider, sliderName);
+        setWidgetName(*slider, spec.sliderName);
         slider->setProperty("uiSettingsSlider", true);
         slider->setMinimumHeight(Metrics::SETTINGS_SLIDER_MINIMUM_HEIGHT);
         slider->setRange(qRound(SettingsData::MINIMUM_STEP), qRound(SettingsData::MAXIMUM_STEP));
         row->addWidget(slider, 1);
         auto *input = new QDoubleSpinBox(controls);
-        setWidgetName(*input, inputName);
+        setWidgetName(*input, spec.inputName);
         input->setProperty("uiSettingsInput", true);
         input->setDecimals(0);
         input->setRange(SettingsData::MINIMUM_STEP, SettingsData::MAXIMUM_STEP);
         input->setSingleStep(1.0);
         input->setFixedWidth(Metrics::SETTINGS_NUMERIC_INPUT_WIDTH);
         row->addWidget(input);
-        steps_.insert(stepField, {slider, input});
+        steps_.insert(spec.stepField, {slider, input});
 
         connect(slider, &QSlider::valueChanged, input, [input](const int value) { input->setValue(static_cast<double>(value)); });
-        connect(input, &QDoubleSpinBox::valueChanged, this, [this, slider, stepField](const double value) {
+        connect(input, &QDoubleSpinBox::valueChanged, this, [this, slider, stepField = spec.stepField](const double value) {
             slider->setValue(qRound(value));
             if (stepField == SettingsField::GridStep) {
                 settingsData_.setGridStep(value);
@@ -565,19 +606,15 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
         auto *form = new QFormLayout;
         form->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
         form->setHorizontalSpacing(Metrics::SETTINGS_FORM_HORIZONTAL_SPACING);
-        auto *label = makeTranslatedLabel(stepText, page);
-        setWidgetName(*label, labelName);
+        auto *label = makeTranslatedLabel(spec.stepText, page);
+        setWidgetName(*label, spec.labelName);
         form->addRow(label, controls);
         cardLayout->addLayout(form);
         layout->addWidget(card);
     };
 
-    addStep(SettingsField::GridEnabled, SettingsField::GridStep, TextId::SettingsGrid, TextId::SettingsGridStep, WidgetName::SettingsGridCheckBox,
-            WidgetName::SettingsGridStepCard, WidgetName::SettingsGridStepLabel, WidgetName::SettingsGridStepControls, WidgetName::SettingsGridStepSlider,
-            WidgetName::SettingsGridStepInput);
-    addStep(SettingsField::SnapEnabled, SettingsField::SnapStep, TextId::SettingsSnap, TextId::SettingsSnapStep, WidgetName::SettingsSnapCheckBox,
-            WidgetName::SettingsSnapStepCard, WidgetName::SettingsSnapStepLabel, WidgetName::SettingsSnapStepControls, WidgetName::SettingsSnapStepSlider,
-            WidgetName::SettingsSnapStepInput);
+    addStep(GRID_STEP);
+    addStep(SNAP_STEP);
 
     constraintSettings_ = new SettingsCard(page);
     setWidgetName(*constraintSettings_, WidgetName::SettingsConstraintControls);

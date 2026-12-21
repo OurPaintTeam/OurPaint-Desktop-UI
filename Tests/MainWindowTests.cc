@@ -1,7 +1,10 @@
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
+#include <QDoubleSpinBox>
 #include <QGuiApplication>
 #include <QKeySequence>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
@@ -14,6 +17,7 @@
 #include <QRegularExpression>
 #include <QScreen>
 #include <QSignalSpy>
+#include <QSlider>
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
@@ -31,11 +35,13 @@
 #include "../Lib/Controls/ObjectName.h"
 #include "../Lib/Controls/ToolButton.h"
 #include "../Lib/Controls/WidgetName.h"
+#include "../Lib/Localization/TranslationManager.h"
 #include "../Lib/Models/ConstructionTreeModel.h"
 #include "../Lib/Pages/EditorPage.h"
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
 #include "../Lib/Widgets/Editor/TabPanelWidget.h"
 #include "../Lib/Widgets/NotificationToast.h"
+#include "../Lib/Widgets/Panels/SettingsPanel.h"
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
 #include "../Lib/Widgets/ToolOverflowPanel.h"
 #include "../Lib/Windows/FirstFrameWaiter.h"
@@ -115,6 +121,8 @@ private slots:
     void hiddenEditorDisablesToolShortcuts();
     void shortcutSettersPreserveBindings();
     void distanceRespectsAvailability();
+    void stepSettingsStayIndependent();
+    void stepControlsKeepLabelsAndToggles();
     void mainRenderWindowLifetime();
     void lightEditorRenderWindowLifetime();
     void rejectedLightEditorReleasesRender();
@@ -634,6 +642,93 @@ void MainWindowTests::distanceRespectsAvailability() {
     expectCommand(distance);
     entry->trigger();
     expectCommand(distance);
+}
+
+void MainWindowTests::stepSettingsStayIndependent() {
+    using UI::SettingsField;
+    using UI::WidgetName;
+    constexpr int INITIAL_GRID_STEP = 3;
+    constexpr int INITIAL_SNAP_STEP = 7;
+    constexpr int EDITED_GRID_STEP = 9;
+    constexpr int EDITED_SNAP_STEP = 12;
+
+    UI::SettingsPanel panel;
+    QSignalSpy changes(&panel, &UI::SettingsPanel::settingChanged);
+    UI::SettingsData expected;
+    expected.setGridEnabled(true);
+    expected.setSnapEnabled(true);
+    expected.setGridStep(INITIAL_GRID_STEP);
+    expected.setSnapStep(INITIAL_SNAP_STEP);
+    panel.setSettings(expected);
+    QVERIFY(changes.isEmpty());
+
+    auto *grid = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsGridStepControls));
+    auto *snap = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsSnapStepControls));
+    QVERIFY(grid && snap);
+    auto *gridSlider = grid->findChild<QSlider *>(UI::objectNameFor(WidgetName::SettingsGridStepSlider));
+    auto *gridInput = grid->findChild<QDoubleSpinBox *>(UI::objectNameFor(WidgetName::SettingsGridStepInput));
+    auto *snapSlider = snap->findChild<QSlider *>(UI::objectNameFor(WidgetName::SettingsSnapStepSlider));
+    auto *snapInput = snap->findChild<QDoubleSpinBox *>(UI::objectNameFor(WidgetName::SettingsSnapStepInput));
+    QVERIFY(gridSlider && gridInput && snapSlider && snapInput);
+    QVERIFY(gridSlider->property("uiSettingsSlider").toBool() && snapSlider->property("uiSettingsSlider").toBool());
+    QVERIFY(gridInput->property("uiSettingsInput").toBool() && snapInput->property("uiSettingsInput").toBool());
+
+    const auto verifySteps = [&]() {
+        QVERIFY(panel.getSettings() == expected);
+        QCOMPARE(gridSlider->value(), qRound(expected.gridStep()));
+        QCOMPARE(gridInput->value(), expected.gridStep());
+        QCOMPARE(snapSlider->value(), qRound(expected.snapStep()));
+        QCOMPARE(snapInput->value(), expected.snapStep());
+    };
+    const auto verifyChange = [&](const SettingsField field) {
+        QCOMPARE(changes.size(), 1);
+        const auto change = changes.takeFirst();
+        QCOMPARE(change.first().value<UI::SettingsCategory>(), UI::SettingsCategory::Snap);
+        QCOMPARE(change.at(1).value<SettingsField>(), field);
+        QCOMPARE(change.last(), expected.value(field));
+        verifySteps();
+    };
+    verifySteps();
+    expected.setGridStep(EDITED_GRID_STEP);
+    gridInput->setValue(EDITED_GRID_STEP);
+    verifyChange(SettingsField::GridStep);
+    expected.setSnapStep(EDITED_SNAP_STEP);
+    snapSlider->setValue(EDITED_SNAP_STEP);
+    verifyChange(SettingsField::SnapStep);
+    expected.setGridStep(INITIAL_GRID_STEP);
+    gridSlider->setValue(INITIAL_GRID_STEP);
+    verifyChange(SettingsField::GridStep);
+    expected.setSnapStep(INITIAL_SNAP_STEP);
+    snapInput->setValue(INITIAL_SNAP_STEP);
+    verifyChange(SettingsField::SnapStep);
+}
+
+void MainWindowTests::stepControlsKeepLabelsAndToggles() {
+    using UI::TextId;
+    using UI::WidgetName;
+    UI::SettingsPanel panel;
+    auto *grid = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsGridStepCard));
+    auto *snap = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsSnapStepCard));
+    QVERIFY(grid && snap);
+    auto *gridToggle = grid->findChild<QCheckBox *>(UI::objectNameFor(WidgetName::SettingsGridCheckBox));
+    auto *snapToggle = snap->findChild<QCheckBox *>(UI::objectNameFor(WidgetName::SettingsSnapCheckBox));
+    auto *gridLabel = grid->findChild<QLabel *>(UI::objectNameFor(WidgetName::SettingsGridStepLabel));
+    auto *snapLabel = snap->findChild<QLabel *>(UI::objectNameFor(WidgetName::SettingsSnapStepLabel));
+    auto *gridControls = grid->findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsGridStepControls));
+    auto *snapControls = snap->findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsSnapStepControls));
+    QVERIFY(gridToggle && snapToggle && gridLabel && snapLabel && gridControls && snapControls);
+    QCOMPARE(gridToggle->text(), UI::TranslationManager::translatedText(TextId::SettingsGrid));
+    QCOMPARE(snapToggle->text(), UI::TranslationManager::translatedText(TextId::SettingsSnap));
+    QCOMPARE(gridLabel->text(), UI::TranslationManager::translatedText(TextId::SettingsGridStep));
+    QCOMPARE(snapLabel->text(), UI::TranslationManager::translatedText(TextId::SettingsSnapStep));
+
+    gridToggle->setChecked(true);
+    QVERIFY(panel.getSettings().gridEnabled() && !panel.getSettings().snapEnabled());
+    QVERIFY(gridControls->isEnabled() && !snapControls->isEnabled());
+    snapToggle->setChecked(true);
+    gridToggle->setChecked(false);
+    QVERIFY(!panel.getSettings().gridEnabled() && panel.getSettings().snapEnabled());
+    QVERIFY(!gridControls->isEnabled() && snapControls->isEnabled());
 }
 
 void MainWindowTests::mainRenderWindowLifetime() {
