@@ -18,6 +18,7 @@
 #include "../Lib/Appearance/AppTheme.h"
 #include "../Lib/Appearance/Metrics.h"
 #include "../Lib/Application/UIManager.h"
+#include "../Lib/Controls/ObjectName.h"
 #include "../Lib/Controls/ToolButton.h"
 #include "../Lib/Controls/WidgetName.h"
 #include "../Lib/Pages/EditorPage.h"
@@ -30,6 +31,19 @@
 
 namespace {
 constexpr UI::DocumentID TEST_DOCUMENT_ID = 1;
+
+// Keep the first frame under test control without creating an OpenGL context.
+class PendingRenderWindow final : public QOpenGLWindow {
+protected:
+    bool event(QEvent *event) override {
+        const auto type = event->type();
+        if (type == QEvent::Resize || type == QEvent::Expose || type == QEvent::UpdateRequest || type == QEvent::Paint) {
+            return true;
+        }
+        return QOpenGLWindow::event(event);
+    }
+};
+
 #ifdef Q_OS_LINUX
 class TestRenderWindow final : public QOpenGLWindow {
 protected:
@@ -46,6 +60,10 @@ class MainWindowTests final : public QObject {
 
 private slots:
     void startPageIsVisibleOnLaunch();
+    void replacementRevealsPendingEditor();
+    void approvedCloseSurvivesFirstFrame_data();
+    void approvedCloseSurvivesFirstFrame();
+    void rejectedCloseAllowsFirstFrame();
     void editorShowsDocumentTab();
     void mainRenderWindowLifetime();
     void lightEditorRenderWindowLifetime();
@@ -68,6 +86,66 @@ void MainWindowTests::startPageIsVisibleOnLaunch() {
     QVERIFY(editorPage);
     QTRY_VERIFY(startPage->isVisible());
     QVERIFY(editorPage->isHidden());
+}
+
+void MainWindowTests::replacementRevealsPendingEditor() {
+    UI::MainWindow window;
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, QStringLiteral("test.ourpaint"), QStringLiteral("Test drawing")};
+    QSignalSpy ready(&window, &UI::MainWindow::notificationPresentationReady);
+    window.setMainEditorWindowRender(new PendingRenderWindow);
+    window.showDocument(document);
+    QCOMPARE(window.windowOpacity(), 0.0);
+    QVERIFY(!window.isNotificationPresentationReady());
+
+    window.setMainEditorWindowRender(new QWindow);
+    window.showDocument(document);
+    QTRY_VERIFY(window.isNotificationPresentationReady());
+    QCOMPARE(window.windowOpacity(), 1.0);
+    auto *timer = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QVERIFY(timer && !timer->isActive());
+    QVERIFY(QMetaObject::invokeMethod(timer, "timeout"));
+    QCOMPARE(ready.size(), 1);
+}
+
+void MainWindowTests::approvedCloseSurvivesFirstFrame_data() {
+    QTest::addColumn<bool>("timeout");
+    QTest::newRow("late frame") << false;
+    QTest::newRow("late timeout") << true;
+}
+
+void MainWindowTests::approvedCloseSurvivesFirstFrame() {
+    QFETCH(bool, timeout);
+    UI::MainWindow window;
+    auto *render = new PendingRenderWindow;
+    window.setMainEditorWindowRender(render);
+    window.showEditorPage();
+    auto *timer = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QVERIFY(timer && timer->isActive());
+    QSignalSpy closed(&window, &UI::MainWindow::editorWindowClosed);
+    QSignalSpy ready(&window, &UI::MainWindow::notificationPresentationReady);
+    connect(&window, &UI::MainWindow::closeRequested, &window, &UI::MainWindow::approveClose);
+    window.close();
+    if (timeout) {
+        QVERIFY(QMetaObject::invokeMethod(timer, "timeout"));
+    } else {
+        render->frameSwapped();
+    }
+    QTRY_COMPARE(closed.size(), 1);
+    QVERIFY(!window.isVisible());
+    QVERIFY(!timer->isActive());
+    QCOMPARE(ready.size(), 0);
+}
+
+void MainWindowTests::rejectedCloseAllowsFirstFrame() {
+    UI::MainWindow window;
+    auto *render = new PendingRenderWindow;
+    window.setMainEditorWindowRender(render);
+    window.showEditorPage();
+    QVERIFY(!window.close());
+    render->frameSwapped();
+    QTRY_VERIFY(window.isNotificationPresentationReady());
+    QVERIFY(window.isVisible());
+    QCOMPARE(window.windowOpacity(), 1.0);
 }
 
 void MainWindowTests::editorShowsDocumentTab() {

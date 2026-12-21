@@ -96,6 +96,7 @@ private:
     QString createTemporaryFileCopy(const QString& fileName, const QByteArray& contents);
 #endif
     void presentEditorPage();
+    void cancelEditorReveal();
     void revealEditorPage();
     void updateNotificationPresentationReadiness();
 
