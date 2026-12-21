@@ -47,6 +47,8 @@ enum class TextId {
     EditorRedoTooltip,
     EditorDocumentTabsTooltip,
     EditorConsoleTooltip,
+    ConsoleNoDocument,
+    ConsoleUnavailable,
     EditorConstructionTreeTooltip,
     EditorSettingsTooltip,
     NewTabTooltip,

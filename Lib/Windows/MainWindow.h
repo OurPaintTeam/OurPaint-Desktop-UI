@@ -38,6 +38,7 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
 
     void dispatchAction(ActionRequest request);
+    void finishConsoleSubmission(const QString& error = {});
     void showStartPage();
     void showEditorPage();
     bool activateDocumentTab(DocumentID documentId);
@@ -83,6 +84,7 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 
 signals:
+    void consoleCommandEntered(UI::DocumentID documentId, const QString& command);
     void actionRequested(UI::ActionRequest request);
     void recentFilesHovered();
     void startPageShown();

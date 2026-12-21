@@ -20,6 +20,7 @@ Connect the manager's signals before presenting the first page:
 | --- | --- |
 | `actionRequested(ActionRequest)` | Dispatch by `request.id` and inspect the typed `request.payload`. This is the command channel for actions such as opening, saving, renaming, closing, undo/redo, tools, and settings. |
 | `activeDocumentChanged(documentId)`, `startPageShown()`, `recentFilesHovered()` | Synchronize the active document and refresh start-page or recent-file data as needed. A document ID of zero means no active tab. |
+| `consoleCommandRequested(documentId, command)` | Handle one nonblank line on Enter. The ID is captured at submission, even when the user switched tabs while typing. The command excludes the prompt and preserves whitespace. Without an active document or a connected receiver the console retains the line and displays a hint. |
 | `savePathSelected(documentId, fullPath)`, `documentDownloadConfirmed(documentId)`, `unsavedChangesChoice(documentId, choice)` | Handle the selected path, perform the download, or apply the user's save/discard/cancel decision. The dialogs do not persist project data. |
 | `parameterAccepted(documentId, constraint, value)` | Apply the accepted parameter to the host's document or solver. |
 | `applicationCloseRequested()`, `editorWindowClosed()` | Resolve unsaved work before calling `approveApplicationClose()`. The second signal reports the window has closed. |

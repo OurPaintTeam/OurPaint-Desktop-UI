@@ -271,6 +271,10 @@ QString TranslationManager::translatedText(const TextId textId) {
             return QCoreApplication::translate("UI", "Document tabs");
         case TextId::EditorConsoleTooltip:
             return QCoreApplication::translate("UI", "Console");
+        case TextId::ConsoleNoDocument:
+            return QCoreApplication::translate("UI", "Open a document to send a command.");
+        case TextId::ConsoleUnavailable:
+            return QCoreApplication::translate("UI", "Console commands are unavailable.");
         case TextId::EditorConstructionTreeTooltip:
             return QCoreApplication::translate("UI", "Construction tree");
         case TextId::EditorSettingsTooltip:

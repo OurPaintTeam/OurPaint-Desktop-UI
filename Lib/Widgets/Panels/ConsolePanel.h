@@ -15,6 +15,10 @@ class ConsolePanel final : public BaseFramelessPanel {
 public:
     explicit ConsolePanel(QWidget *parent = nullptr);
     void setActiveTabName(const QString &name) const;
+    void finishSubmission(const QString &error);
+
+signals:
+    void commandEntered(const QString &command);
 
 protected:
     void changeEvent(QEvent *event) override;

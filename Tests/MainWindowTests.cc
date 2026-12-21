@@ -6,6 +6,7 @@
 #include <QMouseEvent>
 #include <QOpenGLWindow>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QPropertyAnimation>
 #include <QPushButton>
@@ -16,6 +17,7 @@
 #include <QTimer>
 #include <QTreeView>
 #include <QWindow>
+#include <QtGui/QKeyEvent>
 
 #include "../Lib/Actions/ActionCatalog.h"
 #include "../Lib/Actions/ActionSystem.h"
@@ -69,6 +71,16 @@ QTreeView *constructionTree() {
     }
     return nullptr;
 }
+
+QPlainTextEdit *consoleInput() {
+    const auto windows = QApplication::topLevelWidgets();
+    for (auto *window : windows) {
+        if (qobject_cast<UI::MainWindow *>(window)) {
+            return window->findChild<QPlainTextEdit *>(UI::objectNameFor(UI::WidgetName::Console));
+        }
+    }
+    return nullptr;
+}
 }  // namespace
 
 class MainWindowTests final : public QObject {
@@ -89,6 +101,8 @@ private slots:
     void lightEditorRenderWindowLifetime();
     void rejectedLightEditorReleasesRender();
     void notificationFollowsOwnerScreen();
+    void consoleSubmitsToCurrentDocument();
+    void consolePreservesUnavailableInput();
 #ifdef Q_OS_LINUX
     void linuxWindowCorners();
     void linuxEditorWindow();
@@ -373,6 +387,63 @@ void MainWindowTests::rejectedLightEditorReleasesRender() {
     for (const auto *window : windows) {
         QVERIFY(window->objectName() != UI::objectNameFor(UI::WidgetName::LightEditorWindow));
     }
+}
+
+void MainWindowTests::consoleSubmitsToCurrentDocument() {
+    UI::UIManager manager;
+    constexpr UI::DocumentID OTHER_DOCUMENT_ID = 2;
+    manager.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("A")});
+    manager.setEditorPanelVisible(UI::EditorPanel::Console, true);
+    auto *input = consoleInput();
+    QVERIFY(input);
+    QSignalSpy requests(&manager, &UI::UIManager::consoleCommandRequested);
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(requests.size(), 0);
+
+    QTest::keyClicks(input, "move 10 20");
+    QKeyEvent repeated(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, {}, true);
+    QApplication::sendEvent(input, &repeated);
+    QCOMPARE(requests.size(), 0);
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(requests.size(), 1);
+    QCOMPARE(requests.first().first().toULongLong(), TEST_DOCUMENT_ID);
+    QCOMPARE(requests.takeFirst().last().toString(), QStringLiteral("move 10 20"));
+
+    QTest::keyClicks(input, "  line 2  ");
+    manager.showDocument({OTHER_DOCUMENT_ID, {}, QStringLiteral("B")});
+    QTest::keyClick(input, Qt::Key_Enter);
+    QCOMPARE(requests.size(), 1);
+    QCOMPARE(requests.first().first().toULongLong(), OTHER_DOCUMENT_ID);
+    QCOMPARE(requests.first().last().toString(), QStringLiteral("  line 2  "));
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(requests.size(), 1);
+    QTest::keyClicks(input, "   ");
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(requests.size(), 1);
+}
+
+void MainWindowTests::consolePreservesUnavailableInput() {
+    UI::UIManager manager;
+    manager.showEditorPage();
+    manager.setEditorPanelVisible(UI::EditorPanel::Console, true);
+    auto *input = consoleInput();
+    QVERIFY(input);
+    QTest::keyClicks(input, "test");
+    const auto draft = input->toPlainText();
+    {
+        QSignalSpy requests(&manager, &UI::UIManager::consoleCommandRequested);
+        QTest::keyClick(input, Qt::Key_Return);
+        QCOMPARE(requests.size(), 0);
+        QCOMPARE(input->toPlainText(), draft);
+    }
+    manager.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("A")});
+    const auto pending = input->toPlainText();
+    QTest::keyClick(input, Qt::Key_Enter);
+    QCOMPARE(input->toPlainText(), pending);
+    QSignalSpy connected(&manager, &UI::UIManager::consoleCommandRequested);
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(connected.size(), 1);
+    QCOMPARE(connected.first().last().toString(), QStringLiteral("test"));
 }
 
 void MainWindowTests::notificationFollowsOwnerScreen() {

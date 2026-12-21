@@ -29,6 +29,7 @@ class EditorPage final : public BaseEditorPage {
 public:
     explicit EditorPage(ActionSystem &actions, QWidget *parent = nullptr);
     DocumentID activeDocumentId() const;
+    void finishConsoleSubmission(const QString &error);
     bool activateDocumentTab(DocumentID documentId);
     void openDocument(const DocumentInfo &document);
     void createDocumentTab(const DocumentInfo &document);
@@ -56,6 +57,7 @@ public:
     void setRecentFiles(const QStringList &fullPaths);
 
 signals:
+    void consoleCommandEntered(UI::DocumentID documentId, const QString &command);
     void documentTabsEmpty();
     void activeDocumentChanged(UI::DocumentID documentId);
     void recentFilesHovered();

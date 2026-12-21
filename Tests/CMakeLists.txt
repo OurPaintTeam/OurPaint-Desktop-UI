@@ -57,6 +57,11 @@ set_tests_properties(start_page_launch editor_document_tab
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
+add_test(NAME console_submission
+        COMMAND ourpaint_ui_tests consoleSubmitsToCurrentDocument consolePreservesUnavailableInput
+)
+set_tests_properties(console_submission PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 add_test(NAME tab_detachment
         COMMAND ourpaint_ui_tests detachWaitsForConfirmation rejectedDetachPreservesTabOrder hostCanConfirmDetachImmediately
 )

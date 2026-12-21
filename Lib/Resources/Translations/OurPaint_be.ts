@@ -63,6 +63,8 @@
         <message><source>Redo requested</source><translation>Запатрабаваны паўтор дзеяння</translation></message>
         <message><source>Document tabs</source><translation>Укладкі дакументаў</translation></message>
         <message><source>Console</source><translation>Кансоль</translation></message>
+        <message><source>Open a document to send a command.</source><translation>Адкрыйце дакумент, каб адправіць каманду.</translation></message>
+        <message><source>Console commands are unavailable.</source><translation>Каманды кансолі недаступныя.</translation></message>
         <message><source>Construction tree</source><translation>Дрэва пабудовы</translation></message>
         <message><source>Settings</source><translation>Налады</translation></message>
         <message><source>New tab</source><translation>Новая ўкладка</translation></message>
