@@ -18,6 +18,7 @@
 #include "../Widgets/NotificationSeverity.h"
 #include "UIControlTypes.h"
 
+class QWidget;
 class QWindow;
 
 namespace UI {
@@ -118,6 +119,7 @@ private:
 #ifndef OURPAINT_WASM
     LightEditorWindow* ensureLightEditorWindow(const DocumentInfo& document);
 #endif
+    QWidget* dialogOwner(DocumentID documentId) const;
     bool activateExistingModal();
     void submitConsoleCommand(DocumentID documentId, const QString& command);
     QPointer<ModalPanel> activeModal_;

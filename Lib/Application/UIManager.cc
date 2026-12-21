@@ -177,6 +177,19 @@ void UI::UIManager::setLightEditorDofValue(const DocumentID documentId, const qu
 }
 #endif
 
+QWidget* UI::UIManager::dialogOwner(const DocumentID documentId) const {
+    if (documentId == 0) {
+        return nullptr;
+    }
+#ifndef OURPAINT_WASM
+    const auto light = lightEditorWindows_.value(documentId);
+    if (light && !light->isClosing()) {
+        return light.data();
+    }
+#endif
+    return mainWindow_->canHostDialog() ? mainWindow_.get() : nullptr;
+}
+
 bool UI::UIManager::activateExistingModal() {
     if (!activeModal_ || !activeModal_->isVisible()) {
         return false;
@@ -192,16 +205,10 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
     static_cast<void>(document);
     return false;
 #else
-    if (document.id == 0 || activateExistingModal()) {
+    auto* owner = dialogOwner(document.id);
+    if (!owner || activateExistingModal()) {
         return false;
     }
-    QWidget* owner = mainWindow_.get();
-#ifndef OURPAINT_WASM
-    const auto light = lightEditorWindows_.value(document.id);
-    if (light && !light->isClosing()) {
-        owner = light;
-    }
-#endif
     const DocumentInfo target{document.id, suggestedPath.isEmpty() ? document.path : suggestedPath, document.name};
     auto* panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::SavePath, target, owner);
     if (!validationError.isEmpty()) {
@@ -226,16 +233,10 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
 }
 
 bool UI::UIManager::showDownloadDialog(const DocumentInfo& document) {
-    if (document.id == 0 || activateExistingModal()) {
+    auto* owner = dialogOwner(document.id);
+    if (!owner || activateExistingModal()) {
         return false;
     }
-    QWidget* owner = mainWindow_.get();
-#ifndef OURPAINT_WASM
-    const auto light = lightEditorWindows_.value(document.id);
-    if (light && !light->isClosing()) {
-        owner = light;
-    }
-#endif
     auto* panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::Download, document, owner);
     activeModal_ = panel;
     connect(panel, &DocumentConfirmationPanel::downloadConfirmed, this, [this](const DocumentID documentId) {
@@ -251,16 +252,10 @@ bool UI::UIManager::showDownloadDialog(const DocumentInfo& document) {
 }
 
 bool UI::UIManager::showUnsavedChanges(const DocumentInfo& document) {
-    if (document.id == 0 || activateExistingModal()) {
+    auto* owner = dialogOwner(document.id);
+    if (!owner || activateExistingModal()) {
         return false;
     }
-    QWidget* owner = mainWindow_.get();
-#ifndef OURPAINT_WASM
-    const auto light = lightEditorWindows_.value(document.id);
-    if (light && !light->isClosing()) {
-        owner = light;
-    }
-#endif
     auto* panel = new UnsavedChangesPanel(document, owner);
     activeModal_ = panel;
     connect(panel, &UnsavedChangesPanel::choiceMade, this, [this](const DocumentID documentId, const UnsavedChangesChoice choice) {
@@ -292,16 +287,10 @@ void UI::UIManager::approveApplicationClose() {
 }
 
 void UI::UIManager::showParameterInput(const DocumentID documentId, const ConstraintType constraint) {
-    if (documentId == 0 || !isValidSketchAction(constraint) || activateExistingModal()) {
+    auto* owner = dialogOwner(documentId);
+    if (!owner || !isValidSketchAction(constraint) || activateExistingModal()) {
         return;
     }
-    QWidget* owner = mainWindow_.get();
-#ifndef OURPAINT_WASM
-    const auto light = lightEditorWindows_.value(documentId);
-    if (light && !light->isClosing()) {
-        owner = light;
-    }
-#endif
     auto* panel = new ParameterInputPanel(documentId, constraint, owner);
     activeModal_ = panel;
     connect(panel, &ParameterInputPanel::parameterAccepted, this, &UIManager::parameterAccepted);

@@ -75,6 +75,7 @@ public:
     void showNotification(const QString& message, NotificationSeverity severity);
     void hideNotification();
     bool isNotificationPresentationReady() const;
+    bool canHostDialog() const;
     void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
     void approveClose();
 

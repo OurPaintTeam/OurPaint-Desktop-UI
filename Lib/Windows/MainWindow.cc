@@ -327,6 +327,8 @@ void UI::MainWindow::hideNotification() {
 
 bool UI::MainWindow::isNotificationPresentationReady() const { return phase_ == Phase::StartPage || phase_ == Phase::Editor; }
 
+bool UI::MainWindow::canHostDialog() const { return !isClosing() && phase_ != Phase::Closed; }
+
 void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId, const ActionId actionId, const bool enabled) {
     if (editorPage_->activeDocumentId() == documentId) {
         actions_->setEnabled(actionId, enabled);
