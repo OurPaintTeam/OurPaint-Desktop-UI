@@ -65,6 +65,7 @@ UI::MainWindow::MainWindow(QWidget* parent)
 #endif
     });
     connect(actions_, &ActionSystem::actionRequested, this, &MainWindow::routeAction);
+    connect(editorPage_, &EditorPage::consoleCommandEntered, this, &MainWindow::consoleCommandEntered);
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
     connect(editorPage_, &EditorPage::recentFilesHovered, this, &MainWindow::recentFilesHovered);
     connect(editorPage_, &EditorPage::documentTabsEmpty, this, &MainWindow::showStartPage);
@@ -83,6 +84,8 @@ UI::MainWindow::MainWindow(QWidget* parent)
 }
 
 void UI::MainWindow::dispatchAction(ActionRequest request) { actions_->dispatch(std::move(request)); }
+
+void UI::MainWindow::finishConsoleSubmission(const QString& error) { editorPage_->finishConsoleSubmission(error); }
 
 void UI::MainWindow::routeAction(const ActionRequest& request) {
     if (isPageCurrent(editorPage_)) {

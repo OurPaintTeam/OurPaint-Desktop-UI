@@ -1,5 +1,6 @@
 #include "UIManager.h"
 
+#include <QMetaMethod>
 #include <QWindow>
 #include <memory>
 
@@ -17,6 +18,7 @@
 UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
     connect(mainWindow_.get(), &MainWindow::actionRequested, this, &UIManager::actionRequested);
+    connect(mainWindow_.get(), &MainWindow::consoleCommandEntered, this, &UIManager::submitConsoleCommand);
     connect(mainWindow_.get(), &MainWindow::recentFilesHovered, this, &UIManager::recentFilesHovered);
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
     connect(mainWindow_.get(), &MainWindow::activeDocumentChanged, this, [this](const DocumentID documentId) {
@@ -35,6 +37,17 @@ UI::UIManager::~UIManager() {
         delete window.data();
     }
 #endif
+}
+
+void UI::UIManager::submitConsoleCommand(const DocumentID documentId, const QString& command) {
+    if (documentId == 0 || !isSignalConnected(QMetaMethod::fromSignal(&UIManager::consoleCommandRequested))) {
+        const auto reason = documentId == 0 ? TextId::ConsoleNoDocument : TextId::ConsoleUnavailable;
+        mainWindow_->finishConsoleSubmission(TranslationManager::translatedText(reason));
+        return;
+    }
+    // The host can switch documents synchronously while handling the command.
+    mainWindow_->finishConsoleSubmission();
+    emit consoleCommandRequested(documentId, command);
 }
 
 void UI::UIManager::showStartPage() { mainWindow_->showStartPage(); }

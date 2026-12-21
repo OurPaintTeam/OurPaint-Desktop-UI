@@ -15,6 +15,7 @@
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QToolTip>
 #include <QVBoxLayout>
 
 #include "../../Appearance/AppTheme.h"
@@ -23,6 +24,8 @@
 
 namespace UI {
 class ConsoleTextEdit final : public QPlainTextEdit {
+    Q_OBJECT
+
 public:
     explicit ConsoleTextEdit(QWidget *parent = nullptr) : QPlainTextEdit(parent) {
         setFrameShape(QFrame::StyledPanel);
@@ -50,6 +53,16 @@ public:
         moveCursor(QTextCursor::End);
     }
 
+    void advancePrompt() {
+        QTextCursor cursor(document());
+        cursor.movePosition(QTextCursor::End);
+        const auto format = plainTextCharacterFormat();
+        cursor.insertBlock(plainTextBlockFormat(), format);
+        cursor.insertText(prompt_, format);
+        setTextCursor(cursor);
+        ensureCursorVisible();
+    }
+
     void updateTextTheme(const QColor &textColor) {
         QTextCharFormat characterFormat = plainTextCharacterFormat();
         characterFormat.setForeground(textColor);
@@ -70,6 +83,9 @@ public:
         setCurrentCharFormat(characterFormat);
     }
 
+signals:
+    void commandEntered(const QString &command);
+
 protected:
     void keyPressEvent(QKeyEvent *event) override {
         const int inputStart = currentInputStart();
@@ -84,21 +100,15 @@ protected:
         }
 
         if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
-            moveCursor(QTextCursor::End);
-            cursor = textCursor();
-            const QTextBlockFormat blockFormat = plainTextBlockFormat();
-            const QTextCharFormat characterFormat = plainTextCharacterFormat();
-            QTextCursor currentBlockCursor = cursor;
-            currentBlockCursor.movePosition(QTextCursor::StartOfBlock);
-            currentBlockCursor.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
-            currentBlockCursor.mergeCharFormat(characterFormat);
-            currentBlockCursor.setBlockFormat(blockFormat);
-            cursor.setBlockFormat(blockFormat);
-            cursor.insertBlock(blockFormat, characterFormat);
-            cursor.insertText(prompt_, characterFormat);
-            setTextCursor(cursor);
-            ensureCursorVisible();
             event->accept();
+            const auto line = document()->lastBlock().text();
+            if (event->isAutoRepeat() || !line.startsWith(prompt_)) {
+                return;
+            }
+            const auto command = line.sliced(prompt_.size());
+            if (!command.trimmed().isEmpty() && !command.contains(QChar::Null)) {
+                emit commandEntered(command);
+            }
             return;
         }
 
@@ -218,6 +228,7 @@ UI::ConsolePanel::ConsolePanel(QWidget *parent) : BaseFramelessPanel(TextId::Edi
     setMinimumSize(Metrics::CONSOLE_PANEL_MINIMUM_WIDTH, Metrics::CONSOLE_PANEL_MINIMUM_HEIGHT);
 
     console_ = new ConsoleTextEdit(this);
+    connect(console_, &ConsoleTextEdit::commandEntered, this, &ConsolePanel::commandEntered);
     setWidgetName(*console_, WidgetName::Console);
     console_->setProperty("uiConsoleEditor", true);
     console_->setProperty("uiDocumentListScrollArea", true);
@@ -232,6 +243,15 @@ UI::ConsolePanel::ConsolePanel(QWidget *parent) : BaseFramelessPanel(TextId::Edi
 }
 
 void UI::ConsolePanel::setActiveTabName(const QString &name) const { console_->setActiveTabName(name); }
+
+void UI::ConsolePanel::finishSubmission(const QString &error) {
+    if (!error.isEmpty()) {
+        QToolTip::showText(console_->viewport()->mapToGlobal(console_->cursorRect().bottomLeft()), error, console_);
+        return;
+    }
+    QToolTip::hideText();
+    console_->advancePrompt();
+}
 
 void UI::ConsolePanel::changeEvent(QEvent *event) {
     BaseFramelessPanel::changeEvent(event);
@@ -259,3 +279,5 @@ void UI::ConsolePanel::updateConsolePalette() const {
     console_->viewport()->setAutoFillBackground(true);
     console_->updateTextTheme(colors.primaryText);
 }
+
+#include "ConsolePanel.moc"

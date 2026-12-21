@@ -96,6 +96,7 @@ public:
 
 signals:
     void actionRequested(UI::ActionRequest request);
+    void consoleCommandRequested(UI::DocumentID documentId, const QString& command);
     void recentFilesHovered();
     void documentDownloadConfirmed(UI::DocumentID documentId);
     void savePathSelected(UI::DocumentID documentId, const QString& fullPath);
@@ -118,6 +119,7 @@ private:
     LightEditorWindow* ensureLightEditorWindow(const DocumentInfo& document);
 #endif
     bool activateExistingModal();
+    void submitConsoleCommand(DocumentID documentId, const QString& command);
     QPointer<ModalPanel> activeModal_;
     QHash<DocumentID, QPointer<QAbstractItemModel>> constructionTreeModels_;
     std::unique_ptr<MainWindow> mainWindow_;
