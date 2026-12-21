@@ -80,8 +80,12 @@ endfunction()
 
 add_subdirectory(Lib)
 
-include(CTest)
-if(BUILD_TESTING AND NOT EMSCRIPTEN)
+if(PROJECT_IS_TOP_LEVEL)
+    include(CTest)
+endif()
+
+option(OURPAINT_UI_BUILD_TESTS "Build the OurPaint UI test suite" ${PROJECT_IS_TOP_LEVEL})
+if(OURPAINT_UI_BUILD_TESTS AND BUILD_TESTING AND NOT EMSCRIPTEN)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
     add_subdirectory(Tests)
 endif()

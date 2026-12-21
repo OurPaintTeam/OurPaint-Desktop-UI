@@ -25,6 +25,16 @@ add_subdirectory(third_party/UI)
 target_link_libraries(my_app PRIVATE OurPaint::UI)
 ```
 
+When added as a subdirectory, OurPaint leaves the parent's `BUILD_TESTING` setting intact and skips its own tests by default. To include the UI tests, enable CTest in the parent and configure with `-DBUILD_TESTING=ON -DOURPAINT_UI_BUILD_TESTS=ON`. This requires Qt Test. A standalone desktop build enables the UI tests by default when `BUILD_TESTING` is on.
+
+The [minimal consumer](Tests/Consumer) disables Qt Test discovery and runs its own smoke test. Run these commands from the repository root with Qt on the CMake search path.
+
+```sh
+cmake -S Tests/Consumer -B build-consumer -DBUILD_TESTING=ON
+cmake --build build-consumer --config Release
+ctest --test-dir build-consumer -C Release --output-on-failure --no-tests=error
+```
+
 Include `<Application/UIManager.h>` and create a `UI::UIManager` after creating your `QApplication`. Connect `UIManager::actionRequested` to your application's controller, then call `showStartPage()` or `showEditorPage()`. The application owns the document model, file I/O, and renderer creation; the library provides the UI.
 
 ## UIManager API
