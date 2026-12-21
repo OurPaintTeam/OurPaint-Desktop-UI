@@ -47,6 +47,11 @@ add_test(NAME tool_shortcut_context
 )
 set_tests_properties(sketch_action_availability tool_shortcut_context PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+add_test(NAME settings_step_controls
+        COMMAND ourpaint_ui_tests stepSettingsStayIndependent stepControlsKeepLabelsAndToggles
+)
+set_tests_properties(settings_step_controls PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 add_test(NAME main_render_window_lifetime
         COMMAND ourpaint_ui_tests mainRenderWindowLifetime
 )
