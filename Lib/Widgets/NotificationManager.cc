@@ -1,54 +1,77 @@
 #include "NotificationManager.h"
-#include "NotificationWidget.h"
-#include <QTimer>
 
-UI::NotificationManager::NotificationManager(QWidget* anchorWidget, QObject* parent)
-    : QObject(parent), anchorWidget_(anchorWidget) {
+#include <Application/UIManager.h>
+#include <Controls/WidgetName.h>
+
+#include "../Appearance/Metrics.h"
+
+UI::NotificationManager::NotificationManager(UI::UIManager& uiManager) : QObject(nullptr), uiManager_(uiManager) {
+    assignObjectName(*this, QStringLiteral("ui.notifications"));
+    assignObjectName(displayTimer_, QStringLiteral("ui.notifications.timeout"));
+    displayTimer_.setSingleShot(true);
+    QObject::connect(&displayTimer_, &QTimer::timeout, this, [this]() {
+        showing_ = false;
+        showNext();
+    });
+    QObject::connect(&uiManager_, &UIManager::notificationPresentationReady, this, &NotificationManager::showNext);
 }
 
-void UI::NotificationManager::addNotification(const QString& text) {
+void UI::NotificationManager::enqueue(const QString& message, const NotificationSeverity severity) {
+    if (message.trimmed().isEmpty() || message.contains(QChar::Null)) {
+        return;
+    }
+    const Notification notification{message, severity};
+    if (severity == NotificationSeverity::Error) {
+        errorQueue_.enqueue(notification);
+        if (showing_ && displayedSeverity_ == NotificationSeverity::Info) {
+            displayTimer_.stop();
+            showing_ = false;
+        }
+        showNext();
+        return;
+    }
     if (!enabled_) {
         return;
     }
-    queue_.enqueue(text);
-    if (!isShowing_) {
+    queue_.enqueue(notification);
+    if (!showing_) {
         showNext();
     }
 }
 
-
-void UI::NotificationManager::setEnabled(bool enabled) {
-    enabled_ = enabled;
-
-    if (!enabled_) {
-        queue_.clear();
-        if (currentWidget_) {
-            currentWidget_->close();
-            currentWidget_ = nullptr;
-        }
-        isShowing_ = false;
-    }
-}
-
-
-void UI::NotificationManager::showNext() {
-    if (!enabled_ || queue_.isEmpty()) {
-        isShowing_ = false;
-        currentWidget_ = nullptr;
+void UI::NotificationManager::setEnabled(const bool enabled) {
+    if (enabled_ == enabled) {
         return;
     }
+    enabled_ = enabled;
+    if (!enabled_) {
+        queue_.clear();
+        if (showing_ && displayedSeverity_ == NotificationSeverity::Info) {
+            displayTimer_.stop();
+            showing_ = false;
+        }
+        if (!showing_) {
+            showNext();
+        }
+        return;
+    }
+    showNext();
+}
 
-    isShowing_ = true;
-    const QString text = queue_.dequeue();
-
-    currentWidget_ = new NotificationWidget(text, anchorWidget_, nullptr);
-
-    connect(currentWidget_, &NotificationWidget::finished, this, [this]() {
-        currentWidget_ = nullptr;
-
-        QTimer::singleShot(200, this, &NotificationManager::showNext);
-    });
-
-
-    currentWidget_->showFor(3000);
+void UI::NotificationManager::showNext() {
+    if (showing_) {
+        return;
+    }
+    if (errorQueue_.isEmpty() && (!enabled_ || queue_.isEmpty())) {
+        uiManager_.hideNotification();
+        return;
+    }
+    if (!uiManager_.isNotificationPresentationReady()) {
+        return;
+    }
+    const Notification notification = errorQueue_.isEmpty() ? queue_.dequeue() : errorQueue_.dequeue();
+    displayedSeverity_ = notification.severity;
+    uiManager_.showNotification(notification.message, notification.severity);
+    showing_ = true;
+    displayTimer_.start(Metrics::NOTIFICATION_DISPLAY_DURATION_MS);
 }

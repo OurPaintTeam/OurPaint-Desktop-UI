@@ -1,0 +1,8 @@
+#ifndef OURPAINT_UI_RESOURCEINITIALIZER_H
+#define OURPAINT_UI_RESOURCEINITIALIZER_H
+
+namespace UI {
+void initializeResources();
+}
+
+#endif  // OURPAINT_UI_RESOURCEINITIALIZER_H

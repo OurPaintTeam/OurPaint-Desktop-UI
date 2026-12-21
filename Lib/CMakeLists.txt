@@ -1,213 +1,287 @@
-cmake_minimum_required(VERSION 3.16)
-project(OurPaint-Desktop-UI)
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
-set(CMAKE_AUTOUIC ON)
-
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets OpenGL Svg Sql Network)
-qt_standard_project_setup()
-
-set(CORE
-        Core/ProjectManager.cc
-        Core/ProjectManager.h
-        Core/ToolsType.h
-        Core/Utils.h
+set(UI_ACTION_SOURCES
+        Actions/ActionCatalog.cc
+        Actions/ActionCatalog.h
+        Actions/ActionSystem.cc
+        Actions/ActionSystem.h
+        Actions/ActionTypes.h
 )
 
-set(WIDGETS
-        Widgets/CentralWidget.cc
-        Widgets/CentralWidget.h
-        Widgets/ToolBar.cc
-        Widgets/ToolBar.h
-        Widgets/SideMenu.cc
-        Widgets/SideMenu.h
-        Widgets/SideTool.cc
-        Widgets/SideTool.h
-        Widgets/SettingsWidget.cc
-        Widgets/SettingsWidget.h
-        Widgets/TopBar.cc
-        Widgets/TopBar.h
-        Widgets/NotificationManager.cc
-        Widgets/NotificationManager.h
-        Widgets/NotificationWidget.cc
-        Widgets/NotificationWidget.h
-        Widgets/PainterWidget.cc
-        Widgets/PainterWidget.h
-        Widgets/CommandConsole.cc
-        Widgets/CommandConsole.h
-        Widgets/RenameTabLineEdit.cc
-        Widgets/RenameTabLineEdit.h
+set(UI_APPLICATION_SOURCES
+        Application/UIControlTypes.h
+        Application/UIManager.cc
+        Application/UIManager.h
 )
 
-set(PANELS
-        Panels/MessengerPanel.cc
-        Panels/MessengerPanel.h
-        Panels/InformationPanel.cc
-        Panels/InformationPanel.h
+set(UI_DOCUMENT_HEADERS
+        Documents/DocumentFileInfo.h
+        Documents/DocumentInfo.h
+        Documents/UnsavedChangesChoice.h
 )
 
-set(MENUS
-        Menus/MenuButton.cc
-        Menus/MenuButton.h
-        Menus/CustomMenu.cc
-        Menus/CustomMenu.h
-        Menus/FileMenu.cc
-        Menus/FileMenu.h
-        Menus/CollaborationMenu.cc
-        Menus/CollaborationMenu.h
-        Menus/VersionControlMenu.cc
-        Menus/VersionControlMenu.h
-        Menus/ArcMenu.cc
-        Menus/ArcMenu.h
-        Menus/CircleMenu.cc
-        Menus/CircleMenu.h
-        Menus/LineMenu.cc
-        Menus/LineMenu.h
-        Menus/TabMenu.cc
-        Menus/TabMenu.h
-        Menus/MenuTypes.h
+set(UI_DIAGNOSTIC_SOURCES
+        Diagnostics/ApplicationLogger.cc
+        Diagnostics/ApplicationLogger.h
 )
 
-set(DRAG
-        DragDrop/RotatedLabel.cc
-        DragDrop/RotatedLabel.h
-        DragDrop/DraggleButton.cc
-        DragDrop/DraggleButton.h
-        DragDrop/SlotWidget.cc
-        DragDrop/SlotWidget.h
-        DragDrop/ContainerWidget.cc
+set(UI_CONTROL_SOURCES
+        Controls/ButtonName.h
+        Controls/SketchToolTypes.cc
+        Controls/SketchToolTypes.h
+        Controls/ToolActionButton.cc
+        Controls/ToolActionButton.h
+        Controls/ToolMenuButton.cc
+        Controls/ToolMenuButton.h
+        Controls/ConstraintMenuButton.cc
+        Controls/ConstraintMenuButton.h
+        Controls/ToolButton.cc
+        Controls/ToolButton.h
+        Controls/WidgetName.cc
+        Controls/WidgetName.h
 )
 
-set(WINDOWS
-        Windows/BaseEditorTopBar.cc
-        Windows/BaseEditorTopBar.h
+set(UI_RESOURCE_SOURCES
+        Resources/ResourceInitializer.cc
+        Resources/ResourceInitializer.h
+)
+
+set(UI_RENDER_SOURCES
+        Render/RenderHostWidget.cc
+        Render/RenderHostWidget.h
+)
+
+set(UI_LOCALIZATION_SOURCES
+        Localization/TranslationManager.cc
+        Localization/TranslationManager.h
+        Localization/LocalizationTypes.h
+)
+
+set(UI_SETTINGS_SOURCES
+        Settings/SettingsData.cc
+        Settings/SettingsData.h
+)
+
+set(UI_MODEL_SOURCES
+        Models/ConstructionTreeModel.cc
+        Models/ConstructionTreeModel.h
+)
+
+set(UI_APPEARANCE_SOURCES
+        Appearance/Metrics.h
+        Appearance/AppTheme.cc
+        Appearance/AppTheme.h
+        Appearance/AppStyle.cc
+        Appearance/AppStyle.h
+)
+
+set(UI_WINDOW_CHROME_SOURCES
+        Windows/Chrome/FramelessWindow.cc
+        Windows/Chrome/FramelessWindow.h
+        Windows/Chrome/FramelessBehavior.cc
+        Windows/Chrome/FramelessBehavior.h
+        Windows/Chrome/IWindowChrome.h
+        Windows/Chrome/WindowTitleBar.cc
+        Windows/Chrome/WindowTitleBar.h
+        Windows/Chrome/TopBarStart.cc
+        Windows/Chrome/TopBarStart.h
+        Windows/Chrome/EditorTopBar.cc
+        Windows/Chrome/EditorTopBar.h
+)
+
+set(UI_PAGE_SOURCES
+        Pages/BasePage.cc
+        Pages/BasePage.h
+        Pages/BaseEditorPage.cc
+        Pages/BaseEditorPage.h
+        Pages/StartPage.cc
+        Pages/StartPage.h
+        Pages/EditorPage.cc
+        Pages/EditorPage.h
+)
+
+set(UI_WINDOW_SOURCES
         Windows/BaseWindow.cc
         Windows/BaseWindow.h
-        Windows/BaseEditorWindow.cc
-        Windows/BaseEditorWindow.h
-        Windows/FramelessWindow.cc
-        Windows/FramelessWindow.h
-        Windows/BaseEditorPage.cc
-        Windows/BaseEditorPage.h
-        Windows/BasePage.cc
-        Windows/BasePage.h
+        Windows/FirstFrameWaiter.cc
+        Windows/FirstFrameWaiter.h
         Windows/MainWindow.cc
         Windows/MainWindow.h
+        Windows/WindowPlatform.h
 )
 
-set(UI_START
-        Windows/StartWindow/StartWindow.cc
-        Windows/StartWindow/StartWindow.h
-        Windows/StartWindow/StartPage.cc
-        Windows/StartWindow/StartPage.h
-        Windows/StartWindow/TopBarStart.cc
-        Windows/StartWindow/TopBarStart.h
-        Windows/StartWindow/AnimationArea.cc
-        Windows/StartWindow/AnimationArea.h
-        Windows/StartWindow/FilesListWidget.cc
-        Windows/StartWindow/FilesListWidget.h
-        Windows/StartWindow/AnimationWidget.cc
-        Windows/StartWindow/AnimationWidget.h
-        Windows/StartWindow/FileButton.cc
-        Windows/StartWindow/FileButton.h
+if(NOT EMSCRIPTEN)
+    list(APPEND UI_WINDOW_CHROME_SOURCES
+            Windows/Chrome/TopBarLight.cc
+            Windows/Chrome/TopBarLight.h
+    )
+    list(APPEND UI_PAGE_SOURCES
+            Pages/LightEditorPage.cc
+            Pages/LightEditorPage.h
+    )
+    list(APPEND UI_WINDOW_SOURCES
+            Windows/LightEditorWindow.cc
+            Windows/LightEditorWindow.h
+    )
+endif()
+
+set(UI_WIDGET_SOURCES
+        Widgets/WorkspaceWidget.cc
+        Widgets/WorkspaceWidget.h
+        Widgets/NotificationToast.cc
+        Widgets/NotificationToast.h
+        Widgets/NotificationManager.cc
+        Widgets/NotificationManager.h
+        Widgets/NotificationSeverity.h
+        Widgets/ResponsiveToolStrip.cc
+        Widgets/ResponsiveToolStrip.h
+        Widgets/ToolOverflowPanel.cc
+        Widgets/ToolOverflowPanel.h
+        Widgets/ThemePanelWidget.cc
+        Widgets/ThemePanelWidget.h
 )
 
-set(UI_EDITOR
-        Windows/EditorWindow/EditorWindow.cc
-        Windows/EditorWindow/EditorWindow.h
-        Windows/EditorWindow/EditorPage.cc
-        Windows/EditorWindow/EditorPage.h
-        Windows/EditorWindow/TopBarEditor.cc
-        Windows/EditorWindow/TopBarEditor.h
-        Windows/EditorWindow/TabWidget.cc
-        Windows/EditorWindow/TabWidget.h
-        Windows/EditorWindow/TabBar.cc
-        Windows/EditorWindow/TabBar.h
-        Windows/EditorWindow/NavigationWidget.cc
+set(UI_EDITOR_WIDGET_SOURCES
+        Widgets/Editor/ToolNavigationWidget.cc
+        Widgets/Editor/ToolNavigationWidget.h
+        Widgets/Editor/TabPanelWidget.cc
+        Widgets/Editor/TabPanelWidget.h
+        Widgets/Editor/DocumentTabWidget.cc
+        Widgets/Editor/DocumentTabWidget.h
+        Widgets/Editor/RenameTabLineEdit.cc
+        Widgets/Editor/RenameTabLineEdit.h
+        Widgets/Editor/ToolsWidget.cc
+        Widgets/Editor/ToolsWidget.h
+        Widgets/Editor/StatisticsWidget.cc
+        Widgets/Editor/StatisticsWidget.h
 )
 
-set(UI_LIGHT_EDITOR
-        Windows/LightEditorWindow/LightEditorWindow.cc
-        Windows/LightEditorWindow/LightEditorWindow.h
-        Windows/LightEditorWindow/LightEditorPage.cc
-        Windows/LightEditorWindow/LightEditorPage.h
-        Windows/LightEditorWindow/TopBarLightEditor.cc
-        Windows/LightEditorWindow/TopBarLightEditor.h
+set(UI_PANEL_SOURCES
+        Widgets/Panels/BaseFramelessPanel.cc
+        Widgets/Panels/BaseFramelessPanel.h
+        Widgets/Panels/SettingsPanel.cc
+        Widgets/Panels/SettingsPanel.h
+        Widgets/Panels/ModalPanel.cc
+        Widgets/Panels/ModalPanel.h
+        Widgets/Panels/FileAssociationPanel.cc
+        Widgets/Panels/FileAssociationPanel.h
+        Widgets/Panels/DocumentConfirmationPanel.cc
+        Widgets/Panels/DocumentConfirmationPanel.h
+        Widgets/Panels/UnsavedChangesPanel.cc
+        Widgets/Panels/UnsavedChangesPanel.h
+        Widgets/Panels/ParameterInputPanel.cc
+        Widgets/Panels/ParameterInputPanel.h
+        Widgets/Panels/ConstraintToolTipPanel.cc
+        Widgets/Panels/ConstraintToolTipPanel.h
+        Widgets/Panels/ConstructionTreePanel.cc
+        Widgets/Panels/ConstructionTreePanel.h
+        Widgets/Panels/ConsolePanel.cc
+        Widgets/Panels/ConsolePanel.h
+        Widgets/Panels/AboutApplicationPanel.cc
+        Widgets/Panels/AboutApplicationPanel.h
 )
 
-set(POP_UP
-        PopUp/InputWidget.cc
-        PopUp/InputWidget.h
-        PopUp/ParameterInputWidget.cc
-        PopUp/ParameterInputWidget.h
-        PopUp/NameInputWidget.cc
-        PopUp/NameInputWidget.h
-        PopUp/PathInputWidget.cc
-        PopUp/PathInputWidget.h
-        PopUp/ConfirmDialog.cc
-        PopUp/ConfirmDialog.h
+if(EMSCRIPTEN)
+    list(REMOVE_ITEM UI_PANEL_SOURCES
+            Widgets/Panels/FileAssociationPanel.cc
+            Widgets/Panels/FileAssociationPanel.h
+    )
+endif()
+
+set(UI_MENU_SOURCES
+        Menus/BaseMenu.cc
+        Menus/BaseMenu.h
+        Menus/BaseToolsMenu.cc
+        Menus/BaseToolsMenu.h
+        Menus/BaseConstraintMenu.cc
+        Menus/BaseConstraintMenu.h
+        Menus/FileMenu.cc
+        Menus/FileMenu.h
+        Menus/ExportMenu.cc
+        Menus/ExportMenu.h
+        Menus/RecentFilesMenu.cc
+        Menus/RecentFilesMenu.h
+        Menus/AboutMenu.cc
+        Menus/AboutMenu.h
+        Menus/LineMenu.cc
+        Menus/LineMenu.h
+        Menus/CircleMenu.cc
+        Menus/CircleMenu.h
+        Menus/ArcMenu.cc
+        Menus/ArcMenu.h
+        Menus/DistanceMenu.cc
+        Menus/DistanceMenu.h
+        Menus/CurvatureMenu.cc
+        Menus/CurvatureMenu.h
+        Menus/OrientationMenu.cc
+        Menus/OrientationMenu.h
 )
 
-set(DOCUMENT_SYSTEMS
-        DocumentSystems/FileSystem.cc
-        DocumentSystems/FileSystem.h
-        DocumentSystems/SettingsSystem.cc
-        DocumentSystems/SettingsSystem.h
+set(UI_START_WIDGET_SOURCES
+        Widgets/Start/DocumentLoaderWidget.cc
+        Widgets/Start/DocumentLoaderWidget.h
+        Widgets/Start/DocumentFileWidget.cc
+        Widgets/Start/DocumentFileWidget.h
+        Widgets/Start/WelcomeWidget.cc
+        Widgets/Start/WelcomeWidget.h
+)
+
+set(UI_RESOURCE_FILES
+        Resources/Resources_fonts.qrc
+        Resources/Resources_icons.qrc
+        Resources/Resources_videos.qrc
 )
 
 qt_add_library(ourpaint_ui STATIC
-        resources.qrc
-        translations.qrc
-        ${CORE}
-        ${WIDGETS}
-        ${PANELS}
-        ${MENUS}
-        ${DRAG}
-        ${WINDOWS}
-        ${UI_START}
-        ${UI_EDITOR}
-        ${UI_LIGHT_EDITOR}
-        ${POP_UP}
-        ${DOCUMENT_SYSTEMS}
+        ${UI_ACTION_SOURCES}
+        ${UI_APPLICATION_SOURCES}
+        ${UI_DOCUMENT_HEADERS}
+        ${UI_DIAGNOSTIC_SOURCES}
+        ${UI_CONTROL_SOURCES}
+        ${UI_RESOURCE_SOURCES}
+        ${UI_RENDER_SOURCES}
+        ${UI_LOCALIZATION_SOURCES}
+        ${UI_SETTINGS_SOURCES}
+        ${UI_MODEL_SOURCES}
+        ${UI_APPEARANCE_SOURCES}
+        ${UI_WINDOW_CHROME_SOURCES}
+        ${UI_PAGE_SOURCES}
+        ${UI_WINDOW_SOURCES}
+        ${UI_WIDGET_SOURCES}
+        ${UI_EDITOR_WIDGET_SOURCES}
+        ${UI_PANEL_SOURCES}
+        ${UI_MENU_SOURCES}
+        ${UI_START_WIDGET_SOURCES}
+        ${UI_RESOURCE_FILES}
 )
 
-target_include_directories(ourpaint_ui PUBLIC
-        ..
-        Core
-        Widgets
-        Panels
-        Menus
-        DragDrop
-        PopUp
-        DocumentSystems
-        Windows
-        Windows/StartWindow
-        Windows/EditorWindow
-        Windows/LightEditorWindow
-)
+add_library(OurPaint::UI ALIAS ourpaint_ui)
 
-target_link_libraries(ourpaint_ui PUBLIC
-        Qt6::Widgets
-        Qt6::OpenGL
-        Qt6::Sql
-        Qt6::Svg
-        Qt6::Network
-)
+target_compile_features(ourpaint_ui PUBLIC cxx_std_20)
+target_include_directories(ourpaint_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ourpaint_ui PUBLIC Qt6::Widgets Qt6::OpenGL PRIVATE Qt6::Svg)
 
-if (CMAKE_BUILD_TYPE STREQUAL "Release")
-    target_link_libraries(ourpaint_ui PUBLIC )
+if(EMSCRIPTEN)
+    target_compile_definitions(ourpaint_ui PUBLIC OURPAINT_WASM)
 endif()
 
-if (WIN32)
-    qt_import_plugins(ourpaint_ui
-            INCLUDE_BY_TYPE imageformats Qt6::QSvgPlugin
-    )
+qt_add_translations(ourpaint_ui
+        TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_ru.ts"
+                "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_be.ts"
+        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TranslationManager.cc"
+                "${CMAKE_CURRENT_SOURCE_DIR}/Controls/SketchToolTypes.cc"
+                "${CMAKE_CURRENT_SOURCE_DIR}/Models/ConstructionTreeModel.cc"
+        QM_FILES_OUTPUT_VARIABLE OURPAINT_UI_TRANSLATION_QM_FILES
+)
 
-    target_link_libraries(ourpaint_ui PUBLIC dwmapi)
+# CMake generates Resources_translations.qrc from the compiled .qm catalogs.
+qt_add_resources(ourpaint_ui Resources_translations
+        PREFIX "/OurPaint/Translations"
+        BASE "${CMAKE_CURRENT_BINARY_DIR}"
+        FILES ${OURPAINT_UI_TRANSLATION_QM_FILES}
+)
+
+if(WIN32 AND NOT EMSCRIPTEN)
+    target_sources(ourpaint_ui PRIVATE Windows/Chrome/FramelessBehaviorWin.cc)
+    target_link_libraries(ourpaint_ui PRIVATE dwmapi)
 endif()
 
+ourpaint_enable_warnings(ourpaint_ui)

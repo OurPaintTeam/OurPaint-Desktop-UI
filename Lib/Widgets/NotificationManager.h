@@ -1,33 +1,39 @@
-#ifndef OURPAINT_DESKTOP_UI_NOTIFICATIONMANAGER_H
-#define OURPAINT_DESKTOP_UI_NOTIFICATIONMANAGER_H
+#ifndef OURPAINT_UI_WIDGETS_NOTIFICATIONMANAGER_H
+#define OURPAINT_UI_WIDGETS_NOTIFICATIONMANAGER_H
 
 #include <QObject>
 #include <QQueue>
-#include <QString>
+#include <QTimer>
+
+#include "NotificationSeverity.h"
 
 namespace UI {
-    class NotificationWidget;
+class UIManager;
 
+class NotificationManager final : public QObject {
+    Q_OBJECT
 
-    class NotificationManager final : public QObject {
-        Q_OBJECT
+public:
+    explicit NotificationManager(UI::UIManager& uiManager);
+    void enqueue(const QString& message, NotificationSeverity severity = NotificationSeverity::Info);
+    void setEnabled(bool enabled);
 
-    public:
-        explicit NotificationManager(QWidget *anchorWidget, QObject *parent = nullptr);
-        ~NotificationManager() override = default;
-
-        void addNotification(const QString& text);
-
-        void setEnabled(bool enabled);
-
-    private slots:
-        void showNext();
-    private:
-        QWidget *anchorWidget_{nullptr};
-        QQueue<QString> queue_;
-        NotificationWidget *currentWidget_{nullptr};
-        bool isShowing_{false};
-        bool enabled_{true};
+private:
+    struct Notification final {
+        QString message;
+        NotificationSeverity severity{NotificationSeverity::Info};
     };
-}
-#endif
+
+    void showNext();
+
+    UI::UIManager& uiManager_;
+    QQueue<Notification> queue_;
+    QQueue<Notification> errorQueue_;
+    QTimer displayTimer_;
+    bool enabled_{true};
+    bool showing_{false};
+    NotificationSeverity displayedSeverity_{NotificationSeverity::Info};
+};
+}  // namespace UI
+
+#endif  // OURPAINT_UI_WIDGETS_NOTIFICATIONMANAGER_H

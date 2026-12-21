@@ -1,0 +1,98 @@
+qt_add_executable(ourpaint_ui_tests
+        MainWindowTests.cc
+)
+
+target_link_libraries(ourpaint_ui_tests PRIVATE
+        ourpaint_ui
+        Qt6::Test
+)
+
+ourpaintConfigureExecutable(ourpaint_ui_tests)
+
+# CTest runs these tests headlessly with QT_QPA_PLATFORM=offscreen.
+if(OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
+    if(NOT TARGET Qt6::QOffscreenIntegrationPlugin)
+        message(FATAL_ERROR "The static Qt kit must provide the offscreen platform plugin for UI tests.")
+    endif()
+    qt_import_plugins(ourpaint_ui_tests INCLUDE Qt6::QOffscreenIntegrationPlugin)
+endif()
+ourpaint_enable_warnings(ourpaint_ui_tests)
+
+add_test(NAME construction_tree_documents
+        COMMAND ourpaint_ui_tests constructionTreeStartsEmpty constructionTreeFollowsDocument constructionTreeReleasesBindings
+)
+set_tests_properties(construction_tree_documents PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME start_page_launch
+        COMMAND ourpaint_ui_tests startPageIsVisibleOnLaunch
+)
+add_test(NAME first_frame_waiter
+        COMMAND ourpaint_ui_tests frameCompletesWaitOnce timeoutCompletesWaitOnce cancelledWaitStaysSilent
+                destroyedRenderCancelsWait replacementIgnoresOldFrames
+)
+add_test(NAME editor_window_lifecycle
+        COMMAND ourpaint_ui_tests frameBeforePageTransition returnToStartCancelsWait
+                replacementRevealsPendingEditor replacementDiscardsQueuedTimeout
+                replacementDuringRevealWaitsForNewFrame readyRenderReleasesWaitWithoutReopening approvedCloseBlocksNotifications
+                approvedCloseSurvivesFirstFrame rejectedCloseAllowsFirstFrame
+)
+set_tests_properties(first_frame_waiter editor_window_lifecycle PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME editor_document_tab
+        COMMAND ourpaint_ui_tests editorShowsDocumentTab
+)
+add_test(NAME sketch_action_availability COMMAND ourpaint_ui_tests distanceRespectsAvailability)
+add_test(NAME tool_shortcut_context
+        COMMAND ourpaint_ui_tests toolShortcutsFollowPage hiddenEditorDisablesToolShortcuts shortcutSettersPreserveBindings
+)
+set_tests_properties(sketch_action_availability tool_shortcut_context PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME settings_step_controls
+        COMMAND ourpaint_ui_tests stepSettingsStayIndependent stepControlsKeepLabelsAndToggles
+)
+set_tests_properties(settings_step_controls PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME main_render_window_lifetime
+        COMMAND ourpaint_ui_tests mainRenderWindowLifetime
+)
+add_test(NAME light_editor_render_window_lifetime
+        COMMAND ourpaint_ui_tests lightEditorRenderWindowLifetime rejectedLightEditorReleasesRender
+)
+add_test(NAME dialog_ownership
+        COMMAND ourpaint_ui_tests dialogsFollowDocumentWindow dialogsRejectInvalidOrDuplicateRequests approvedCloseBlocksDialogs
+)
+set_tests_properties(dialog_ownership PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME notification_screens
+        COMMAND ourpaint_ui_tests notificationFollowsOwnerScreen
+)
+set_tests_properties(notification_screens PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=NotificationScreens.json"
+)
+
+set_tests_properties(start_page_launch editor_document_tab
+        main_render_window_lifetime light_editor_render_window_lifetime PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
+add_test(NAME console_submission
+        COMMAND ourpaint_ui_tests consoleSubmitsToCurrentDocument consolePreservesUnavailableInput
+)
+set_tests_properties(console_submission PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME tab_detachment
+        COMMAND ourpaint_ui_tests detachWaitsForConfirmation rejectedDetachPreservesTabOrder hostCanConfirmDetachImmediately
+)
+set_tests_properties(tab_detachment PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(NAME linux_window_corners COMMAND ourpaint_ui_tests linuxWindowCorners)
+    set_tests_properties(linux_window_corners PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.25"
+    )
+    if(DEFINED ENV{WAYLAND_DISPLAY} OR DEFINED ENV{DISPLAY})
+        add_test(NAME linux_editor_window COMMAND ourpaint_ui_tests linuxEditorWindow)
+        add_test(NAME linux_overflow_panel COMMAND ourpaint_ui_tests linuxOverflowPanelCorners)
+    endif()
+endif()

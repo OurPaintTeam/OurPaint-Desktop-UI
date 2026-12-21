@@ -1,0 +1,60 @@
+#ifndef OURPAINT_UI_ACTIONS_ACTIONSYSTEM_H
+#define OURPAINT_UI_ACTIONS_ACTIONSYSTEM_H
+
+#include <QHash>
+#include <QObject>
+#include <QPointer>
+#include <QVector>
+
+#include "ActionCatalog.h"
+
+class QAction;
+class QActionGroup;
+class QToolButton;
+class QWidget;
+
+namespace UI {
+class ActionSystem final : public QObject {
+    Q_OBJECT
+
+public:
+    enum class Scope {
+        Main
+#ifndef OURPAINT_WASM
+        ,
+        LightEditor
+#endif
+    };
+
+    explicit ActionSystem(QWidget *shortcutScope, QObject *parent = nullptr, Scope scope = Scope::Main);
+
+    QAction *action(ActionId id) const;
+    void setEnabled(ActionId id, bool enabled);
+    void setActive(ActionId id, bool active);
+    void setVisible(ActionId id, bool visible);
+    void setSnapShortcutsEnabled(bool enabled);
+    void setSketchConstraintShortcutsEnabled(bool enabled);
+    void setSketchActionsEnabled(const QVector<SketchAction> &actions, bool enabled);
+    void bindButton(ActionId id, QToolButton &button);
+    void renameDocument(DocumentID documentId, const QString &name);
+    void dispatch(ActionRequest request);
+
+    // Compatibility with the original shortcut API.
+    void setConstraintShortcutsEnabled(bool enabled);
+    void setSketchingShortcutsEnabled(bool enabled);
+
+signals:
+    void actionRequested(UI::ActionRequest request);
+
+private:
+    void createActions(Scope scope);
+
+    QPointer<QWidget> shortcutScope_;
+    QHash<ActionId, QAction *> actions_;
+    QList<QAction *> snapToolActions_;
+    QActionGroup *sketchConstraintShortcutGroup_;
+    QHash<ConstraintType, QAction *> sketchConstraintActions_;
+};
+}  // namespace UI
+
+#endif  // OURPAINT_UI_ACTIONS_ACTIONSYSTEM_H

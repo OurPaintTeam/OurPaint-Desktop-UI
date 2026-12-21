@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="24"
+     height="24"
+     viewBox="0 0 24 24"
+     fill="none">
+
+    <ellipse
+            cx="12"
+            cy="12"
+            rx="10"
+            ry="8"
+            stroke="#FFFFFF"
+            stroke-width="1.5"
+    />
+
+    <g fill="#3F48CC">
+        <circle cx="22" cy="12" r="1.5"/>
+        <circle cx="12" cy="4" r="1.5"/>
+        <circle cx="12" cy="12" r="1.5"/>
+
+    </g>
+</svg>

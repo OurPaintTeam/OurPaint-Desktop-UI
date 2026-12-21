@@ -1,49 +1,123 @@
 #include "FileMenu.h"
 
-#include <QEvent>
+#include <QAction>
+#include <QFontMetrics>
+#include <QIcon>
+#include <QKeySequence>
 
+#include "../Actions/ActionTypes.h"
+#include "../Appearance/Metrics.h"
+#include "../Controls/WidgetName.h"
+#include "../Resources/ResourceInitializer.h"
+#include "RecentFilesMenu.h"
 
-UI::FileMenu::FileMenu(QWidget *parent)
-    : UI::CustomMenu(parent) {
-    createFile_ = addAction(QIcon(":/Assets/icons/menus/fileCreate.ico"), "");
-    openFile_ = addAction(QIcon(":/Assets/icons/menus/fileCreate.ico"), "");
-    exportFile_ = addAction("Export file to...");
+namespace {
+struct MenuTextColumns {
+    int labelWidth{UI::Metrics::ZERO_SIZE};
+    int shortcutWidth{UI::Metrics::ZERO_SIZE};
+};
 
-    addSeparator();
-
-    script_ = addAction("");
-
-    setObjectName(QStringLiteral("ProjectMenu"));
-    setAttribute(Qt::WA_StyledBackground, true);
-
-    connect(createFile_, &QAction::triggered, this, [this] {
-        emit projectTriggered(UI::projectMenuType::createFile);
-    });
-    connect(openFile_, &QAction::triggered, this, [this] {
-        emit projectTriggered(UI::projectMenuType::openFile);
-    });
-    connect(exportFile_, &QAction::triggered, this, [this] {
-        emit projectTriggered(UI::projectMenuType::exportFile);
-    });
-    connect(script_, &QAction::triggered, this, [this] {
-        emit projectTriggered(UI::projectMenuType::scriptFile);
-    });
-
-    translate();
+QFont menuShortcutFont(QFont font) {
+    if (font.pixelSize() > UI::Metrics::ZERO_SIZE) {
+        font.setPixelSize(qMax(UI::Metrics::MENU_SHORTCUT_FONT_MINIMUM_SIZE, font.pixelSize() - UI::Metrics::MENU_SHORTCUT_FONT_SIZE_REDUCTION));
+    }
+    return font;
 }
 
+MenuTextColumns fileMenuTextColumns(const UI::FileMenu& menu, const QFont& font) {
+    MenuTextColumns columns;
+    const QFontMetrics labelMetrics(font);
+    const QFontMetrics shortcutMetrics(menuShortcutFont(font));
+    for (const QAction* action : menu.actions()) {
+        if (!action || action->isSeparator()) {
+            continue;
+        }
+        const QString actionText = action->text();
+        const qsizetype separatorIndex = actionText.lastIndexOf(QLatin1Char('\t'));
+        const QString label = separatorIndex < 0 ? actionText : actionText.left(separatorIndex);
+        QString shortcut = separatorIndex < 0 ? QString() : actionText.mid(separatorIndex + 1);
+        if (shortcut.isEmpty() && !action->shortcut().isEmpty()) {
+            shortcut = action->shortcut().toString(QKeySequence::NativeText);
+        }
+        columns.labelWidth = qMax(columns.labelWidth, labelMetrics.horizontalAdvance(label));
+        columns.shortcutWidth = qMax(columns.shortcutWidth, shortcutMetrics.horizontalAdvance(shortcut));
+    }
+    return columns;
+}
 
-void UI::FileMenu::translate() const {
-    if (createFile_) {
-        createFile_->setText(UI::FileMenu::tr("Create new file"));
+struct FileMenuIcon {
+    UI::ActionId actionId;
+    const char* resourcePath;
+};
+
+constexpr FileMenuIcon FILE_MENU_ICONS[]{{UI::ActionId::OpenDocumentFile, ":/OurPaint/Icons/FileMenu/FileOpen.svg"},
+                                         {UI::ActionId::OpenRecentFilesMenu, ":/OurPaint/Icons/FileMenu/RecentFiles.svg"},
+                                         {UI::ActionId::CreateDocument, ":/OurPaint/Icons/FileMenu/FileCreate.svg"},
+                                         {UI::ActionId::OpenScriptFile, ":/OurPaint/Icons/FileMenu/Script.svg"},
+                                         {UI::ActionId::OpenExportMenu, ":/OurPaint/Icons/FileMenu/Export.svg"},
+                                         {UI::ActionId::SaveDocument, ":/OurPaint/Icons/FileMenu/Save.svg"},
+                                         {UI::ActionId::SaveAllDocuments, ":/OurPaint/Icons/FileMenu/SaveAll.svg"},
+                                         {UI::ActionId::DownloadDocument, ":/OurPaint/Icons/FileMenu/Download.svg"},
+                                         {UI::ActionId::DownloadAllDocuments, ":/OurPaint/Icons/FileMenu/DownloadAll.svg"}};
+}  // namespace
+
+UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget* parent) : BaseMenu(parent), recentFilesMenu_(new RecentFilesMenu(actionSystem, this)) {
+    initializeResources();
+    setWidgetName(*this, WidgetName::FileMenu);
+    for (const auto& entry : FILE_MENU_ICONS) {
+        if (QAction* action = actionSystem.action(entry.actionId)) {
+            action->setIcon(QIcon(QString::fromLatin1(entry.resourcePath)));
+        }
     }
-    if (openFile_) {
-        openFile_->setText(UI::FileMenu::tr("Open file"));
+    addAction(actionSystem.action(ActionId::CreateDocument));
+    addAction(actionSystem.action(ActionId::OpenDocumentFile));
+    recentFilesAction_ = actionSystem.action(ActionId::OpenRecentFilesMenu);
+    if (recentFilesAction_) {
+        recentFilesAction_->setMenu(recentFilesMenu_);
+        addAction(recentFilesAction_);
     }
-    if (exportFile_) {
-        exportFile_->setText(UI::FileMenu::tr("Export file to..."));
+    addSeparator();
+    addAction(actionSystem.action(ActionId::OpenExportMenu));
+    addAction(actionSystem.action(ActionId::OpenScriptFile));
+    addSeparator();
+    addAction(actionSystem.action(ActionId::SaveDocument));
+    addAction(actionSystem.action(ActionId::SaveAllDocuments));
+#ifdef OURPAINT_WASM
+    addSeparator();
+    addAction(actionSystem.action(ActionId::DownloadDocument));
+    addAction(actionSystem.action(ActionId::DownloadAllDocuments));
+#endif
+
+    recentFilesTimer_.setSingleShot(true);
+    recentFilesTimer_.setInterval(Metrics::MENU_RECENT_SUBMENU_DELAY_MS);
+    connect(&recentFilesTimer_, &QTimer::timeout, this, &FileMenu::openRecentFilesMenu);
+    connect(this, &QMenu::hovered, this, [this](QAction* action) {
+        if (action == recentFilesAction_) {
+            recentFilesTimer_.start();
+        } else {
+            recentFilesTimer_.stop();
+        }
+    });
+    connect(this, &QMenu::aboutToHide, &recentFilesTimer_, &QTimer::stop);
+}
+
+int UI::FileMenu::itemContentWidth(const QFont& font) const {
+    const MenuTextColumns columns = fileMenuTextColumns(*this, font);
+    return Metrics::MENU_FILE_TEXT_LEFT_INSET + columns.labelWidth + Metrics::MENU_FILE_SHORTCUT_GAP + columns.shortcutWidth +
+           Metrics::MENU_FILE_TEXT_WIDTH_EXTRA;
+}
+
+int UI::FileMenu::panelWidth(const QFont& font) const { return qMin(width(), itemContentWidth(font) + Metrics::MENU_HORIZONTAL_INSET * Metrics::TWO_PIXELS); }
+
+void UI::FileMenu::setRecentFiles(const QStringList& fullPaths) { recentFilesMenu_->setRecentFiles(fullPaths); }
+
+void UI::FileMenu::openRecentFilesMenu() {
+    if (!isVisible() || !recentFilesAction_ || !recentFilesAction_->isEnabled()) {
+        return;
     }
-    if (script_) {
-        script_->setText(UI::FileMenu::tr("Script"));
+    const QRect actionRect = actionGeometry(recentFilesAction_);
+    if (!recentFilesMenu_->isVisible()) {
+        recentFilesMenu_->popup(mapToGlobal(QPoint(width() - Metrics::ONE_PIXEL, actionRect.top())));
     }
+    emit recentFilesHovered();
 }

@@ -1,30 +1,36 @@
-#ifndef OURPAINT_DESKTOP_UI_PROJECTMENU_H
-#define OURPAINT_DESKTOP_UI_PROJECTMENU_H
+#ifndef OURPAINT_UI_FILEMENU_H
+#define OURPAINT_UI_FILEMENU_H
 
+#include <QStringList>
+#include <QTimer>
 
-#include "CustomMenu.h"
-#include "MenuTypes.h"
-#include "Utils.h"
+#include "../Actions/ActionSystem.h"
+#include "BaseMenu.h"
+
+class QFont;
+class QAction;
 
 namespace UI {
-    class FileMenu final : public CustomMenu {
-        Q_OBJECT
+class RecentFilesMenu;
+class FileMenu final : public BaseMenu {
+    Q_OBJECT
 
-    public:
-        explicit FileMenu(QWidget *parent = nullptr);
+public:
+    explicit FileMenu(ActionSystem& actionSystem, QWidget* parent = nullptr);
+    int itemContentWidth(const QFont& font) const;
+    int panelWidth(const QFont& font) const;
+    void setRecentFiles(const QStringList& fullPaths);
 
-        signals:
-            void projectTriggered(UI::projectMenuType p);
+signals:
+    void recentFilesHovered();
 
-    protected:
-        void translate() const override;
+private:
+    void openRecentFilesMenu();
 
-    private:
-        QAction *createFile_{nullptr};
-        QAction *exportFile_{nullptr};
-        QAction *openFile_{nullptr};
-        QAction *script_{nullptr};
-    };
-} // namespace UI
+    QAction* recentFilesAction_{nullptr};
+    RecentFilesMenu* recentFilesMenu_{nullptr};
+    QTimer recentFilesTimer_;
+};
+}  // namespace UI
 
-#endif //OURPAINT_DESKTOP_UI_PROJECTMENU_H
+#endif  // OURPAINT_UI_FILEMENU_H

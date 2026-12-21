@@ -1,0 +1,6 @@
+scripts:
+  - name: Build and test UI
+    command: >-
+      cmake -S . -B build-copilot -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release &&
+      cmake --build build-copilot --config Release --target ourpaint_ui_tests --parallel 4 &&
+      ctest --test-dir build-copilot -C Release --output-on-failure --no-tests=error

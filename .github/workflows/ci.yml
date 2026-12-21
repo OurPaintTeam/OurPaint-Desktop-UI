@@ -1,0 +1,326 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  format-check:
+    name: Check changed C++ formatting
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install clang-format 18
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format-18
+
+      - name: Check formatting against the PR base
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          status=0
+          git-clang-format-18 --binary clang-format-18 --style=file \
+            --extensions c,cc,cpp,cxx,h,hh,hpp,hxx "$BASE_SHA" || status=$?
+          if (( status != 0 )) && { (( status != 1 )) || git diff --quiet HEAD --; }; then
+            exit "$status"
+          fi
+          git --no-pager diff --exit-code HEAD --
+
+  build:
+    if: github.ref_name != 'new_ui'
+    name: Build (${{ matrix.compiler }} on ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            compiler: MSVC
+            qt_version: '6.4.3'
+            qt_arch: win64_msvc2019_64
+            qt_tools: ''
+          - os: windows-2022
+            compiler: LLVM-MinGW
+            qt_version: '6.8.3'
+            qt_arch: win64_llvm_mingw
+            qt_tools: tools_llvm_mingw1706
+          - os: windows-2022
+            compiler: MinGW
+            qt_version: '6.8.3'
+            qt_arch: win64_mingw
+            qt_tools: tools_mingw1310
+          - os: ubuntu-24.04
+            compiler: GCC
+            qt_version: '6.4.3'
+            qt_arch: gcc_64
+            qt_tools: ''
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang-tidy-18 libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ matrix.qt_version }}
+          arch: ${{ matrix.qt_arch }}
+          tools: ${{ matrix.qt_tools }}
+
+      - name: Configure Windows
+        if: runner.os == 'Windows' && matrix.compiler == 'MSVC'
+        run: cmake -S . -B build -DBUILD_TESTING=ON -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+
+      - name: Configure LLVM-MinGW
+        if: runner.os == 'Windows' && matrix.compiler == 'LLVM-MinGW'
+        run: cmake -S . -B build -DBUILD_TESTING=ON -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+
+      - name: Configure MinGW
+        if: runner.os == 'Windows' && matrix.compiler == 'MinGW'
+        run: cmake -S . -B build -DBUILD_TESTING=ON -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+
+      - name: Configure Linux
+        if: runner.os == 'Linux'
+        run: cmake -S . -B build -DBUILD_TESTING=ON -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Build UI library and tests
+        run: cmake --build build --config Release --target ourpaint_ui_tests --parallel
+
+      - name: Run UI tests
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error --timeout 60
+
+      - name: Lint C++
+        if: runner.os == 'Linux'
+        run: run-clang-tidy-18 -p build -j 2 '/Lib/.*\.cc$'
+
+  linux-sanitizers:
+    if: github.ref_name != 'new_ui'
+    name: UI tests with ASan and LeakSanitizer (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang-18 llvm-18 libclang-rt-18-dev libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.4.3'
+          arch: gcc_64
+          cache: true
+
+      - name: Configure with sanitizers
+        run: |
+          cmake -S . -B build-sanitizers -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON \
+            "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" \
+            -DCMAKE_CXX_COMPILER=clang++-18 \
+            "-DCMAKE_CXX_FLAGS=-fsanitize=address -fno-omit-frame-pointer"
+
+      - name: Build sanitized UI tests
+        run: cmake --build build-sanitizers --target ourpaint_ui_tests --parallel 2
+
+      - name: Run UI tests with leak detection
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          ASAN_SYMBOLIZER_PATH: /usr/bin/llvm-symbolizer-18
+        run: ctest --test-dir build-sanitizers --output-on-failure --no-tests=error --timeout 120
+
+  wasm:
+    if: github.ref_name != 'new_ui'
+    name: Build (Qt WebAssembly)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Emscripten
+        uses: emscripten-core/setup-emsdk@v15
+        with:
+          version: '3.1.56'
+
+      - name: Install Qt for WebAssembly
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          target: wasm
+          arch: wasm_singlethread
+          cache: true
+
+      - name: Configure WebAssembly
+        run: |
+          qt_host="$QT_HOST_PATH"
+          if [ ! -d "$qt_host/lib/cmake/Qt6" ]; then
+            qt_host="$(dirname "$QT_ROOT_DIR")/linux_gcc_64"
+          fi
+          cmake -S . -B build-wasm -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+            "-DCMAKE_TOOLCHAIN_FILE=$QT_ROOT_DIR/lib/cmake/Qt6/qt.toolchain.cmake" \
+            "-DQT_HOST_PATH=$qt_host" \
+            "-DQT_CHAINLOAD_TOOLCHAIN_FILE=$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+
+      - name: Build WebAssembly UI library
+        run: cmake --build build-wasm --target ourpaint_ui --parallel
+
+  static-qt:
+    if: github.ref_name != 'new_ui'
+    name: Build with static Qt (${{ matrix.compiler }} on ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, compiler: GCC, cache_suffix: '' }
+          - { os: windows-2022, compiler: MSVC, cache_suffix: '' }
+          - { os: windows-2022, compiler: MinGW, cache_suffix: '-mingw' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      QT_VERSION: '6.8.3'
+      STATIC_QT_DIR: ${{ github.workspace }}/.qt-static
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Qt build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config libgl1-mesa-dev libegl1-mesa-dev \
+            libfontconfig1-dev libfreetype-dev libx11-dev libx11-xcb-dev libxext-dev libxfixes-dev \
+            libxrender-dev libxcb1-dev libxcb-cursor-dev libxcb-glx0-dev libxcb-icccm4-dev \
+            libxcb-image0-dev libxcb-keysyms1-dev libxcb-randr0-dev libxcb-render-util0-dev \
+            libxcb-shape0-dev libxcb-shm0-dev libxcb-sync-dev libxcb-util-dev libxcb-xfixes0-dev \
+            libxcb-xinerama0-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev
+
+      - name: Set up MSVC x64
+        if: matrix.compiler == 'MSVC'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install MinGW 13.1
+        if: matrix.compiler == 'MinGW'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_mingw
+          tools: tools_mingw1310
+          no-qt-binaries: true
+          set-env: false
+
+      - name: Cache static Qt
+        id: qt-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STATIC_QT_DIR }}
+          key: static-qt-${{ matrix.os }}-${{ runner.arch }}-${{ env.QT_VERSION }}${{ matrix.cache_suffix }}-v1
+
+      - name: Get Qt sources
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "v${{ env.QT_VERSION }}" https://github.com/qt/qt5.git qt-src
+          git -C qt-src submodule update --init --depth 1 qtbase qtsvg qttools
+
+      - name: Build and install static Qt on Linux
+        if: runner.os == 'Linux' && steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir qt-build
+          cd qt-build
+          ../qt-src/configure -release -static -opensource -confirm-license \
+            -prefix "$STATIC_QT_DIR" -nomake examples -nomake tests -no-feature-assistant -xcb -opengl desktop \
+            -- -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON
+          cmake --build . --parallel 4
+          cmake --install .
+
+      - name: Build and install static Qt with MSVC
+        if: matrix.compiler == 'MSVC' && steps.qt-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: |
+          mkdir qt-build
+          cd qt-build
+          call ..\qt-src\configure.bat -release -static -static-runtime -opensource -confirm-license -prefix "%STATIC_QT_DIR%" -nomake examples -nomake tests -no-feature-assistant -- -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON || exit /b 1
+          cmake --build . --parallel 4 || exit /b 1
+          cmake --install . || exit /b 1
+
+      - name: Build and install static Qt with MinGW
+        if: matrix.compiler == 'MinGW' && steps.qt-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: |
+          mkdir qt-build
+          cd qt-build
+          call ..\qt-src\configure.bat -release -static -platform win32-g++ -opensource -confirm-license -prefix "%STATIC_QT_DIR%" -nomake examples -nomake tests -no-feature-assistant -- -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON || exit /b 1
+          cmake --build . --parallel 4 || exit /b 1
+          cmake --install . || exit /b 1
+
+      - name: Configure UI with static Qt
+        if: matrix.compiler != 'MinGW'
+        run: cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=${{ env.STATIC_QT_DIR }}" -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON
+
+      - name: Configure UI with static Qt and MinGW
+        if: matrix.compiler == 'MinGW'
+        run: cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=${{ env.STATIC_QT_DIR }}" -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+
+      - name: Link UI test executable with static Qt
+        run: cmake --build build-static --target ourpaint_ui_tests --parallel
+
+      - name: Run UI tests with static Qt
+        run: ctest --test-dir build-static -C Release --output-on-failure --no-tests=error --timeout 60
+
+  macos:
+    if: github.ref_name != 'new_ui'
+    name: Build and test (Apple Silicon, Qt 6.8.3)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: clang_64
+          cache: true
+
+      - name: Configure with Apple Clang
+        run: |
+          uname -m
+          sw_vers
+          cmake -S . -B build-macos -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DOURPAINT_STATIC_BUILD=OFF -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
+
+      - name: Build library and tests
+        run: cmake --build build-macos --target ourpaint_ui ourpaint_ui_tests --parallel 3
+
+      - name: Run Qt tests
+        run: ctest --test-dir build-macos --output-on-failure --no-tests=error --timeout 60

@@ -1,24 +1,51 @@
-#ifndef OURPAINT_DESKTOP_UI_BASEWINDOW_H
-#define OURPAINT_DESKTOP_UI_BASEWINDOW_H
+#ifndef OURPAINT_UI_BASEWINDOW_H
+#define OURPAINT_UI_BASEWINDOW_H
 
-#include "FramelessWindow.h"
+#include <QPointer>
+#include <functional>
+
+#include "Chrome/FramelessWindow.h"
+
+class QPropertyAnimation;
+class QStackedWidget;
+class QDragMoveEvent;
 
 namespace UI {
-    class NotificationManager;
+class BasePage;
+enum class WidgetName;
+enum class TextId;
 
-    class BaseWindow : public FramelessWindow {
-        Q_OBJECT
+class BaseWindow : public FramelessWindow {
+    Q_OBJECT
 
-    public:
-        explicit BaseWindow(QWidget* parent = nullptr);
-        ~BaseWindow() override = default;
+public:
+    void present(bool animateAppearance = true, std::function<void()> finished = {});
 
-        void addNotification(const QString& text) const;
+signals:
+    void projectFileDropped(const QString &path);
 
-    protected:
-        void includeNotificationManager(bool enabled);
+protected:
+    BaseWindow(WidgetName name, TextId title, QWidget *parent);
+    void addPage(BasePage *page);
+    void setCurrentPage(BasePage *page, bool fadeInAfterTransition = true, std::function<void()> finished = {});
+    void fadeInPage(BasePage *page, std::function<void()> finished);
+    void animateWindowOpacity(qreal targetOpacity, std::function<void()> finished = {});
+    void stopWindowOpacityAnimation();
+    bool isPageCurrent(const BasePage *page) const;
+    IWindowChrome *windowChrome() const override;
+    virtual bool acceptsProjectFileDrops() const;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragMoveEvent(QDragMoveEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
 
-        NotificationManager* notificationManager_{nullptr};
-    };
-}
-#endif
+private:
+    void finishPageTransition();
+
+    QStackedWidget *pageStack_;
+    QPointer<BasePage> pendingPage_;
+    QPointer<QPropertyAnimation> windowOpacityAnimation_;
+    bool hasBeenPresented_{false};
+};
+}  // namespace UI
+
+#endif  // OURPAINT_UI_BASEWINDOW_H
