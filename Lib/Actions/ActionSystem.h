@@ -32,12 +32,16 @@ public:
     void setEnabled(ActionId id, bool enabled);
     void setActive(ActionId id, bool active);
     void setVisible(ActionId id, bool visible);
-    void setConstraintShortcutsEnabled(bool enabled);
-    void setSketchingShortcutsEnabled(bool enabled);
+    void setSnapShortcutsEnabled(bool enabled);
+    void setSketchConstraintShortcutsEnabled(bool enabled);
     void setSketchActionsEnabled(const QVector<SketchAction> &actions, bool enabled);
     void bindButton(ActionId id, QToolButton &button);
     void renameDocument(DocumentID documentId, const QString &name);
     void dispatch(ActionRequest request);
+
+    // Compatibility with the original shortcut API.
+    void setConstraintShortcutsEnabled(bool enabled);
+    void setSketchingShortcutsEnabled(bool enabled);
 
 signals:
     void actionRequested(UI::ActionRequest request);
@@ -48,7 +52,7 @@ private:
     QPointer<QWidget> shortcutScope_;
     QHash<ActionId, QAction *> actions_;
     QList<QAction *> snapToolActions_;
-    QActionGroup *sketchShortcuts_;
+    QActionGroup *sketchConstraintShortcutGroup_;
     QHash<ConstraintType, QAction *> sketchConstraintActions_;
 };
 }  // namespace UI

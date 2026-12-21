@@ -18,7 +18,7 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
       buttonGroup_(new QButtonGroup(this)),
       sketchingButton_(new QToolButton(this)),
       appearanceButton_(new QToolButton(this)),
-      constraintButton_(new QToolButton(this)) {
+      snapButton_(new QToolButton(this)) {
     initializeResources();
     setWidgetName(*this, WidgetName::ToolNavigation);
     setAutoFillBackground(false);
@@ -26,38 +26,38 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
 
     setWidgetName(*sketchingButton_, WidgetName::SketchingNavigationButton);
     setWidgetName(*appearanceButton_, WidgetName::AppearanceNavigationButton);
-    setWidgetName(*constraintButton_, WidgetName::ConstraintNavigationButton);
+    setWidgetName(*snapButton_, WidgetName::ConstraintNavigationButton);
     sketchingButton_->setCheckable(true);
     appearanceButton_->setCheckable(true);
-    constraintButton_->setCheckable(true);
+    snapButton_->setCheckable(true);
     sketchingButton_->setAutoRaise(true);
     appearanceButton_->setAutoRaise(true);
-    constraintButton_->setAutoRaise(true);
+    snapButton_->setAutoRaise(true);
     sketchingButton_->setProperty("uiNavigationButton", true);
     appearanceButton_->setProperty("uiNavigationButton", true);
-    constraintButton_->setProperty("uiNavigationButton", true);
+    snapButton_->setProperty("uiNavigationButton", true);
     sketchingButton_->setToolButtonStyle(Qt::ToolButtonTextOnly);
     appearanceButton_->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    constraintButton_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    snapButton_->setToolButtonStyle(Qt::ToolButtonTextOnly);
     sketchingButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
     appearanceButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
-    constraintButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
+    snapButton_->setFont(AppTheme::font(TypographyRole::NavigationLabel));
     sketchingButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     appearanceButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
-    constraintButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    snapButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     sketchingButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
     appearanceButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
-    constraintButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
+    snapButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
     TranslationManager::instance().registerButtonText(*sketchingButton_, TextId::SketchingTools);
     TranslationManager::instance().registerButtonText(*appearanceButton_, TextId::AppearanceTools);
-    TranslationManager::instance().registerButtonText(*constraintButton_, TextId::SnapTools);
+    TranslationManager::instance().registerButtonText(*snapButton_, TextId::SnapTools);
     TranslationManager::instance().registerToolTip(*sketchingButton_, TextId::SketchingTools);
     TranslationManager::instance().registerToolTip(*appearanceButton_, TextId::AppearanceTools);
-    TranslationManager::instance().registerToolTip(*constraintButton_, TextId::SnapTools);
+    TranslationManager::instance().registerToolTip(*snapButton_, TextId::SnapTools);
 
     buttonGroup_->addButton(sketchingButton_, static_cast<int>(ToolStackPage::Sketching));
     buttonGroup_->addButton(appearanceButton_, static_cast<int>(ToolStackPage::Appearance));
-    buttonGroup_->addButton(constraintButton_, static_cast<int>(ToolStackPage::Constraints));
+    buttonGroup_->addButton(snapButton_, static_cast<int>(ToolStackPage::Snap));
     sketchingButton_->setChecked(true);
 
     auto *navigationLayout = new QHBoxLayout;
@@ -65,14 +65,14 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
                                          Metrics::TOOL_NAVIGATION_HORIZONTAL_INSET, 0);
     navigationLayout->setSpacing(Metrics::ZERO_SPACING);
     navigationLayout->addWidget(sketchingButton_);
-    navigationLayout->addWidget(constraintButton_);
+    navigationLayout->addWidget(snapButton_);
     navigationLayout->addWidget(appearanceButton_);
     navigationLayout->addStretch(1);
     contentLayout()->addLayout(navigationLayout);
 
     connect(sketchingButton_, &QToolButton::clicked, this, [this]() { emit pageRequested(ToolStackPage::Sketching); });
     connect(appearanceButton_, &QToolButton::clicked, this, [this]() { emit pageRequested(ToolStackPage::Appearance); });
-    connect(constraintButton_, &QToolButton::clicked, this, [this]() { emit pageRequested(ToolStackPage::Constraints); });
+    connect(snapButton_, &QToolButton::clicked, this, [this]() { emit pageRequested(ToolStackPage::Snap); });
 }
 
 void UI::ToolNavigationWidget::setDocumentTabsPanelVisible(const bool visible) {
@@ -92,8 +92,8 @@ void UI::ToolNavigationWidget::setPageButtonEnabled(const ToolStackPage page, co
         case ToolStackPage::Appearance:
             appearanceButton_->setEnabled(enabled);
             break;
-        case ToolStackPage::Constraints:
-            constraintButton_->setEnabled(enabled);
+        case ToolStackPage::Snap:
+            snapButton_->setEnabled(enabled);
             break;
         default:
             break;
@@ -108,8 +108,8 @@ void UI::ToolNavigationWidget::setPageButtonVisible(const ToolStackPage page, co
         case ToolStackPage::Appearance:
             appearanceButton_->setVisible(visible);
             break;
-        case ToolStackPage::Constraints:
-            constraintButton_->setVisible(visible);
+        case ToolStackPage::Snap:
+            snapButton_->setVisible(visible);
             break;
         default:
             break;
@@ -157,8 +157,8 @@ void UI::ToolNavigationWidget::setCurrentPage(const ToolStackPage page) {
         case ToolStackPage::Appearance:
             appearanceButton_->setChecked(true);
             break;
-        case ToolStackPage::Constraints:
-            constraintButton_->setChecked(true);
+        case ToolStackPage::Snap:
+            snapButton_->setChecked(true);
             break;
         default:
             break;

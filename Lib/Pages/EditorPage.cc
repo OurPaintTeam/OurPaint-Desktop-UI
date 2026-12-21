@@ -18,8 +18,7 @@
 #include "../Windows/Chrome/EditorTopBar.h"
 
 UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorPage(WidgetName::EditorPage, parent), actionSystem_(&actions) {
-    actionSystem_->setConstraintShortcutsEnabled(false);
-    actionSystem_->setSketchingShortcutsEnabled(false);
+    disableToolShortcuts();
 
     editorTopBar_ = new EditorTopBar(*actionSystem_, this);
     connect(editorTopBar_, &EditorTopBar::recentFilesHovered, this, &EditorPage::recentFilesHovered);
@@ -93,8 +92,7 @@ void UI::EditorPage::showEvent(QShowEvent* event) {
 }
 
 void UI::EditorPage::hideEvent(QHideEvent* event) {
-    actionSystem_->setConstraintShortcutsEnabled(false);
-    actionSystem_->setSketchingShortcutsEnabled(false);
+    disableToolShortcuts();
     BaseEditorPage::hideEvent(event);
 }
 
@@ -280,11 +278,18 @@ void UI::EditorPage::setSettings(const SettingsData& settings) {
 }
 
 void UI::EditorPage::updateShortcutContext() {
-    const bool editorVisible = isVisible();
-    const bool sketchingPanelActive = toolsWidget_ && toolsWidget_->stackPage() == ToolStackPage::Sketching;
-    const bool snapPanelActive = toolsWidget_ && toolsWidget_->stackPage() == ToolStackPage::Constraints;
-    actionSystem_->setSketchingShortcutsEnabled(editorVisible && sketchingPanelActive);
-    actionSystem_->setConstraintShortcutsEnabled(editorVisible && snapEnabled_ && snapPanelActive);
+    if (!isVisible() || !toolsWidget_) {
+        disableToolShortcuts();
+        return;
+    }
+    const auto page = toolsWidget_->stackPage();
+    actionSystem_->setSnapShortcutsEnabled(page == ToolStackPage::Snap && snapEnabled_);
+    actionSystem_->setSketchConstraintShortcutsEnabled(page == ToolStackPage::Sketching);
+}
+
+void UI::EditorPage::disableToolShortcuts() {
+    actionSystem_->setSnapShortcutsEnabled(false);
+    actionSystem_->setSketchConstraintShortcutsEnabled(false);
 }
 
 void UI::EditorPage::setSnapToolActive(const SnapTool option, const bool active) {

@@ -24,7 +24,7 @@
 #include "../ResponsiveToolStrip.h"
 
 namespace {
-constexpr int CONSTRAINTS_PAGE_INDEX = 2;
+constexpr int SNAP_PAGE_INDEX = 2;
 
 void setButtonChecked(QButtonGroup *group, QAbstractButton *button, const bool checked) {
     if (!group || !button) {
@@ -283,11 +283,11 @@ void UI::ToolsWidget::setStackPage(const ToolStackPage page) {
             }
             pageStack_->setCurrentIndex(1);
             break;
-        case ToolStackPage::Constraints:
-            if (pageStack_->currentIndex() == CONSTRAINTS_PAGE_INDEX) {
+        case ToolStackPage::Snap:
+            if (pageStack_->currentIndex() == SNAP_PAGE_INDEX) {
                 return;
             }
-            pageStack_->setCurrentIndex(CONSTRAINTS_PAGE_INDEX);
+            pageStack_->setCurrentIndex(SNAP_PAGE_INDEX);
             break;
         default:
             return;
@@ -299,5 +299,5 @@ UI::ToolStackPage UI::ToolsWidget::stackPage() const {
     if (pageStack_->currentIndex() == 1) {
         return ToolStackPage::Appearance;
     }
-    return pageStack_->currentIndex() == CONSTRAINTS_PAGE_INDEX ? ToolStackPage::Constraints : ToolStackPage::Sketching;
+    return pageStack_->currentIndex() == SNAP_PAGE_INDEX ? ToolStackPage::Snap : ToolStackPage::Sketching;
 }

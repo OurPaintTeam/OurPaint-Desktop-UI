@@ -42,7 +42,10 @@ add_test(NAME editor_document_tab
         COMMAND ourpaint_ui_tests editorShowsDocumentTab
 )
 add_test(NAME sketch_action_availability COMMAND ourpaint_ui_tests distanceRespectsAvailability)
-set_tests_properties(sketch_action_availability PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+add_test(NAME tool_shortcut_context
+        COMMAND ourpaint_ui_tests toolShortcutsFollowPage hiddenEditorDisablesToolShortcuts shortcutSettersPreserveBindings
+)
+set_tests_properties(sketch_action_availability tool_shortcut_context PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME main_render_window_lifetime
         COMMAND ourpaint_ui_tests mainRenderWindowLifetime

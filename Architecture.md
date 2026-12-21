@@ -42,6 +42,8 @@ Here, `controller.handleUiAction()` belongs to the host. For a rename, for examp
 
 [`ActionCatalog`](Lib/Actions/ActionCatalog.h) describes the available actions. [`ActionSystem`](Lib/Actions/ActionSystem.h) binds `QAction` instances, shortcuts, and buttons and sends [`ActionRequest`](Lib/Actions/ActionTypes.h) values. Each window has its own action scope; the host can handle requests through the same manager.
 
+The visible editor chooses which tool shortcuts are active. `ToolStackPage::Sketching` enables sketch constraints, while `ToolStackPage::Snap` enables snap tools when snapping is turned on. For example, `1` selects Distance in Sketching and toggles Coincident in Snap. Neither group runs on Appearance, with the editor hidden or while typing in a text field. The original `ToolStackPage::Constraints` name remains an alias for `Snap`.
+
 ## Windows, pages, tabs, and rendering
 
 - [`MainWindow`](Lib/Windows/MainWindow.h) hosts [`StartPage`](Lib/Pages/StartPage.h) and [`EditorPage`](Lib/Pages/EditorPage.h). It coordinates page transitions, editor reveal and approved close. Notifications are available on the start page and after editor reveal. Approving close cancels any pending frame wait and blocks notifications.
