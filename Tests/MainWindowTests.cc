@@ -45,6 +45,7 @@
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
 #include "../Lib/Widgets/ToolOverflowPanel.h"
 #include "../Lib/Windows/FirstFrameWaiter.h"
+#include "../Lib/Windows/LightEditorWindow.h"
 #include "../Lib/Windows/MainWindow.h"
 
 namespace {
@@ -72,24 +73,53 @@ protected:
 };
 #endif
 
-QTreeView *constructionTree() {
+template <typename Window>
+Window *topLevelWindow() {
     const auto windows = QApplication::topLevelWidgets();
     for (auto *window : windows) {
-        if (qobject_cast<UI::MainWindow *>(window)) {
-            return window->findChild<QTreeView *>(UI::objectNameFor(UI::WidgetName::ConstructionTree));
+        if (auto *match = qobject_cast<Window *>(window)) {
+            return match;
         }
     }
     return nullptr;
 }
 
+QTreeView *constructionTree() {
+    auto *window = topLevelWindow<UI::MainWindow>();
+    return window ? window->findChild<QTreeView *>(UI::objectNameFor(UI::WidgetName::ConstructionTree)) : nullptr;
+}
+
 QPlainTextEdit *consoleInput() {
-    const auto windows = QApplication::topLevelWidgets();
-    for (auto *window : windows) {
-        if (qobject_cast<UI::MainWindow *>(window)) {
-            return window->findChild<QPlainTextEdit *>(UI::objectNameFor(UI::WidgetName::Console));
-        }
-    }
-    return nullptr;
+    auto *window = topLevelWindow<UI::MainWindow>();
+    return window ? window->findChild<QPlainTextEdit *>(UI::objectNameFor(UI::WidgetName::Console)) : nullptr;
+}
+
+void verifyAndCloseDialog(QWidget *owner, const UI::WidgetName name) {
+    auto *dialog = QApplication::activeModalWidget();
+    QVERIFY(dialog);
+    QCOMPARE(dialog->objectName(), UI::objectNameFor(name));
+    QCOMPARE(dialog->parentWidget(), owner);
+    QVERIFY(dialog->close());
+}
+
+void verifyDocumentDialogs(UI::UIManager &manager, const UI::DocumentInfo &document, QWidget *owner) {
+    QVERIFY(manager.showSavePathDialog(document));
+    verifyAndCloseDialog(owner, UI::WidgetName::DocumentSavePathPanel);
+    QVERIFY(manager.showDownloadDialog(document));
+    verifyAndCloseDialog(owner, UI::WidgetName::DocumentDownloadPanel);
+    QVERIFY(manager.showUnsavedChanges(document));
+    verifyAndCloseDialog(owner, UI::WidgetName::UnsavedChangesPanel);
+    manager.showParameterInput(document.id, UI::ConstraintType::Distance);
+    verifyAndCloseDialog(owner, UI::WidgetName::ParameterInputPanel);
+}
+
+void verifyDialogsBlocked(UI::UIManager &manager, const UI::DocumentInfo &document) {
+    auto *existing = QApplication::activeModalWidget();
+    QVERIFY(!manager.showSavePathDialog(document));
+    QVERIFY(!manager.showDownloadDialog(document));
+    QVERIFY(!manager.showUnsavedChanges(document));
+    manager.showParameterInput(document.id, UI::ConstraintType::Distance);
+    QCOMPARE(QApplication::activeModalWidget(), existing);
 }
 }  // namespace
 
@@ -126,6 +156,9 @@ private slots:
     void mainRenderWindowLifetime();
     void lightEditorRenderWindowLifetime();
     void rejectedLightEditorReleasesRender();
+    void dialogsFollowDocumentWindow();
+    void dialogsRejectInvalidOrDuplicateRequests();
+    void approvedCloseBlocksDialogs();
     void notificationFollowsOwnerScreen();
     void consoleSubmitsToCurrentDocument();
     void consolePreservesUnavailableInput();
@@ -461,7 +494,10 @@ void MainWindowTests::editorShowsDocumentTab() {
     window.showDocument(document);
     const auto fadeName = QStringLiteral("ui.window.firstEditorFade");
     auto *fade = window.findChild<QPropertyAnimation *>(fadeName);
-    QVERIFY(fade && fade->state() == QAbstractAnimation::Running);
+    QVERIFY(fade);
+    // A zero-duration fade stops immediately, but page readiness is still queued.
+    const auto expectedState = fade->duration() == 0 ? QAbstractAnimation::Stopped : QAbstractAnimation::Running;
+    QCOMPARE(fade->state(), expectedState);
     QVERIFY(!window.isNotificationPresentationReady());
     QTRY_VERIFY(window.isNotificationPresentationReady());
     QVERIFY(!window.findChild<QPropertyAnimation *>(fadeName));
@@ -772,6 +808,51 @@ void MainWindowTests::rejectedLightEditorReleasesRender() {
     for (const auto *window : windows) {
         QVERIFY(window->objectName() != UI::objectNameFor(UI::WidgetName::LightEditorWindow));
     }
+}
+
+void MainWindowTests::dialogsFollowDocumentWindow() {
+    UI::UIManager manager;
+    manager.showStartPage();
+    auto *mainWindow = topLevelWindow<UI::MainWindow>();
+    QVERIFY(mainWindow);
+
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, {}, QStringLiteral("Detached")};
+    manager.createAndShowLightEditorWindowWithRenderWindow(document, new QWindow);
+    QPointer<UI::LightEditorWindow> light = topLevelWindow<UI::LightEditorWindow>();
+    QVERIFY(light && !light->isClosing());
+    verifyDocumentDialogs(manager, document, light);
+
+    constexpr UI::DocumentID OTHER_DOCUMENT_ID = 2;
+    verifyDocumentDialogs(manager, {OTHER_DOCUMENT_ID, {}, QStringLiteral("Missing")}, mainWindow);
+
+    manager.closeLightEditorWindow(document.id);
+    QVERIFY(light && light->isClosing());
+    verifyDocumentDialogs(manager, document, mainWindow);
+    QTRY_VERIFY(light.isNull());
+    verifyDocumentDialogs(manager, document, mainWindow);
+}
+
+void MainWindowTests::dialogsRejectInvalidOrDuplicateRequests() {
+    UI::UIManager manager;
+    manager.showStartPage();
+    verifyDialogsBlocked(manager, {});
+
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")};
+    QVERIFY(manager.showUnsavedChanges(document));
+    QVERIFY(QApplication::activeModalWidget());
+    verifyDialogsBlocked(manager, document);
+}
+
+void MainWindowTests::approvedCloseBlocksDialogs() {
+    UI::UIManager manager;
+    manager.showEditorPage();
+    QSignalSpy closed(&manager, &UI::UIManager::editorWindowClosed);
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")};
+
+    manager.approveApplicationClose();
+    verifyDialogsBlocked(manager, document);
+    QTRY_COMPARE(closed.size(), 1);
+    verifyDialogsBlocked(manager, document);
 }
 
 void MainWindowTests::consoleSubmitsToCurrentDocument() {

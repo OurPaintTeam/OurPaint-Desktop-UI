@@ -58,6 +58,10 @@ add_test(NAME main_render_window_lifetime
 add_test(NAME light_editor_render_window_lifetime
         COMMAND ourpaint_ui_tests lightEditorRenderWindowLifetime rejectedLightEditorReleasesRender
 )
+add_test(NAME dialog_ownership
+        COMMAND ourpaint_ui_tests dialogsFollowDocumentWindow dialogsRejectInvalidOrDuplicateRequests approvedCloseBlocksDialogs
+)
+set_tests_properties(dialog_ownership PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME notification_screens
         COMMAND ourpaint_ui_tests notificationFollowsOwnerScreen
