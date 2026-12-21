@@ -52,9 +52,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     });
     constructionTreePanel_ = new ConstructionTreePanel(this);
     consolePanel_ = new ConsolePanel(this);
-    connect(consolePanel_, &ConsolePanel::commandEntered, this, [this](const QString& command) {
-        emit consoleCommandEntered(activeDocumentId(), command);
-    });
+    connect(consolePanel_, &ConsolePanel::commandEntered, this, [this](const QString& command) { emit consoleCommandEntered(activeDocumentId(), command); });
     aboutApplicationPanel_ = new AboutApplicationPanel(this);
 
     toolNavigation_ = new ToolNavigationWidget(this);
