@@ -25,11 +25,6 @@ public:
 
     explicit ConstructionTreeModel(QObject* parent = nullptr);
     bool setData(const QModelIndex& index, const QVariant& value, int role = Qt::EditRole) override;
-
-private:
-    void addSketch(qint32 sketchNumber);
-    void addProperty(QStandardItem* parent, const QString& name, const QString& value);
-    void addNumericProperty(QStandardItem* parent, const QString& name, double value, bool isParameter = false);
 };
 }  // namespace UI
 

@@ -3,9 +3,11 @@
 #include <QAbstractItemView>
 #include <QDoubleSpinBox>
 #include <QHeaderView>
+#include <QItemSelectionModel>
 #include <QModelIndex>
 #include <QPainter>
 #include <QPalette>
+#include <QPointer>
 #include <QScrollBar>
 #include <QStyle>
 #include <QStyleOptionViewItem>
@@ -27,6 +29,9 @@ public:
     using QStyledItemDelegate::QStyledItemDelegate;
 
     QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const override {
+        if (!qobject_cast<const UI::ConstructionTreeModel *>(index.model())) {
+            return QStyledItemDelegate::createEditor(parent, option, index);
+        }
         const int numericValueKind = index.data(UI::ConstructionTreeModel::NumericValueRole).toInt();
         if (numericValueKind == UI::ConstructionTreeModel::NotNumericValue) {
             return QStyledItemDelegate::createEditor(parent, option, index);
@@ -101,18 +106,26 @@ UI::ConstructionTreePanel::ConstructionTreePanel(QWidget *parent) : BaseFrameles
     treeView_->verticalScrollBar()->setProperty("uiDocumentListScrollBar", true);
     treeView_->setItemDelegate(new ConstructionTreeDelegate(treeView_));
 
-    model_ = new ConstructionTreeModel(treeView_);
-    treeView_->setModel(model_);
-    treeView_->header()->setSectionResizeMode(ConstructionTreeModel::NameColumn, QHeaderView::Interactive);
-    treeView_->header()->resizeSection(ConstructionTreeModel::NameColumn, Metrics::CONSTRUCTION_TREE_NAME_COLUMN_WIDTH);
-    treeView_->header()->setSectionResizeMode(ConstructionTreeModel::ValueColumn, QHeaderView::Stretch);
-
-    for (int row = 0; row < model_->rowCount(); ++row) {
-        const QModelIndex sketchIndex = model_->index(row, ConstructionTreeModel::NameColumn);
-        treeView_->expand(sketchIndex);
-        treeView_->expand(model_->index(ConstructionTreeModel::PrimitivesCategoryRow, ConstructionTreeModel::NameColumn, sketchIndex));
-        treeView_->expand(model_->index(ConstructionTreeModel::ConstraintsCategoryRow, ConstructionTreeModel::NameColumn, sketchIndex));
-    }
-
     centralLayout()->addWidget(treeView_);
+}
+
+void UI::ConstructionTreePanel::setModel(QAbstractItemModel *model) {
+    if (treeView_->model() == model) {
+        return;
+    }
+    // QAbstractItemView leaves the previous selection model alive for shared views.
+    const QPointer<QItemSelectionModel> previous = treeView_->selectionModel();
+    treeView_->setModel(model);
+    if (previous && previous->parent() == treeView_ && previous != treeView_->selectionModel()) {
+        previous->deleteLater();
+    }
+    if (!model) {
+        return;
+    }
+    if (model->columnCount() >= ConstructionTreeModel::ColumnCount) {
+        treeView_->header()->setSectionResizeMode(ConstructionTreeModel::NameColumn, QHeaderView::Interactive);
+        treeView_->header()->resizeSection(ConstructionTreeModel::NameColumn, Metrics::CONSTRUCTION_TREE_NAME_COLUMN_WIDTH);
+        treeView_->header()->setSectionResizeMode(ConstructionTreeModel::ValueColumn, QHeaderView::Stretch);
+    }
+    treeView_->expandToDepth(Metrics::CONSTRUCTION_TREE_DEFAULT_EXPANSION_DEPTH);
 }

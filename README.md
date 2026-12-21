@@ -33,7 +33,7 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 
 | Area | Main methods |
 | --- | --- |
-| Pages and documents | `showStartPage`, `showEditorPage`, `setStartPageDocuments`, `showDocument` |
+| Pages and documents | `showStartPage`, `showEditorPage`, `setStartPageDocuments`, `showDocument`, `setConstructionTreeModel` |
 | Tabs and editor windows | `createDocumentTab`, `renameDocumentTab`, `closeDocumentTab`, `createAndShowLightEditorWindowWithRenderWindow`, `closeLightEditorWindow` |
 | Rendering and editor state | `setMainEditorWindowRender`, `clearMainEditorRender`, `setMainEditorDofValue`, `setLightEditorDofValue`, `setUndoRedoEnabled` |
 | Settings and tools | `setSettings`, `setLanguage`, `setConstraintButtonsVisible`, `setToolButtonsHighlighted`, `setDocumentActionEnabled` |
@@ -43,6 +43,12 @@ See [`Lib/Application/UIManager.h`](Lib/Application/UIManager.h) for the public 
 Connect to Qt signals to handle UI requests and outcomes. The main signals include `actionRequested`, `savePathSelected`, `unsavedChangesChoice`, `parameterAccepted`, `applicationCloseRequested`, and `lightEditorCloseRequested`.
 
 Desktop and WebAssembly hosts pass renderers through `setMainEditorWindowRender(QWindow*)`. Ownership passes to the UI container, which destroys the renderer when it is replaced or closed.
+
+### Construction tree
+
+Call `ui.setConstructionTreeModel(document.id, model)` on the GUI thread with a nonzero document ID and a host-owned `QAbstractItemModel*`. The tree follows the active tab. Closing the tab forgets the binding. Passing `nullptr` or destroying the model clears the tree for that document.
+
+The view uses the model's item flags and sends edits to its `setData()` implementation. Use a read-only model for unsupported edits. The optional `UI::ConstructionTreeModel` starts with empty Name and Value columns and supports numeric editors through its `NumericValueRole`.
 
 ## Build
 

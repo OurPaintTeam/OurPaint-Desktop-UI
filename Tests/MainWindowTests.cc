@@ -12,6 +12,7 @@
 #include <QSignalSpy>
 #include <QTest>
 #include <QTimer>
+#include <QTreeView>
 #include <QWindow>
 
 #include "../Lib/Actions/ActionSystem.h"
@@ -21,6 +22,7 @@
 #include "../Lib/Controls/ObjectName.h"
 #include "../Lib/Controls/ToolButton.h"
 #include "../Lib/Controls/WidgetName.h"
+#include "../Lib/Models/ConstructionTreeModel.h"
 #include "../Lib/Pages/EditorPage.h"
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
 #include "../Lib/Widgets/Editor/TabPanelWidget.h"
@@ -53,12 +55,25 @@ protected:
     }
 };
 #endif
+
+QTreeView *constructionTree() {
+    const auto windows = QApplication::topLevelWidgets();
+    for (auto *window : windows) {
+        if (qobject_cast<UI::MainWindow *>(window)) {
+            return window->findChild<QTreeView *>(UI::objectNameFor(UI::WidgetName::ConstructionTree));
+        }
+    }
+    return nullptr;
+}
 }  // namespace
 
 class MainWindowTests final : public QObject {
     Q_OBJECT
 
 private slots:
+    void constructionTreeStartsEmpty();
+    void constructionTreeFollowsDocument();
+    void constructionTreeReleasesBindings();
     void startPageIsVisibleOnLaunch();
     void replacementRevealsPendingEditor();
     void approvedCloseSurvivesFirstFrame_data();
@@ -75,6 +90,70 @@ private slots:
     void linuxOverflowPanelCorners();
 #endif
 };
+
+void MainWindowTests::constructionTreeStartsEmpty() {
+    UI::ConstructionTreeModel model;
+    QCOMPARE(model.rowCount(), 0);
+    QCOMPARE(model.columnCount(), UI::ConstructionTreeModel::ColumnCount);
+}
+
+void MainWindowTests::constructionTreeFollowsDocument() {
+    UI::UIManager manager;
+    constexpr UI::DocumentID OTHER_DOCUMENT_ID = 2;
+    const UI::DocumentInfo first{TEST_DOCUMENT_ID, {}, QStringLiteral("A")};
+    const UI::DocumentInfo second{OTHER_DOCUMENT_ID, {}, QStringLiteral("B")};
+    manager.showDocument(first);
+    auto *tree = constructionTree();
+    QVERIFY(tree);
+    QVERIFY(!tree->model());
+
+    UI::ConstructionTreeModel firstModel;
+    firstModel.appendRow(new QStandardItem(first.name));
+    manager.setConstructionTreeModel(first.id, &firstModel);
+    QCOMPARE(tree->model(), &firstModel);
+    const auto name = tree->model()->index(0, UI::ConstructionTreeModel::NameColumn);
+    const QString edited = QStringLiteral("Edited A");
+    QVERIFY(tree->model()->setData(name, edited));
+
+    manager.showDocument(second);
+    QVERIFY(!tree->model());
+    QStandardItemModel secondModel;
+    auto *item = new QStandardItem(second.name);
+    item->setEditable(false);
+    secondModel.appendRow(item);
+    manager.setConstructionTreeModel(second.id, &secondModel);
+    QCOMPARE(tree->model(), &secondModel);
+    QVERIFY(!tree->model()->flags(item->index()).testFlag(Qt::ItemIsEditable));
+    QVERIFY(manager.activateDocumentTab(first.id));
+    QCOMPARE(tree->model(), &firstModel);
+    QCOMPARE(name.data().toString(), edited);
+    manager.closeDocumentTab(first.id);
+    QCOMPARE(tree->model(), &secondModel);
+    QCOMPARE(item->text(), second.name);
+}
+
+void MainWindowTests::constructionTreeReleasesBindings() {
+    UI::UIManager manager;
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, {}, QStringLiteral("A")};
+    manager.showDocument(document);
+    auto *tree = constructionTree();
+    QVERIFY(tree);
+    {
+        QStandardItemModel temporary;
+        manager.setConstructionTreeModel(document.id, &temporary);
+        QCOMPARE(tree->model(), &temporary);
+    }
+    QTRY_VERIFY(!tree->model());
+    UI::ConstructionTreeModel model;
+    manager.setConstructionTreeModel(document.id, &model);
+    manager.setConstructionTreeModel(document.id, nullptr);
+    QVERIFY(!tree->model());
+    manager.setConstructionTreeModel(document.id, &model);
+    manager.closeDocumentTab(document.id);
+    QVERIFY(!tree->model());
+    manager.showDocument(document);
+    QVERIFY(!tree->model());
+}
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
     UI::MainWindow window;

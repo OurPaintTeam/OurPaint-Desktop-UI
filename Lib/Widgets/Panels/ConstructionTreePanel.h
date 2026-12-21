@@ -3,19 +3,18 @@
 
 #include "BaseFramelessPanel.h"
 
+class QAbstractItemModel;
 class QTreeView;
 
 namespace UI {
-class ConstructionTreeModel;
-
 class ConstructionTreePanel final : public BaseFramelessPanel {
     Q_OBJECT
 
 public:
     explicit ConstructionTreePanel(QWidget *parent = nullptr);
+    void setModel(QAbstractItemModel *model);
 
 private:
-    ConstructionTreeModel *model_{nullptr};
     QTreeView *treeView_{nullptr};
 };
 }  // namespace UI

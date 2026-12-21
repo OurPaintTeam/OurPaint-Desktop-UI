@@ -10,6 +10,7 @@
 #include "../Settings/SettingsData.h"
 #include "BaseEditorPage.h"
 
+class QAbstractItemModel;
 class QPropertyAnimation;
 
 namespace UI {
@@ -20,6 +21,7 @@ class ToolsWidget;
 class ToolNavigationWidget;
 class BaseFramelessPanel;
 class ConsolePanel;
+class ConstructionTreePanel;
 
 class EditorPage final : public BaseEditorPage {
     Q_OBJECT
@@ -33,6 +35,7 @@ public:
     void updateDocumentTabInfo(const DocumentInfo &document);
     void renameDocumentTab(DocumentID documentId, const QString &newName);
     void closeDocumentTab(DocumentID documentId);
+    void setConstructionTreeModel(QAbstractItemModel *model);
     void setSettings(const SettingsData &settings);
     void setSnapToolActive(SnapTool option, bool active);
     void setConstraintButtonsVisible(const QVector<ConstraintType> &constraints, bool visible);
@@ -67,7 +70,7 @@ private:
     EditorTopBar *editorTopBar_{nullptr};
     ToolsWidget *toolsWidget_{nullptr};
     ToolNavigationWidget *toolNavigation_{nullptr};
-    BaseFramelessPanel *constructionTreePanel_{nullptr};
+    ConstructionTreePanel *constructionTreePanel_{nullptr};
     ConsolePanel *consolePanel_{nullptr};
     BaseFramelessPanel *aboutApplicationPanel_{nullptr};
     ActionSystem *actionSystem_{nullptr};

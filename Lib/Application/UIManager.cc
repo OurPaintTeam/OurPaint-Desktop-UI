@@ -19,7 +19,10 @@ UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     connect(mainWindow_.get(), &MainWindow::actionRequested, this, &UIManager::actionRequested);
     connect(mainWindow_.get(), &MainWindow::recentFilesHovered, this, &UIManager::recentFilesHovered);
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
-    connect(mainWindow_.get(), &MainWindow::activeDocumentChanged, this, &UIManager::activeDocumentChanged);
+    connect(mainWindow_.get(), &MainWindow::activeDocumentChanged, this, [this](const DocumentID documentId) {
+        mainWindow_->setConstructionTreeModel(documentId, constructionTreeModels_.value(documentId).data());
+        emit activeDocumentChanged(documentId);
+    });
     connect(mainWindow_.get(), &MainWindow::editorWindowClosed, this, &UIManager::editorWindowClosed);
     connect(mainWindow_.get(), &MainWindow::notificationPresentationReady, this, &UIManager::notificationPresentationReady);
     connect(mainWindow_.get(), &MainWindow::closeRequested, this, &UIManager::applicationCloseRequested);
@@ -62,7 +65,22 @@ void UI::UIManager::renameDocumentTab(const DocumentID documentId, const QString
 #endif
 }
 
-void UI::UIManager::closeDocumentTab(const DocumentID documentId) { mainWindow_->closeDocumentTab(documentId); }
+void UI::UIManager::closeDocumentTab(const DocumentID documentId) {
+    constructionTreeModels_.remove(documentId);
+    mainWindow_->closeDocumentTab(documentId);
+}
+
+void UI::UIManager::setConstructionTreeModel(const DocumentID documentId, QAbstractItemModel* model) {
+    if (documentId == 0) {
+        return;
+    }
+    if (model) {
+        constructionTreeModels_.insert(documentId, model);
+    } else {
+        constructionTreeModels_.remove(documentId);
+    }
+    mainWindow_->setConstructionTreeModel(documentId, model);
+}
 
 void UI::UIManager::setConstraintButtonsVisible(QVector<ConstraintType> constraints, const bool visible) {
     mainWindow_->setConstraintButtonsVisible(constraints, visible);
