@@ -292,3 +292,35 @@ jobs:
 
       - name: Run UI tests with static Qt
         run: ctest --test-dir build-static -C Release --output-on-failure --no-tests=error --timeout 60
+
+  macos:
+    if: github.ref_name != 'new_ui'
+    name: Build and test (Apple Silicon, Qt 6.8.3)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: clang_64
+          cache: true
+
+      - name: Configure with Apple Clang
+        run: |
+          uname -m
+          sw_vers
+          cmake -S . -B build-macos -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DOURPAINT_STATIC_BUILD=OFF -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
+
+      - name: Build library and tests
+        run: cmake --build build-macos --target ourpaint_ui ourpaint_ui_tests --parallel 3
+
+      - name: Run Qt tests
+        run: ctest --test-dir build-macos --output-on-failure --no-tests=error --timeout 60
