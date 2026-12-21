@@ -3,7 +3,6 @@
 
 #include <QPointer>
 #include <QStringList>
-#include <QTimer>
 #include <QVector>
 
 #include "../Actions/ActionTypes.h"
@@ -13,6 +12,7 @@
 #include "../Settings/SettingsData.h"
 #include "../Widgets/NotificationSeverity.h"
 #include "BaseWindow.h"
+#include "FirstFrameWaiter.h"
 
 #ifdef OURPAINT_WASM
 #include <QByteArray>
@@ -94,15 +94,19 @@ signals:
     void notificationPresentationReady();
 
 private:
+    enum class Phase { StartPage, EnteringEditor, WaitingForFrame, RevealingEditor, Editor, Closing, CloseApproved, Closed };
+
     void positionNotification();
     void routeAction(const ActionRequest& request);
 #ifdef OURPAINT_WASM
     QString createTemporaryFileCopy(const QString& fileName, const QByteArray& contents);
 #endif
     void presentEditorPage();
-    void cancelEditorReveal();
+    bool isPresentingEditor() const;
+    void editorPageEntered();
     void revealEditorPage();
-    void updateNotificationPresentationReadiness();
+    void finishEditorReveal();
+    bool isClosing() const;
 
     ActionSystem* actions_{nullptr};
     QString projectsDirectory_;
@@ -115,14 +119,9 @@ private:
     EditorPage* editorPage_{nullptr};
     QPointer<NotificationToast> notificationToast_;
     QPointer<QWindow> mainEditorRender_;
-    QTimer editorRevealTimeout_;
+    FirstFrameWaiter firstFrameWaiter_{this};
+    Phase phase_{Phase::StartPage};
     bool hasShownEditor_{false};
-    bool editorRevealPending_{false};
-    bool editorPageTransitionPending_{false};
-    bool editorWindowRevealPending_{false};
-    bool notificationPresentationReady_{true};
-    bool closeApproved_{false};
-    bool closeAnimationRunning_{false};
 };
 }  // namespace UI
 

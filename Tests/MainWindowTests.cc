@@ -18,6 +18,7 @@
 #include <QTreeView>
 #include <QWindow>
 #include <QtGui/QKeyEvent>
+#include <algorithm>
 
 #include "../Lib/Actions/ActionCatalog.h"
 #include "../Lib/Actions/ActionSystem.h"
@@ -35,6 +36,7 @@
 #include "../Lib/Widgets/NotificationToast.h"
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
 #include "../Lib/Widgets/ToolOverflowPanel.h"
+#include "../Lib/Windows/FirstFrameWaiter.h"
 #include "../Lib/Windows/MainWindow.h"
 
 namespace {
@@ -91,7 +93,18 @@ private slots:
     void constructionTreeFollowsDocument();
     void constructionTreeReleasesBindings();
     void startPageIsVisibleOnLaunch();
+    void frameCompletesWaitOnce();
+    void timeoutCompletesWaitOnce();
+    void cancelledWaitStaysSilent();
+    void destroyedRenderCancelsWait();
+    void replacementIgnoresOldFrames();
+    void frameBeforePageTransition();
+    void returnToStartCancelsWait();
     void replacementRevealsPendingEditor();
+    void replacementDiscardsQueuedTimeout();
+    void replacementDuringRevealWaitsForNewFrame();
+    void readyRenderReleasesWaitWithoutReopening();
+    void approvedCloseBlocksNotifications();
     void approvedCloseSurvivesFirstFrame_data();
     void approvedCloseSurvivesFirstFrame();
     void rejectedCloseAllowsFirstFrame();
@@ -191,6 +204,119 @@ void MainWindowTests::startPageIsVisibleOnLaunch() {
     QVERIFY(editorPage->isHidden());
 }
 
+void MainWindowTests::frameCompletesWaitOnce() {
+    UI::FirstFrameWaiter waiter;
+    PendingRenderWindow render;
+    QSignalSpy ready(&waiter, &UI::FirstFrameWaiter::ready);
+    waiter.start(&render);
+    auto *timer = waiter.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QVERIFY(timer && timer->isActive());
+    render.frameSwapped();
+    QVERIFY(!waiter.isWaiting());
+    QVERIFY(!timer->isActive());
+    render.frameSwapped();
+    QVERIFY(QMetaObject::invokeMethod(timer, "timeout"));
+    QCOMPARE(ready.size(), 1);
+}
+
+void MainWindowTests::timeoutCompletesWaitOnce() {
+    UI::FirstFrameWaiter waiter;
+    PendingRenderWindow render;
+    QSignalSpy ready(&waiter, &UI::FirstFrameWaiter::ready);
+    waiter.start(&render);
+    auto *timer = waiter.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QVERIFY(timer && timer->isActive() && timer->isSingleShot());
+    timer->start(0);
+    QTRY_COMPARE(ready.size(), 1);
+    QVERIFY(!waiter.isWaiting());
+    render.frameSwapped();
+    QCOMPARE(ready.size(), 1);
+}
+
+void MainWindowTests::cancelledWaitStaysSilent() {
+    UI::FirstFrameWaiter waiter;
+    PendingRenderWindow render;
+    QSignalSpy ready(&waiter, &UI::FirstFrameWaiter::ready);
+    waiter.start(&render);
+    auto *timer = waiter.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QVERIFY(timer && timer->isActive());
+    waiter.cancel();
+    QVERIFY(!waiter.isWaiting());
+    QVERIFY(!timer->isActive());
+    render.frameSwapped();
+    QVERIFY(QMetaObject::invokeMethod(timer, "timeout"));
+    QCOMPARE(ready.size(), 0);
+}
+
+void MainWindowTests::destroyedRenderCancelsWait() {
+    UI::FirstFrameWaiter waiter;
+    QSignalSpy ready(&waiter, &UI::FirstFrameWaiter::ready);
+    QSignalSpy lost(&waiter, &UI::FirstFrameWaiter::renderDestroyed);
+    {
+        PendingRenderWindow render;
+        waiter.start(&render);
+        QVERIFY(waiter.isWaiting());
+    }
+    QVERIFY(!waiter.isWaiting());
+    QCOMPARE(lost.size(), 1);
+    QCOMPARE(ready.size(), 0);
+}
+
+void MainWindowTests::replacementIgnoresOldFrames() {
+    UI::FirstFrameWaiter waiter;
+    PendingRenderWindow replacement;
+    QSignalSpy ready(&waiter, &UI::FirstFrameWaiter::ready);
+    QSignalSpy lost(&waiter, &UI::FirstFrameWaiter::renderDestroyed);
+    {
+        PendingRenderWindow previous;
+        waiter.start(&previous);
+        waiter.start(&replacement);
+        previous.frameSwapped();
+    }
+    QVERIFY(waiter.isWaiting());
+    QCOMPARE(ready.size(), 0);
+    QCOMPARE(lost.size(), 0);
+    replacement.frameSwapped();
+    QCOMPARE(ready.size(), 1);
+}
+
+void MainWindowTests::frameBeforePageTransition() {
+    UI::MainWindow window;
+    window.show();
+    auto *render = new PendingRenderWindow;
+    window.setMainEditorWindowRender(render);
+    QSignalSpy ready(&window, &UI::MainWindow::notificationPresentationReady);
+    window.showEditorPage();
+    render->frameSwapped();
+    QVERIFY(!window.isNotificationPresentationReady());
+    QCOMPARE(ready.size(), 0);
+    QTRY_COMPARE(ready.size(), 1);
+    QVERIFY(window.isNotificationPresentationReady());
+    QCOMPARE(window.windowOpacity(), 1.0);
+}
+
+void MainWindowTests::returnToStartCancelsWait() {
+    UI::MainWindow window;
+    auto *render = new PendingRenderWindow;
+    window.setMainEditorWindowRender(render);
+    window.showEditorPage();
+    QSignalSpy ready(&window, &UI::MainWindow::notificationPresentationReady);
+    window.showStartPage();
+    render->frameSwapped();
+    auto *start = window.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::StartPage));
+    QVERIFY(start);
+    QTRY_VERIFY(start->isVisible() && window.windowOpacity() == 1.0);
+    QCOMPARE(ready.size(), 1);
+
+    // The second entrance switches pages asynchronously. The frame can arrive first.
+    window.showEditorPage();
+    render->frameSwapped();
+    QVERIFY(!window.isNotificationPresentationReady());
+    QTRY_COMPARE(ready.size(), 2);
+    QVERIFY(start->isHidden());
+    QCOMPARE(window.windowOpacity(), 1.0);
+}
+
 void MainWindowTests::replacementRevealsPendingEditor() {
     UI::MainWindow window;
     const UI::DocumentInfo document{TEST_DOCUMENT_ID, QStringLiteral("test.ourpaint"), QStringLiteral("Test drawing")};
@@ -199,15 +325,77 @@ void MainWindowTests::replacementRevealsPendingEditor() {
     window.showDocument(document);
     QCOMPARE(window.windowOpacity(), 0.0);
     QVERIFY(!window.isNotificationPresentationReady());
+    QPointer<QTimer> timer = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QVERIFY(timer && timer->isActive());
 
     window.setMainEditorWindowRender(new QWindow);
     window.showDocument(document);
-    QTRY_VERIFY(window.isNotificationPresentationReady());
-    QCOMPARE(window.windowOpacity(), 1.0);
-    auto *timer = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
     QVERIFY(timer && !timer->isActive());
     QVERIFY(QMetaObject::invokeMethod(timer, "timeout"));
+    QTRY_VERIFY(window.isNotificationPresentationReady());
+    QCOMPARE(window.windowOpacity(), 1.0);
     QCOMPARE(ready.size(), 1);
+}
+
+void MainWindowTests::replacementDiscardsQueuedTimeout() {
+    UI::MainWindow window;
+    window.setMainEditorWindowRender(new PendingRenderWindow);
+    window.showEditorPage();
+    auto *previous = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QVERIFY(previous && previous->isActive());
+    QVERIFY(QMetaObject::invokeMethod(previous, "timeout", Qt::QueuedConnection));
+
+    auto *replacement = new PendingRenderWindow;
+    window.setMainEditorWindowRender(replacement);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+    const auto timers = window.findChildren<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QVERIFY(std::any_of(timers.cbegin(), timers.cend(), [](const QTimer *timer) { return timer->isActive(); }));
+    QVERIFY(!window.isNotificationPresentationReady());
+    replacement->frameSwapped();
+    QTRY_VERIFY(window.isNotificationPresentationReady());
+    QCOMPARE(window.windowOpacity(), 1.0);
+}
+
+void MainWindowTests::replacementDuringRevealWaitsForNewFrame() {
+    UI::MainWindow window;
+    auto *previous = new PendingRenderWindow;
+    window.setMainEditorWindowRender(previous);
+    window.showEditorPage();
+    QSignalSpy ready(&window, &UI::MainWindow::notificationPresentationReady);
+    previous->frameSwapped();
+    QVERIFY(!window.isNotificationPresentationReady());
+
+    auto *replacement = new PendingRenderWindow;
+    window.setMainEditorWindowRender(replacement);
+    auto *waiter = window.findChild<UI::FirstFrameWaiter *>(UI::ObjectName::FIRST_FRAME_WAITER);
+    QVERIFY(waiter && waiter->isWaiting());
+    QCOMPARE(window.windowOpacity(), 0.0);
+    QVERIFY(!window.isNotificationPresentationReady());
+    replacement->frameSwapped();
+    QTRY_COMPARE(ready.size(), 1);
+    QCOMPARE(window.windowOpacity(), 1.0);
+}
+
+void MainWindowTests::readyRenderReleasesWaitWithoutReopening() {
+    UI::MainWindow window;
+    window.setMainEditorWindowRender(new PendingRenderWindow);
+    window.showEditorPage();
+    QPointer<QTimer> timer = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QVERIFY(timer && timer->isActive());
+    window.setMainEditorWindowRender(new QWindow);
+    QVERIFY(!timer || !timer->isActive());
+    QTRY_VERIFY(window.isNotificationPresentationReady());
+    QCOMPARE(window.windowOpacity(), 1.0);
+}
+
+void MainWindowTests::approvedCloseBlocksNotifications() {
+    UI::MainWindow window;
+    window.showEditorPage();
+    QTRY_VERIFY(window.isNotificationPresentationReady());
+    window.approveClose();
+    QVERIFY(!window.isNotificationPresentationReady());
+    QTRY_VERIFY(!window.isVisible());
+    QVERIFY(!window.isNotificationPresentationReady());
 }
 
 void MainWindowTests::approvedCloseSurvivesFirstFrame_data() {
@@ -222,7 +410,7 @@ void MainWindowTests::approvedCloseSurvivesFirstFrame() {
     auto *render = new PendingRenderWindow;
     window.setMainEditorWindowRender(render);
     window.showEditorPage();
-    auto *timer = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
+    QPointer<QTimer> timer = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
     QVERIFY(timer && timer->isActive());
     QSignalSpy closed(&window, &UI::MainWindow::editorWindowClosed);
     QSignalSpy ready(&window, &UI::MainWindow::notificationPresentationReady);
@@ -235,7 +423,7 @@ void MainWindowTests::approvedCloseSurvivesFirstFrame() {
     }
     QTRY_COMPARE(closed.size(), 1);
     QVERIFY(!window.isVisible());
-    QVERIFY(!timer->isActive());
+    QVERIFY(!timer || !timer->isActive());
     QCOMPARE(ready.size(), 0);
 }
 
