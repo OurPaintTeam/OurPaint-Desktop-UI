@@ -18,6 +18,7 @@
 #include "../Lib/Appearance/AppTheme.h"
 #include "../Lib/Appearance/Metrics.h"
 #include "../Lib/Application/UIManager.h"
+#include "../Lib/Controls/ObjectName.h"
 #include "../Lib/Controls/ToolButton.h"
 #include "../Lib/Controls/WidgetName.h"
 #include "../Lib/Pages/EditorPage.h"
@@ -100,7 +101,7 @@ void MainWindowTests::replacementRevealsPendingEditor() {
     window.showDocument(document);
     QTRY_VERIFY(window.isNotificationPresentationReady());
     QCOMPARE(window.windowOpacity(), 1.0);
-    auto *timer = window.findChild<QTimer *>(QStringLiteral("ui.window.firstFrameTimeout"));
+    auto *timer = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
     QVERIFY(timer && !timer->isActive());
     QVERIFY(QMetaObject::invokeMethod(timer, "timeout"));
     QCOMPARE(ready.size(), 1);
@@ -118,7 +119,7 @@ void MainWindowTests::approvedCloseSurvivesFirstFrame() {
     auto *render = new PendingRenderWindow;
     window.setMainEditorWindowRender(render);
     window.showEditorPage();
-    auto *timer = window.findChild<QTimer *>(QStringLiteral("ui.window.firstFrameTimeout"));
+    auto *timer = window.findChild<QTimer *>(UI::ObjectName::FIRST_FRAME_TIMEOUT);
     QVERIFY(timer && timer->isActive());
     QSignalSpy closed(&window, &UI::MainWindow::editorWindowClosed);
     QSignalSpy ready(&window, &UI::MainWindow::notificationPresentationReady);

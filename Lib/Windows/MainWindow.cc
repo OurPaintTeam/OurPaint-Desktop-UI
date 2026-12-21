@@ -14,6 +14,7 @@
 
 #include "../Actions/ActionSystem.h"
 #include "../Appearance/Metrics.h"
+#include "../Controls/ObjectName.h"
 #include "../Controls/WidgetName.h"
 #include "../Diagnostics/ApplicationLogger.h"
 #include "../Localization/LocalizationTypes.h"
@@ -67,7 +68,7 @@ UI::MainWindow::MainWindow(QWidget* parent)
     connect(editorPage_, &EditorPage::activeDocumentChanged, this, &MainWindow::activeDocumentChanged);
     connect(editorPage_, &EditorPage::recentFilesHovered, this, &MainWindow::recentFilesHovered);
     connect(editorPage_, &EditorPage::documentTabsEmpty, this, &MainWindow::showStartPage);
-    assignObjectName(editorRevealTimeout_, QStringLiteral("ui.window.firstFrameTimeout"));
+    assignObjectName(editorRevealTimeout_, ObjectName::FIRST_FRAME_TIMEOUT);
     editorRevealTimeout_.setSingleShot(true);
     connect(&editorRevealTimeout_, &QTimer::timeout, this, [this]() {
         if (!editorRevealPending_) {
