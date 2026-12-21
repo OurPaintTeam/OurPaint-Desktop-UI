@@ -4,10 +4,12 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QVector>
 
 #include "ActionCatalog.h"
 
 class QAction;
+class QActionGroup;
 class QToolButton;
 class QWidget;
 
@@ -32,6 +34,7 @@ public:
     void setVisible(ActionId id, bool visible);
     void setConstraintShortcutsEnabled(bool enabled);
     void setSketchingShortcutsEnabled(bool enabled);
+    void setSketchActionsEnabled(const QVector<SketchAction> &actions, bool enabled);
     void bindButton(ActionId id, QToolButton &button);
     void renameDocument(DocumentID documentId, const QString &name);
     void dispatch(ActionRequest request);
@@ -45,7 +48,8 @@ private:
     QPointer<QWidget> shortcutScope_;
     QHash<ActionId, QAction *> actions_;
     QList<QAction *> snapToolActions_;
-    QList<QAction *> sketchConstraintActions_;
+    QActionGroup *sketchShortcuts_;
+    QHash<ConstraintType, QAction *> sketchConstraintActions_;
 };
 }  // namespace UI
 
