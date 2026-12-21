@@ -249,6 +249,7 @@ void UI::EditorPage::setDocumentTabCreationEnabled(const bool enabled) { documen
 void UI::EditorPage::setDocumentTabCreationVisible(const bool visible) { documentTabs_->setDocumentTabCreationVisible(visible); }
 
 void UI::EditorPage::setSketchActionsEnabled(const QVector<SketchAction>& actions, const bool enabled) {
+    actionSystem_->setSketchActionsEnabled(actions, enabled);
     toolsWidget_->setSketchActionsEnabled(actions, enabled);
 }
 

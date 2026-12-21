@@ -1,6 +1,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QGuiApplication>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QOpenGLWindow>
@@ -21,6 +22,7 @@
 #include "../Lib/Appearance/AppTheme.h"
 #include "../Lib/Appearance/Metrics.h"
 #include "../Lib/Application/UIManager.h"
+#include "../Lib/Controls/ConstraintMenuButton.h"
 #include "../Lib/Controls/ObjectName.h"
 #include "../Lib/Controls/ToolButton.h"
 #include "../Lib/Controls/WidgetName.h"
@@ -82,6 +84,7 @@ private slots:
     void approvedCloseSurvivesFirstFrame();
     void rejectedCloseAllowsFirstFrame();
     void editorShowsDocumentTab();
+    void distanceRespectsAvailability();
     void mainRenderWindowLifetime();
     void lightEditorRenderWindowLifetime();
     void rejectedLightEditorReleasesRender();
@@ -261,6 +264,72 @@ void MainWindowTests::editorShowsDocumentTab() {
     QCOMPARE(tabs.constFirst()->document().id, TEST_DOCUMENT_ID);
     QCOMPARE(tabs.constFirst()->title(), document.name);
     QVERIFY(tabs.constFirst()->isActive());
+}
+
+void MainWindowTests::distanceRespectsAvailability() {
+    UI::MainWindow window;
+    window.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")});
+    window.setToolNavigationPage(UI::ToolStackPage::Sketching);
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    const auto distance = UI::ConstraintType::Distance;
+    const auto name = UI::objectNameFor(distance);
+    auto *button = window.findChild<UI::ConstraintMenuButton *>(name);
+    QVERIFY(button);
+    auto *entry = button->findChild<QAction *>(name);
+    QVERIFY(entry);
+    QSignalSpy requests(&window, &UI::MainWindow::actionRequested);
+    const auto expectCommand = [&](UI::ConstraintType type) {
+        QCOMPARE(requests.size(), 1);
+        const auto request = requests.takeFirst().first().value<UI::ActionRequest>();
+        QCOMPARE(request.id, UI::ActionId::ActivateSketchAction);
+        const auto *action = std::get_if<UI::SketchAction>(&request.payload);
+        QVERIFY(action && *action == UI::SketchAction{type});
+    };
+    const auto tryDisabledDistance = [&]() {
+        QVERIFY(!entry->isEnabled());
+        button->click();
+        QCOMPARE(requests.size(), 0);
+        entry->trigger();
+        QCOMPARE(requests.size(), 0);
+        QTest::keyClick(&window, Qt::Key_1);
+        QCOMPARE(requests.size(), 0);
+    };
+
+    QTest::keyClick(&window, Qt::Key_1);
+    expectCommand(distance);
+    window.setSketchActionsEnabled({distance}, false);
+    tryDisabledDistance();
+
+    QLineEdit input(&window);
+    input.show();
+    input.setFocus();
+    QTRY_VERIFY(input.hasFocus());
+    QTest::keyClick(&input, Qt::Key_1);
+    QCOMPARE(input.text(), QStringLiteral("1"));
+    window.setFocus();
+    QTRY_VERIFY(!input.hasFocus());
+    tryDisabledDistance();
+
+    window.setToolNavigationPage(UI::ToolStackPage::Appearance);
+    window.setToolNavigationPage(UI::ToolStackPage::Sketching);
+    tryDisabledDistance();
+    window.setToolNavigationPage(UI::ToolStackPage::Appearance);
+    window.setSketchActionsEnabled({distance}, true);
+    QTest::keyClick(&window, Qt::Key_1);
+    QCOMPARE(requests.size(), 0);
+    window.setSketchActionsEnabled({distance}, false);
+    window.setToolNavigationPage(UI::ToolStackPage::Sketching);
+    tryDisabledDistance();
+    QTest::keyClick(&window, Qt::Key_2);
+    expectCommand(UI::ConstraintType::HorizontalDistance);
+
+    window.setSketchActionsEnabled({distance}, true);
+    QTest::keyClick(&window, Qt::Key_1);
+    expectCommand(distance);
+    button->click();
+    expectCommand(distance);
+    entry->trigger();
+    expectCommand(distance);
 }
 
 void MainWindowTests::mainRenderWindowLifetime() {

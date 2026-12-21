@@ -2,6 +2,7 @@
 
 #include <QAbstractSpinBox>
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -16,6 +17,7 @@
 #include <QWidget>
 #include <utility>
 
+#include "../Controls/ObjectName.h"
 #include "../Controls/ToolButton.h"
 #include "../Controls/WidgetName.h"
 #include "../Diagnostics/ApplicationLogger.h"
@@ -52,8 +54,10 @@ constexpr auto SHORTCUT_CONTEXT = Qt::WidgetWithChildrenShortcut;
 #endif
 }  // namespace
 
-UI::ActionSystem::ActionSystem(QWidget *shortcutScope, QObject *parent, const Scope scope) : QObject(parent), shortcutScope_(shortcutScope) {
+UI::ActionSystem::ActionSystem(QWidget *shortcutScope, QObject *parent, const Scope scope)
+    : QObject(parent), shortcutScope_(shortcutScope), sketchShortcuts_(new QActionGroup(this)) {
     assignObjectName(*this, QStringLiteral("ui.actionSystem.window"));
+    assignObjectName(*sketchShortcuts_, ObjectName::SKETCH_SHORTCUTS);
     initializeResources();
     createActions(scope);
 }
@@ -86,8 +90,17 @@ void UI::ActionSystem::setConstraintShortcutsEnabled(const bool enabled) {
 }
 
 void UI::ActionSystem::setSketchingShortcutsEnabled(const bool enabled) {
-    for (QAction *action : std::as_const(sketchConstraintActions_)) {
-        action->setEnabled(enabled);
+    // A group preserves explicitly disabled actions across page changes.
+    sketchShortcuts_->setEnabled(enabled);
+}
+
+void UI::ActionSystem::setSketchActionsEnabled(const QVector<SketchAction> &actions, const bool enabled) {
+    for (const auto &action : actions) {
+        if (const auto *constraint = std::get_if<ConstraintType>(&action)) {
+            if (auto *shortcut = sketchConstraintActions_.value(*constraint)) {
+                shortcut->setEnabled(enabled);
+            }
+        }
     }
 }
 
@@ -232,7 +245,8 @@ void UI::ActionSystem::createActions(const Scope scope) {
             action->setShortcutContext(SHORTCUT_CONTEXT);
             action->setAutoRepeat(false);
             shortcutScope_->addAction(action);
-            sketchConstraintActions_.append(action);
+            sketchShortcuts_->addAction(action);
+            sketchConstraintActions_.insert(constraint, action);
             connect(action, &QAction::triggered, this, [this, constraint]() {
                 QWidget *focusWidget = QApplication::focusWidget();
                 if (QApplication::activePopupWidget() || qobject_cast<QLineEdit *>(focusWidget) || qobject_cast<QTextEdit *>(focusWidget) ||
