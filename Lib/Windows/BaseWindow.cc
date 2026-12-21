@@ -180,7 +180,7 @@ void UI::BaseWindow::fadeInPage(BasePage *page, std::function<void()> finished) 
 
     auto *animation = new QPropertyAnimation(effect, "opacity", effect);
     assignObjectName(*animation, QStringLiteral("ui.window.firstEditorFade"));
-    animation->setDuration(WINDOW_FADE_DURATION_MS);
+    animation->setDuration(0);
     animation->setStartValue(0.0);
     animation->setEndValue(1.0);
     animation->setEasingCurve(QEasingCurve::OutCubic);
