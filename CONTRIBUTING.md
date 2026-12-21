@@ -26,3 +26,11 @@ These prefixes group branches; they are not directories in the source tree. If a
 3. **Open and link the PR.** Use `Refs #42` in the description for a PR targeting `dev` or a feature branch. If a PR into the default branch `main` delivers the fix, use `Closes #42` to close the issue on merge. GitHub does not apply closing keywords on PRs into non-default branches.
 4. **Describe verification.** State what changed, what you tested, and any limits. For UI changes, include a screenshot or brief recording when it helps review.
 5. **Request review.** Start as Draft if unfinished. Mark it Ready for review when ready, address feedback, and wait for the required approval and checks before merging.
+
+## Cross-platform changes
+
+When planning, implementing, and reviewing changes, consider **Windows, Linux, macOS, and WebAssembly (running in a browser)**. A pass on one platform does not establish compatibility on the others.
+
+- Keep shared code platform-neutral. Isolate platform-specific behavior behind a platform implementation or a scoped build guard. If a capability is unavailable on a target, keep that target buildable and document the limitation or fallback.
+- Check the affected behavior on the relevant targets. Window management, keyboard shortcuts, file dialogs, and native integrations may behave differently. For browser-facing changes, distinguish a WebAssembly compile from running the application in a browser.
+- In the PR, state which platforms were built or tested, how they were tested, and which remain unverified. For documentation-only changes, platform testing is not required.
