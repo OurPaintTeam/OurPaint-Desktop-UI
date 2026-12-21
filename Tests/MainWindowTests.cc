@@ -1,6 +1,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QGuiApplication>
+#include <QKeySequence>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
@@ -15,6 +16,7 @@
 #include <QSignalSpy>
 #include <QTest>
 #include <QTimer>
+#include <QToolButton>
 #include <QTreeView>
 #include <QWindow>
 #include <QtGui/QKeyEvent>
@@ -109,6 +111,9 @@ private slots:
     void approvedCloseSurvivesFirstFrame();
     void rejectedCloseAllowsFirstFrame();
     void editorShowsDocumentTab();
+    void toolShortcutsFollowPage();
+    void hiddenEditorDisablesToolShortcuts();
+    void shortcutSettersPreserveBindings();
     void distanceRespectsAvailability();
     void mainRenderWindowLifetime();
     void lightEditorRenderWindowLifetime();
@@ -466,6 +471,103 @@ void MainWindowTests::editorShowsDocumentTab() {
     QCOMPARE(tabs.constFirst()->document().id, TEST_DOCUMENT_ID);
     QCOMPARE(tabs.constFirst()->title(), document.name);
     QVERIFY(tabs.constFirst()->isActive());
+}
+
+void MainWindowTests::toolShortcutsFollowPage() {
+    UI::MainWindow window;
+    UI::SettingsData settings;
+    settings.setSnapEnabled(true);
+    window.setSettings(settings);
+    window.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")});
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QSignalSpy requests(&window, &UI::MainWindow::actionRequested);
+    QLineEdit input(&window);
+    input.show();
+    const auto verifyTextInput = [&]() {
+        input.clear();
+        input.setFocus();
+        QTRY_VERIFY(input.hasFocus());
+        QTest::keyClick(&input, Qt::Key_1);
+        QCOMPARE(input.text(), QStringLiteral("1"));
+        QCOMPARE(requests.size(), 0);
+        window.setFocus();
+        QTRY_VERIFY(!input.hasFocus());
+    };
+
+    window.setToolNavigationPage(UI::ToolStackPage::Sketching);
+    verifyTextInput();
+    QTest::keyClick(&window, Qt::Key_1);
+    QCOMPARE(requests.size(), 1);
+    const auto sketch = requests.takeFirst().first().value<UI::ActionRequest>();
+    QCOMPARE(sketch.id, UI::ActionId::ActivateSketchAction);
+    const auto *action = std::get_if<UI::SketchAction>(&sketch.payload);
+    QVERIFY(action && *action == UI::SketchAction{UI::ConstraintType::Distance});
+
+    window.setSketchActionsEnabled({UI::ConstraintType::Distance}, false);
+    auto *snapButton = window.findChild<QToolButton *>(UI::objectNameFor(UI::WidgetName::ConstraintNavigationButton));
+    QVERIFY(snapButton);
+    snapButton->click();
+    verifyTextInput();
+    QTest::keyClick(&window, Qt::Key_1);
+    QCOMPARE(requests.size(), 1);
+    const auto snap = requests.takeFirst().first().value<UI::ActionRequest>();
+    QCOMPARE(snap.id, UI::ActionId::ToggleCoincidentSnapTool);
+    const auto *enabled = std::get_if<bool>(&snap.payload);
+    QVERIFY(enabled && !*enabled);
+
+    settings.setSnapEnabled(false);
+    window.setSettings(settings);
+    QTest::keyClick(&window, Qt::Key_1);
+    QCOMPARE(requests.size(), 0);
+    settings.setSnapEnabled(true);
+    window.setSettings(settings);
+    window.setToolNavigationPage(UI::ToolStackPage::Appearance);
+    QTest::keyClick(&window, Qt::Key_1);
+    QTest::keyClick(&window, Qt::Key_2);
+    QCOMPARE(requests.size(), 0);
+    window.setToolNavigationPage(UI::ToolStackPage::Sketching);
+    QTest::keyClick(&window, Qt::Key_1);
+    QCOMPARE(requests.size(), 0);
+}
+
+void MainWindowTests::hiddenEditorDisablesToolShortcuts() {
+    UI::MainWindow window;
+    UI::SettingsData settings;
+    settings.setSnapEnabled(true);
+    window.setSettings(settings);
+    window.showEditorPage();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto *actions = window.findChild<UI::ActionSystem *>();
+    auto *editor = window.findChild<UI::EditorPage *>();
+    QVERIFY(actions && editor);
+    QSignalSpy requests(actions, &UI::ActionSystem::actionRequested);
+    window.setToolNavigationPage(UI::ToolStackPage::Snap);
+    window.showStartPage();
+    QTRY_VERIFY(editor->isHidden());
+    QTest::keyClick(&window, Qt::Key_1);
+    QCOMPARE(requests.size(), 0);
+    window.setToolNavigationPage(UI::ToolStackPage::Sketching);
+    QTest::keyClick(&window, Qt::Key_1);
+    QCOMPARE(requests.size(), 0);
+}
+
+void MainWindowTests::shortcutSettersPreserveBindings() {
+    static_assert(UI::ToolStackPage::Constraints == UI::ToolStackPage::Snap);
+    QWidget scope;
+    UI::ActionSystem actions(&scope);
+    auto *snap = actions.action(UI::ActionId::ToggleCoincidentSnapTool);
+    auto *distance = actions.findChild<QAction *>(QStringLiteral("ui.tool.constraint.distance.shortcut"));
+    QVERIFY(snap && distance);
+    QCOMPARE(snap->objectName(), QStringLiteral("ui.action.snapTool.coincident"));
+    QCOMPARE(snap->shortcut(), QKeySequence(Qt::Key_1));
+    QCOMPARE(distance->shortcut(), QKeySequence(Qt::Key_1));
+
+    actions.setConstraintShortcutsEnabled(false);
+    actions.setSketchingShortcutsEnabled(true);
+    QVERIFY(!snap->isEnabled() && distance->isEnabled());
+    actions.setSketchingShortcutsEnabled(false);
+    actions.setConstraintShortcutsEnabled(true);
+    QVERIFY(snap->isEnabled() && !distance->isEnabled());
 }
 
 void MainWindowTests::distanceRespectsAvailability() {

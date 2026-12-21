@@ -85,6 +85,7 @@ private:
     void setPanelVisible(BaseFramelessPanel *panel, bool visible, int rightOffset, int topOffset);
     void togglePanel(BaseFramelessPanel *panel, int rightOffset, int topOffset);
     void updateShortcutContext();
+    void disableToolShortcuts();
 };
 }  // namespace UI
 

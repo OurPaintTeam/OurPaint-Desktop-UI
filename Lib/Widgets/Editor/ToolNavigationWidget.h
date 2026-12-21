@@ -31,7 +31,7 @@ private:
     QButtonGroup *buttonGroup_{nullptr};
     QToolButton *sketchingButton_{nullptr};
     QToolButton *appearanceButton_{nullptr};
-    QToolButton *constraintButton_{nullptr};
+    QToolButton *snapButton_{nullptr};
     bool documentTabsPanelVisible_{true};
 };
 }  // namespace UI

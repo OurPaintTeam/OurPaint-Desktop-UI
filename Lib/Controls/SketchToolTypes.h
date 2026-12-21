@@ -57,7 +57,12 @@ inline constexpr std::array SNAP_TOOLS{SnapTool::Coincident, SnapTool::Rays,    
 
 enum class SketchToolType { Construction };
 
-enum class ToolStackPage { Sketching, Appearance, Constraints };
+enum class ToolStackPage {
+    Sketching,
+    Appearance,
+    Snap,
+    Constraints = Snap  // Original name retained for existing hosts.
+};
 
 using SketchAction = std::variant<PrimitiveType, ConstraintType, SketchToolType>;
 
