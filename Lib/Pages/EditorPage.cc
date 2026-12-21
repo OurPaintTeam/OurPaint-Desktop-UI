@@ -36,7 +36,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     connect(documentTabs_, &TabPanelWidget::documentDeleteRequested, this,
             [this](const DocumentID documentId) { actionSystem_->dispatch({ActionId::DeleteDocument, documentId}); });
 #ifndef OURPAINT_WASM
-    connect(documentTabs_, &TabPanelWidget::documentTabDetached, this,
+    connect(documentTabs_, &TabPanelWidget::documentDetachRequested, this,
             [this](const DocumentID documentId) { actionSystem_->dispatch({ActionId::DetachDocument, documentId}); });
 #endif
     connect(documentTabs_, &TabPanelWidget::documentTabsEmpty, this, &EditorPage::documentTabsEmpty);

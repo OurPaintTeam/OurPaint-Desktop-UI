@@ -55,6 +55,11 @@ set_tests_properties(start_page_launch editor_document_tab
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
+add_test(NAME tab_detachment
+        COMMAND ourpaint_ui_tests detachWaitsForConfirmation rejectedDetachPreservesTabOrder hostCanConfirmDetachImmediately
+)
+set_tests_properties(tab_detachment PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(NAME linux_window_corners COMMAND ourpaint_ui_tests linuxWindowCorners)
     set_tests_properties(linux_window_corners PROPERTIES
