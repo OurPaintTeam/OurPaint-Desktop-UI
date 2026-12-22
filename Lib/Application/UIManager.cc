@@ -245,7 +245,7 @@ bool UI::UIManager::showDownloadDialog(const DocumentInfo& document) {
     });
     connect(panel, &DocumentConfirmationPanel::cancelled, this, [this](const DocumentID documentId) {
         activeModal_.clear();
-        emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
+        emit documentDownloadCancelled(documentId);
     });
     panel->present();
     return true;
