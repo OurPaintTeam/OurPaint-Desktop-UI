@@ -3,11 +3,12 @@
 
 #include <QList>
 #include <QPointer>
-#include <QSet>
 #include <QVector>
 #include <QWidget>
+#include <optional>
 
 #include "../Appearance/Metrics.h"
+#include "ResponsiveToolStripLayout.h"
 
 class QEvent;
 class QResizeEvent;
@@ -43,22 +44,19 @@ private:
 
     QVector<StripItem> items_;
     QVector<QWidget *> panelSeparators_;
-    QVector<QWidget *> panelItems_;
-    QSet<QWidget *> desiredHiddenItems_;
+    QVector<qsizetype> panelItemIndexes_;
     QPointer<QWidget> overlayWindow_;
     QPointer<ToolOverflowPanel> overflowPanel_;
     ToolButton *overflowButton_{nullptr};
     int stripHeight_{Metrics::ZERO_SIZE};
     int buttonSize_{Metrics::ZERO_SIZE};
     int spacing_{Metrics::TOOLBAR_BUTTON_GAP};
-    QVector<int> widthsByHiddenCount_;
-    QVector<QWidget *> overflowOrder_;
+    std::optional<Detail::ResponsiveToolStripLayout> layout_;
+    Detail::ToolStripLayoutPlan layoutPlan_;
     bool restoringPanelItems_{false};
 
     static int itemWidth(const QWidget *item);
-    void rebuildWidths();
-    int requiredWidth(const QSet<QWidget *> &hiddenItems) const;
-    bool separatorVisible(qsizetype itemIndex, const QSet<QWidget *> &hiddenItems) const;
+    void rebuildLayout();
     void updateResponsiveVisibility();
     void layoutMainItems();
     void showOverflowPanel();

@@ -1,3 +1,7 @@
+qt_add_executable(ourpaint_tool_strip_tests ResponsiveToolStripTests.cc)
+target_link_libraries(ourpaint_tool_strip_tests PRIVATE ourpaint_ui Qt6::Test)
+ourpaintConfigureExecutable(ourpaint_tool_strip_tests)
+
 qt_add_executable(ourpaint_ui_tests
         MainWindowTests.cc
 )
@@ -15,8 +19,13 @@ if(OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
         message(FATAL_ERROR "The static Qt kit must provide the offscreen platform plugin for UI tests.")
     endif()
     qt_import_plugins(ourpaint_ui_tests INCLUDE Qt6::QOffscreenIntegrationPlugin)
+    qt_import_plugins(ourpaint_tool_strip_tests INCLUDE Qt6::QOffscreenIntegrationPlugin)
 endif()
 ourpaint_enable_warnings(ourpaint_ui_tests)
+ourpaint_enable_warnings(ourpaint_tool_strip_tests)
+
+add_test(NAME responsive_tool_strip COMMAND ourpaint_tool_strip_tests)
+set_tests_properties(responsive_tool_strip PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME construction_tree_documents
         COMMAND ourpaint_ui_tests constructionTreeStartsEmpty constructionTreeFollowsDocument constructionTreeReleasesBindings
