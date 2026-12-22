@@ -17,6 +17,7 @@ class QPropertyAnimation;
 class QScrollArea;
 
 namespace UI {
+class BaseMenu;
 class DocumentTabWidget;
 class DocumentConfirmationPanel;
 class ToolButton;
@@ -60,10 +61,15 @@ signals:
     void documentTabsEmpty();
 
 private:
+    enum class TabContextAction;
+
     DocumentTabWidget *createTabWidget(const DocumentInfo &document);
     void beginNewDocumentTab();
     void showDeleteConfirmation(const DocumentInfo &document);
     void showTabContextMenu(DocumentTabWidget *tab, const QPoint &globalPosition);
+    BaseMenu *buildTabContextMenu(DocumentTabWidget &tab);
+    void handleTabContextAction(TabContextAction action, QPointer<DocumentTabWidget> tab, DocumentID documentId);
+    QVector<DocumentID> tabContextCloseTargets(TabContextAction action, qsizetype selectedTabIndex) const;
     void reorderTab(DocumentTabWidget *tab, int globalX);
     void handleTabDragMoved(DocumentTabWidget *tab, const QPoint &globalPosition, bool detached);
     void handleTabDragFinished(DocumentTabWidget *tab, const QPoint &globalPosition, bool detached);

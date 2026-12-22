@@ -1,6 +1,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QContextMenuEvent>
 #include <QDoubleSpinBox>
 #include <QGuiApplication>
 #include <QKeySequence>
@@ -167,6 +168,8 @@ private slots:
     void linuxEditorWindow();
     void linuxOverflowPanelCorners();
 #endif
+    void tabContextMenuClosesSnapshot_data();
+    void tabContextMenuClosesSnapshot();
     void detachWaitsForConfirmation_data();
     void detachWaitsForConfirmation();
     void rejectedDetachPreservesTabOrder();
@@ -1226,6 +1229,97 @@ void MainWindowTests::linuxEditorWindow() {
     QTRY_VERIFY(!window.isVisible());
 }
 #endif
+
+void MainWindowTests::tabContextMenuClosesSnapshot_data() {
+    using UI::TextId;
+    QTest::addColumn<int>("tabCount");
+    QTest::addColumn<int>("contextIndex");
+    QTest::addColumn<TextId>("selectedAction");
+    QTest::addColumn<QList<UI::DocumentID>>("expectedClosed");
+    constexpr int TAB_COUNT = 5;
+    constexpr int CENTER_TAB = 2;
+    QTest::newRow("close left") << TAB_COUNT << CENTER_TAB << TextId::TabCloseLeft << QList<UI::DocumentID>{1, 2};
+    QTest::newRow("close right") << TAB_COUNT << CENTER_TAB << TextId::TabCloseRight << QList<UI::DocumentID>{4, 5};
+    QTest::newRow("close others") << TAB_COUNT << CENTER_TAB << TextId::TabCloseOthers << QList<UI::DocumentID>{1, 2, 4, 5};
+    QTest::newRow("close all") << TAB_COUNT << CENTER_TAB << TextId::TabCloseAll << QList<UI::DocumentID>{1, 2, 3, 4, 5};
+    QTest::newRow("first tab") << 3 << 0 << TextId::TabCloseRight << QList<UI::DocumentID>{2, 3};
+    QTest::newRow("last tab") << 3 << 2 << TextId::TabCloseLeft << QList<UI::DocumentID>{1, 2};
+    QTest::newRow("single tab") << 1 << 0 << TextId::TabClose << QList<UI::DocumentID>{1};
+}
+
+void MainWindowTests::tabContextMenuClosesSnapshot() {
+    using UI::TextId;
+    QFETCH(int, tabCount);
+    QFETCH(int, contextIndex);
+    QFETCH(TextId, selectedAction);
+    QFETCH(QList<UI::DocumentID>, expectedClosed);
+
+    UI::UIManager manager;
+    for (int index = 0; index < tabCount; ++index) {
+        manager.showDocument({static_cast<UI::DocumentID>(index + 1), {}, QString::number(index + 1)});
+    }
+    auto *window = topLevelWindow<UI::MainWindow>();
+    QVERIFY(window);
+    auto *tabs = window->findChild<UI::TabPanelWidget *>();
+    QVERIFY(tabs && tabs->activeTab());
+    auto *originalActiveTab = tabs->activeTab();
+    const auto contextId = static_cast<UI::DocumentID>(contextIndex + 1);
+    const auto documentTabs = tabs->findChildren<UI::DocumentTabWidget *>();
+    const auto context =
+        std::find_if(documentTabs.begin(), documentTabs.end(), [contextId](const UI::DocumentTabWidget *tab) { return tab->document().id == contextId; });
+    QVERIFY(context != documentTabs.end());
+    auto *contextTab = *context;
+    const QPoint localPosition = contextTab->rect().center();
+    QContextMenuEvent openEvent(QContextMenuEvent::Mouse, localPosition, contextTab->mapToGlobal(localPosition));
+    QApplication::sendEvent(contextTab, &openEvent);
+    QPointer<QMenu> menu = tabs->findChild<QMenu *>(UI::objectNameFor(UI::WidgetName::TabContextMenu));
+    QVERIFY(menu && menu->isVisible());
+    QCOMPARE(tabs->activeTab(), originalActiveTab);
+
+    const QList<std::optional<TextId>> expectedLayout{TextId::TabRename,   std::nullopt,           TextId::TabDelete,    TextId::TabClose,
+                                                      std::nullopt,        TextId::TabCloseOthers, TextId::TabCloseLeft, TextId::TabCloseRight,
+                                                      TextId::TabCloseAll, std::nullopt,           TextId::TabDetach};
+    const auto actions = menu->actions();
+    QCOMPARE(actions.size(), expectedLayout.size());
+    QAction *actionToTrigger = nullptr;
+    for (qsizetype index = 0; index < actions.size(); ++index) {
+        auto *action = actions.at(index);
+        const auto textId = expectedLayout.at(index);
+        QCOMPARE(action->isSeparator(), !textId.has_value());
+        if (!textId) {
+            continue;
+        }
+        QCOMPARE(action->text(), UI::TranslationManager::translatedText(*textId));
+        const bool enabled = (*textId != TextId::TabCloseOthers || tabCount > 1) && (*textId != TextId::TabCloseLeft || contextIndex > 0) &&
+                             (*textId != TextId::TabCloseRight || contextIndex < tabCount - 1);
+        QCOMPARE(action->isEnabled(), enabled);
+        if (textId == selectedAction) {
+            actionToTrigger = action;
+        }
+    }
+    QVERIFY(actionToTrigger && actionToTrigger->isEnabled());
+    QList<UI::DocumentID> closed;
+    connect(&manager, &UI::UIManager::actionRequested, &manager, [&](const UI::ActionRequest &request) {
+        QCOMPARE(request.id, UI::ActionId::CloseDocument);
+        const auto *id = std::get_if<UI::DocumentID>(&request.payload);
+        QVERIFY(id);
+        if (closed.isEmpty()) {
+            QCOMPARE(tabs->activeTab(), contextTab);
+        }
+        closed.append(*id);
+        manager.closeDocumentTab(*id);
+    });
+
+    menu->setActiveAction(actionToTrigger);
+    QTest::keyClick(menu.data(), Qt::Key_Return);
+    QCOMPARE(closed, expectedClosed);
+    QTRY_VERIFY(!menu || !menu->isVisible());
+    if (expectedClosed.contains(contextId)) {
+        QVERIFY(!tabs->activeTab());
+    } else {
+        QCOMPARE(tabs->activeTab(), contextTab);
+    }
+}
 
 namespace {
 void requestDetachFromMenu(UI::TabPanelWidget *tabs, UI::DocumentTabWidget *tab) {

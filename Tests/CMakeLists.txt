@@ -81,6 +81,9 @@ add_test(NAME console_submission
 )
 set_tests_properties(console_submission PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+add_test(NAME tab_context_menu COMMAND ourpaint_ui_tests tabContextMenuClosesSnapshot)
+set_tests_properties(tab_context_menu PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 add_test(NAME tab_detachment
         COMMAND ourpaint_ui_tests detachWaitsForConfirmation rejectedDetachPreservesTabOrder hostCanConfirmDetachImmediately
 )
