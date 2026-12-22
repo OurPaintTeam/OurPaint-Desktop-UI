@@ -1,7 +1,9 @@
 #ifndef OURPAINT_UI_APPLICATIONLOGGER_H
 #define OURPAINT_UI_APPLICATIONLOGGER_H
 
+#ifndef OURPAINT_WASM
 #include <QFile>
+#endif
 #include <QLoggingCategory>
 #include <QMutex>
 #include <QString>
@@ -10,6 +12,9 @@
 #include <streambuf>
 
 class QObject;
+#ifndef OURPAINT_WASM
+class QLockFile;
+#endif
 
 namespace UI {
 enum class LogLevel { Debug, Info, Warning, Error, Fatal };
@@ -31,16 +36,23 @@ public:
     static void write(LogLevel level, const QString& category, const QObject* source, const QString& message);
 
 private:
+    friend class ApplicationLoggerTests;
     class TeeBuffer;
+
+    bool install(const QString& logDirectory, const QString& fallbackDirectory);
 
     static void qtMessageHandler(QtMsgType type, const QMessageLogContext& context, const QString& message);
     static void terminateHandler();
     void writeRecord(LogLevel level, const QString& category, const QString& widgetName, const QString& message);
+#ifndef OURPAINT_WASM
+    bool openLogSession(const QString& directoryPath);
     bool rotateLogFile(QString& errorMessage);
     void reportFileFailure(const QString& message);
     void reportRotationWarning(const QString& message);
 
+    std::unique_ptr<QLockFile> logSessionLock_;
     QFile logFile_;
+#endif
     QMutex mutex_;
     QString logFilePath_;
     QtMessageHandler previousQtMessageHandler_{nullptr};
