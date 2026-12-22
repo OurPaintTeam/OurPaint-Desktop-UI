@@ -102,6 +102,15 @@ void verifyAndCloseDialog(QWidget *owner, const UI::WidgetName name) {
     QVERIFY(dialog->close());
 }
 
+void clickModalButton(const QString &name) {
+    auto *dialog = QApplication::activeModalWidget();
+    QVERIFY(dialog);
+    auto *button = dialog->findChild<QPushButton *>(name);
+    QVERIFY(button);
+    QTest::mouseClick(button, Qt::LeftButton);
+    QTRY_VERIFY(!QApplication::activeModalWidget());
+}
+
 void verifyDocumentDialogs(UI::UIManager &manager, const UI::DocumentInfo &document, QWidget *owner) {
     QVERIFY(manager.showSavePathDialog(document));
     verifyAndCloseDialog(owner, UI::WidgetName::DocumentSavePathPanel);
@@ -158,6 +167,7 @@ private slots:
     void rejectedLightEditorReleasesRender();
     void dialogsFollowDocumentWindow();
     void dialogsRejectInvalidOrDuplicateRequests();
+    void downloadDialogOutcomes();
     void approvedCloseBlocksDialogs();
     void notificationFollowsOwnerScreen();
     void consoleSubmitsToCurrentDocument();
@@ -841,6 +851,49 @@ void MainWindowTests::dialogsRejectInvalidOrDuplicateRequests() {
     QVERIFY(manager.showUnsavedChanges(document));
     QVERIFY(QApplication::activeModalWidget());
     verifyDialogsBlocked(manager, document);
+}
+
+void MainWindowTests::downloadDialogOutcomes() {
+    UI::UIManager manager;
+    manager.showStartPage();
+    const UI::DocumentInfo first{TEST_DOCUMENT_ID, {}, QStringLiteral("A")};
+    constexpr UI::DocumentID OTHER_DOCUMENT_ID = 2;
+    const UI::DocumentInfo second{OTHER_DOCUMENT_ID, {}, QStringLiteral("B")};
+    QSignalSpy confirmed(&manager, &UI::UIManager::documentDownloadConfirmed);
+    QSignalSpy cancelled(&manager, &UI::UIManager::documentDownloadCancelled);
+    QSignalSpy unsaved(&manager, &UI::UIManager::unsavedChangesChoice);
+
+    QVERIFY(manager.showDownloadDialog(first));
+    clickModalButton(QStringLiteral("ui.dialog.cancel"));
+    QCOMPARE(unsaved.size(), 0);
+    QCOMPARE(confirmed.size(), 0);
+    QCOMPARE(cancelled.size(), 1);
+    QCOMPARE(cancelled.takeFirst().at(0).toULongLong(), first.id);
+
+    QVERIFY(manager.showDownloadDialog(second));
+    clickModalButton(QStringLiteral("ui.dialog.downloadDocument"));
+    QCOMPARE(confirmed.size(), 1);
+    QCOMPARE(confirmed.takeFirst().at(0).toULongLong(), second.id);
+    QCOMPARE(cancelled.size(), 0);
+    QCOMPARE(unsaved.size(), 0);
+
+    QVERIFY(manager.showDownloadDialog(second));
+    auto *dialog = QApplication::activeModalWidget();
+    QVERIFY(dialog);
+    QVERIFY(dialog->close());
+    QCOMPARE(cancelled.size(), 1);
+    QCOMPARE(cancelled.takeFirst().at(0).toULongLong(), second.id);
+    QCOMPARE(unsaved.size(), 0);
+    QCOMPARE(confirmed.size(), 0);
+
+    QVERIFY(manager.showUnsavedChanges(first));
+    clickModalButton(QStringLiteral("ui.dialog.cancel"));
+    QCOMPARE(unsaved.size(), 1);
+    const auto choice = unsaved.takeFirst();
+    QCOMPARE(choice.at(0).toULongLong(), first.id);
+    QCOMPARE(choice.at(1).value<UI::UnsavedChangesChoice>(), UI::UnsavedChangesChoice::Cancel);
+    QCOMPARE(cancelled.size(), 0);
+    QCOMPARE(confirmed.size(), 0);
 }
 
 void MainWindowTests::approvedCloseBlocksDialogs() {
