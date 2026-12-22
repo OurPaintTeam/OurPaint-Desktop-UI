@@ -16,7 +16,8 @@
 #include <QWidget>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/StartPageMetrics.h"
 #include "../../Controls/ButtonName.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
@@ -26,41 +27,43 @@
 
 UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::PanelBackground, parent) {
     setWidgetName(*this, WidgetName::DocumentLoader);
-    contentLayout()->setContentsMargins(Metrics::DOCUMENT_LOADER_INSET, Metrics::DOCUMENT_LOADER_INSET, Metrics::DOCUMENT_LOADER_INSET,
-                                        Metrics::DOCUMENT_LOADER_INSET);
-    contentLayout()->setSpacing(Metrics::ITEM_SPACING);
+    contentLayout()->setContentsMargins(Metrics::StartPage::DOCUMENT_LOADER_INSET, Metrics::StartPage::DOCUMENT_LOADER_INSET,
+                                        Metrics::StartPage::DOCUMENT_LOADER_INSET, Metrics::StartPage::DOCUMENT_LOADER_INSET);
+    contentLayout()->setSpacing(Metrics::Geometry::ITEM_SPACING);
 
     auto *title = new QLabel(this);
     setWidgetName(*title, WidgetName::RecentProjectsTitle);
     title->setFont(AppTheme::font(TypographyRole::SectionTitle));
-    title->setContentsMargins(Metrics::DOCUMENT_LOADER_TITLE_LEFT_INSET, Metrics::DOCUMENT_LOADER_TITLE_TOP_INSET, Metrics::ZERO_INSET,
-                              Metrics::DOCUMENT_LOADER_TITLE_BOTTOM_INSET);
+    title->setContentsMargins(Metrics::StartPage::DOCUMENT_LOADER_TITLE_LEFT_INSET, Metrics::StartPage::DOCUMENT_LOADER_TITLE_TOP_INSET,
+                              Metrics::Geometry::ZERO_INSET, Metrics::StartPage::DOCUMENT_LOADER_TITLE_BOTTOM_INSET);
     TranslationManager::instance().registerLabel(*title, TextId::RecentProjects);
     contentLayout()->addWidget(title);
 
     auto *headerLayout = new QHBoxLayout;
-    headerLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    headerLayout->setSpacing(Metrics::ITEM_SPACING);
+    headerLayout->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                     Metrics::Geometry::ZERO_INSET);
+    headerLayout->setSpacing(Metrics::Geometry::ITEM_SPACING);
 
     projectSearchInput_ = new QLineEdit(this);
     setWidgetName(*projectSearchInput_, WidgetName::ProjectSearchInput);
-    projectSearchInput_->setMinimumHeight(Metrics::DOCUMENT_LOADER_INPUT_HEIGHT);
-    projectSearchInput_->setTextMargins(Metrics::ITEM_SPACING, Metrics::ZERO_INSET, Metrics::ITEM_SPACING, Metrics::ZERO_INSET);
+    projectSearchInput_->setMinimumHeight(Metrics::StartPage::DOCUMENT_LOADER_INPUT_HEIGHT);
+    projectSearchInput_->setTextMargins(Metrics::Geometry::ITEM_SPACING, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ITEM_SPACING,
+                                        Metrics::Geometry::ZERO_INSET);
     projectSearchInput_->setProperty("uiSettingsInput", true);
     projectSearchInput_->setClearButtonEnabled(true);
     TranslationManager::instance().registerPlaceholder(*projectSearchInput_, TextId::ProjectSearchPlaceholder);
     headerLayout->addWidget(projectSearchInput_, 1);
 
     auto *openDirectoryButton = new ToolButton(ButtonName::OpenDirectory, this);
-    openDirectoryButton->setFixedSize(Metrics::DOCUMENT_LOADER_BUTTON_SIZE, Metrics::DOCUMENT_LOADER_BUTTON_SIZE);
-    openDirectoryButton->setIconSize(QSize(Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE, Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE));
+    openDirectoryButton->setFixedSize(Metrics::StartPage::DOCUMENT_LOADER_BUTTON_SIZE, Metrics::StartPage::DOCUMENT_LOADER_BUTTON_SIZE);
+    openDirectoryButton->setIconSize(QSize(Metrics::StartPage::DOCUMENT_LOADER_BUTTON_ICON_SIZE, Metrics::StartPage::DOCUMENT_LOADER_BUTTON_ICON_SIZE));
     openDirectoryButton->setFocusPolicy(Qt::NoFocus);
     headerLayout->addWidget(openDirectoryButton);
     connect(openDirectoryButton, &QToolButton::clicked, this, &DocumentLoaderWidget::openDocumentFileRequested);
 
     auto *createButton = new ToolButton(ButtonName::CreateDocument, this);
-    createButton->setFixedSize(Metrics::DOCUMENT_LOADER_BUTTON_SIZE, Metrics::DOCUMENT_LOADER_BUTTON_SIZE);
-    createButton->setIconSize(QSize(Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE, Metrics::DOCUMENT_LOADER_BUTTON_ICON_SIZE));
+    createButton->setFixedSize(Metrics::StartPage::DOCUMENT_LOADER_BUTTON_SIZE, Metrics::StartPage::DOCUMENT_LOADER_BUTTON_SIZE);
+    createButton->setIconSize(QSize(Metrics::StartPage::DOCUMENT_LOADER_BUTTON_ICON_SIZE, Metrics::StartPage::DOCUMENT_LOADER_BUTTON_ICON_SIZE));
     createButton->setFocusPolicy(Qt::NoFocus);
     headerLayout->addWidget(createButton);
     const auto requestCreation = [this]() { emit createFileRequested(projectSearchInput_->text().trimmed()); };
@@ -72,7 +75,7 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent) : ThemePanelWidg
     setWidgetName(*separator, WidgetName::DocumentLoaderSeparator);
     separator->setFrameShape(QFrame::HLine);
     separator->setFrameShadow(QFrame::Plain);
-    separator->setFixedHeight(Metrics::DOCUMENT_LOADER_SEPARATOR_HEIGHT);
+    separator->setFixedHeight(Metrics::StartPage::DOCUMENT_LOADER_SEPARATOR_HEIGHT);
     separator->setForegroundRole(QPalette::Midlight);
     contentLayout()->addWidget(separator);
 
@@ -102,8 +105,8 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent) : ThemePanelWidg
     documentScrollArea_->setProperty("uiDocumentListScrollArea", true);
     documentScrollArea_->setProperty("uiStartPageDocumentListScrollArea", true);
     documentScrollArea_->setFrameShape(QFrame::Box);
-    documentScrollArea_->setLineWidth(Metrics::ONE_PIXEL);
-    documentScrollArea_->setMidLineWidth(Metrics::ZERO_SIZE);
+    documentScrollArea_->setLineWidth(Metrics::Geometry::ONE_PIXEL);
+    documentScrollArea_->setMidLineWidth(Metrics::Geometry::ZERO_SIZE);
     documentScrollArea_->setWidgetResizable(true);
     documentScrollArea_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     documentScrollArea_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
@@ -121,8 +124,9 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent) : ThemePanelWidg
     auto *documentList = new QWidget(documentScrollArea_);
     documentList->setBackgroundRole(QPalette::Base);
     documentsLayout_ = new QVBoxLayout(documentList);
-    documentsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    documentsLayout_->setSpacing(Metrics::ITEM_SPACING);
+    documentsLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                         Metrics::Geometry::ZERO_INSET);
+    documentsLayout_->setSpacing(Metrics::Geometry::ITEM_SPACING);
     documentsLayout_->addStretch(1);
     documentScrollArea_->setWidget(documentList);
     documentList->setAutoFillBackground(true);
@@ -223,9 +227,10 @@ void UI::DocumentLoaderWidget::applyProjectFilter() {
 
 void UI::DocumentLoaderWidget::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
-    if (width() <= Metrics::ZERO_SIZE || height() <= Metrics::ZERO_SIZE) {
+    if (width() <= Metrics::Geometry::ZERO_SIZE || height() <= Metrics::Geometry::ZERO_SIZE) {
         return;
     }
     QPainter painter(this);
-    painter.fillRect(QRect(width() - Metrics::ONE_PIXEL, Metrics::ZERO_INSET, Metrics::ONE_PIXEL, height()), AppTheme::currentPalette().panelBorder);
+    painter.fillRect(QRect(width() - Metrics::Geometry::ONE_PIXEL, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ONE_PIXEL, height()),
+                     AppTheme::currentPalette().panelBorder);
 }

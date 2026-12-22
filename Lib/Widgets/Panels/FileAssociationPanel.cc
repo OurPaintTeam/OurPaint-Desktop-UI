@@ -8,7 +8,8 @@
 #include <QPushButton>
 #include <utility>
 
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/DialogMetrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 
@@ -16,13 +17,13 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     : BaseFramelessPanel(TextId::FileAssociationTitle, parent), fileExtension_(std::move(fileExtension)) {
     setWidgetName(*this, WidgetName::FileAssociationPanel);
     setResizeEnabled(false);
-    setFixedSize(Metrics::FOUR_HUNDRED_TWENTY_PIXELS, Metrics::FILE_ASSOCIATION_PANEL_HEIGHT);
+    setFixedSize(Metrics::Geometry::FOUR_HUNDRED_TWENTY_PIXELS, Metrics::Dialogs::FILE_ASSOCIATION_PANEL_HEIGHT);
     setWindowModality(Qt::ApplicationModal);
     setAttribute(Qt::WA_DeleteOnClose);
 
-    centralLayout()->setContentsMargins(Metrics::MODAL_PANEL_INSET_LEFT, Metrics::MODAL_PANEL_INSET_TOP, Metrics::MODAL_PANEL_INSET_RIGHT,
-                                        Metrics::MODAL_PANEL_INSET_BOTTOM);
-    centralLayout()->setSpacing(Metrics::MODAL_PANEL_SPACING);
+    centralLayout()->setContentsMargins(Metrics::Dialogs::MODAL_PANEL_INSET_LEFT, Metrics::Dialogs::MODAL_PANEL_INSET_TOP,
+                                        Metrics::Dialogs::MODAL_PANEL_INSET_RIGHT, Metrics::Dialogs::MODAL_PANEL_INSET_BOTTOM);
+    centralLayout()->setSpacing(Metrics::Dialogs::MODAL_PANEL_SPACING);
 
     auto *prompt = new QLabel(this);
     setWidgetName(*prompt, WidgetName::FileAssociationPrompt);
@@ -36,13 +37,14 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     centralLayout()->addWidget(prompt);
 
     auto *dontAskAgainRow = new QHBoxLayout;
-    dontAskAgainRow->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    dontAskAgainRow->setSpacing(Metrics::CHECKBOX_LABEL_SPACING);
+    dontAskAgainRow->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                        Metrics::Geometry::ZERO_INSET);
+    dontAskAgainRow->setSpacing(Metrics::Geometry::CHECKBOX_LABEL_SPACING);
 
     dontAskAgain_ = new QCheckBox(this);
     setWidgetName(*dontAskAgain_, WidgetName::FileAssociationDontAskAgainCheckBox);
     dontAskAgain_->setProperty("uiFileAssociationCheckBox", true);
-    dontAskAgain_->setFixedSize(Metrics::FILE_ASSOCIATION_CHECKBOX_CONTROL_SIZE, Metrics::FILE_ASSOCIATION_CHECKBOX_CONTROL_SIZE);
+    dontAskAgain_->setFixedSize(Metrics::Dialogs::FILE_ASSOCIATION_CHECKBOX_CONTROL_SIZE, Metrics::Dialogs::FILE_ASSOCIATION_CHECKBOX_CONTROL_SIZE);
     dontAskAgain_->setAttribute(Qt::WA_Hover, true);
     dontAskAgain_->setMouseTracking(true);
     dontAskAgainRow->addWidget(dontAskAgain_);
@@ -60,13 +62,13 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
     centralLayout()->addLayout(dontAskAgainRow);
 
     auto *buttonRow = new QHBoxLayout;
-    buttonRow->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    buttonRow->setSpacing(Metrics::MODAL_PANEL_SPACING);
+    buttonRow->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+    buttonRow->setSpacing(Metrics::Dialogs::MODAL_PANEL_SPACING);
     buttonRow->addStretch(1);
 
     auto *registerButton = new QPushButton(this);
     setWidgetName(*registerButton, WidgetName::FileAssociationRegisterButton);
-    registerButton->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
+    registerButton->setMinimumWidth(Metrics::Dialogs::MODAL_BUTTON_MINIMUM_WIDTH);
     registerButton->setAttribute(Qt::WA_Hover, true);
     registerButton->setMouseTracking(true);
     registerButton->setAutoDefault(false);
@@ -76,7 +78,7 @@ UI::FileAssociationPanel::FileAssociationPanel(QString fileExtension, QWidget *p
 
     auto *notNowButton = new QPushButton(this);
     setWidgetName(*notNowButton, WidgetName::FileAssociationNotNowButton);
-    notNowButton->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
+    notNowButton->setMinimumWidth(Metrics::Dialogs::MODAL_BUTTON_MINIMUM_WIDTH);
     notNowButton->setAttribute(Qt::WA_Hover, true);
     notNowButton->setMouseTracking(true);
     notNowButton->setAutoDefault(false);

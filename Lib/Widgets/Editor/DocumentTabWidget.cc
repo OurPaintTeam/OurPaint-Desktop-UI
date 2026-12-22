@@ -15,7 +15,8 @@
 #include <utility>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/TabMetrics.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
@@ -44,7 +45,8 @@ protected:
     void paintEvent(QPaintEvent *event) override {
         QWidget::paintEvent(event);
         const QRectF markerRect(rect());
-        const qreal radius = qMin(static_cast<qreal>(UI::Metrics::DOCUMENT_TAB_ACTIVE_MARKER_RADIUS), qMin(markerRect.width(), markerRect.height() / 2.0));
+        const qreal radius =
+            qMin(static_cast<qreal>(UI::Metrics::Tabs::DOCUMENT_TAB_ACTIVE_MARKER_RADIUS), qMin(markerRect.width(), markerRect.height() / 2.0));
         QPainterPath path;
         if (roundedSide_ == RoundedSide::Right) {
             path.moveTo(markerRect.left(), markerRect.top());
@@ -69,8 +71,8 @@ protected:
         const QColor markerColor = usesActiveTabColor_ ? palette.tabActiveBackground : palette.documentTabsBackground;
         painter.setBrush(markerColor);
         painter.drawPath(path);
-        const qreal outerEdgeX = roundedSide_ == RoundedSide::Right ? markerRect.left() : markerRect.right() - UI::Metrics::FOUR_PIXELS;
-        painter.fillRect(QRectF(outerEdgeX, markerRect.top(), UI::Metrics::FOUR_PIXELS, markerRect.height()), markerColor);
+        const qreal outerEdgeX = roundedSide_ == RoundedSide::Right ? markerRect.left() : markerRect.right() - UI::Metrics::Geometry::FOUR_PIXELS;
+        painter.fillRect(QRectF(outerEdgeX, markerRect.top(), UI::Metrics::Geometry::FOUR_PIXELS, markerRect.height()), markerColor);
     }
 
 private:
@@ -159,7 +161,7 @@ private:
     bool updateDrag(const QPoint &position) {
         const QPoint delta = position - pressGlobalPosition_;
 #ifndef OURPAINT_WASM
-        const bool detach = qAbs(delta.y()) >= UI::Metrics::DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD;
+        const bool detach = qAbs(delta.y()) >= UI::Metrics::Tabs::DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD;
 #else
         constexpr bool detach = false;
 #endif
@@ -187,13 +189,13 @@ private:
 UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo &document, QWidget *parent) : QWidget(parent), document_(document) {
     initializeResources();
     setWidgetName(*this, WidgetName::DocumentTab);
-    setFixedHeight(Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT);
+    setFixedHeight(Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 
     auto *layout = new QHBoxLayout(this);
-    constexpr int CONTENT_INSET = Metrics::DOCUMENT_TAB_CONTENT_INSET;
-    layout->setContentsMargins(CONTENT_INSET, Metrics::ZERO_INSET, CONTENT_INSET, Metrics::ZERO_INSET);
-    layout->setSpacing(Metrics::ZERO_SPACING);
+    constexpr int CONTENT_INSET = Metrics::Tabs::DOCUMENT_TAB_CONTENT_INSET;
+    layout->setContentsMargins(CONTENT_INSET, Metrics::Geometry::ZERO_INSET, CONTENT_INSET, Metrics::Geometry::ZERO_INSET);
+    layout->setSpacing(Metrics::Geometry::ZERO_SPACING);
 
     activeTabLeftMarker_ = new ActiveTabMarker(ActiveTabMarker::RoundedSide::Right, this);
     activeTabLeftMarker_->hide();
@@ -230,8 +232,8 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo &document, QWidget *
     closeButton_->setProperty("uiTabCloseButton", true);
     closeButton_->setAutoRaise(true);
     closeButton_->setFocusPolicy(Qt::NoFocus);
-    closeButton_->setFixedSize(Metrics::DOCUMENT_TAB_CLOSE_BUTTON_SIZE, Metrics::DOCUMENT_TAB_CLOSE_BUTTON_SIZE);
-    closeButton_->setIconSize(QSize(Metrics::DOCUMENT_TAB_CLOSE_ICON_SIZE, Metrics::DOCUMENT_TAB_CLOSE_ICON_SIZE));
+    closeButton_->setFixedSize(Metrics::Tabs::DOCUMENT_TAB_CLOSE_BUTTON_SIZE, Metrics::Tabs::DOCUMENT_TAB_CLOSE_BUTTON_SIZE);
+    closeButton_->setIconSize(QSize(Metrics::Tabs::DOCUMENT_TAB_CLOSE_ICON_SIZE, Metrics::Tabs::DOCUMENT_TAB_CLOSE_ICON_SIZE));
     closeButton_->setContextMenuPolicy(Qt::CustomContextMenu);
     layout->addWidget(closeButton_);
     activeTabRightMarker_ = new ActiveTabMarker(ActiveTabMarker::RoundedSide::Left, this);
@@ -255,12 +257,12 @@ QPushButton *UI::DocumentTabWidget::nameButton() const { return nameButton_; }
 
 void UI::DocumentTabWidget::beginRename() {
     renameEditor_->setCancelOnFocusOut(document_.id == 0);
-    const int editorWidth = qMax(Metrics::DOCUMENT_TAB_MINIMUM_RENAME_WIDTH, nameButton_->width());
+    const int editorWidth = qMax(Metrics::Tabs::DOCUMENT_TAB_MINIMUM_RENAME_WIDTH, nameButton_->width());
     nameStack_->setFixedSize(editorWidth, tabHeight());
     renameEditor_->setFixedSize(editorWidth, tabHeight());
-    const int activeMarkerCount = active_ ? (hasLeftTab_ ? Metrics::TWO_PIXELS : 1) : Metrics::ZERO_SIZE;
-    const int activeMarkersWidth = Metrics::DOCUMENT_TAB_ACTIVE_MARKER_WIDTH * activeMarkerCount;
-    const int contentInset = active_ ? Metrics::ZERO_SIZE : Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET;
+    const int activeMarkerCount = active_ ? (hasLeftTab_ ? Metrics::Geometry::TWO_PIXELS : 1) : Metrics::Geometry::ZERO_SIZE;
+    const int activeMarkersWidth = Metrics::Tabs::DOCUMENT_TAB_ACTIVE_MARKER_WIDTH * activeMarkerCount;
+    const int contentInset = active_ ? Metrics::Geometry::ZERO_SIZE : Metrics::Tabs::DOCUMENT_TAB_TOTAL_CONTENT_INSET;
     setFixedWidth(editorWidth + closeButton_->width() + contentInset + activeMarkersWidth);
     renameEditor_->setText(document_.id == 0 ? QStringLiteral("Name") : document_.name);
     nameStack_->setCurrentWidget(renameEditor_);
@@ -289,8 +291,8 @@ void UI::DocumentTabWidget::setActive(const bool active) {
         return;
     }
     active_ = active;
-    const int contentInset = active ? Metrics::ZERO_INSET : Metrics::DOCUMENT_TAB_CONTENT_INSET;
-    layout()->setContentsMargins(contentInset, Metrics::ZERO_INSET, contentInset, Metrics::ZERO_INSET);
+    const int contentInset = active ? Metrics::Geometry::ZERO_INSET : Metrics::Tabs::DOCUMENT_TAB_CONTENT_INSET;
+    layout()->setContentsMargins(contentInset, Metrics::Geometry::ZERO_INSET, contentInset, Metrics::Geometry::ZERO_INSET);
     nameButton_->setChecked(active);
     activeTabLeftMarker_->setVisible(active && hasLeftTab_);
     activeTabRightMarker_->setVisible(active);
@@ -334,16 +336,16 @@ void UI::DocumentTabWidget::paintEvent(QPaintEvent *event) {
         const auto &palette = AppTheme::currentPalette();
         painter.fillRect(rect(), palette.tabActiveBackground);
         const QColor markerColor = detachedPreview_ ? palette.tabActiveBackground : palette.documentTabsBackground;
-        const int boundaryWidth = Metrics::FOUR_PIXELS;
+        const int boundaryWidth = Metrics::Geometry::FOUR_PIXELS;
         if (hasLeftTab_) {
             painter.fillRect(QRect(rect().left(), rect().top(), boundaryWidth, rect().height()), markerColor);
         }
-        painter.fillRect(QRect(rect().right() - boundaryWidth + Metrics::ONE_PIXEL, rect().top(), boundaryWidth, rect().height()), markerColor);
+        painter.fillRect(QRect(rect().right() - boundaryWidth + Metrics::Geometry::ONE_PIXEL, rect().top(), boundaryWidth, rect().height()), markerColor);
         return;
     }
 
     const QRectF tabRect(rect());
-    const qreal radius = qMin(static_cast<qreal>(Metrics::DOCUMENT_TAB_TOP_RADIUS), qMin(tabRect.width() / 2.0, tabRect.height()));
+    const qreal radius = qMin(static_cast<qreal>(Metrics::Tabs::DOCUMENT_TAB_TOP_RADIUS), qMin(tabRect.width() / 2.0, tabRect.height()));
     QPainterPath path;
     path.moveTo(tabRect.left(), tabRect.bottom());
     path.lineTo(tabRect.left(), tabRect.top() + radius);
@@ -357,23 +359,23 @@ void UI::DocumentTabWidget::paintEvent(QPaintEvent *event) {
     painter.fillPath(path, AppTheme::currentPalette().tabInactiveBackground);
 }
 
-int UI::DocumentTabWidget::tabHeight() const { return active_ ? Metrics::DOCUMENT_TABS_HEIGHT : Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT; }
+int UI::DocumentTabWidget::tabHeight() const { return active_ ? Metrics::Tabs::DOCUMENT_TABS_HEIGHT : Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT; }
 
 void UI::DocumentTabWidget::updateNameGeometry() {
     const auto metrics = nameButton_->fontMetrics();
-    const QString text = metrics.elidedText(document_.name, Qt::ElideMiddle, Metrics::DOCUMENT_TAB_MAXIMUM_NAME_WIDTH);
+    const QString text = metrics.elidedText(document_.name, Qt::ElideMiddle, Metrics::Tabs::DOCUMENT_TAB_MAXIMUM_NAME_WIDTH);
     nameButton_->setText(text);
     nameButton_->setAccessibleName(document_.name);
     nameButton_->setToolTip(document_.path.isEmpty() ? document_.name : document_.path);
-    const int nameWidth = metrics.horizontalAdvance(text) + Metrics::DOCUMENT_TAB_TOTAL_NAME_PADDING;
-    const int markerWidth = Metrics::DOCUMENT_TAB_ACTIVE_MARKER_WIDTH;
+    const int nameWidth = metrics.horizontalAdvance(text) + Metrics::Tabs::DOCUMENT_TAB_TOTAL_NAME_PADDING;
+    const int markerWidth = Metrics::Tabs::DOCUMENT_TAB_ACTIVE_MARKER_WIDTH;
     activeTabLeftMarker_->setFixedSize(markerWidth, tabHeight());
     activeTabRightMarker_->setFixedSize(markerWidth, tabHeight());
     nameButton_->setFixedSize(nameWidth, tabHeight());
     nameStack_->setFixedSize(nameWidth, tabHeight());
     renameEditor_->setFixedSize(nameWidth, tabHeight());
-    const int activeMarkerCount = active_ ? (hasLeftTab_ ? Metrics::TWO_PIXELS : 1) : Metrics::ZERO_SIZE;
+    const int activeMarkerCount = active_ ? (hasLeftTab_ ? Metrics::Geometry::TWO_PIXELS : 1) : Metrics::Geometry::ZERO_SIZE;
     const int activeMarkersWidth = markerWidth * activeMarkerCount;
-    const int contentInset = active_ ? Metrics::ZERO_SIZE : Metrics::DOCUMENT_TAB_TOTAL_CONTENT_INSET;
+    const int contentInset = active_ ? Metrics::Geometry::ZERO_SIZE : Metrics::Tabs::DOCUMENT_TAB_TOTAL_CONTENT_INSET;
     setFixedWidth(nameWidth + closeButton_->width() + contentInset + activeMarkersWidth);
 }

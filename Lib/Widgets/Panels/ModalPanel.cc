@@ -5,7 +5,8 @@
 #include <QPushButton>
 #include <QScreen>
 
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/DialogMetrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 
@@ -18,9 +19,9 @@ UI::ModalPanel::ModalPanel(const TextId title, const QSize &size, QWidget *paren
     setFixedSize(size);
     setWindowModality(Qt::ApplicationModal);
     setAttribute(Qt::WA_DeleteOnClose);
-    centralLayout()->setContentsMargins(Metrics::MODAL_PANEL_INSET_LEFT, Metrics::MODAL_PANEL_INSET_TOP, Metrics::MODAL_PANEL_INSET_RIGHT,
-                                        Metrics::MODAL_PANEL_INSET_BOTTOM);
-    centralLayout()->setSpacing(Metrics::MODAL_PANEL_SPACING);
+    centralLayout()->setContentsMargins(Metrics::Dialogs::MODAL_PANEL_INSET_LEFT, Metrics::Dialogs::MODAL_PANEL_INSET_TOP,
+                                        Metrics::Dialogs::MODAL_PANEL_INSET_RIGHT, Metrics::Dialogs::MODAL_PANEL_INSET_BOTTOM);
+    centralLayout()->setSpacing(Metrics::Dialogs::MODAL_PANEL_SPACING);
 }
 
 void UI::ModalPanel::present() {
@@ -29,8 +30,8 @@ void UI::ModalPanel::present() {
             QPoint position = owner->mapToGlobal(owner->rect().center() - rect().center());
             if (const auto *display = owner->screen()) {
                 const auto area = display->availableGeometry();
-                position.setX(qBound(area.x(), position.x(), qMax(area.x(), area.right() - width() + Metrics::ONE_PIXEL)));
-                position.setY(qBound(area.y(), position.y(), qMax(area.y(), area.bottom() - height() + Metrics::ONE_PIXEL)));
+                position.setX(qBound(area.x(), position.x(), qMax(area.x(), area.right() - width() + Metrics::Geometry::ONE_PIXEL)));
+                position.setY(qBound(area.y(), position.y(), qMax(area.y(), area.bottom() - height() + Metrics::Geometry::ONE_PIXEL)));
             }
             move(position);
         }
@@ -56,13 +57,13 @@ QVector<QPushButton *> UI::ModalPanel::addButtonRow(const QVector<TextId> &butto
     }
 
     auto *row = new QHBoxLayout;
-    row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    row->setSpacing(Metrics::MODAL_PANEL_SPACING);
+    row->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+    row->setSpacing(Metrics::Dialogs::MODAL_PANEL_SPACING);
     row->addStretch(1);
     for (qsizetype index = 0; index < buttonTexts.size(); ++index) {
         auto *button = new QPushButton(this);
         assignObjectName(*button, objectNames.at(index));
-        button->setMinimumWidth(Metrics::MODAL_BUTTON_MINIMUM_WIDTH);
+        button->setMinimumWidth(Metrics::Dialogs::MODAL_BUTTON_MINIMUM_WIDTH);
         button->setAttribute(Qt::WA_Hover, true);
         button->setMouseTracking(true);
         button->setAutoDefault(false);

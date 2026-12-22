@@ -4,7 +4,11 @@
 #include <QEasingCurve>
 #include <QPropertyAnimation>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/TabMetrics.h"
+#include "../Appearance/Metrics/TimingMetrics.h"
+#include "../Appearance/Metrics/ToolMetrics.h"
+#include "../Appearance/Metrics/WorkspaceMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Widgets/Editor/DocumentTabWidget.h"
 #include "../Widgets/Editor/TabPanelWidget.h"
@@ -55,7 +59,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     aboutApplicationPanel_ = new AboutApplicationPanel(this);
 
     toolNavigation_ = new ToolNavigationWidget(this);
-    toolNavigation_->setFixedHeight(Metrics::TOOL_NAVIGATION_HEIGHT);
+    toolNavigation_->setFixedHeight(Metrics::Tools::TOOL_NAVIGATION_HEIGHT);
     addWorkspaceControl(toolNavigation_, 0);
 
     documentTabsAnimation_ = new QPropertyAnimation(documentTabs_, "collapseHeight", this);
@@ -68,8 +72,8 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     });
 
     toolsWidget_ = new ToolsWidget(this);
-    toolsWidget_->setFixedHeight(Metrics::TOOLS_BAR_HEIGHT);
-    addWorkspaceControl(toolsWidget_, Metrics::WORKSPACE_CONTROL_HORIZONTAL_INSET);
+    toolsWidget_->setFixedHeight(Metrics::Tools::TOOLS_BAR_HEIGHT);
+    addWorkspaceControl(toolsWidget_, Metrics::Workspace::WORKSPACE_CONTROL_HORIZONTAL_INSET);
     connect(toolsWidget_, &ToolsWidget::toolActivated, this,
             [this](const SketchAction& action) { actionSystem_->dispatch({ActionId::ActivateSketchAction, action}); });
     connect(toolsWidget_, &ToolsWidget::snapToolToggled, this, [this](const SnapTool option, const bool enabled) {
@@ -105,19 +109,19 @@ bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
             editorTopBar_->showAboutMenu();
             return true;
         case ActionId::ShowAboutApplication:
-            togglePanel(aboutApplicationPanel_, Metrics::EDITOR_PANEL_ABOUT_RIGHT_INSET, Metrics::EDITOR_PANEL_ABOUT_TOP_INSET);
+            togglePanel(aboutApplicationPanel_, Metrics::Workspace::EDITOR_PANEL_ABOUT_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_ABOUT_TOP_INSET);
             return true;
         case ActionId::ToggleDocumentTabs:
             toggleDocumentTabs();
             return true;
         case ActionId::ToggleConsole:
-            togglePanel(consolePanel_, Metrics::EDITOR_PANEL_CONSOLE_RIGHT_INSET, Metrics::EDITOR_PANEL_CONSOLE_TOP_INSET);
+            togglePanel(consolePanel_, Metrics::Workspace::EDITOR_PANEL_CONSOLE_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_CONSOLE_TOP_INSET);
             return true;
         case ActionId::ToggleConstructionTree:
-            togglePanel(constructionTreePanel_, Metrics::EDITOR_PANEL_TREE_RIGHT_INSET, Metrics::EDITOR_PANEL_TREE_TOP_INSET);
+            togglePanel(constructionTreePanel_, Metrics::Workspace::EDITOR_PANEL_TREE_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_TREE_TOP_INSET);
             return true;
         case ActionId::ToggleSettings:
-            togglePanel(settingsPanel_, Metrics::EDITOR_PANEL_SETTINGS_RIGHT_INSET, Metrics::EDITOR_PANEL_SETTINGS_TOP_INSET);
+            togglePanel(settingsPanel_, Metrics::Workspace::EDITOR_PANEL_SETTINGS_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_SETTINGS_TOP_INSET);
             return true;
         default:
             return false;
@@ -133,7 +137,8 @@ void UI::EditorPage::setDocumentTabsVisible(const bool visible) {
         return;
     }
     const bool animationRunning = documentTabsAnimation_->state() == QAbstractAnimation::Running;
-    const int currentHeight = animationRunning ? documentTabs_->collapseHeight() : (documentTabsExpanded_ ? documentTabs_->height() : Metrics::ZERO_SIZE);
+    const int currentHeight =
+        animationRunning ? documentTabs_->collapseHeight() : (documentTabsExpanded_ ? documentTabs_->height() : Metrics::Geometry::ZERO_SIZE);
     documentTabsAnimation_->stop();
 
     documentTabsExpanded_ = visible;
@@ -143,10 +148,10 @@ void UI::EditorPage::setDocumentTabsVisible(const bool visible) {
         toolNavigation_->setDocumentTabsPanelVisible(true);
     }
 
-    documentTabsAnimation_->setDuration(visible ? Metrics::DOCUMENT_TABS_EXPAND_ANIMATION_MS : Metrics::DOCUMENT_TABS_COLLAPSE_ANIMATION_MS);
+    documentTabsAnimation_->setDuration(visible ? Metrics::Timing::DOCUMENT_TABS_EXPAND_ANIMATION_MS : Metrics::Timing::DOCUMENT_TABS_COLLAPSE_ANIMATION_MS);
     documentTabsAnimation_->setEasingCurve(visible ? QEasingCurve::OutCubic : QEasingCurve::InCubic);
     documentTabsAnimation_->setStartValue(currentHeight);
-    documentTabsAnimation_->setEndValue(visible ? Metrics::DOCUMENT_TABS_HEIGHT : Metrics::ZERO_SIZE);
+    documentTabsAnimation_->setEndValue(visible ? Metrics::Tabs::DOCUMENT_TABS_HEIGHT : Metrics::Geometry::ZERO_SIZE);
     documentTabsAnimation_->start();
 }
 
@@ -166,7 +171,7 @@ void UI::EditorPage::setPanelVisible(BaseFramelessPanel* panel, const bool visib
         return;
     }
     if (!panel->property("uiInitialPositionSet").toBool()) {
-        const int x = qMax(Metrics::ZERO_COORDINATE, width() - panel->width() - rightOffset);
+        const int x = qMax(Metrics::Geometry::ZERO_COORDINATE, width() - panel->width() - rightOffset);
         panel->move(mapToGlobal(QPoint(x, topOffset)));
         panel->setProperty("uiInitialPositionSet", true);
     }
@@ -231,16 +236,19 @@ void UI::EditorPage::setEditorPanelVisible(const EditorPanel panel, const bool v
             setDocumentTabsVisible(visible);
             break;
         case EditorPanel::Console:
-            setPanelVisible(consolePanel_, visible, Metrics::EDITOR_PANEL_CONSOLE_RIGHT_INSET, Metrics::EDITOR_PANEL_CONSOLE_TOP_INSET);
+            setPanelVisible(consolePanel_, visible, Metrics::Workspace::EDITOR_PANEL_CONSOLE_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_CONSOLE_TOP_INSET);
             break;
         case EditorPanel::ConstructionTree:
-            setPanelVisible(constructionTreePanel_, visible, Metrics::EDITOR_PANEL_TREE_RIGHT_INSET, Metrics::EDITOR_PANEL_TREE_TOP_INSET);
+            setPanelVisible(constructionTreePanel_, visible, Metrics::Workspace::EDITOR_PANEL_TREE_RIGHT_INSET,
+                            Metrics::Workspace::EDITOR_PANEL_TREE_TOP_INSET);
             break;
         case EditorPanel::Settings:
-            setPanelVisible(settingsPanel_, visible, Metrics::EDITOR_PANEL_SETTINGS_RIGHT_INSET, Metrics::EDITOR_PANEL_SETTINGS_TOP_INSET);
+            setPanelVisible(settingsPanel_, visible, Metrics::Workspace::EDITOR_PANEL_SETTINGS_RIGHT_INSET,
+                            Metrics::Workspace::EDITOR_PANEL_SETTINGS_TOP_INSET);
             break;
         case EditorPanel::AboutApplication:
-            setPanelVisible(aboutApplicationPanel_, visible, Metrics::EDITOR_PANEL_ABOUT_RIGHT_INSET, Metrics::EDITOR_PANEL_ABOUT_TOP_INSET);
+            setPanelVisible(aboutApplicationPanel_, visible, Metrics::Workspace::EDITOR_PANEL_ABOUT_RIGHT_INSET,
+                            Metrics::Workspace::EDITOR_PANEL_ABOUT_TOP_INSET);
             break;
     }
 }

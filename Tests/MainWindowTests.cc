@@ -29,7 +29,10 @@
 #include "../Lib/Actions/ActionCatalog.h"
 #include "../Lib/Actions/ActionSystem.h"
 #include "../Lib/Appearance/AppTheme.h"
-#include "../Lib/Appearance/Metrics.h"
+#include "../Lib/Appearance/Metrics/GeometryMetrics.h"
+#include "../Lib/Appearance/Metrics/MenuMetrics.h"
+#include "../Lib/Appearance/Metrics/NotificationMetrics.h"
+#include "../Lib/Appearance/Metrics/WindowMetrics.h"
 #include "../Lib/Application/UIManager.h"
 #include "../Lib/Controls/ConstraintMenuButton.h"
 #include "../Lib/Controls/ObjectName.h"
@@ -934,8 +937,8 @@ void MainWindowTests::notificationFollowsOwnerScreen() {
     window.showNotification(QStringLiteral("Tool selected"), UI::NotificationSeverity::Info);
     QPointer<UI::NotificationToast> toast = window.findChild<UI::NotificationToast *>();
     QVERIFY(toast && toast->isWindow());
-    const QSize expectedSize(UI::Metrics::NOTIFICATION_WIDTH, UI::Metrics::NOTIFICATION_MINIMUM_HEIGHT);
-    const QPoint margin(UI::Metrics::NOTIFICATION_CORNER_MARGIN, UI::Metrics::NOTIFICATION_CORNER_MARGIN);
+    const QSize expectedSize(UI::Metrics::Notifications::NOTIFICATION_WIDTH, UI::Metrics::Notifications::NOTIFICATION_MINIMUM_HEIGHT);
+    const QPoint margin(UI::Metrics::Notifications::NOTIFICATION_CORNER_MARGIN, UI::Metrics::Notifications::NOTIFICATION_CORNER_MARGIN);
 
     // The corner crosses the boundary before most of the editor does.
     const QRect area = first->availableGeometry();
@@ -980,7 +983,7 @@ void MainWindowTests::linuxWindowCorners() {
             QCOMPARE(frame.pixelColor(bounds.topRight()), background);
             return;
         }
-        const int radius = qRound(UI::Metrics::WINDOW_CORNER_RADIUS * frame.devicePixelRatio());
+        const int radius = qRound(UI::Metrics::Window::WINDOW_CORNER_RADIUS * frame.devicePixelRatio());
         QCOMPARE(frame.pixelColor(bounds.right() - radius, 0), background);
         bool smoothEdge = false;
         for (int x = 0; x < radius; ++x) {
@@ -1008,15 +1011,15 @@ void MainWindowTests::linuxWindowCorners() {
 
 void MainWindowTests::linuxOverflowPanelCorners() {
     UI::AppTheme::applyTo(*qApp);
-    UI::ToolOverflowPanel overflowPanel(UI::Metrics::THIRTY_TWO_PIXELS);
-    overflowPanel.setViewportWidth(UI::Metrics::THIRTY_TWO_PIXELS);
+    UI::ToolOverflowPanel overflowPanel(UI::Metrics::Geometry::THIRTY_TWO_PIXELS);
+    overflowPanel.setViewportWidth(UI::Metrics::Geometry::THIRTY_TWO_PIXELS);
     overflowPanel.show();
     QVERIFY(QTest::qWaitForWindowExposed(&overflowPanel));
     const QImage overflowFrame = overflowPanel.grab().toImage();
     QVERIFY(!overflowFrame.isNull());
     QCOMPARE(overflowFrame.pixelColor(QPoint()).alpha(), 0);
     bool smoothOverflowCorner = false;
-    const qint32 menuRadius = qRound(UI::Metrics::MENU_RADIUS * overflowFrame.devicePixelRatio());
+    const qint32 menuRadius = qRound(UI::Metrics::Menus::MENU_RADIUS * overflowFrame.devicePixelRatio());
     for (qint32 x = 0; x <= menuRadius; ++x) {
         const auto alpha = overflowFrame.pixelColor(x, 0).alpha();
         if (alpha > 0 && alpha < 255) {
@@ -1028,9 +1031,9 @@ void MainWindowTests::linuxOverflowPanelCorners() {
     overflowPanel.hide();
 
     QWidget root;
-    root.resize(UI::Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH, UI::Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
-    UI::ResponsiveToolStrip strip(UI::Metrics::THIRTY_TWO_PIXELS, UI::Metrics::THIRTY_TWO_PIXELS, &root);
-    strip.setGeometry(0, 0, UI::Metrics::THIRTY_TWO_PIXELS, UI::Metrics::THIRTY_TWO_PIXELS);
+    root.resize(UI::Metrics::Window::APPLICATION_WINDOW_MINIMUM_WIDTH, UI::Metrics::Window::APPLICATION_WINDOW_MINIMUM_HEIGHT);
+    UI::ResponsiveToolStrip strip(UI::Metrics::Geometry::THIRTY_TWO_PIXELS, UI::Metrics::Geometry::THIRTY_TWO_PIXELS, &root);
+    strip.setGeometry(0, 0, UI::Metrics::Geometry::THIRTY_TWO_PIXELS, UI::Metrics::Geometry::THIRTY_TWO_PIXELS);
     for (qint32 index = 0; index < 3; ++index) {
         strip.addItem(new QPushButton(QString::number(index), &root));
     }
@@ -1072,7 +1075,7 @@ void MainWindowTests::linuxEditorWindow() {
     const QImage frame = window.grab().toImage();
     QVERIFY(!frame.isNull());
     QCOMPARE(frame.pixelColor(QPoint()).alpha(), 0);
-    const qint32 radius = qRound(UI::Metrics::WINDOW_CORNER_RADIUS * frame.devicePixelRatio());
+    const qint32 radius = qRound(UI::Metrics::Window::WINDOW_CORNER_RADIUS * frame.devicePixelRatio());
     QVERIFY(radius < frame.width());
     bool smoothEdge = false;
     for (qint32 x = 0; x < radius; ++x) {
@@ -1099,7 +1102,7 @@ void MainWindowTests::linuxEditorWindow() {
     close->setNativeHover(false);
 
     const QPoint center = window.rect().center();
-    constexpr qint32 EDGE = UI::Metrics::ONE_PIXEL;
+    constexpr qint32 EDGE = UI::Metrics::Geometry::ONE_PIXEL;
     auto *handle = window.windowHandle();
     QVERIFY(handle);
     // Inspect each move before native enter/leave events can change the cursor again.
@@ -1156,7 +1159,7 @@ void MainWindowTests::linuxEditorWindow() {
         QVERIFY(cursor && !cursor->pixmap().isNull());
         QCOMPARE(cursor->pixmap().deviceIndependentSize().toSize(), tab->size());
     } else {
-        QTRY_VERIFY((preview->geometry().center() - outside).manhattanLength() <= UI::Metrics::TWO_PIXELS);
+        QTRY_VERIFY((preview->geometry().center() - outside).manhattanLength() <= UI::Metrics::Geometry::TWO_PIXELS);
     }
     tab->dragFinished(tab, dock, true);
     QVERIFY(!QGuiApplication::overrideCursor());
@@ -1172,8 +1175,8 @@ void MainWindowTests::linuxEditorWindow() {
     auto *container = window.findChild<QWidget *>(QStringLiteral("ui.workspace.renderContainer"));
     QVERIFY(container);
     const QSize initialSurface = container->size();
-    const QPoint margin(UI::Metrics::NOTIFICATION_CORNER_MARGIN, UI::Metrics::NOTIFICATION_CORNER_MARGIN);
-    const QSize delta(UI::Metrics::EIGHTY_PIXELS, UI::Metrics::FORTY_PIXELS);
+    const QPoint margin(UI::Metrics::Notifications::NOTIFICATION_CORNER_MARGIN, UI::Metrics::Notifications::NOTIFICATION_CORNER_MARGIN);
+    const QSize delta(UI::Metrics::Geometry::EIGHTY_PIXELS, UI::Metrics::Geometry::FORTY_PIXELS);
     for (const QSize &requested : {initial + delta, initial - delta, initial}) {
         presented = {};
         window.resize(requested);

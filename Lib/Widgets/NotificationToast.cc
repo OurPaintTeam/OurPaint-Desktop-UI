@@ -6,7 +6,8 @@
 #include <QVBoxLayout>
 
 #include "../Appearance/AppTheme.h"
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/NotificationMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Windows/WindowPlatform.h"
 
@@ -37,8 +38,8 @@ UI::NotificationToast::NotificationToast(const QString& message, const Notificat
 
     auto* layout = new QVBoxLayout(this);
     layout->setSizeConstraint(QLayout::SetNoConstraint);
-    layout->setContentsMargins(Metrics::NOTIFICATION_HORIZONTAL_INSET, Metrics::NOTIFICATION_VERTICAL_INSET, Metrics::NOTIFICATION_HORIZONTAL_INSET,
-                               Metrics::NOTIFICATION_VERTICAL_INSET);
+    layout->setContentsMargins(Metrics::Notifications::NOTIFICATION_HORIZONTAL_INSET, Metrics::Notifications::NOTIFICATION_VERTICAL_INSET,
+                               Metrics::Notifications::NOTIFICATION_HORIZONTAL_INSET, Metrics::Notifications::NOTIFICATION_VERTICAL_INSET);
     layout->addWidget(messageLabel_);
     setMessage(message, severity);
 }
@@ -55,8 +56,9 @@ void UI::NotificationToast::setMessage(const QString& message, const Notificatio
 }
 
 QSize UI::NotificationToast::sizeHint() const {
-    const qint32 height = qBound(Metrics::NOTIFICATION_MINIMUM_HEIGHT, heightForWidth(Metrics::NOTIFICATION_WIDTH), Metrics::NOTIFICATION_MAXIMUM_HEIGHT);
-    return {Metrics::NOTIFICATION_WIDTH, height};
+    const qint32 height = qBound(Metrics::Notifications::NOTIFICATION_MINIMUM_HEIGHT, heightForWidth(Metrics::Notifications::NOTIFICATION_WIDTH),
+                                 Metrics::Notifications::NOTIFICATION_MAXIMUM_HEIGHT);
+    return {Metrics::Notifications::NOTIFICATION_WIDTH, height};
 }
 
 void UI::NotificationToast::paintEvent(QPaintEvent* event) {
@@ -67,6 +69,7 @@ void UI::NotificationToast::paintEvent(QPaintEvent* event) {
     const QColor background = severity_ == NotificationSeverity::Error ? palette.danger : palette.panelBackground;
     painter.setPen(severity_ == NotificationSeverity::Error ? palette.danger : palette.panelBorder);
     painter.setBrush(background);
-    painter.drawRoundedRect(rect().adjusted(Metrics::ZERO_INSET, Metrics::ZERO_INSET, -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL), Metrics::NOTIFICATION_RADIUS,
-                            Metrics::NOTIFICATION_RADIUS);
+    painter.drawRoundedRect(
+        rect().adjusted(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL),
+        Metrics::Notifications::NOTIFICATION_RADIUS, Metrics::Notifications::NOTIFICATION_RADIUS);
 }

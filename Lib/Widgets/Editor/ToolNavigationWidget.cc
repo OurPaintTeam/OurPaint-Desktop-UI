@@ -8,7 +8,8 @@
 #include <QToolButton>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/ToolMetrics.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 #include "../../Resources/ResourceInitializer.h"
@@ -45,9 +46,9 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
     sketchingButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     appearanceButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     snapButton_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
-    sketchingButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
-    appearanceButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
-    snapButton_->setFixedHeight(Metrics::TOOL_NAVIGATION_BUTTON_HEIGHT);
+    sketchingButton_->setFixedHeight(Metrics::Tools::TOOL_NAVIGATION_BUTTON_HEIGHT);
+    appearanceButton_->setFixedHeight(Metrics::Tools::TOOL_NAVIGATION_BUTTON_HEIGHT);
+    snapButton_->setFixedHeight(Metrics::Tools::TOOL_NAVIGATION_BUTTON_HEIGHT);
     TranslationManager::instance().registerButtonText(*sketchingButton_, TextId::SketchingTools);
     TranslationManager::instance().registerButtonText(*appearanceButton_, TextId::AppearanceTools);
     TranslationManager::instance().registerButtonText(*snapButton_, TextId::SnapTools);
@@ -61,9 +62,9 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
     sketchingButton_->setChecked(true);
 
     auto *navigationLayout = new QHBoxLayout;
-    navigationLayout->setContentsMargins(Metrics::TOOL_NAVIGATION_HORIZONTAL_INSET, Metrics::TOOL_NAVIGATION_TOP_INSET,
-                                         Metrics::TOOL_NAVIGATION_HORIZONTAL_INSET, 0);
-    navigationLayout->setSpacing(Metrics::ZERO_SPACING);
+    navigationLayout->setContentsMargins(Metrics::Tools::TOOL_NAVIGATION_HORIZONTAL_INSET, Metrics::Tools::TOOL_NAVIGATION_TOP_INSET,
+                                         Metrics::Tools::TOOL_NAVIGATION_HORIZONTAL_INSET, 0);
+    navigationLayout->setSpacing(Metrics::Geometry::ZERO_SPACING);
     navigationLayout->addWidget(sketchingButton_);
     navigationLayout->addWidget(snapButton_);
     navigationLayout->addWidget(appearanceButton_);
@@ -123,8 +124,9 @@ void UI::ToolNavigationWidget::paintEvent(QPaintEvent *event) {
     painter.setPen(Qt::NoPen);
     if (documentTabsPanelVisible_) {
         painter.setBrush(AppTheme::currentPalette().toolNavigationWithTabsBackground);
-        const QRectF backgroundRect = rect().adjusted(Metrics::ZERO_INSET, Metrics::ZERO_INSET, -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL);
-        const qreal radius = Metrics::TOOL_NAVIGATION_CORNER_RADIUS;
+        const QRectF backgroundRect =
+            rect().adjusted(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL);
+        const qreal radius = Metrics::Tools::TOOL_NAVIGATION_CORNER_RADIUS;
         QPainterPath backgroundPath;
         backgroundPath.moveTo(backgroundRect.left(), backgroundRect.bottom());
         backgroundPath.lineTo(backgroundRect.left(), backgroundRect.top() + radius);
@@ -136,8 +138,9 @@ void UI::ToolNavigationWidget::paintEvent(QPaintEvent *event) {
         painter.drawPath(backgroundPath);
     } else {
         painter.setBrush(AppTheme::currentPalette().toolNavigationBackground);
-        painter.drawRoundedRect(rect().adjusted(Metrics::ZERO_INSET, Metrics::ZERO_INSET, -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL),
-                                Metrics::TOOL_NAVIGATION_CORNER_RADIUS, Metrics::TOOL_NAVIGATION_CORNER_RADIUS);
+        painter.drawRoundedRect(
+            rect().adjusted(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL),
+            Metrics::Tools::TOOL_NAVIGATION_CORNER_RADIUS, Metrics::Tools::TOOL_NAVIGATION_CORNER_RADIUS);
     }
 }
 

@@ -3,7 +3,8 @@
 #include <QHBoxLayout>
 
 #include "../Actions/ActionSystem.h"
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/StartPageMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Widgets/Start/DocumentLoaderWidget.h"
 #include "../Widgets/Start/WelcomeWidget.h"
@@ -14,12 +15,12 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget* parent) : BasePage(Widg
 
     QWidget* pageContent = centerLayout()->parentWidget();
     auto* panels = new QHBoxLayout;
-    panels->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    panels->setSpacing(Metrics::ZERO_SPACING);
+    panels->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+    panels->setSpacing(Metrics::Geometry::ZERO_SPACING);
     centerLayout()->addLayout(panels);
 
     documentLoader_ = new DocumentLoaderWidget(pageContent);
-    documentLoader_->setFixedWidth(Metrics::START_PAGE_DOCUMENT_LOADER_WIDTH);
+    documentLoader_->setFixedWidth(Metrics::StartPage::START_PAGE_DOCUMENT_LOADER_WIDTH);
     panels->addWidget(documentLoader_);
     connect(documentLoader_, &DocumentLoaderWidget::documentOpenRequested, &actions,
             [&actions](const QString& path) { actions.dispatch({ActionId::OpenDocumentFile, path}); });
@@ -34,8 +35,8 @@ UI::StartPage::StartPage(ActionSystem& actions, QWidget* parent) : BasePage(Widg
             [&actions](const QString& path) { actions.dispatch({ActionId::DownloadDocument, path}); });
 
     auto* welcomeLayout = new QVBoxLayout;
-    welcomeLayout->setContentsMargins(Metrics::START_PAGE_WELCOME_INSET, Metrics::START_PAGE_WELCOME_INSET, Metrics::START_PAGE_WELCOME_INSET,
-                                      Metrics::START_PAGE_WELCOME_INSET);
+    welcomeLayout->setContentsMargins(Metrics::StartPage::START_PAGE_WELCOME_INSET, Metrics::StartPage::START_PAGE_WELCOME_INSET,
+                                      Metrics::StartPage::START_PAGE_WELCOME_INSET, Metrics::StartPage::START_PAGE_WELCOME_INSET);
     panels->addLayout(welcomeLayout, 1);
     welcomeLayout->addWidget(new WelcomeWidget(pageContent));
 }

@@ -5,15 +5,16 @@
 #include <QVBoxLayout>
 #include <QWindow>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
 #include "../Controls/WidgetName.h"
 
 UI::RenderHostWidget::RenderHostWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::RenderBackground, parent) {
     setWidgetName(*this, WidgetName::RenderHost);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
-    contentLayout()->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    contentLayout()->setSpacing(Metrics::ZERO_SPACING);
+    contentLayout()->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                        Metrics::Geometry::ZERO_INSET);
+    contentLayout()->setSpacing(Metrics::Geometry::ZERO_SPACING);
 }
 
 void UI::RenderHostWidget::setQWindowRender(QWindow *renderWindow) {

@@ -11,15 +11,17 @@
 #include <utility>
 
 #include "../Actions/ActionCatalog.h"
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/TimingMetrics.h"
+#include "../Appearance/Metrics/ToolMetrics.h"
 #include "../Resources/ResourceInitializer.h"
 #include "../Widgets/Panels/ConstraintToolTipPanel.h"
 #include "WidgetName.h"
 
 UI::ToolActionButton::ToolActionButton(SketchAction action, QWidget *parent) : QToolButton(parent) {
     initializeResources();
-    setIconSize(QSize(Metrics::TOOL_ACTION_ICON_SIZE, Metrics::TOOL_ACTION_ICON_SIZE));
-    setFixedSize(Metrics::TOOL_ACTION_BUTTON_SIZE, Metrics::TOOL_ACTION_BUTTON_SIZE);
+    setIconSize(QSize(Metrics::Tools::TOOL_ACTION_ICON_SIZE, Metrics::Tools::TOOL_ACTION_ICON_SIZE));
+    setFixedSize(Metrics::Tools::TOOL_ACTION_BUTTON_SIZE, Metrics::Tools::TOOL_ACTION_BUTTON_SIZE);
     setAutoRaise(true);
     setAttribute(Qt::WA_Hover);
     setFocusPolicy(Qt::StrongFocus);
@@ -99,7 +101,7 @@ void UI::ToolActionButton::setSelectionMenu(QMenu *menu) {
 void UI::ToolActionButton::mousePressEvent(QMouseEvent *event) {
     if (event->button() == Qt::RightButton) {
         if (selectionMenu_) {
-            selectionMenu_->popup(mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, height())));
+            selectionMenu_->popup(mapToGlobal(QPoint(Metrics::Geometry::ZERO_COORDINATE, height())));
         }
         event->accept();
         return;
@@ -117,7 +119,7 @@ void UI::ToolActionButton::mouseReleaseEvent(QMouseEvent *event) {
 
 void UI::ToolActionButton::contextMenuEvent(QContextMenuEvent *event) {
     if (selectionMenu_ && !selectionMenu_->isVisible()) {
-        selectionMenu_->popup(mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, height())));
+        selectionMenu_->popup(mapToGlobal(QPoint(Metrics::Geometry::ZERO_COORDINATE, height())));
     }
     event->accept();
 }
@@ -128,7 +130,7 @@ void UI::ToolActionButton::enterEvent(QEnterEvent *event) {
         if (!constraintToolTipShowTimer_) {
             constraintToolTipShowTimer_ = new QTimer(this);
             constraintToolTipShowTimer_->setSingleShot(true);
-            constraintToolTipShowTimer_->setInterval(Metrics::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
+            constraintToolTipShowTimer_->setInterval(Metrics::Timing::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
             connect(constraintToolTipShowTimer_, &QTimer::timeout, this, &ToolActionButton::showConstraintToolTip);
         }
         if (constraintToolTip_) {
@@ -171,8 +173,8 @@ void UI::ToolActionButton::changeEvent(QEvent *event) {
 
 UI::SnapToolButton::SnapToolButton(const SnapTool option, QWidget *parent) : QToolButton(parent), option_(option) {
     initializeResources();
-    setIconSize(QSize(Metrics::TOOL_ACTION_ICON_SIZE, Metrics::TOOL_ACTION_ICON_SIZE));
-    setFixedSize(Metrics::TOOL_ACTION_BUTTON_SIZE, Metrics::TOOL_ACTION_BUTTON_SIZE);
+    setIconSize(QSize(Metrics::Tools::TOOL_ACTION_ICON_SIZE, Metrics::Tools::TOOL_ACTION_ICON_SIZE));
+    setFixedSize(Metrics::Tools::TOOL_ACTION_BUTTON_SIZE, Metrics::Tools::TOOL_ACTION_BUTTON_SIZE);
     setAutoRaise(true);
     setProperty("uiSnapOptionButton", true);
     setAttribute(Qt::WA_Hover);
@@ -205,7 +207,7 @@ void UI::SnapToolButton::enterEvent(QEnterEvent *event) {
     if (!constraintToolTipShowTimer_) {
         constraintToolTipShowTimer_ = new QTimer(this);
         constraintToolTipShowTimer_->setSingleShot(true);
-        constraintToolTipShowTimer_->setInterval(Metrics::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
+        constraintToolTipShowTimer_->setInterval(Metrics::Timing::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
         connect(constraintToolTipShowTimer_, &QTimer::timeout, this, &SnapToolButton::showConstraintToolTip);
     }
     if (constraintToolTip_) {

@@ -1,6 +1,6 @@
 #include "FramelessWindow.h"
 
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/WindowMetrics.h"
 #include "FramelessBehavior.h"
 #include "IWindowChrome.h"
 
@@ -30,7 +30,7 @@ public:
 protected:
     void resizeEvent(QResizeEvent *) override {
         // Limit repaints to four squares. Only the painter defines the curved edge.
-        constexpr int RADIUS = UI::Metrics::WINDOW_CORNER_RADIUS;
+        constexpr int RADIUS = UI::Metrics::Window::WINDOW_CORNER_RADIUS;
         QRegion corners(rect());
         corners -= rect().adjusted(RADIUS, 0, -RADIUS, 0);
         corners -= rect().adjusted(0, RADIUS, 0, -RADIUS);
@@ -39,7 +39,7 @@ protected:
 
     void paintEvent(QPaintEvent *) override {
         // Clear the outside of the frame after the page and its title buttons have painted.
-        constexpr int RADIUS = UI::Metrics::WINDOW_CORNER_RADIUS;
+        constexpr int RADIUS = UI::Metrics::Window::WINDOW_CORNER_RADIUS;
         // Snap the right and bottom edges to the backing store at fractional scale.
         const qreal scale = devicePixelRatioF();
         const QRectF frame(QPointF(), QSizeF(size() * scale) / scale);
@@ -60,10 +60,10 @@ UI::FramelessWindow::FramelessWindow(QWidget *parent) : QMainWindow(parent, WIND
     setAttribute(Qt::WA_TranslucentBackground);
     cornerOverlay_ = new WindowCornerOverlay(this);
 #endif
-    framelessBehavior_ = new FramelessBehavior(this, FramelessBehavior::ResizeMode::System, true, Metrics::WINDOW_RESIZE_BORDER, this);
+    framelessBehavior_ = new FramelessBehavior(this, FramelessBehavior::ResizeMode::System, true, Metrics::Window::WINDOW_RESIZE_BORDER, this);
     framelessBehavior_->setChromeProvider([this]() { return windowChrome(); });
     framelessBehavior_->setMoveAreaFromChrome(true);
-    resize(Metrics::APPLICATION_WINDOW_DEFAULT_WIDTH, Metrics::APPLICATION_WINDOW_DEFAULT_HEIGHT);
+    resize(Metrics::Window::APPLICATION_WINDOW_DEFAULT_WIDTH, Metrics::Window::APPLICATION_WINDOW_DEFAULT_HEIGHT);
 }
 
 void UI::FramelessWindow::changeEvent(QEvent *event) {

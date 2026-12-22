@@ -18,7 +18,7 @@
 #include <QWindow>
 #include <utility>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/WindowMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/TranslationManager.h"
 #include "../Pages/BasePage.h"
@@ -74,7 +74,7 @@ UI::BaseWindow::BaseWindow(const WidgetName name, const TextId title, QWidget *p
     }
     setCentralWidget(pageStack_);
     setAcceptDrops(true);
-    setMinimumSize(Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH, Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
+    setMinimumSize(Metrics::Window::APPLICATION_WINDOW_MINIMUM_WIDTH, Metrics::Window::APPLICATION_WINDOW_MINIMUM_HEIGHT);
 
     connect(pageStack_, &QStackedWidget::currentChanged, this, [this]() { refreshChrome(); });
 }

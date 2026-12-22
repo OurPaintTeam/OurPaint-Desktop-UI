@@ -13,32 +13,34 @@
 #include <QVBoxLayout>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/WindowMetrics.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 #include "../../Windows/Chrome/FramelessBehavior.h"
 
 UI::BaseFramelessPanel::BaseFramelessPanel(const TextId title, QWidget *parent) : QWidget(parent, Qt::Tool | Qt::FramelessWindowHint) {
-    framelessBehavior_ = new FramelessBehavior(this, FramelessBehavior::ResizeMode::Manual, false, Metrics::FRAMELESS_PANEL_RESIZE_BORDER, this);
+    framelessBehavior_ = new FramelessBehavior(this, FramelessBehavior::ResizeMode::Manual, false, Metrics::Window::FRAMELESS_PANEL_RESIZE_BORDER, this);
     setMouseTracking(true);
     setWidgetName(*this, WidgetName::BaseFramelessPanel);
     setProperty("uiFramelessPanel", true);
     setAttribute(Qt::WA_TranslucentBackground);
-    setMinimumSize(Metrics::FRAMELESS_PANEL_MINIMUM_WIDTH, Metrics::FRAMELESS_PANEL_MINIMUM_HEIGHT);
-    resize(Metrics::FRAMELESS_PANEL_DEFAULT_WIDTH, Metrics::FRAMELESS_PANEL_DEFAULT_HEIGHT);
+    setMinimumSize(Metrics::Window::FRAMELESS_PANEL_MINIMUM_WIDTH, Metrics::Window::FRAMELESS_PANEL_MINIMUM_HEIGHT);
+    resize(Metrics::Window::FRAMELESS_PANEL_DEFAULT_WIDTH, Metrics::Window::FRAMELESS_PANEL_DEFAULT_HEIGHT);
 
     auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(Metrics::FRAMELESS_PANEL_LAYOUT_INSET, Metrics::FRAMELESS_PANEL_LAYOUT_INSET, Metrics::FRAMELESS_PANEL_LAYOUT_INSET,
-                                   Metrics::FRAMELESS_PANEL_LAYOUT_INSET);
-    mainLayout->setSpacing(Metrics::ZERO_SPACING);
+    mainLayout->setContentsMargins(Metrics::Window::FRAMELESS_PANEL_LAYOUT_INSET, Metrics::Window::FRAMELESS_PANEL_LAYOUT_INSET,
+                                   Metrics::Window::FRAMELESS_PANEL_LAYOUT_INSET, Metrics::Window::FRAMELESS_PANEL_LAYOUT_INSET);
+    mainLayout->setSpacing(Metrics::Geometry::ZERO_SPACING);
 
     titleBar_ = new QWidget(this);
     setWidgetName(*titleBar_, WidgetName::PanelTitleBar);
-    titleBar_->setFixedHeight(Metrics::FRAMELESS_PANEL_TITLE_BAR_HEIGHT);
+    titleBar_->setFixedHeight(Metrics::Window::FRAMELESS_PANEL_TITLE_BAR_HEIGHT);
     auto *titleLayout = new QHBoxLayout(titleBar_);
-    titleLayout->setContentsMargins(Metrics::FRAMELESS_PANEL_TITLE_LEFT_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    titleLayout->setSpacing(Metrics::FRAMELESS_PANEL_TITLE_SPACING);
+    titleLayout->setContentsMargins(Metrics::Window::FRAMELESS_PANEL_TITLE_LEFT_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                    Metrics::Geometry::ZERO_INSET);
+    titleLayout->setSpacing(Metrics::Window::FRAMELESS_PANEL_TITLE_SPACING);
 
     titleLabel_ = new QLabel(titleBar_);
     setWidgetName(*titleLabel_, WidgetName::PanelTitle);
@@ -49,8 +51,8 @@ UI::BaseFramelessPanel::BaseFramelessPanel(const TextId title, QWidget *parent) 
 
     closeButton_ = new ToolButton(ButtonName::CloseWindow, titleBar_);
     setWidgetName(*closeButton_, WidgetName::PanelCloseButton);
-    closeButton_->setFixedSize(Metrics::FRAMELESS_PANEL_CLOSE_BUTTON_SIZE, Metrics::FRAMELESS_PANEL_CLOSE_BUTTON_SIZE);
-    closeButton_->setIconSize(QSize(Metrics::ICON_SIZE, Metrics::ICON_SIZE));
+    closeButton_->setFixedSize(Metrics::Window::FRAMELESS_PANEL_CLOSE_BUTTON_SIZE, Metrics::Window::FRAMELESS_PANEL_CLOSE_BUTTON_SIZE);
+    closeButton_->setIconSize(QSize(Metrics::Geometry::ICON_SIZE, Metrics::Geometry::ICON_SIZE));
     closeButton_->setFocusPolicy(Qt::NoFocus);
     titleLayout->addWidget(closeButton_);
     connect(closeButton_, &QToolButton::clicked, this, &QWidget::close);
@@ -60,15 +62,16 @@ UI::BaseFramelessPanel::BaseFramelessPanel(const TextId title, QWidget *parent) 
     setWidgetName(*titleSeparator, WidgetName::PanelTitleSeparator);
     titleSeparator->setFrameShape(QFrame::HLine);
     titleSeparator->setFrameShadow(QFrame::Plain);
-    titleSeparator->setFixedHeight(Metrics::FRAMELESS_PANEL_SEPARATOR_HEIGHT);
+    titleSeparator->setFixedHeight(Metrics::Window::FRAMELESS_PANEL_SEPARATOR_HEIGHT);
     titleSeparator->setForegroundRole(QPalette::Midlight);
     mainLayout->addWidget(titleSeparator);
 
     auto *centralWidget = new QWidget(this);
     setWidgetName(*centralWidget, WidgetName::PanelCentralWidget);
     centralLayout_ = new QVBoxLayout(centralWidget);
-    centralLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    centralLayout_->setSpacing(Metrics::ZERO_SPACING);
+    centralLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                       Metrics::Geometry::ZERO_INSET);
+    centralLayout_->setSpacing(Metrics::Geometry::ZERO_SPACING);
     mainLayout->addWidget(centralWidget, 1);
 
     framelessBehavior_->setChromeProvider([this]() { return this; });
@@ -108,8 +111,9 @@ void UI::BaseFramelessPanel::paintEvent(QPaintEvent *event) {
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(AppTheme::currentPalette().panelBorder);
     painter.setBrush(AppTheme::currentPalette().panelBackground);
-    painter.drawRoundedRect(rect().adjusted(Metrics::ONE_PIXEL, Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL), Metrics::FRAMELESS_PANEL_RADIUS,
-                            Metrics::FRAMELESS_PANEL_RADIUS);
+    painter.drawRoundedRect(
+        rect().adjusted(Metrics::Geometry::ONE_PIXEL, Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL),
+        Metrics::Window::FRAMELESS_PANEL_RADIUS, Metrics::Window::FRAMELESS_PANEL_RADIUS);
 }
 
 void UI::BaseFramelessPanel::resizeEvent(QResizeEvent *event) {

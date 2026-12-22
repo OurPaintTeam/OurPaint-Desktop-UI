@@ -4,7 +4,7 @@
 #include <QPainter>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
 
@@ -16,5 +16,6 @@ UI::TopBarStart::TopBarStart(QWidget *parent) : WindowTitleBar(parent) {
 void UI::TopBarStart::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
     QPainter painter(this);
-    painter.fillRect(QRect(Metrics::ZERO_INSET, height() - Metrics::ONE_PIXEL, width(), Metrics::ONE_PIXEL), AppTheme::currentPalette().panelBorder);
+    painter.fillRect(QRect(Metrics::Geometry::ZERO_INSET, height() - Metrics::Geometry::ONE_PIXEL, width(), Metrics::Geometry::ONE_PIXEL),
+                     AppTheme::currentPalette().panelBorder);
 }

@@ -3,7 +3,7 @@
 #include <Application/UIManager.h>
 #include <Controls/WidgetName.h>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/TimingMetrics.h"
 
 UI::NotificationManager::NotificationManager(UI::UIManager& uiManager) : QObject(nullptr), uiManager_(uiManager) {
     assignObjectName(*this, QStringLiteral("ui.notifications"));
@@ -73,5 +73,5 @@ void UI::NotificationManager::showNext() {
     displayedSeverity_ = notification.severity;
     uiManager_.showNotification(notification.message, notification.severity);
     showing_ = true;
-    displayTimer_.start(Metrics::NOTIFICATION_DISPLAY_DURATION_MS);
+    displayTimer_.start(Metrics::Timing::NOTIFICATION_DISPLAY_DURATION_MS);
 }

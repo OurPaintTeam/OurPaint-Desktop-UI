@@ -16,7 +16,7 @@
 #include <QVBoxLayout>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/WorkspaceMetrics.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Models/ConstructionTreeModel.h"
 
@@ -84,13 +84,13 @@ public:
 UI::ConstructionTreePanel::ConstructionTreePanel(QWidget *parent) : BaseFramelessPanel(TextId::EditorConstructionTreeTooltip, parent) {
     setWidgetName(*this, WidgetName::ConstructionTreePanel);
     setResizeEnabled(false);
-    setFixedSize(Metrics::CONSTRUCTION_TREE_PANEL_WIDTH, Metrics::CONSTRUCTION_TREE_PANEL_HEIGHT);
+    setFixedSize(Metrics::Workspace::CONSTRUCTION_TREE_PANEL_WIDTH, Metrics::Workspace::CONSTRUCTION_TREE_PANEL_HEIGHT);
 
     treeView_ = new QTreeView(this);
     setWidgetName(*treeView_, WidgetName::ConstructionTree);
     treeView_->setFrameShape(QFrame::NoFrame);
     treeView_->setHeaderHidden(true);
-    treeView_->setIndentation(Metrics::CONSTRUCTION_TREE_INDENT);
+    treeView_->setIndentation(Metrics::Workspace::CONSTRUCTION_TREE_INDENT);
     treeView_->setSelectionBehavior(QAbstractItemView::SelectRows);
     treeView_->setSelectionMode(QAbstractItemView::SingleSelection);
     treeView_->setEditTriggers(QAbstractItemView::SelectedClicked | QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
@@ -124,8 +124,8 @@ void UI::ConstructionTreePanel::setModel(QAbstractItemModel *model) {
     }
     if (model->columnCount() >= ConstructionTreeModel::ColumnCount) {
         treeView_->header()->setSectionResizeMode(ConstructionTreeModel::NameColumn, QHeaderView::Interactive);
-        treeView_->header()->resizeSection(ConstructionTreeModel::NameColumn, Metrics::CONSTRUCTION_TREE_NAME_COLUMN_WIDTH);
+        treeView_->header()->resizeSection(ConstructionTreeModel::NameColumn, Metrics::Workspace::CONSTRUCTION_TREE_NAME_COLUMN_WIDTH);
         treeView_->header()->setSectionResizeMode(ConstructionTreeModel::ValueColumn, QHeaderView::Stretch);
     }
-    treeView_->expandToDepth(Metrics::CONSTRUCTION_TREE_DEFAULT_EXPANSION_DEPTH);
+    treeView_->expandToDepth(Metrics::Workspace::CONSTRUCTION_TREE_DEFAULT_EXPANSION_DEPTH);
 }

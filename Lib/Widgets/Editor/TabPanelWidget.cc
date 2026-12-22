@@ -19,7 +19,9 @@
 #include <QWheelEvent>
 
 #include "../../Actions/ActionCatalog.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/TabMetrics.h"
+#include "../../Appearance/Metrics/TimingMetrics.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
@@ -38,7 +40,7 @@ public:
         setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
-        setMaximumWidth(UI::Metrics::ZERO_SIZE);
+        setMaximumWidth(UI::Metrics::Geometry::ZERO_SIZE);
         auto *strip = new QWidget;
         UI::assignObjectName(*strip, QStringLiteral("ui.tabs.strip"));
         setWidget(strip);
@@ -72,28 +74,29 @@ protected:
 
 UI::TabPanelWidget::TabPanelWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::DocumentTabsBackground, parent), buttonGroup_(new QButtonGroup(this)) {
     setWidgetName(*this, WidgetName::DocumentTabs);
-    setFixedHeight(Metrics::DOCUMENT_TABS_HEIGHT);
+    setFixedHeight(Metrics::Tabs::DOCUMENT_TABS_HEIGHT);
     buttonGroup_->setExclusive(true);
 
     auto *row = new QHBoxLayout;
-    row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::DOCUMENT_TABS_RIGHT_INSET, Metrics::ZERO_INSET);
-    row->setSpacing(Metrics::ZERO_SPACING);
+    row->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Tabs::DOCUMENT_TABS_RIGHT_INSET,
+                            Metrics::Geometry::ZERO_INSET);
+    row->setSpacing(Metrics::Geometry::ZERO_SPACING);
     tabViewport_ = new TabViewport(this);
     tabsLayout_ = new QHBoxLayout(tabViewport_->widget());
-    tabsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    tabsLayout_->setSpacing(Metrics::DOCUMENT_TAB_SPACING);
+    tabsLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+    tabsLayout_->setSpacing(Metrics::Tabs::DOCUMENT_TAB_SPACING);
     tabsLayout_->setSizeConstraint(QLayout::SetFixedSize);
     row->addWidget(tabViewport_, 1);
     tabViewport_->viewport()->installEventFilter(this);
 
     addTabSpacing_ = new QWidget(this);
     assignObjectName(*addTabSpacing_, QStringLiteral("ui.tabs.addButtonSpacing"));
-    addTabSpacing_->setFixedWidth(Metrics::ZERO_SIZE);
+    addTabSpacing_->setFixedWidth(Metrics::Geometry::ZERO_SIZE);
     addTabSpacing_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
     row->addWidget(addTabSpacing_);
 
     addTabButton_ = new ToolButton(ButtonName::NewDocumentTab, this);
-    addTabButton_->setFixedSize(Metrics::DOCUMENT_TABS_HEIGHT, Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT);
+    addTabButton_->setFixedSize(Metrics::Tabs::DOCUMENT_TABS_HEIGHT, Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT);
     addTabButton_->setProperty("uiCreateTabButton", true);
     addTabButton_->setFocusPolicy(Qt::NoFocus);
     row->addWidget(addTabButton_, 0, Qt::AlignBottom);
@@ -106,16 +109,16 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent) : ThemePanelWidget(ThemeColo
 int UI::TabPanelWidget::collapseHeight() const { return maximumHeight(); }
 
 void UI::TabPanelWidget::setCollapseHeight(const int height) {
-    const int boundedHeight = qMax(Metrics::ZERO_SIZE, qMin(height, Metrics::DOCUMENT_TABS_HEIGHT));
-    setMinimumHeight(Metrics::ZERO_SIZE);
+    const int boundedHeight = qMax(Metrics::Geometry::ZERO_SIZE, qMin(height, Metrics::Tabs::DOCUMENT_TABS_HEIGHT));
+    setMinimumHeight(Metrics::Geometry::ZERO_SIZE);
     setMaximumHeight(boundedHeight);
-    addTabButton_->setMinimumHeight(Metrics::ZERO_SIZE);
-    addTabButton_->setMaximumHeight(qMin(boundedHeight, Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT));
+    addTabButton_->setMinimumHeight(Metrics::Geometry::ZERO_SIZE);
+    addTabButton_->setMaximumHeight(qMin(boundedHeight, Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT));
 }
 
 void UI::TabPanelWidget::restoreExpandedHeightConstraints() {
-    setFixedHeight(Metrics::DOCUMENT_TABS_HEIGHT);
-    addTabButton_->setFixedHeight(Metrics::DOCUMENT_TAB_INACTIVE_HEIGHT);
+    setFixedHeight(Metrics::Tabs::DOCUMENT_TABS_HEIGHT);
+    addTabButton_->setFixedHeight(Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT);
 }
 
 void UI::TabPanelWidget::setDocumentTabCreationEnabled(const bool enabled) { addTabButton_->setEnabled(enabled); }
@@ -674,7 +677,7 @@ void UI::TabPanelWidget::dockDraggedTab() {
     draggedTab_ = nullptr;
     rebuildTabStripLayout();
     draggedTabStripHeightPinned_ = false;
-    tabViewport_->widget()->setMinimumHeight(Metrics::ZERO_SIZE);
+    tabViewport_->widget()->setMinimumHeight(Metrics::Geometry::ZERO_SIZE);
     revealActiveTab();
 }
 
@@ -720,14 +723,16 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
     tabsLayout_->activate();
 #ifndef OURPAINT_WASM
     if (draggedTabStripHeightPinned_) {
-        tabViewport_->widget()->setMinimumHeight(Metrics::DOCUMENT_TABS_HEIGHT);
+        tabViewport_->widget()->setMinimumHeight(Metrics::Tabs::DOCUMENT_TABS_HEIGHT);
     }
 #endif
     contentLayout()->invalidate();
     contentLayout()->activate();
 }
 
-void UI::TabPanelWidget::updateAddTabSpacing() { addTabSpacing_->setFixedWidth(tabs_.isEmpty() ? Metrics::ZERO_SIZE : Metrics::DOCUMENT_TAB_SPACING); }
+void UI::TabPanelWidget::updateAddTabSpacing() {
+    addTabSpacing_->setFixedWidth(tabs_.isEmpty() ? Metrics::Geometry::ZERO_SIZE : Metrics::Tabs::DOCUMENT_TAB_SPACING);
+}
 
 #ifndef OURPAINT_WASM
 void UI::TabPanelWidget::moveFloatingPreview(const QPoint &globalPosition) {
@@ -743,7 +748,7 @@ void UI::TabPanelWidget::moveFloatingPreview(const QPoint &globalPosition) {
     stopFloatingPositionAnimation();
     auto *animation = new QPropertyAnimation(floatingPreview_, "pos", this);
     floatingPositionAnimation_ = animation;
-    animation->setDuration(Metrics::DOCUMENT_TAB_FLOAT_ANIMATION_MS);
+    animation->setDuration(Metrics::Timing::DOCUMENT_TAB_FLOAT_ANIMATION_MS);
     animation->setStartValue(floatingPreview_->pos());
     animation->setEndValue(targetPosition);
     animation->setEasingCurve(QEasingCurve::OutCubic);
@@ -813,7 +818,7 @@ void UI::TabPanelWidget::animateTabStripShift(const QHash<QWidget *, QRect> &sta
 
         widget->setGeometry(startingGeometry);
         auto *animation = new QPropertyAnimation(widget, "geometry", animationGroup);
-        animation->setDuration(Metrics::DOCUMENT_TAB_REORDER_ANIMATION_MS);
+        animation->setDuration(Metrics::Timing::DOCUMENT_TAB_REORDER_ANIMATION_MS);
         animation->setStartValue(startingGeometry);
         animation->setEndValue(targetGeometry);
         animation->setEasingCurve(QEasingCurve::OutCubic);
