@@ -3,6 +3,7 @@
 #include <QMetaMethod>
 #include <QWindow>
 #include <memory>
+#include <utility>
 
 #include "../Actions/ActionCatalog.h"
 #include "../Controls/WidgetName.h"
@@ -349,25 +350,8 @@ UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo
         lightEditorWindows_.insert(documentId, window);
         connect(window, &BaseWindow::projectFileDropped, this,
                 [this](const QString& path) { mainWindow_->dispatchAction({ActionId::OpenDocumentFile, path}); });
-        connect(window, &LightEditorWindow::actionRequested, this, [this, documentId](ActionRequest request) {
-            if ((request.id == ActionId::OpenDocumentFile || request.id == ActionId::OpenScriptFile) &&
-                std::holds_alternative<std::monostate>(request.payload)) {
-                mainWindow_->dispatchAction(request);
-                return;
-            }
-            if (request.id == ActionId::ActivateSketchAction) {
-                if (const auto* action = std::get_if<SketchAction>(&request.payload)) {
-                    request.payload = DocumentSketchPayload{documentId, *action};
-                }
-            } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
-                request.payload = documentId;
-            } else if ((request.id == ActionId::SaveDocument || request.id == ActionId::DownloadDocument || request.id == ActionId::Undo ||
-                        request.id == ActionId::Redo || request.id == ActionId::ReturnDocumentToMain) &&
-                       std::holds_alternative<std::monostate>(request.payload)) {
-                request.payload = documentId;
-            }
-            emit actionRequested(request);
-        });
+        connect(window, &LightEditorWindow::actionRequested, this,
+                [this, documentId](ActionRequest request) { routeLightEditorAction(documentId, std::move(request)); });
         connect(window, &LightEditorWindow::closedRequested, this, &UIManager::lightEditorClosed);
         connect(window, &LightEditorWindow::closeRequested, this, &UIManager::lightEditorCloseRequested);
         connect(window, &QObject::destroyed, this, [this, documentId]() {
@@ -378,6 +362,25 @@ UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo
         });
     }
     return window.data();
+}
+
+void UI::UIManager::routeLightEditorAction(const DocumentID documentId, ActionRequest request) {
+    if ((request.id == ActionId::OpenDocumentFile || request.id == ActionId::OpenScriptFile) && std::holds_alternative<std::monostate>(request.payload)) {
+        mainWindow_->dispatchAction(request);
+        return;
+    }
+    if (request.id == ActionId::ActivateSketchAction) {
+        if (const auto* action = std::get_if<SketchAction>(&request.payload)) {
+            request.payload = DocumentSketchPayload{documentId, *action};
+        }
+    } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
+        request.payload = documentId;
+    } else if ((request.id == ActionId::SaveDocument || request.id == ActionId::DownloadDocument || request.id == ActionId::Undo ||
+                request.id == ActionId::Redo || request.id == ActionId::ReturnDocumentToMain) &&
+               std::holds_alternative<std::monostate>(request.payload)) {
+        request.payload = documentId;
+    }
+    emit actionRequested(request);
 }
 
 void UI::UIManager::closeLightEditorWindow(const DocumentID documentId) {
