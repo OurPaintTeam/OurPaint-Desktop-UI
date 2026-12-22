@@ -13,6 +13,9 @@ target_link_libraries(ourpaint_ui_tests PRIVATE
 
 ourpaintConfigureExecutable(ourpaint_ui_tests)
 
+# Building this target must also provide every executable registered with CTest.
+add_dependencies(ourpaint_ui_tests ourpaint_tool_strip_tests)
+
 # CTest runs these tests headlessly with QT_QPA_PLATFORM=offscreen.
 if(OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
     if(NOT TARGET Qt6::QOffscreenIntegrationPlugin)
