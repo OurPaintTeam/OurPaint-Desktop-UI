@@ -1,8 +1,10 @@
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTest>
 #include <QWidget>
+#include <functional>
 
 #include "../Lib/Controls/ToolButton.h"
 #include "../Lib/Controls/WidgetName.h"
@@ -16,6 +18,19 @@ constexpr int PINNED_WIDTH = 30;
 constexpr int TOOL_WIDTH = 20;
 constexpr int SEPARATOR_WIDTH = 1;
 constexpr int TOOL_SPACING = 2;
+
+class ParentChangeObserver final : public QObject {
+public:
+    std::function<void()> changed;
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::ParentChange && changed) {
+            changed();
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
 
 QVector<UI::Detail::ToolStripLayoutItem> toolbarModel() {
     return {
@@ -54,6 +69,7 @@ private slots:
     void firstFittingWidth();
     void availabilityChangesPlan();
     void popupRestoresWidgetsAfterResize();
+    void popupAbortsWhenReparentingChangesAvailability();
 };
 
 void ResponsiveToolStripTests::firstFittingWidth_data() {
@@ -173,6 +189,55 @@ void ResponsiveToolStripTests::popupRestoresWidgetsAfterResize() {
     QVERIFY(pinned->x() < first->x() && first->x() < second->x() && second->x() < third->x() && third->x() < fourth->x());
     QTest::mouseClick(second, Qt::LeftButton);
     QCOMPARE(activations.size(), 2);
+}
+
+void ResponsiveToolStripTests::popupAbortsWhenReparentingChangesAvailability() {
+    QWidget root;
+    root.resize(300, 120);
+    UI::ResponsiveToolStrip strip(BUTTON_SIZE, BUTTON_SIZE, &root);
+    strip.resize(80, BUTTON_SIZE);
+    const auto addButton = [&](const QString& name) {
+        auto* button = new QPushButton(name, &strip);
+        button->setObjectName(name);
+        button->setFixedSize(TOOL_WIDTH, BUTTON_SIZE);
+        strip.addItem(button);
+        return button;
+    };
+    auto* first = addButton(QStringLiteral("first"));
+    auto* second = addButton(QStringLiteral("second"));
+    auto* third = addButton(QStringLiteral("third"));
+    auto* fourth = addButton(QStringLiteral("fourth"));
+
+    root.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&root));
+    auto* overflow = strip.findChild<UI::ToolButton*>(UI::objectNameFor(UI::ButtonName::OverflowButtons));
+    auto* popup = root.findChild<UI::ToolOverflowPanel*>(UI::objectNameFor(UI::WidgetName::ResponsiveToolStripOverflowPanel));
+    QVERIFY(overflow && popup);
+    QVERIFY(overflow->isVisible() && third->isHidden() && fourth->isHidden());
+
+    bool availabilityChanged = false;
+    ParentChangeObserver observer;
+    observer.changed = [&]() {
+        if (!availabilityChanged && third->parentWidget() == popup->contentWidget()) {
+            availabilityChanged = true;
+            strip.setItemAvailable(fourth, false);
+        }
+    };
+    third->installEventFilter(&observer);
+    QTest::mouseClick(overflow, Qt::LeftButton);
+    QVERIFY(availabilityChanged);
+    QVERIFY(popup->isHidden() && popupOrder(*popup).isEmpty());
+    QCOMPARE(third->parentWidget(), &strip);
+    QCOMPARE(fourth->parentWidget(), &strip);
+    QVERIFY(first->isVisible() && second->isVisible() && third->isVisible() && fourth->isHidden());
+    QVERIFY(overflow->isHidden());
+
+    strip.setItemAvailable(fourth, true);
+    QVERIFY(overflow->isVisible());
+    QTest::mouseClick(overflow, Qt::LeftButton);
+    QTRY_VERIFY(popup->isVisible());
+    const QStringList expected{QStringLiteral("third"), QStringLiteral("fourth")};
+    QCOMPARE(popupOrder(*popup), expected);
 }
 
 QTEST_MAIN(ResponsiveToolStripTests)

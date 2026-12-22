@@ -53,6 +53,7 @@ private:
     int spacing_{Metrics::TOOLBAR_BUTTON_GAP};
     std::optional<Detail::ResponsiveToolStripLayout> layout_;
     Detail::ToolStripLayoutPlan layoutPlan_;
+    bool openingOverflowPanel_{false};
     bool restoringPanelItems_{false};
 
     static int itemWidth(const QWidget *item);

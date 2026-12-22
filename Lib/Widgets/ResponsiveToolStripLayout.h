@@ -15,12 +15,15 @@ struct ToolStripLayoutItem {
 struct ToolStripOverflowItem {
     qsizetype index;
     bool separatorBefore;
+
+    bool operator==(const ToolStripOverflowItem&) const = default;
 };
 
 struct ToolStripLayoutPlan {
     QBitArray mainVisibility;
     QVector<ToolStripOverflowItem> overflowItems;
 
+    bool operator==(const ToolStripLayoutPlan&) const = default;
     int overflowContentWidth(const QVector<int>& itemWidths, int spacing, int separatorWidth) const;
 };
 

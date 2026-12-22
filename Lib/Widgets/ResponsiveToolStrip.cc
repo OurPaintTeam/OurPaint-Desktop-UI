@@ -10,6 +10,7 @@
 #include <QPainter>
 #include <QPalette>
 #include <QResizeEvent>
+#include <QScopedValueRollback>
 #include <QShowEvent>
 #include <QWidget>
 #include <algorithm>
@@ -279,7 +280,7 @@ void UI::ResponsiveToolStrip::layoutMainItems() {
 }
 
 void UI::ResponsiveToolStrip::showOverflowPanel() {
-    if (layoutPlan_.overflowItems.isEmpty() || !overflowPanel_) {
+    if (openingOverflowPanel_ || restoringPanelItems_ || layoutPlan_.overflowItems.isEmpty() || !overflowPanel_) {
         return;
     }
 
@@ -287,13 +288,16 @@ void UI::ResponsiveToolStrip::showOverflowPanel() {
     if (!rootWindow) {
         return;
     }
+    const QScopedValueRollback opening(openingOverflowPanel_, true);
+    // Reparenting delivers widget events synchronously, which can recalculate the layout.
+    const auto plan = layoutPlan_;
     if (overflowPanel_->parentWidget() != rootWindow) {
         overflowPanel_->setParent(rootWindow);
     }
     overlayWindow_ = rootWindow;
 
     clearOverflowLayout();
-    for (const auto &entry : layoutPlan_.overflowItems) {
+    for (const auto &entry : plan.overflowItems) {
         if (entry.separatorBefore) {
             auto *separator = new StripDivider(buttonSize_ - Metrics::TWO_PIXELS, overflowPanel_->contentWidget());
             panelSeparators_.append(separator);
@@ -310,12 +314,16 @@ void UI::ResponsiveToolStrip::showOverflowPanel() {
 
     // Measure the live controls once they are in the popup, as in the main strip.
     QVector<int> popupItemWidths;
-    popupItemWidths.reserve(layoutPlan_.overflowItems.size());
-    for (const auto &entry : layoutPlan_.overflowItems) {
+    popupItemWidths.reserve(plan.overflowItems.size());
+    for (const auto &entry : plan.overflowItems) {
         popupItemWidths.append(itemWidth(items_.at(entry.index).widget));
     }
-    overflowPanel_->setContentWidth(qMax(Metrics::ONE_PIXEL, layoutPlan_.overflowContentWidth(popupItemWidths, spacing_, Metrics::ONE_PIXEL)));
+    overflowPanel_->setContentWidth(qMax(Metrics::ONE_PIXEL, plan.overflowContentWidth(popupItemWidths, spacing_, Metrics::ONE_PIXEL)));
     positionOverflowPanel();
+    if (plan != layoutPlan_ || !isVisible()) {
+        restoreOverflowItems();
+        return;
+    }
     qApp->installEventFilter(this);
     overflowPanel_->show();
     overflowPanel_->raise();
