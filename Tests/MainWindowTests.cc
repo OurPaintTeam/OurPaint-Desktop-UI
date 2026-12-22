@@ -84,6 +84,28 @@ Window *topLevelWindow() {
     return nullptr;
 }
 
+UI::LightEditorWindow *openNewLightEditor(UI::UIManager &manager, const UI::DocumentInfo &document) {
+    const auto existingWindows = QApplication::topLevelWidgets();
+    manager.createAndShowLightEditorWindowWithRenderWindow(document, new QWindow);
+    for (auto *window : QApplication::topLevelWidgets()) {
+        if (!existingWindows.contains(window)) {
+            if (auto *editor = qobject_cast<UI::LightEditorWindow *>(window)) {
+                return editor;
+            }
+        }
+    }
+    return nullptr;
+}
+
+void verifyDocumentAction(QSignalSpy &requests, const UI::ActionId action, const UI::DocumentID expectedDocument) {
+    QCOMPARE(requests.size(), 1);
+    const auto request = requests.takeFirst().first().value<UI::ActionRequest>();
+    QCOMPARE(request.id, action);
+    const auto *document = std::get_if<UI::DocumentID>(&request.payload);
+    QVERIFY(document);
+    QCOMPARE(*document, expectedDocument);
+}
+
 QTreeView *constructionTree() {
     auto *window = topLevelWindow<UI::MainWindow>();
     return window ? window->findChild<QTreeView *>(UI::objectNameFor(UI::WidgetName::ConstructionTree)) : nullptr;
@@ -156,6 +178,8 @@ private slots:
     void mainRenderWindowLifetime();
     void lightEditorRenderWindowLifetime();
     void rejectedLightEditorReleasesRender();
+    void lightEditorActionsFollowDocument();
+    void reopenedLightEditorRoutesOnce();
     void dialogsFollowDocumentWindow();
     void dialogsRejectInvalidOrDuplicateRequests();
     void approvedCloseBlocksDialogs();
@@ -808,6 +832,78 @@ void MainWindowTests::rejectedLightEditorReleasesRender() {
     for (const auto *window : windows) {
         QVERIFY(window->objectName() != UI::objectNameFor(UI::WidgetName::LightEditorWindow));
     }
+}
+
+void MainWindowTests::lightEditorActionsFollowDocument() {
+    UI::UIManager manager;
+    constexpr UI::DocumentID OTHER_DOCUMENT_ID = 2;
+    const UI::DocumentInfo first{TEST_DOCUMENT_ID, {}, QStringLiteral("A")};
+    const UI::DocumentInfo second{OTHER_DOCUMENT_ID, {}, QStringLiteral("B")};
+    auto *firstWindow = openNewLightEditor(manager, first);
+    auto *secondWindow = openNewLightEditor(manager, second);
+    QVERIFY(firstWindow && secondWindow);
+    auto *firstActions = firstWindow->findChild<UI::ActionSystem *>();
+    auto *secondActions = secondWindow->findChild<UI::ActionSystem *>();
+    QVERIFY(firstActions && secondActions);
+    QSignalSpy requests(&manager, &UI::UIManager::actionRequested);
+
+    for (auto *actions : {firstActions, secondActions}) {
+        auto *save = actions->action(UI::ActionId::SaveDocument);
+        QVERIFY(save);
+        save->trigger();
+        verifyDocumentAction(requests, UI::ActionId::SaveDocument, actions == firstActions ? first.id : second.id);
+
+        const UI::SketchAction distance{UI::ConstraintType::Distance};
+        actions->dispatch({UI::ActionId::ActivateSketchAction, distance});
+        QCOMPARE(requests.size(), 1);
+        const auto request = requests.takeFirst().first().value<UI::ActionRequest>();
+        QCOMPARE(request.id, UI::ActionId::ActivateSketchAction);
+        const auto *sketch = std::get_if<UI::DocumentSketchPayload>(&request.payload);
+        QVERIFY(sketch);
+        QCOMPARE(sketch->documentId, actions == firstActions ? first.id : second.id);
+        QVERIFY(sketch->action == distance);
+    }
+
+    firstActions->dispatch({UI::ActionId::ExportPng, {}});
+    verifyDocumentAction(requests, UI::ActionId::ExportPng, first.id);
+    firstActions->dispatch({UI::ActionId::SaveDocument, second.id});
+    verifyDocumentAction(requests, UI::ActionId::SaveDocument, second.id);
+
+    const auto windowCount = QApplication::topLevelWidgets().size();
+    manager.createAndShowLightEditorWindowWithRenderWindow(first, new QWindow);
+    QCOMPARE(QApplication::topLevelWidgets().size(), windowCount);
+    firstActions->dispatch({UI::ActionId::Undo, {}});
+    verifyDocumentAction(requests, UI::ActionId::Undo, first.id);
+    QVERIFY(requests.isEmpty());
+}
+
+void MainWindowTests::reopenedLightEditorRoutesOnce() {
+    UI::UIManager manager;
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")};
+    QPointer<UI::LightEditorWindow> original = openNewLightEditor(manager, document);
+    QVERIFY(original);
+    QSignalSpy requests(&manager, &UI::UIManager::actionRequested);
+    QSignalSpy closed(&manager, &UI::UIManager::lightEditorClosed);
+
+    manager.closeLightEditorWindow(document.id);
+    QVERIFY(original && original->isClosing());
+    auto *replacement = openNewLightEditor(manager, document);
+    QVERIFY(replacement);
+    QTRY_VERIFY(original.isNull());
+    QCOMPARE(closed.size(), 1);
+    QCOMPARE(closed.takeFirst().at(0).toULongLong(), document.id);
+    QVERIFY(requests.isEmpty());
+
+    const auto windowCount = QApplication::topLevelWidgets().size();
+    manager.createAndShowLightEditorWindowWithRenderWindow(document, new QWindow);
+    QCOMPARE(QApplication::topLevelWidgets().size(), windowCount);
+    auto *actions = replacement->findChild<UI::ActionSystem *>();
+    QVERIFY(actions);
+    auto *returnToMain = actions->action(UI::ActionId::ReturnDocumentToMain);
+    QVERIFY(returnToMain);
+    returnToMain->trigger();
+    verifyDocumentAction(requests, UI::ActionId::ReturnDocumentToMain, document.id);
+    QVERIFY(requests.isEmpty());
 }
 
 void MainWindowTests::dialogsFollowDocumentWindow() {
