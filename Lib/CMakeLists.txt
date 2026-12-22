@@ -133,6 +133,8 @@ set(UI_WIDGET_SOURCES
         Widgets/NotificationSeverity.h
         Widgets/ResponsiveToolStrip.cc
         Widgets/ResponsiveToolStrip.h
+        Widgets/ResponsiveToolStripLayout.cc
+        Widgets/ResponsiveToolStripLayout.h
         Widgets/ToolOverflowPanel.cc
         Widgets/ToolOverflowPanel.h
         Widgets/ThemePanelWidget.cc

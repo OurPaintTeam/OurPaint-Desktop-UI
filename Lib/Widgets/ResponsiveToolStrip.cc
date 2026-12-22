@@ -10,10 +10,11 @@
 #include <QPainter>
 #include <QPalette>
 #include <QResizeEvent>
+#include <QScopedValueRollback>
 #include <QShowEvent>
 #include <QWidget>
 #include <algorithm>
-#include <iterator>
+#include <utility>
 
 #include "../Appearance/AppTheme.h"
 #include "../Appearance/Metrics.h"
@@ -124,7 +125,7 @@ void UI::ResponsiveToolStrip::addItem(QWidget *item, const bool canOverflow) {
         });
     }
 
-    widthsByHiddenCount_.clear();
+    layout_.reset();
     if (isVisible()) {
         updateResponsiveVisibility();
     }
@@ -142,7 +143,7 @@ void UI::ResponsiveToolStrip::setItemAvailable(QWidget *widget, const bool avail
         overflowPanel_->hide();
     }
     item->available = available;
-    widthsByHiddenCount_.clear();
+    layout_.reset();
     if (isVisible()) {
         updateResponsiveVisibility();
     } else {
@@ -153,7 +154,7 @@ void UI::ResponsiveToolStrip::setItemAvailable(QWidget *widget, const bool avail
 void UI::ResponsiveToolStrip::addSeparator(const int height) {
     auto *separator = new StripDivider(height, this);
     items_.append({separator, false, true, true});
-    widthsByHiddenCount_.clear();
+    layout_.reset();
     if (isVisible()) {
         updateResponsiveVisibility();
     }
@@ -208,95 +209,38 @@ int UI::ResponsiveToolStrip::itemWidth(const QWidget *item) {
     return qMax(item->minimumSizeHint().width(), item->sizeHint().width());
 }
 
-void UI::ResponsiveToolStrip::rebuildWidths() {
-    overflowOrder_.clear();
-    widthsByHiddenCount_.clear();
-    QSet<QWidget *> hidden;
-    widthsByHiddenCount_.append(requiredWidth(hidden));
-    for (auto item = items_.crbegin(); item != items_.crend(); ++item) {
-        if (!item->separator && item->available && item->canOverflow) {
-            overflowOrder_.append(item->widget);
-            hidden.insert(item->widget);
-            widthsByHiddenCount_.append(requiredWidth(hidden));
-        }
+void UI::ResponsiveToolStrip::rebuildLayout() {
+    QVector<Detail::ToolStripLayoutItem> items;
+    items.reserve(items_.size());
+    for (const StripItem &item : items_) {
+        items.append({itemWidth(item.widget), item.canOverflow, item.separator, item.available});
     }
-}
-
-bool UI::ResponsiveToolStrip::separatorVisible(const qsizetype itemIndex, const QSet<QWidget *> &hiddenItems) const {
-    bool hasVisibleItemOnLeft = false;
-    bool hasVisibleItemOnRight = false;
-    for (qsizetype index = 0; index < itemIndex; ++index) {
-        const StripItem &item = items_.at(index);
-        if (!item.separator && item.available && !hiddenItems.contains(item.widget)) {
-            hasVisibleItemOnLeft = true;
-            break;
-        }
-    }
-    for (qsizetype index = itemIndex + 1; index < items_.size(); ++index) {
-        const StripItem &item = items_.at(index);
-        if (!item.separator && !hiddenItems.contains(item.widget)) {
-            hasVisibleItemOnRight = true;
-            break;
-        }
-    }
-    return hasVisibleItemOnLeft && hasVisibleItemOnRight;
-}
-
-int UI::ResponsiveToolStrip::requiredWidth(const QSet<QWidget *> &hiddenItems) const {
-    int totalWidth = Metrics::ZERO_SIZE;
-    int visibleItemCount = 0;
-    for (qsizetype index = 0; index < items_.size(); ++index) {
-        const StripItem &item = items_.at(index);
-        const bool visible = item.available && (item.separator ? separatorVisible(index, hiddenItems) : !hiddenItems.contains(item.widget));
-        if (!visible) {
-            continue;
-        }
-        totalWidth += itemWidth(item.widget);
-        ++visibleItemCount;
-    }
-    if (visibleItemCount > 1) {
-        totalWidth += spacing_ * (visibleItemCount - 1);
-    }
-    if (!hiddenItems.isEmpty()) {
-        if (visibleItemCount > 0) {
-            totalWidth += spacing_;
-        }
-        totalWidth += overflowButton_->width();
-    }
-    return totalWidth;
+    layout_.emplace(std::move(items), spacing_, overflowButton_->width());
 }
 
 void UI::ResponsiveToolStrip::updateResponsiveVisibility() {
-    const bool rebuild = widthsByHiddenCount_.isEmpty();
+    const bool rebuild = !layout_;
     if (rebuild) {
-        rebuildWidths();
+        rebuildLayout();
     }
-    qsizetype hiddenCount = 0;
-    while (hiddenCount < overflowOrder_.size() && widthsByHiddenCount_.at(hiddenCount) > width()) {
-        ++hiddenCount;
-    }
-    const bool hiddenItemsChanged = rebuild || hiddenCount != desiredHiddenItems_.size();
-    if (!hiddenItemsChanged && isVisible()) {
+    const qsizetype overflowCount = layout_->overflowCountForWidth(width());
+    const bool overflowChanged = rebuild || overflowCount != layoutPlan_.overflowItems.size();
+    if (!overflowChanged && isVisible()) {
         if (overflowPanel_ && overflowPanel_->isVisible()) {
             positionOverflowPanel();
         }
         return;
     }
-    desiredHiddenItems_.clear();
-    for (qsizetype index = 0; index < hiddenCount; ++index) {
-        desiredHiddenItems_.insert(overflowOrder_.at(index));
-    }
-    if (hiddenItemsChanged && overflowPanel_ && overflowPanel_->isVisible()) {
+    layoutPlan_ = layout_->planForOverflowCount(overflowCount);
+    if (overflowChanged && overflowPanel_ && overflowPanel_->isVisible()) {
         overflowPanel_->hide();
     }
 
     for (qsizetype index = 0; index < items_.size(); ++index) {
-        const StripItem &item = items_.at(index);
-        if (!item.widget || item.widget->parentWidget() != this) {
-            continue;
+        QWidget *widget = items_.at(index).widget;
+        if (widget && widget->parentWidget() == this) {
+            widget->setVisible(layoutPlan_.mainVisibility.testBit(index));
         }
-        const bool hidden = !item.available || (item.separator ? !separatorVisible(index, desiredHiddenItems_) : desiredHiddenItems_.contains(item.widget));
-        item.widget->setVisible(!hidden);
     }
 
     layoutMainItems();
@@ -325,7 +269,7 @@ void UI::ResponsiveToolStrip::layoutMainItems() {
         ++visibleCount;
     }
 
-    const bool showOverflow = !desiredHiddenItems_.isEmpty();
+    const bool showOverflow = !layoutPlan_.overflowItems.isEmpty();
     overflowButton_->setVisible(showOverflow);
     if (showOverflow) {
         if (visibleCount > 0) {
@@ -336,7 +280,7 @@ void UI::ResponsiveToolStrip::layoutMainItems() {
 }
 
 void UI::ResponsiveToolStrip::showOverflowPanel() {
-    if (desiredHiddenItems_.isEmpty() || !overflowPanel_) {
+    if (openingOverflowPanel_ || restoringPanelItems_ || layoutPlan_.overflowItems.isEmpty() || !overflowPanel_) {
         return;
     }
 
@@ -344,51 +288,42 @@ void UI::ResponsiveToolStrip::showOverflowPanel() {
     if (!rootWindow) {
         return;
     }
+    const QScopedValueRollback opening(openingOverflowPanel_, true);
+    // Reparenting delivers widget events synchronously, which can recalculate the layout.
+    const auto plan = layoutPlan_;
     if (overflowPanel_->parentWidget() != rootWindow) {
         overflowPanel_->setParent(rootWindow);
     }
     overlayWindow_ = rootWindow;
 
     clearOverflowLayout();
-    int previousGroup = -1;
-    int groupIndex = 0;
-    for (const StripItem &item : items_) {
-        if (item.separator) {
-            ++groupIndex;
-            continue;
-        }
-        if (!desiredHiddenItems_.contains(item.widget)) {
-            continue;
-        }
-        if (previousGroup >= 0 && previousGroup != groupIndex) {
+    for (const auto &entry : plan.overflowItems) {
+        if (entry.separatorBefore) {
             auto *separator = new StripDivider(buttonSize_ - Metrics::TWO_PIXELS, overflowPanel_->contentWidget());
             panelSeparators_.append(separator);
             overflowPanel_->contentLayout()->addWidget(separator, 0, Qt::AlignVCenter);
         }
-        previousGroup = groupIndex;
 
-        item.widget->hide();
-        item.widget->setParent(overflowPanel_->contentWidget());
-        overflowPanel_->contentLayout()->addWidget(item.widget, 0, Qt::AlignVCenter);
-        item.widget->show();
-        panelItems_.append(item.widget);
+        QWidget *widget = items_.at(entry.index).widget;
+        widget->hide();
+        widget->setParent(overflowPanel_->contentWidget());
+        overflowPanel_->contentLayout()->addWidget(widget, 0, Qt::AlignVCenter);
+        widget->show();
+        panelItemIndexes_.append(entry.index);
     }
 
-    int contentWidth = Metrics::ZERO_SIZE;
-    int contentItemCount = 0;
-    for (int index = 0; index < overflowPanel_->contentLayout()->count(); ++index) {
-        QWidget *widget = overflowPanel_->contentLayout()->itemAt(index)->widget();
-        if (!widget) {
-            continue;
-        }
-        contentWidth += itemWidth(widget);
-        ++contentItemCount;
+    // Measure the live controls once they are in the popup, as in the main strip.
+    QVector<int> popupItemWidths;
+    popupItemWidths.reserve(plan.overflowItems.size());
+    for (const auto &entry : plan.overflowItems) {
+        popupItemWidths.append(itemWidth(items_.at(entry.index).widget));
     }
-    if (contentItemCount > 1) {
-        contentWidth += spacing_ * (contentItemCount - 1);
-    }
-    overflowPanel_->setContentWidth(qMax(Metrics::ONE_PIXEL, contentWidth));
+    overflowPanel_->setContentWidth(qMax(Metrics::ONE_PIXEL, plan.overflowContentWidth(popupItemWidths, spacing_, Metrics::ONE_PIXEL)));
     positionOverflowPanel();
+    if (plan != layoutPlan_ || !isVisible()) {
+        restoreOverflowItems();
+        return;
+    }
     qApp->installEventFilter(this);
     overflowPanel_->show();
     overflowPanel_->raise();
@@ -434,15 +369,15 @@ void UI::ResponsiveToolStrip::restoreOverflowItems() {
     restoringPanelItems_ = true;
     qApp->removeEventFilter(this);
     clearOverflowLayout();
-    const QVector<QWidget *> restoredItems = panelItems_;
-    panelItems_.clear();
-    for (QWidget *item : restoredItems) {
+    const QVector<qsizetype> restoredIndexes = std::exchange(panelItemIndexes_, {});
+    for (const qsizetype index : restoredIndexes) {
+        QWidget *item = items_.at(index).widget;
         if (!item) {
             continue;
         }
         item->hide();
         item->setParent(this);
-        item->setVisible(!desiredHiddenItems_.contains(item));
+        item->setVisible(layoutPlan_.mainVisibility.testBit(index));
     }
     restoringPanelItems_ = false;
     layoutMainItems();
