@@ -14,7 +14,9 @@
 #include <QPushButton>
 #include <QStandardPaths>
 
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/DialogMetrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/WindowMetrics.h"
 #include "../../Controls/ButtonName.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
@@ -31,10 +33,11 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(const Operation operati
                      ? TextId::DeleteDocumentConfirmationTitle
                      : (operation == Operation::Download ? TextId::DownloadDocumentConfirmationTitle : TextId::SaveDocumentConfirmationTitle),
                  operation == Operation::SavePath
-                     ? QSize(Metrics::SAVE_AS_DIALOG_WIDTH, Metrics::SAVE_AS_DIALOG_HEIGHT)
-                     : QSize(Metrics::SAVE_DIALOG_WIDTH, operation == Operation::Delete ? Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT
-                                                                                        : (operation == Operation::Download ? Metrics::DOWNLOAD_DIALOG_HEIGHT
-                                                                                                                            : Metrics::SAVE_DIALOG_HEIGHT)),
+                     ? QSize(Metrics::Dialogs::SAVE_AS_DIALOG_WIDTH, Metrics::Dialogs::SAVE_AS_DIALOG_HEIGHT)
+                     : QSize(Metrics::Dialogs::SAVE_DIALOG_WIDTH,
+                             operation == Operation::Delete
+                                 ? Metrics::Dialogs::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT
+                                 : (operation == Operation::Download ? Metrics::Dialogs::DOWNLOAD_DIALOG_HEIGHT : Metrics::Dialogs::SAVE_DIALOG_HEIGHT)),
                  parent),
       operation_(operation),
       document_(document) {
@@ -72,7 +75,7 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(const Operation operati
         nameFont.setWeight(QFont::DemiBold);
         documentNameLabel_->setFont(nameFont);
         centralLayout()->addWidget(documentNameLabel_);
-        centralLayout()->setSpacing(Metrics::SAVE_DIALOG_VERTICAL_SPACING);
+        centralLayout()->setSpacing(Metrics::Dialogs::SAVE_DIALOG_VERTICAL_SPACING);
         if (operation_ == Operation::SavePath) {
             addPathInput();
         }
@@ -112,7 +115,7 @@ void UI::DocumentConfirmationPanel::setValidationError(const QString &message) {
     if (errorLabel_) {
         errorLabel_->setText(message);
         errorLabel_->show();
-        const int panelHeight = qMax(Metrics::SAVE_AS_DIALOG_HEIGHT, layout()->sizeHint().height());
+        const int panelHeight = qMax(Metrics::Dialogs::SAVE_AS_DIALOG_HEIGHT, layout()->sizeHint().height());
         setFixedSize(width(), panelHeight);
         present();
     }
@@ -125,8 +128,8 @@ void UI::DocumentConfirmationPanel::addPathInput() {
     centralLayout()->addWidget(pathLabel);
 
     auto *pathLayout = new QHBoxLayout;
-    pathLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    pathLayout->setSpacing(Metrics::SAVE_DIALOG_PATH_SPACING);
+    pathLayout->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+    pathLayout->setSpacing(Metrics::Dialogs::SAVE_DIALOG_PATH_SPACING);
     pathInput_ = new QLineEdit(this);
     setWidgetName(*pathInput_, WidgetName::DocumentSavePathInput);
     pathInput_->setClearButtonEnabled(true);
@@ -137,7 +140,7 @@ void UI::DocumentConfirmationPanel::addPathInput() {
     auto *directoryButton = new ToolButton(ButtonName::OpenDirectory, this);
     setWidgetName(*directoryButton, WidgetName::DocumentSavePathDirectoryButton);
     directoryButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    directoryButton->setFixedSize(Metrics::SAVE_DIALOG_PATH_BUTTON_SIZE, Metrics::SAVE_DIALOG_PATH_BUTTON_SIZE);
+    directoryButton->setFixedSize(Metrics::Dialogs::SAVE_DIALOG_PATH_BUTTON_SIZE, Metrics::Dialogs::SAVE_DIALOG_PATH_BUTTON_SIZE);
     pathLayout->addWidget(directoryButton);
     centralLayout()->addLayout(pathLayout);
 
@@ -219,8 +222,9 @@ void UI::DocumentConfirmationPanel::updatePrompt() {
         return;
     }
 
-    const int horizontalInsets = Metrics::FRAMELESS_PANEL_LAYOUT_INSET * 2 + Metrics::MODAL_PANEL_INSET_LEFT + Metrics::MODAL_PANEL_INSET_RIGHT;
-    const int availableWidth = qMax(Metrics::ZERO_SIZE, width() - horizontalInsets);
+    const int horizontalInsets =
+        Metrics::Window::FRAMELESS_PANEL_LAYOUT_INSET * 2 + Metrics::Dialogs::MODAL_PANEL_INSET_LEFT + Metrics::Dialogs::MODAL_PANEL_INSET_RIGHT;
+    const int availableWidth = qMax(Metrics::Geometry::ZERO_SIZE, width() - horizontalInsets);
     const TextId promptId = operation_ == Operation::Download ? TextId::DownloadDocumentConfirmationPrompt : TextId::SaveDocumentConfirmationPrompt;
     const QString prompt = TranslationManager::translatedText(promptId);
     promptLabel_->setText(QFontMetrics(promptLabel_->font()).elidedText(prompt, Qt::ElideRight, availableWidth));
@@ -232,8 +236,8 @@ void UI::DocumentConfirmationPanel::updatePrompt() {
 }
 
 void UI::DocumentConfirmationPanel::updateDeletePanelSize() {
-    promptLabel_->setMinimumWidth(Metrics::ZERO_SIZE);
-    promptLabel_->setMaximumWidth(Metrics::SAVE_DIALOG_WIDTH - Metrics::MODAL_PANEL_INSET_LEFT - Metrics::MODAL_PANEL_INSET_RIGHT);
-    const int panelHeight = qMax(Metrics::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT, layout()->sizeHint().height());
-    setFixedSize(Metrics::SAVE_DIALOG_WIDTH, panelHeight);
+    promptLabel_->setMinimumWidth(Metrics::Geometry::ZERO_SIZE);
+    promptLabel_->setMaximumWidth(Metrics::Dialogs::SAVE_DIALOG_WIDTH - Metrics::Dialogs::MODAL_PANEL_INSET_LEFT - Metrics::Dialogs::MODAL_PANEL_INSET_RIGHT);
+    const int panelHeight = qMax(Metrics::Dialogs::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT, layout()->sizeHint().height());
+    setFixedSize(Metrics::Dialogs::SAVE_DIALOG_WIDTH, panelHeight);
 }

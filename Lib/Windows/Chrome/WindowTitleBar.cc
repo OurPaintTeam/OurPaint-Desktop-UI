@@ -4,7 +4,8 @@
 #include <QLabel>
 #include <QMouseEvent>
 
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/WindowMetrics.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
@@ -12,18 +13,19 @@
 
 UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent) {
     setWidgetName(*this, WidgetName::WindowTitleBar);
-    setFixedHeight(Metrics::TITLE_BAR_HEIGHT);
+    setFixedHeight(Metrics::Window::TITLE_BAR_HEIGHT);
     setAutoFillBackground(false);
 
     mainLayout_ = new QHBoxLayout(this);
-    mainLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    mainLayout_->setSpacing(Metrics::ZERO_SPACING);
+    mainLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+    mainLayout_->setSpacing(Metrics::Geometry::ZERO_SPACING);
     leftLayout_ = new QHBoxLayout;
-    leftLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    leftLayout_->setSpacing(Metrics::TITLE_BAR_BUTTON_SPACING);
+    leftLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+    leftLayout_->setSpacing(Metrics::Window::TITLE_BAR_BUTTON_SPACING);
     rightLayout_ = new QHBoxLayout;
-    rightLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    rightLayout_->setSpacing(Metrics::ZERO_SPACING);
+    rightLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                     Metrics::Geometry::ZERO_INSET);
+    rightLayout_->setSpacing(Metrics::Geometry::ZERO_SPACING);
     mainLayout_->addLayout(leftLayout_);
     leftSpacer_ = new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum);
     mainLayout_->addItem(leftSpacer_);
@@ -33,14 +35,15 @@ UI::WindowTitleBar::WindowTitleBar(QWidget *parent) : QWidget(parent) {
     setWidgetName(*title_, WidgetName::WindowTitle);
     title_->setTextFormat(Qt::PlainText);
     title_->setAttribute(Qt::WA_TransparentForMouseEvents);
-    title_->setContentsMargins(Metrics::TITLE_BAR_LEFT_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    title_->setContentsMargins(Metrics::Window::TITLE_BAR_LEFT_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                               Metrics::Geometry::ZERO_INSET);
     title_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     leftLayout_->addWidget(title_, 1);
 
 #ifndef OURPAINT_WASM
     const auto addButton = [this](ButtonName name) {
         auto *button = new ToolButton(name, this);
-        button->setFixedSize(Metrics::WINDOW_BUTTON_WIDTH, Metrics::TITLE_BAR_HEIGHT);
+        button->setFixedSize(Metrics::Window::WINDOW_BUTTON_WIDTH, Metrics::Window::TITLE_BAR_HEIGHT);
         button->setFocusPolicy(Qt::NoFocus);
         button->setProperty("uiSquareButton", true);
         rightLayout_->addWidget(button);

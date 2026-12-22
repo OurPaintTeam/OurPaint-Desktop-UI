@@ -7,7 +7,8 @@
 #include <QRect>
 #include <QTimer>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/TimingMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Resources/ResourceInitializer.h"
 #include "../Widgets/Panels/ConstraintToolTipPanel.h"
@@ -18,7 +19,7 @@ UI::BaseConstraintMenu::BaseConstraintMenu(const std::span<const ConstraintType>
 
     constraintToolTipShowTimer_ = new QTimer(this);
     constraintToolTipShowTimer_->setSingleShot(true);
-    constraintToolTipShowTimer_->setInterval(Metrics::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
+    constraintToolTipShowTimer_->setInterval(Metrics::Timing::CONSTRAINT_TOOLTIP_SHOW_DELAY_MS);
     connect(constraintToolTipShowTimer_, &QTimer::timeout, this, &BaseConstraintMenu::showHoveredConstraintToolTip);
     connect(this, &QMenu::hovered, this, [this](QAction *action) {
         constraintToolTipShowTimer_->stop();
@@ -151,7 +152,7 @@ void UI::BaseConstraintMenu::showHoveredConstraintToolTip() {
     if (!actionRect.isValid()) {
         return;
     }
-    const QRect globalMenuRect(mapToGlobal(QPoint(Metrics::ZERO_COORDINATE, Metrics::ZERO_COORDINATE)), size());
+    const QRect globalMenuRect(mapToGlobal(QPoint(Metrics::Geometry::ZERO_COORDINATE, Metrics::Geometry::ZERO_COORDINATE)), size());
     const QRect globalActionRect(mapToGlobal(actionRect.topLeft()), actionRect.size());
     if (!constraintToolTip_) {
         constraintToolTip_ = new ConstraintToolTipPanel(this);

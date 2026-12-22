@@ -16,7 +16,9 @@
 #include <QVBoxLayout>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/StartPageMetrics.h"
+#include "../../Appearance/Metrics/ToolMetrics.h"
 #include "../../Controls/ButtonName.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
@@ -27,7 +29,7 @@ class ElidedLabel final : public QLabel {
 public:
     explicit ElidedLabel(QWidget *parent = nullptr) : QLabel(parent) {
         setTextFormat(Qt::PlainText);
-        setMinimumWidth(Metrics::ZERO_SIZE);
+        setMinimumWidth(Metrics::Geometry::ZERO_SIZE);
         setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     }
 
@@ -58,13 +60,14 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo &document, QWi
     setAutoFillBackground(false);
 
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(Metrics::DOCUMENT_FILE_INSET_LEFT, Metrics::DOCUMENT_FILE_INSET_TOP, Metrics::DOCUMENT_FILE_INSET_RIGHT,
-                               Metrics::DOCUMENT_FILE_INSET_BOTTOM);
-    layout->setSpacing(Metrics::ITEM_SPACING);
+    layout->setContentsMargins(Metrics::StartPage::DOCUMENT_FILE_INSET_LEFT, Metrics::StartPage::DOCUMENT_FILE_INSET_TOP,
+                               Metrics::StartPage::DOCUMENT_FILE_INSET_RIGHT, Metrics::StartPage::DOCUMENT_FILE_INSET_BOTTOM);
+    layout->setSpacing(Metrics::Geometry::ITEM_SPACING);
 
     auto *detailsLayout = new QVBoxLayout;
-    detailsLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    detailsLayout->setSpacing(Metrics::TOOLBAR_BUTTON_GAP);
+    detailsLayout->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                      Metrics::Geometry::ZERO_INSET);
+    detailsLayout->setSpacing(Metrics::Tools::TOOLBAR_BUTTON_GAP);
 
     nameStack_ = new QStackedWidget(this);
     nameLabel_ = new ElidedLabel(nameStack_);
@@ -95,18 +98,19 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo &document, QWi
     layout->addLayout(detailsLayout, 1);
 
     auto *actionsLayout = new QHBoxLayout;
-    actionsLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    actionsLayout->setSpacing(Metrics::TOOLBAR_BUTTON_GAP);
+    actionsLayout->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                      Metrics::Geometry::ZERO_INSET);
+    actionsLayout->setSpacing(Metrics::Tools::TOOLBAR_BUTTON_GAP);
 
     auto *editButton = new ToolButton(ButtonName::EditDocument, this);
-    editButton->setFixedSize(Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE, Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE);
-    editButton->setIconSize(QSize(Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE, Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE));
+    editButton->setFixedSize(Metrics::StartPage::DOCUMENT_FILE_ACTION_BUTTON_SIZE, Metrics::StartPage::DOCUMENT_FILE_ACTION_BUTTON_SIZE);
+    editButton->setIconSize(QSize(Metrics::StartPage::DOCUMENT_FILE_ACTION_ICON_SIZE, Metrics::StartPage::DOCUMENT_FILE_ACTION_ICON_SIZE));
     editButton->setFocusPolicy(Qt::NoFocus);
     actionsLayout->addWidget(editButton, 0, Qt::AlignTop);
 
     auto *deleteButton = new ToolButton(ButtonName::DeleteDocument, this);
-    deleteButton->setFixedSize(Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE, Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE);
-    deleteButton->setIconSize(QSize(Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE, Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE));
+    deleteButton->setFixedSize(Metrics::StartPage::DOCUMENT_FILE_ACTION_BUTTON_SIZE, Metrics::StartPage::DOCUMENT_FILE_ACTION_BUTTON_SIZE);
+    deleteButton->setIconSize(QSize(Metrics::StartPage::DOCUMENT_FILE_ACTION_ICON_SIZE, Metrics::StartPage::DOCUMENT_FILE_ACTION_ICON_SIZE));
     deleteButton->setFocusPolicy(Qt::NoFocus);
     actionsLayout->addWidget(deleteButton, 0, Qt::AlignTop);
     layout->addLayout(actionsLayout, 0);
@@ -114,8 +118,8 @@ UI::DocumentFileWidget::DocumentFileWidget(const DocumentFileInfo &document, QWi
     connect(deleteButton, &QToolButton::clicked, this, &DocumentFileWidget::showDeleteConfirmation);
 #ifdef OURPAINT_WASM
     auto *downloadButton = new ToolButton(ButtonName::DownloadDocument, this);
-    downloadButton->setFixedSize(Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE, Metrics::DOCUMENT_FILE_ACTION_BUTTON_SIZE);
-    downloadButton->setIconSize(QSize(Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE, Metrics::DOCUMENT_FILE_ACTION_ICON_SIZE));
+    downloadButton->setFixedSize(Metrics::StartPage::DOCUMENT_FILE_ACTION_BUTTON_SIZE, Metrics::StartPage::DOCUMENT_FILE_ACTION_BUTTON_SIZE);
+    downloadButton->setIconSize(QSize(Metrics::StartPage::DOCUMENT_FILE_ACTION_ICON_SIZE, Metrics::StartPage::DOCUMENT_FILE_ACTION_ICON_SIZE));
     downloadButton->setFocusPolicy(Qt::NoFocus);
     actionsLayout->addWidget(downloadButton, 0, Qt::AlignTop);
     connect(downloadButton, &QToolButton::clicked, this, [this]() { emit downloadRequested(documentPath_); });
@@ -235,6 +239,7 @@ void UI::DocumentFileWidget::paintEvent(QPaintEvent *event) {
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(Qt::NoPen);
     painter.setBrush(selected_ ? AppTheme::currentPalette().surfaceSelected : AppTheme::currentPalette().surfaceHover);
-    painter.drawRoundedRect(rect().adjusted(Metrics::ONE_PIXEL, Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL), Metrics::BUTTON_RADIUS,
-                            Metrics::BUTTON_RADIUS);
+    painter.drawRoundedRect(
+        rect().adjusted(Metrics::Geometry::ONE_PIXEL, Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL),
+        Metrics::Geometry::BUTTON_RADIUS, Metrics::Geometry::BUTTON_RADIUS);
 }

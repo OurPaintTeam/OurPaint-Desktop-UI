@@ -2,7 +2,7 @@
 
 #include <QVBoxLayout>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Windows/Chrome/WindowTitleBar.h"
 
@@ -12,7 +12,7 @@ UI::BasePage::BasePage(const WidgetName name, QWidget *parent) : QWidget(parent)
     setAutoFillBackground(true);
 
     auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
+    mainLayout->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
     auto *mainWidget = new QWidget(this);
     setWidgetName(*mainWidget, WidgetName::PageMainWidget);
     mainWidget->setBackgroundRole(QPalette::Window);
@@ -20,15 +20,15 @@ UI::BasePage::BasePage(const WidgetName name, QWidget *parent) : QWidget(parent)
     mainLayout->addWidget(mainWidget);
 
     auto *pageLayout = new QVBoxLayout(mainWidget);
-    pageLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    pageLayout->setSpacing(Metrics::ZERO_SPACING);
+    pageLayout->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+    pageLayout->setSpacing(Metrics::Geometry::ZERO_SPACING);
     topBarLayout_ = new QHBoxLayout;
     pageLayout->addLayout(topBarLayout_);
     titleBar_ = new WindowTitleBar(mainWidget);
     topBarLayout_->addWidget(titleBar_);
 
     centerLayout_ = new QVBoxLayout;
-    centerLayout_->setSpacing(Metrics::ZERO_SPACING);
+    centerLayout_->setSpacing(Metrics::Geometry::ZERO_SPACING);
     pageLayout->addLayout(centerLayout_, 1);
 }
 

@@ -4,17 +4,18 @@
 #include <QLabel>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/WorkspaceMetrics.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 
 UI::StatisticsWidget::StatisticsWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::StatisticsBackground, parent) {
     setWidgetName(*this, WidgetName::StatisticsPanel);
-    setFixedHeight(Metrics::STATISTICS_PANEL_HEIGHT);
+    setFixedHeight(Metrics::Workspace::STATISTICS_PANEL_HEIGHT);
 
     auto *layout = new QHBoxLayout;
-    layout->setContentsMargins(Metrics::TEN_PIXELS, Metrics::ZERO_INSET, Metrics::SIX_PIXELS, Metrics::ZERO_INSET);
-    layout->setSpacing(Metrics::FOUR_PIXELS);
+    layout->setContentsMargins(Metrics::Geometry::TEN_PIXELS, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::SIX_PIXELS, Metrics::Geometry::ZERO_INSET);
+    layout->setSpacing(Metrics::Geometry::FOUR_PIXELS);
     contentLayout()->addLayout(layout);
 
     auto *dofLabel = new QLabel(this);

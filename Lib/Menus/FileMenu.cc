@@ -6,20 +6,22 @@
 #include <QKeySequence>
 
 #include "../Actions/ActionTypes.h"
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/MenuMetrics.h"
+#include "../Appearance/Metrics/TimingMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Resources/ResourceInitializer.h"
 #include "RecentFilesMenu.h"
 
 namespace {
 struct MenuTextColumns {
-    int labelWidth{UI::Metrics::ZERO_SIZE};
-    int shortcutWidth{UI::Metrics::ZERO_SIZE};
+    int labelWidth{UI::Metrics::Geometry::ZERO_SIZE};
+    int shortcutWidth{UI::Metrics::Geometry::ZERO_SIZE};
 };
 
 QFont menuShortcutFont(QFont font) {
-    if (font.pixelSize() > UI::Metrics::ZERO_SIZE) {
-        font.setPixelSize(qMax(UI::Metrics::MENU_SHORTCUT_FONT_MINIMUM_SIZE, font.pixelSize() - UI::Metrics::MENU_SHORTCUT_FONT_SIZE_REDUCTION));
+    if (font.pixelSize() > UI::Metrics::Geometry::ZERO_SIZE) {
+        font.setPixelSize(qMax(UI::Metrics::Menus::MENU_SHORTCUT_FONT_MINIMUM_SIZE, font.pixelSize() - UI::Metrics::Menus::MENU_SHORTCUT_FONT_SIZE_REDUCTION));
     }
     return font;
 }
@@ -89,7 +91,7 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget* parent) : BaseMenu(p
 #endif
 
     recentFilesTimer_.setSingleShot(true);
-    recentFilesTimer_.setInterval(Metrics::MENU_RECENT_SUBMENU_DELAY_MS);
+    recentFilesTimer_.setInterval(Metrics::Timing::MENU_RECENT_SUBMENU_DELAY_MS);
     connect(&recentFilesTimer_, &QTimer::timeout, this, &FileMenu::openRecentFilesMenu);
     connect(this, &QMenu::hovered, this, [this](QAction* action) {
         if (action == recentFilesAction_) {
@@ -103,11 +105,13 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget* parent) : BaseMenu(p
 
 int UI::FileMenu::itemContentWidth(const QFont& font) const {
     const MenuTextColumns columns = fileMenuTextColumns(*this, font);
-    return Metrics::MENU_FILE_TEXT_LEFT_INSET + columns.labelWidth + Metrics::MENU_FILE_SHORTCUT_GAP + columns.shortcutWidth +
-           Metrics::MENU_FILE_TEXT_WIDTH_EXTRA;
+    return Metrics::Menus::MENU_FILE_TEXT_LEFT_INSET + columns.labelWidth + Metrics::Menus::MENU_FILE_SHORTCUT_GAP + columns.shortcutWidth +
+           Metrics::Menus::MENU_FILE_TEXT_WIDTH_EXTRA;
 }
 
-int UI::FileMenu::panelWidth(const QFont& font) const { return qMin(width(), itemContentWidth(font) + Metrics::MENU_HORIZONTAL_INSET * Metrics::TWO_PIXELS); }
+int UI::FileMenu::panelWidth(const QFont& font) const {
+    return qMin(width(), itemContentWidth(font) + Metrics::Menus::MENU_HORIZONTAL_INSET * Metrics::Geometry::TWO_PIXELS);
+}
 
 void UI::FileMenu::setRecentFiles(const QStringList& fullPaths) { recentFilesMenu_->setRecentFiles(fullPaths); }
 
@@ -117,7 +121,7 @@ void UI::FileMenu::openRecentFilesMenu() {
     }
     const QRect actionRect = actionGeometry(recentFilesAction_);
     if (!recentFilesMenu_->isVisible()) {
-        recentFilesMenu_->popup(mapToGlobal(QPoint(width() - Metrics::ONE_PIXEL, actionRect.top())));
+        recentFilesMenu_->popup(mapToGlobal(QPoint(width() - Metrics::Geometry::ONE_PIXEL, actionRect.top())));
     }
     emit recentFilesHovered();
 }

@@ -3,7 +3,7 @@
 #include <QFile>
 #include <QStyleOptionToolButton>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
 #include "../Localization/TranslationManager.h"
 #include "../Resources/ResourceInitializer.h"
 #include "WidgetName.h"
@@ -79,7 +79,7 @@ ToolButton::ToolButton(const ButtonName name, QWidget *parent) : QToolButton(par
     initializeResources();
     setAutoRaise(true);
     setAttribute(Qt::WA_Hover);
-    setIconSize(QSize(Metrics::ICON_SIZE, Metrics::ICON_SIZE));
+    setIconSize(QSize(Metrics::Geometry::ICON_SIZE, Metrics::Geometry::ICON_SIZE));
     setButtonName(name);
 }
 

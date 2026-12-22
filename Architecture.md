@@ -66,10 +66,23 @@ For code using the tab widget directly, `requestDocumentDetach()` and `documentD
 
 | Class or module | Responsibility |
 | --- | --- |
-| [`Metrics`](Lib/Appearance/Metrics.h) | Central sizes, margins, spacing, radii, and other layout constants. |
+| [Grouped UI metrics](Lib/Appearance/Metrics) | Component-specific geometry, visual values, and timings. Include the relevant header and use its `UI::Metrics` group. |
 | [`AppTheme`](Lib/Appearance/AppTheme.h), [`AppStyle`](Lib/Appearance/AppStyle.h) | Shared palettes, typography roles, and custom Qt control painting. The application defines the visual style instead of inheriting each system's default widget theme. |
 | [`TranslationManager`](Lib/Localization/TranslationManager.h) | Binds `TextId` values to labels, buttons, actions, tooltips, and other text; updates existing widgets when the UI language changes. |
 | [`ResourceInitializer`](Lib/Resources/ResourceInitializer.cc) | `initializeResources()` registers Qt resources once: icons, fonts, compiled translations, and the GIF previews used for constraints and snapping. See [icons](Lib/Resources/Resources_icons.qrc) and [previews](Lib/Resources/Resources_videos.qrc). |
 | [`WidgetName`](Lib/Controls/WidgetName.h), [`ButtonName`](Lib/Controls/ButtonName.h) | Central typed widget and button identifiers. `setWidgetName()` assigns stable Qt object names for lookup, tests, and diagnostics; button identifiers also map to icon resources. |
 | [`ApplicationLogger`](Lib/Diagnostics/ApplicationLogger.h), `LogContextScope` | On `install()`, the logger captures Qt messages and standard C++ streams. Records carry a level, category, and, when available, the widget's object name. Desktop logs are written to a rotating file; WebAssembly writes to standard error. `LogContextScope` adds context to messages within a scope. |
 | [`SettingsData`](Lib/Settings/SettingsData.h), [`SettingsPanel`](Lib/Widgets/Panels/SettingsPanel.h) | `SettingsData` carries typed values such as language, theme, solver, grid, and snapping. `SettingsPanel` emits `settingChanged`; the editor forwards it as `ActionId::UpdateSettings` with a `SettingsChangePayload`. The host can validate and persist the change and send the resulting settings back through `UIManager::setSettings()`. |
+
+### UI metrics
+
+Use the focused headers in [Lib/Appearance/Metrics](Lib/Appearance/Metrics). For example, include `Appearance/Metrics/TabMetrics.h` and use `UI::Metrics::Tabs::DOCUMENT_TAB_SPACING`.
+
+- `Geometry` and `Typography` are shared logical-pixel building blocks and font sizes.
+- `Window`, `Tabs`, `Tools`, `Workspace`, and `StartPage` own their component geometry.
+- `Menus`, `Dialogs`, `Notifications`, and `Settings` own their layouts and visual values.
+- `Timing` holds animation durations, delays, and timeouts in milliseconds.
+
+Geometry in these groups is in Qt logical pixels. Counts, ratios, and visual multipliers are not pixel sizes. No metric in this set represents raw device pixels. Existing device-pixel conversions (for example, pixmap alignment and native window coordinates) stay at the rendering or platform boundary. Do not apply DPR a second time to QWidget layout values.
+
+`Appearance/Metrics.h` only forwards the grouped headers. Code using the old flat names must qualify constants with their group.

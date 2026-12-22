@@ -12,7 +12,7 @@
 #include <QWindow>
 
 #include "../Actions/ActionSystem.h"
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/NotificationMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Diagnostics/ApplicationLogger.h"
 #include "../Localization/LocalizationTypes.h"
@@ -379,7 +379,8 @@ void UI::MainWindow::positionNotification() {
         return;
     }
     const QSize size = notificationToast_->sizeHint().boundedTo(area.size());
-    const QPoint corner(width() - size.width() - Metrics::NOTIFICATION_CORNER_MARGIN, height() - size.height() - Metrics::NOTIFICATION_CORNER_MARGIN);
+    const QPoint corner(width() - size.width() - Metrics::Notifications::NOTIFICATION_CORNER_MARGIN,
+                        height() - size.height() - Metrics::Notifications::NOTIFICATION_CORNER_MARGIN);
     const QPoint position = mapToGlobal(corner);
     const qint32 x = qBound(area.x(), position.x(), area.x() + area.width() - size.width());
     const qint32 y = qBound(area.y(), position.y(), area.y() + area.height() - size.height());
