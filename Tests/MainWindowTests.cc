@@ -148,6 +148,7 @@ private slots:
     void rejectedCloseAllowsFirstFrame();
     void editorShowsDocumentTab();
     void toolShortcutsFollowPage();
+    void diameterShortcutFollowsPageAndAvailability();
     void hiddenEditorDisablesToolShortcuts();
     void shortcutSettersPreserveBindings();
     void distanceRespectsAvailability();
@@ -572,6 +573,81 @@ void MainWindowTests::toolShortcutsFollowPage() {
     window.setToolNavigationPage(UI::ToolStackPage::Sketching);
     QTest::keyClick(&window, Qt::Key_1);
     QCOMPARE(requests.size(), 0);
+}
+
+void MainWindowTests::diameterShortcutFollowsPageAndAvailability() {
+    UI::UIManager manager;
+    UI::SettingsData settings;
+    settings.setSnapEnabled(true);
+    manager.setSettings(settings);
+    manager.setSnapToolActive(UI::SnapTool::Midpoint, false);
+    manager.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")});
+    auto *window = topLevelWindow<UI::MainWindow>();
+    QVERIFY(window);
+    QVERIFY(QTest::qWaitForWindowActive(window));
+
+    const auto diameter = UI::ConstraintType::Diameter;
+    auto *diameterEntry = window->findChild<QAction *>(UI::objectNameFor(diameter));
+    QVERIFY(diameterEntry);
+    QSignalSpy requests(&manager, &UI::UIManager::actionRequested);
+    const auto expectDiameter = [&]() {
+        QCOMPARE(requests.size(), 1);
+        const auto request = requests.takeFirst().first().value<UI::ActionRequest>();
+        QCOMPARE(request.id, UI::ActionId::ActivateSketchAction);
+        const auto *action = std::get_if<UI::SketchAction>(&request.payload);
+        QVERIFY(action && *action == UI::SketchAction{diameter});
+    };
+    const auto expectMidpoint = [&](const bool expected) {
+        QCOMPARE(requests.size(), 1);
+        const auto request = requests.takeFirst().first().value<UI::ActionRequest>();
+        QCOMPARE(request.id, UI::ActionId::ToggleMidpointSnapTool);
+        const auto *enabled = std::get_if<bool>(&request.payload);
+        QVERIFY(enabled);
+        QCOMPARE(*enabled, expected);
+    };
+    const auto pressFive = [window] { QTest::keyClick(window, Qt::Key_5); };
+
+    manager.setToolNavigationPage(UI::ToolStackPage::Sketching);
+    QVERIFY(diameterEntry->isEnabled());
+    pressFive();
+    expectDiameter();
+    diameterEntry->trigger();
+    expectDiameter();
+
+    QLineEdit input(window);
+    input.show();
+    input.setFocus();
+    QTRY_VERIFY(input.hasFocus());
+    QTest::keyClick(&input, Qt::Key_5);
+    QCOMPARE(input.text(), QStringLiteral("5"));
+    QCOMPARE(requests.size(), 0);
+    window->setFocus();
+    QTRY_VERIFY(!input.hasFocus());
+
+    manager.setToolNavigationPage(UI::ToolStackPage::Snap);
+    pressFive();
+    expectMidpoint(true);
+
+    manager.setToolNavigationPage(UI::ToolStackPage::Sketching);
+    pressFive();
+    expectDiameter();
+
+    manager.setSketchActionsEnabled({diameter}, false);
+    QVERIFY(!diameterEntry->isEnabled());
+    diameterEntry->trigger();
+    pressFive();
+    QCOMPARE(requests.size(), 0);
+    manager.setToolNavigationPage(UI::ToolStackPage::Snap);
+    pressFive();
+    expectMidpoint(false);
+    manager.setToolNavigationPage(UI::ToolStackPage::Sketching);
+    pressFive();
+    QCOMPARE(requests.size(), 0);
+
+    manager.setSketchActionsEnabled({diameter}, true);
+    QVERIFY(diameterEntry->isEnabled());
+    pressFive();
+    expectDiameter();
 }
 
 void MainWindowTests::hiddenEditorDisablesToolShortcuts() {
