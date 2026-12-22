@@ -2,12 +2,18 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
-#include <QDir>
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QMutexLocker>
 #include <QScopedValueRollback>
+#ifndef OURPAINT_WASM
+#include <QDir>
+#include <QLockFile>
+#include <QRegularExpression>
+#include <QSet>
 #include <QStandardPaths>
+#include <QUuid>
+#endif
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
@@ -22,7 +28,6 @@ struct ThreadLogContext {
 };
 
 constexpr std::size_t MAX_PENDING_BYTES = 16 * 1024;
-constexpr qint64 MAX_LOG_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 constexpr qsizetype MAX_LOG_RECORD_SIZE_BYTES = 64 * 1024;
 const QByteArray LOG_RECORD_TRUNCATION_MARKER = QByteArrayLiteral("...[record truncated]\n");
 std::recursive_mutex LOGGER_LIFETIME;
@@ -30,6 +35,71 @@ UI::ApplicationLogger* ACTIVE_LOGGER = nullptr;
 thread_local bool WRITING_RECORD = false;
 thread_local ThreadLogContext THREAD_LOG_CONTEXT;
 thread_local bool FORWARDING_QT_MESSAGE = false;
+
+#ifndef OURPAINT_WASM
+constexpr int MAX_COMPLETED_LOG_SESSIONS = 10;
+constexpr int MAX_SESSION_FILE_ATTEMPTS = 4;
+constexpr qint64 MAX_LOG_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+
+QString sessionLockPath(const QString& logPath) { return logPath + QStringLiteral(".lock"); }
+
+bool tryLockLogSession(QLockFile& lock) {
+    // A long-running process still owns its log even if the lock file is old.
+    lock.setStaleLockTime(0);
+    return lock.tryLock(0);
+}
+
+bool isSessionFile(const QString& path) {
+    const QFileInfo file(path);
+    return file.isFile() && !file.isSymLink();
+}
+
+void pruneCompletedLogSessions(const QDir& directory) {
+    // Serialize competing retention passes, without blocking startup or shutdown.
+    QLockFile cleanupLock(directory.filePath(QStringLiteral(".ourpaint-log-retention.lock")));
+    if (!tryLockLogSession(cleanupLock)) {
+        return;
+    }
+    static const QRegularExpression sessionFilePattern(
+        QStringLiteral(R"(^(OurPaint-[0-9]{8}T[0-9]{9}Z-[1-9][0-9]*-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.log)(?:\.1|\.lock)?$)"));
+    const auto files = directory.entryList({QStringLiteral("OurPaint-*.log"), QStringLiteral("OurPaint-*.log.1"), QStringLiteral("OurPaint-*.log.lock")},
+                                           QDir::Files | QDir::NoSymLinks, QDir::Name | QDir::Reversed);
+    QSet<QString> seen;
+    int kept = 0;
+    for (const QString& fileName : files) {
+        const auto match = sessionFilePattern.match(fileName);
+        if (!match.hasMatch()) {
+            continue;
+        }
+        const QString sessionName = match.captured(1);
+        if (seen.contains(sessionName)) {
+            continue;
+        }
+        seen.insert(sessionName);
+        const QString logPath = directory.filePath(sessionName);
+        const QString backupPath = logPath + QStringLiteral(".1");
+        QLockFile sessionLock(sessionLockPath(logPath));
+        if (!tryLockLogSession(sessionLock)) {
+            continue;
+        }
+        const bool hasLog = isSessionFile(logPath);
+        const bool hasBackup = isSessionFile(backupPath);
+        if (!hasLog && !hasBackup) {
+            continue;
+        }
+        if (kept < MAX_COMPLETED_LOG_SESSIONS) {
+            ++kept;
+            continue;
+        }
+        if (hasBackup) {
+            QFile::remove(backupPath);
+        }
+        if (hasLog) {
+            QFile::remove(logPath);
+        }
+    }
+}
+#endif
 
 QString sourceName(const QObject* source) {
     if (!source) {
@@ -216,10 +286,32 @@ UI::ApplicationLogger::~ApplicationLogger() {
     qInstallMessageHandler(previousQtMessageHandler_);
     std::set_terminate(previousTerminateHandler_);
     ACTIVE_LOGGER = nullptr;
-    logFile_.flush();
+#ifndef OURPAINT_WASM
+    logFile_.close();
+    logSessionLock_.reset();
+    pruneCompletedLogSessions(QFileInfo(logFilePath_).absoluteDir());
+#endif
 }
 
 bool UI::ApplicationLogger::install() {
+#ifndef OURPAINT_WASM
+    if (!QCoreApplication::instance()) {
+        return false;
+    }
+    QString applicationDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    if (applicationDataPath.isEmpty()) {
+        applicationDataPath = QDir::home().filePath(QStringLiteral(".ourpaint"));
+    }
+    const QString logDirectory = QDir(applicationDataPath).filePath(QStringLiteral("Logs"));
+    const QString temporaryPath = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    const QString fallbackDirectory = temporaryPath.isEmpty() ? QString{} : QDir(temporaryPath).filePath(QStringLiteral("OurPaint-Logs"));
+    return installInDirectories(logDirectory, fallbackDirectory);
+#else
+    return installInDirectories({}, {});
+#endif
+}
+
+bool UI::ApplicationLogger::installInDirectories(const QString& logDirectory, const QString& fallbackDirectory) {
     std::lock_guard lock(LOGGER_LIFETIME);
     if (installed_) {
         return true;
@@ -229,22 +321,12 @@ bool UI::ApplicationLogger::install() {
     }
 
 #ifndef OURPAINT_WASM
-    QString applicationDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    if (applicationDataPath.isEmpty()) {
-        applicationDataPath = QDir::home().filePath(QStringLiteral(".ourpaint"));
+    if (!openLogSession(logDirectory) && !openLogSession(fallbackDirectory)) {
+        return false;
     }
-    const QString logDirectory = QDir(applicationDataPath).filePath(QStringLiteral("Logs"));
-    QDir().mkpath(logDirectory);
-    logFilePath_ = QDir(logDirectory).filePath(QStringLiteral("OurPaint.log"));
-    logFile_.setFileName(logFilePath_);
-    if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Append)) {
-        const QString fallbackPath = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(QStringLiteral("OurPaint.log"));
-        logFile_.setFileName(fallbackPath);
-        if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Append)) {
-            return false;
-        }
-        logFilePath_ = fallbackPath;
-    }
+#else
+    Q_UNUSED(logDirectory);
+    Q_UNUSED(fallbackDirectory);
 #endif
 
     previousCoutBuffer_ = std::cout.rdbuf();
@@ -261,9 +343,45 @@ bool UI::ApplicationLogger::install() {
     previousQtMessageHandler_ = qInstallMessageHandler(&ApplicationLogger::qtMessageHandler);
     previousTerminateHandler_ = std::set_terminate(&ApplicationLogger::terminateHandler);
     installed_ = true;
-    writeRecord(LogLevel::Info, QStringLiteral("startup"), {}, QStringLiteral("Logging initialized"));
+    const QString version = QCoreApplication::applicationVersion();
+    writeRecord(LogLevel::Info, QStringLiteral("startup"), {},
+                QStringLiteral("Logging initialized (PID %1, version %2)")
+                    .arg(QCoreApplication::applicationPid())
+                    .arg(version.isEmpty() ? QStringLiteral("unknown") : version));
     return true;
 }
+
+#ifndef OURPAINT_WASM
+bool UI::ApplicationLogger::openLogSession(const QString& directoryPath) {
+    if (directoryPath.isEmpty() || !QDir().mkpath(directoryPath) || QFileInfo(directoryPath).isSymLink()) {
+        return false;
+    }
+
+    const QDir directory(directoryPath);
+    const QString timestamp = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd'T'hhmmsszzz'Z'"));
+    for (int attempt = 0; attempt < MAX_SESSION_FILE_ATTEMPTS; ++attempt) {
+        const QString sessionName = QStringLiteral("OurPaint-%1-%2-%3.log")
+                                        .arg(timestamp)
+                                        .arg(QCoreApplication::applicationPid())
+                                        .arg(QUuid::createUuid().toString(QUuid::WithoutBraces));
+        const QString path = directory.filePath(sessionName);
+        auto lock = std::make_unique<QLockFile>(sessionLockPath(path));
+        const QFileInfo backup(path + QStringLiteral(".1"));
+        if (!tryLockLogSession(*lock) || backup.exists() || backup.isSymLink()) {
+            continue;
+        }
+        logFile_.setFileName(path);
+        if (!logFile_.open(QIODevice::NewOnly, QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
+            continue;
+        }
+        logSessionLock_ = std::move(lock);
+        logFilePath_ = path;
+        pruneCompletedLogSessions(directory);
+        return true;
+    }
+    return false;
+}
+#endif
 
 QString UI::ApplicationLogger::logFilePath() const { return logFilePath_; }
 
@@ -385,6 +503,7 @@ void UI::ApplicationLogger::writeRecord(const LogLevel level, const QString& cat
 #endif
 }
 
+#ifndef OURPAINT_WASM
 bool UI::ApplicationLogger::rotateLogFile(QString& errorMessage) {
     const QString backupPath = logFilePath_ + QStringLiteral(".1");
     const bool currentLogExceedsLimit = logFile_.size() > MAX_LOG_FILE_SIZE_BYTES;
@@ -392,11 +511,7 @@ bool UI::ApplicationLogger::rotateLogFile(QString& errorMessage) {
 
     const auto clearAndReopen = [this]() {
         logFile_.setFileName(logFilePath_);
-        if (!logFile_.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            return false;
-        }
-        logFile_.close();
-        return logFile_.open(QIODevice::WriteOnly | QIODevice::Append);
+        return !QFileInfo(logFilePath_).isSymLink() && logFile_.open(QIODevice::ExistingOnly | QIODevice::WriteOnly | QIODevice::Truncate);
     };
 
     if (currentLogExceedsLimit) {
@@ -415,10 +530,11 @@ bool UI::ApplicationLogger::rotateLogFile(QString& errorMessage) {
         rotationFailure = QStringLiteral("the current log could not be renamed");
     } else {
         logFile_.setFileName(logFilePath_);
-        if (logFile_.open(QIODevice::WriteOnly | QIODevice::Append)) {
+        if (logFile_.open(QIODevice::NewOnly, QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
             return true;
         }
-        rotationFailure = QStringLiteral("the new log file could not be opened");
+        errorMessage = QStringLiteral("the new log file could not be created");
+        return false;
     }
 
     if (clearAndReopen()) {
@@ -449,6 +565,8 @@ void UI::ApplicationLogger::reportRotationWarning(const QString& message) {
     std::fwrite(output.constData(), 1, static_cast<std::size_t>(output.size()), stderr);
     std::fflush(stderr);
 }
+
+#endif
 
 UI::LogContextScope::LogContextScope(const LogCategory category, const QObject* source) : LogContextScope(categoryName(category), source) {}
 
