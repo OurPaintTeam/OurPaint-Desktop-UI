@@ -10,10 +10,13 @@
 #include <QUuid>
 #include <cstdio>
 #include <cstdlib>
+#include <type_traits>
 
 #include "../Lib/Diagnostics/ApplicationLogger.h"
 
 namespace {
+static_assert(std::is_same_v<decltype(&UI::ApplicationLogger::install), bool (UI::ApplicationLogger::*)()>);
+
 constexpr int TIMEOUT_MS = 10000;
 constexpr qint64 MAX_FILE_BYTES = 5 * 1024 * 1024;
 constexpr int ROTATION_RECORD_COUNT = 112;
@@ -107,7 +110,7 @@ int ApplicationLoggerTests::runWriter(const QStringList& arguments) {
     }
     QCoreApplication::setApplicationVersion(TEST_VERSION);
     ApplicationLogger logger;
-    if (!logger.install(arguments.at(2), arguments.at(3)) || !writeControlLine(logger.logFilePath().toUtf8() + '\n') ||
+    if (!logger.installInDirectories(arguments.at(2), arguments.at(3)) || !writeControlLine(logger.logFilePath().toUtf8() + '\n') ||
         !readControlLine(QByteArrayLiteral("write"))) {
         return EXIT_FAILURE;
     }

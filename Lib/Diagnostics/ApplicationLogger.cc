@@ -305,13 +305,13 @@ bool UI::ApplicationLogger::install() {
     const QString logDirectory = QDir(applicationDataPath).filePath(QStringLiteral("Logs"));
     const QString temporaryPath = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
     const QString fallbackDirectory = temporaryPath.isEmpty() ? QString{} : QDir(temporaryPath).filePath(QStringLiteral("OurPaint-Logs"));
-    return install(logDirectory, fallbackDirectory);
+    return installInDirectories(logDirectory, fallbackDirectory);
 #else
-    return install({}, {});
+    return installInDirectories({}, {});
 #endif
 }
 
-bool UI::ApplicationLogger::install(const QString& logDirectory, const QString& fallbackDirectory) {
+bool UI::ApplicationLogger::installInDirectories(const QString& logDirectory, const QString& fallbackDirectory) {
     std::lock_guard lock(LOGGER_LIFETIME);
     if (installed_) {
         return true;

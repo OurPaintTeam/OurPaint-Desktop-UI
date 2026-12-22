@@ -39,7 +39,7 @@ private:
     friend class ApplicationLoggerTests;
     class TeeBuffer;
 
-    bool install(const QString& logDirectory, const QString& fallbackDirectory);
+    bool installInDirectories(const QString& logDirectory, const QString& fallbackDirectory);
 
     static void qtMessageHandler(QtMsgType type, const QMessageLogContext& context, const QString& message);
     static void terminateHandler();
