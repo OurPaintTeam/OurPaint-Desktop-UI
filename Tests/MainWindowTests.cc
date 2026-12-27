@@ -186,6 +186,7 @@ private slots:
     void saveAsUsesActiveTab();
     void escapeRestoresDragSource();
     void projectRowsAreVirtualized();
+    void pendingViewShowsStatus();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -579,6 +580,29 @@ void MainWindowTests::projectRowsAreVirtualized() {
     QVERIFY(loader.findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::EmptyDocumentList))->isVisible());
 }
 
+void MainWindowTests::pendingViewShowsStatus() {
+    UI::MainWindow window;
+    window.show();
+    auto *render = new PendingRenderWindow;
+    window.setMainEditorWindowRender(render);
+    window.showDocument({1, {}, QStringLiteral("Main")});
+    auto *start = window.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::StartPage));
+    auto *status = window.findChild<QLabel *>(QStringLiteral("ui.status.waitForFrame"));
+    QVERIFY(start && start->isHidden());
+    QVERIFY(status && !status->isHidden());
+    QVERIFY(!window.findChild<QObject *>(QStringLiteral("ui.window.pageOpacity")));
+    render->frameSwapped();
+    QTRY_VERIFY(status->isHidden());
+    UI::LightEditorWindow light({2, {}, QStringLiteral("Light")});
+    auto *other = new PendingRenderWindow;
+    light.setQWindowRender(other);
+    light.present(false);
+    auto *pending = light.findChild<QLabel *>(QStringLiteral("ui.status.waitForFrame"));
+    QVERIFY(pending && !pending->isHidden());
+    other->frameSwapped();
+    QTRY_VERIFY(pending->isHidden());
+}
+
 void MainWindowTests::startPageIsVisibleOnLaunch() {
     UI::MainWindow window;
     window.show();
@@ -835,11 +859,10 @@ void MainWindowTests::editorShowsDocumentTab() {
     const auto size = window.size();
     window.showDocument(document);
     const auto fadeName = QStringLiteral("ui.window.firstEditorFade");
-    auto *fade = window.findChild<QPropertyAnimation *>(fadeName);
-    QVERIFY(fade);
-    // A zero-duration fade stops immediately, but page readiness is still queued.
-    const auto expectedState = fade->duration() == 0 ? QAbstractAnimation::Stopped : QAbstractAnimation::Running;
-    QCOMPARE(fade->state(), expectedState);
+    // Expose an opaque page immediately, while keeping readiness asynchronous.
+    QVERIFY(!window.findChild<QPropertyAnimation *>(fadeName));
+    auto *startPage = window.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::StartPage));
+    QVERIFY(startPage && startPage->isHidden());
     QVERIFY(!window.isNotificationPresentationReady());
     QTRY_VERIFY(window.isNotificationPresentationReady());
     QVERIFY(!window.findChild<QPropertyAnimation *>(fadeName));

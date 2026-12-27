@@ -69,9 +69,7 @@ void UI::MainWindow::showStartPage() {
     }
     const bool notify = !isNotificationPresentationReady();
     firstFrameWaiter_.cancel();
-    if (phase_ == Phase::EnteringEditor && editorPage_->graphicsEffect()) {
-        editorPage_->setGraphicsEffect(nullptr);
-    }
+    editorPage_->setFramePending(false);
     phase_ = Phase::StartPage;
     editorPage_->setRenderVisible(true);
     if (notify) {
@@ -187,6 +185,7 @@ void UI::MainWindow::setSettings(const SettingsData& settings) {
 
 void UI::MainWindow::clearMainEditorRender() {
     firstFrameWaiter_.cancel();
+    editorPage_->setFramePending(false);
     mainEditorRender_.clear();
     editorPage_->clearRender();
     revealEditorPage();
@@ -197,12 +196,17 @@ void UI::MainWindow::setMainEditorWindowRender(QWindow* renderWindow) {
         return;
     }
     firstFrameWaiter_.cancel();
+    editorPage_->setFramePending(false);
     mainEditorRender_ = renderWindow;
     editorPage_->setQWindowRender(renderWindow);
+    if (phase_ == Phase::EnteringEditor) {
+        editorPage_->setRenderVisible(false);
+    }
     if (!isPresentingEditor()) {
         return;
     }
     firstFrameWaiter_.start(mainEditorRender_);
+    editorPage_->setFramePending(firstFrameWaiter_.isWaiting());
     if (phase_ == Phase::RevealingEditor && firstFrameWaiter_.isWaiting()) {
         stopWindowOpacityAnimation();
         phase_ = Phase::WaitingForFrame;
@@ -262,6 +266,7 @@ void UI::MainWindow::approveClose() {
     }
     phase_ = Phase::Closing;
     firstFrameWaiter_.cancel();
+    editorPage_->setFramePending(false);
     const auto finishClose = [this]() {
         phase_ = Phase::CloseApproved;
         close();
@@ -326,6 +331,7 @@ void UI::MainWindow::presentEditorPage() {
         return;
     }
     firstFrameWaiter_.start(mainEditorRender_);
+    editorPage_->setFramePending(firstFrameWaiter_.isWaiting());
     if (phase_ == Phase::Editor && !firstFrameWaiter_.isWaiting()) {
         present();
         return;
@@ -336,9 +342,9 @@ void UI::MainWindow::presentEditorPage() {
     phase_ = Phase::EnteringEditor;
     const auto pageReady = [this]() { editorPageEntered(); };
     if (firstTransition) {
-        // The embedded native render window ignores the page's QWidget opacity effect.
+        // Give the editor one opaque paint before exposing the document window.
         editorPage_->setRenderVisible(false);
-        fadeInPage(editorPage_, pageReady);
+        showPageBeforeRender(editorPage_, pageReady);
     } else {
         // Reveal only after both the page transition and the frame wait have finished.
         setCurrentPage(editorPage_, false, pageReady);
@@ -356,6 +362,7 @@ void UI::MainWindow::editorPageEntered() {
 }
 
 void UI::MainWindow::revealEditorPage() {
+    editorPage_->setFramePending(firstFrameWaiter_.isWaiting());
     if (phase_ != Phase::WaitingForFrame || firstFrameWaiter_.isWaiting()) {
         return;
     }

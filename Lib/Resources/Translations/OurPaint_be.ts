@@ -108,6 +108,7 @@
         <message><source>Open script</source><translation>Адкрыць сцэнар</translation></message>
         <message><source>Save</source><translation>Захаваць</translation></message>
         <message><source>Save As…</source><translation>Захаваць як…</translation></message>
+        <message><source>Preparing view…</source><translation>Падрыхтоўка выгляду…</translation></message>
         <message><source>Save file</source><translation>Захаваць файл</translation></message>
         <message><source>Save all</source><translation>Захаваць усё</translation></message>
         <message><source>Recent files</source><translation>Нядаўнія файлы</translation></message>
