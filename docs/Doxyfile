@@ -1,0 +1,27 @@
+PROJECT_NAME           = "OurPaint UI"
+PROJECT_BRIEF          = "Qt Widgets integration guide and C++ reference"
+OUTPUT_DIRECTORY       = build/docs
+HTML_EXTRA_STYLESHEET  = docs/site.css
+FULL_PATH_NAMES        = NO
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+HIDE_UNDOC_RELATIONS   = YES
+HIDE_UNDOC_CLASSES     = NO
+SHOW_FILES             = NO
+SHOW_INCLUDE_FILES     = NO
+VERBATIM_HEADERS       = NO
+SOURCE_BROWSER         = NO
+GENERATE_LATEX         = NO
+GENERATE_HTML          = YES
+GENERATE_TREEVIEW      = NO
+HTML_COLORSTYLE_HUE    = 199
+ALWAYS_DETAILED_SEC    = NO
+MARKDOWN_SUPPORT       = YES
+QUIET                  = YES
+HAVE_DOT               = NO
+WARN_IF_UNDOCUMENTED   = NO
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+PREDEFINED             = "Q_OBJECT=" "signals=public" "Q_DECLARE_METATYPE(x)="
+FILE_PATTERNS          = *.md *.h

@@ -1,0 +1,29 @@
+/* Keep the reference self-contained, including when opened from a local archive. */
+:root { --ink: #172e41; --accent: #006c70; --line: #d3e2e8; }
+body, table, div, p, dl, h1, h2, h3, h4, .title, #projectname {
+    font-family: system-ui, sans-serif;
+    line-height: 1.6;
+}
+body { color: var(--ink); background: white; }
+#titlearea { background: #102b40; color: white; border: 0; padding: 1rem 0; }
+#projectname { font-weight: 720; font-size: 1.65rem; }
+#projectbrief { color: #b6e3e1; }
+#projectnumber { font: 0.9rem monospace; color: #c6dfef; }
+#projectalign { padding-left: 1.3rem; }
+div.header { background: #f0f7fa; border-color: var(--line); }
+div.contents, .headertitle { max-width: 68rem; margin: auto; padding: 1rem 5%; }
+div.contents h2 { margin-top: 1.75em; font-weight: 640; }
+div.contents a, a.el, div.contents a:visited { color: var(--accent); text-underline-offset: .15em; }
+a:hover { text-decoration: underline; }
+div.fragment { padding: .8rem; background: #f4f8fa; border: 1px solid var(--line); border-radius: .45rem; overflow-x: auto; }
+div.line, code { font: .9rem/1.6 ui-monospace, monospace; }
+code { overflow-wrap: anywhere; }
+table.markdownTable { border-collapse: collapse; display: block; overflow: auto; }
+table.markdownTable td, table.markdownTable th { border: 1px solid var(--line); padding: .55rem .9rem; }
+table.markdownTable th { background: #153e53; color: white; text-align: left; }
+tr.markdownTableRowOdd { background: #f4f9fa; }
+@media (max-width: 700px) {
+    .contents { overflow-x: auto; }
+    #projectbrief { font-size: .85rem; }
+    div.contents, .headertitle { padding: .75rem 1rem; }
+}
