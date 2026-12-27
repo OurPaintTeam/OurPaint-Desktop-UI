@@ -49,7 +49,6 @@
 /.idea/inspectionProfiles/Project_Default.xml
 /.idea/vcs.xml
 /.idea/QtSettings.xml
-/AGENTS.md
 /build/
 /build-static/
 /cmake-build-*/
