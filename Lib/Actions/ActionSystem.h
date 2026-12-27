@@ -2,6 +2,7 @@
 #define OURPAINT_UI_ACTIONS_ACTIONSYSTEM_H
 
 #include <QHash>
+#include <QKeySequence>
 #include <QObject>
 #include <QPointer>
 #include <QVector>
@@ -32,6 +33,7 @@ public:
     void setEnabled(ActionId id, bool enabled);
     void setActive(ActionId id, bool active);
     void setVisible(ActionId id, bool visible);
+    void setUndoRedoShortcutsEnabled(bool enabled);
     void setSnapShortcutsEnabled(bool enabled);
     void setSketchConstraintShortcutsEnabled(bool enabled);
     void setSketchActionsEnabled(const QVector<SketchAction> &actions, bool enabled);
@@ -51,6 +53,7 @@ private:
 
     QPointer<QWidget> shortcutScope_;
     QHash<ActionId, QAction *> actions_;
+    QHash<ActionId, QList<QKeySequence>> historyShortcuts_;
     QList<QAction *> snapToolActions_;
     QActionGroup *sketchConstraintShortcutGroup_;
     QHash<ConstraintType, QAction *> sketchConstraintActions_;

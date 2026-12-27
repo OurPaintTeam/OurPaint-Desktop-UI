@@ -3,6 +3,7 @@
 #include <QMetaMethod>
 #include <QWindow>
 #include <memory>
+#include <utility>
 
 #include "../Actions/ActionCatalog.h"
 #include "../Controls/WidgetName.h"
@@ -245,7 +246,7 @@ bool UI::UIManager::showDownloadDialog(const DocumentInfo& document) {
     });
     connect(panel, &DocumentConfirmationPanel::cancelled, this, [this](const DocumentID documentId) {
         activeModal_.clear();
-        emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
+        emit documentDownloadCancelled(documentId);
     });
     panel->present();
     return true;
@@ -328,6 +329,18 @@ void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId, const bool c
     setDocumentActionEnabled(documentId, ActionId::Redo, canRedo);
 }
 
+void UI::UIManager::setUndoRedoShortcutsEnabled(const bool enabled) {
+    undoRedoShortcutsEnabled_ = enabled;
+    mainWindow_->setUndoRedoShortcutsEnabled(enabled);
+#ifndef OURPAINT_WASM
+    for (const auto& window : std::as_const(lightEditorWindows_)) {
+        if (window && !window->isClosing()) {
+            window->setUndoRedoShortcutsEnabled(enabled);
+        }
+    }
+#endif
+}
+
 #ifndef OURPAINT_WASM
 void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document, QWindow* renderWindow) {
     std::unique_ptr<QWindow> render(renderWindow);
@@ -345,29 +358,13 @@ UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo
     auto window = lightEditorWindows_.value(documentId);
     if (!window || window->isClosing()) {
         window = new LightEditorWindow(document);
+        window->setUndoRedoShortcutsEnabled(undoRedoShortcutsEnabled_);
         window->setAttribute(Qt::WA_DeleteOnClose);
         lightEditorWindows_.insert(documentId, window);
         connect(window, &BaseWindow::projectFileDropped, this,
                 [this](const QString& path) { mainWindow_->dispatchAction({ActionId::OpenDocumentFile, path}); });
-        connect(window, &LightEditorWindow::actionRequested, this, [this, documentId](ActionRequest request) {
-            if ((request.id == ActionId::OpenDocumentFile || request.id == ActionId::OpenScriptFile) &&
-                std::holds_alternative<std::monostate>(request.payload)) {
-                mainWindow_->dispatchAction(request);
-                return;
-            }
-            if (request.id == ActionId::ActivateSketchAction) {
-                if (const auto* action = std::get_if<SketchAction>(&request.payload)) {
-                    request.payload = DocumentSketchPayload{documentId, *action};
-                }
-            } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
-                request.payload = documentId;
-            } else if ((request.id == ActionId::SaveDocument || request.id == ActionId::DownloadDocument || request.id == ActionId::Undo ||
-                        request.id == ActionId::Redo || request.id == ActionId::ReturnDocumentToMain) &&
-                       std::holds_alternative<std::monostate>(request.payload)) {
-                request.payload = documentId;
-            }
-            emit actionRequested(request);
-        });
+        connect(window, &LightEditorWindow::actionRequested, this,
+                [this, documentId](ActionRequest request) { routeLightEditorAction(documentId, std::move(request)); });
         connect(window, &LightEditorWindow::closedRequested, this, &UIManager::lightEditorClosed);
         connect(window, &LightEditorWindow::closeRequested, this, &UIManager::lightEditorCloseRequested);
         connect(window, &QObject::destroyed, this, [this, documentId]() {
@@ -378,6 +375,25 @@ UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo
         });
     }
     return window.data();
+}
+
+void UI::UIManager::routeLightEditorAction(const DocumentID documentId, ActionRequest request) {
+    if ((request.id == ActionId::OpenDocumentFile || request.id == ActionId::OpenScriptFile) && std::holds_alternative<std::monostate>(request.payload)) {
+        mainWindow_->dispatchAction(request);
+        return;
+    }
+    if (request.id == ActionId::ActivateSketchAction) {
+        if (const auto* action = std::get_if<SketchAction>(&request.payload)) {
+            request.payload = DocumentSketchPayload{documentId, *action};
+        }
+    } else if (isExportAction(request.id) && std::holds_alternative<std::monostate>(request.payload)) {
+        request.payload = documentId;
+    } else if ((request.id == ActionId::SaveDocument || request.id == ActionId::DownloadDocument || request.id == ActionId::Undo ||
+                request.id == ActionId::Redo || request.id == ActionId::ReturnDocumentToMain) &&
+               std::holds_alternative<std::monostate>(request.payload)) {
+        request.payload = documentId;
+    }
+    emit actionRequested(request);
 }
 
 void UI::UIManager::closeLightEditorWindow(const DocumentID documentId) {

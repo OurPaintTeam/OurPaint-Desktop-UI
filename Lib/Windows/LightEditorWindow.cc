@@ -3,7 +3,6 @@
 #include <QCloseEvent>
 
 #include "../Actions/ActionSystem.h"
-#include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/LocalizationTypes.h"
 #include "../Pages/LightEditorPage.h"
@@ -39,6 +38,8 @@ void UI::LightEditorWindow::setQWindowRender(QWindow *renderWindow) { page_->set
 void UI::LightEditorWindow::setDofValue(const quint64 value) { page_->setDofValue(value); }
 
 void UI::LightEditorWindow::setDocumentName(const QString &name) { page_->setDocumentName(name); }
+
+void UI::LightEditorWindow::setUndoRedoShortcutsEnabled(const bool enabled) { actions_->setUndoRedoShortcutsEnabled(enabled); }
 
 void UI::LightEditorWindow::setDocumentActionEnabled(const ActionId actionId, const bool enabled) { actions_->setEnabled(actionId, enabled); }
 

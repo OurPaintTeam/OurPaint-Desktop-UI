@@ -3,14 +3,15 @@
 #include <QEvent>
 #include <QVBoxLayout>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
 
 UI::ThemePanelWidget::ThemePanelWidget(const ThemeColorRole colorRole, QWidget *parent) : QWidget(parent), colorRole_(colorRole) {
     setBackgroundRole(QPalette::Window);
     updateBackground();
     contentLayout_ = new QVBoxLayout(this);
-    contentLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    contentLayout_->setSpacing(Metrics::ZERO_SPACING);
+    contentLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                       Metrics::Geometry::ZERO_INSET);
+    contentLayout_->setSpacing(Metrics::Geometry::ZERO_SPACING);
 }
 
 QVBoxLayout *UI::ThemePanelWidget::contentLayout() const { return contentLayout_; }

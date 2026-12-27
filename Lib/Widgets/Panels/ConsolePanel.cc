@@ -19,7 +19,7 @@
 #include <QVBoxLayout>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/WorkspaceMetrics.h"
 #include "../../Controls/WidgetName.h"
 
 namespace UI {
@@ -31,7 +31,7 @@ public:
         setFrameShape(QFrame::StyledPanel);
         setLineWrapMode(QPlainTextEdit::NoWrap);
         setBackgroundVisible(true);
-        document()->setDocumentMargin(Metrics::CONSOLE_EDITOR_PADDING);
+        document()->setDocumentMargin(Metrics::Workspace::CONSOLE_EDITOR_PADDING);
         setContextMenuPolicy(Qt::NoContextMenu);
         setAcceptDrops(false);
         setActiveTabName(QString());
@@ -224,8 +224,8 @@ private:
 
 UI::ConsolePanel::ConsolePanel(QWidget *parent) : BaseFramelessPanel(TextId::EditorConsoleTooltip, parent) {
     setWidgetName(*this, WidgetName::ConsolePanel);
-    resize(Metrics::CONSOLE_PANEL_WIDTH, Metrics::CONSOLE_PANEL_MINIMUM_HEIGHT);
-    setMinimumSize(Metrics::CONSOLE_PANEL_MINIMUM_WIDTH, Metrics::CONSOLE_PANEL_MINIMUM_HEIGHT);
+    resize(Metrics::Workspace::CONSOLE_PANEL_WIDTH, Metrics::Workspace::CONSOLE_PANEL_MINIMUM_HEIGHT);
+    setMinimumSize(Metrics::Workspace::CONSOLE_PANEL_MINIMUM_WIDTH, Metrics::Workspace::CONSOLE_PANEL_MINIMUM_HEIGHT);
 
     console_ = new ConsoleTextEdit(this);
     connect(console_, &ConsoleTextEdit::commandEntered, this, &ConsolePanel::commandEntered);
@@ -237,8 +237,8 @@ UI::ConsolePanel::ConsolePanel(QWidget *parent) : BaseFramelessPanel(TextId::Edi
     verticalScrollBar->setProperty("uiDocumentListScrollBar", true);
     verticalScrollBar->setProperty("uiConsoleScrollBar", true);
     updateConsolePalette();
-    centralLayout()->setContentsMargins(Metrics::CONSOLE_EDITOR_INSET, Metrics::CONSOLE_EDITOR_INSET, Metrics::CONSOLE_EDITOR_INSET,
-                                        Metrics::CONSOLE_EDITOR_INSET);
+    centralLayout()->setContentsMargins(Metrics::Workspace::CONSOLE_EDITOR_INSET, Metrics::Workspace::CONSOLE_EDITOR_INSET,
+                                        Metrics::Workspace::CONSOLE_EDITOR_INSET, Metrics::Workspace::CONSOLE_EDITOR_INSET);
     centralLayout()->addWidget(console_);
 }
 

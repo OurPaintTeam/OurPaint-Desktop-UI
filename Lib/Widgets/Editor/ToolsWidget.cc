@@ -8,7 +8,7 @@
 
 #include "../../Actions/ActionCatalog.h"
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/ToolMetrics.h"
 #include "../../Controls/ConstraintMenuButton.h"
 #include "../../Controls/ToolActionButton.h"
 #include "../../Controls/ToolMenuButton.h"
@@ -53,7 +53,7 @@ QWidget *createSketchingPage(QWidget *parent, UI::ToolsWidget *toolsWidget, QBut
     UI::setWidgetName(*page, UI::WidgetName::SketchingToolsPage);
 
     auto *pageLayout = page->contentLayout();
-    auto *toolStrip = new UI::ResponsiveToolStrip(UI::Metrics::TOOLS_BAR_HEIGHT, UI::Metrics::TOOL_ACTION_BUTTON_SIZE, page);
+    auto *toolStrip = new UI::ResponsiveToolStrip(UI::Metrics::Tools::TOOLS_BAR_HEIGHT, UI::Metrics::Tools::TOOL_ACTION_BUTTON_SIZE, page);
     if (stripOutput) {
         *stripOutput = toolStrip;
     }
@@ -74,7 +74,7 @@ QWidget *createSketchingPage(QWidget *parent, UI::ToolsWidget *toolsWidget, QBut
     addActionButton(new UI::ToolActionButton(UI::PrimitiveType::Ellipse, toolStrip));
     addActionButton(new UI::ToolActionButton(UI::PrimitiveType::Nurbs, toolStrip));
 
-    toolStrip->addSeparator(UI::Metrics::TOOL_ACTION_SEPARATOR_HEIGHT);
+    toolStrip->addSeparator(UI::Metrics::Tools::TOOL_ACTION_SEPARATOR_HEIGHT);
 
     addActionButton(new UI::ConstraintMenuButton(UI::ConstraintType::Distance, new UI::DistanceMenu, toolStrip));
     for (const UI::ConstraintType type : UI::PRE_ORIENTATION_CONSTRAINT_TYPES) {
@@ -86,7 +86,7 @@ QWidget *createSketchingPage(QWidget *parent, UI::ToolsWidget *toolsWidget, QBut
     }
     addActionButton(new UI::ConstraintMenuButton(UI::ConstraintType::CurvatureG1, new UI::CurvatureMenu, toolStrip));
 
-    toolStrip->addSeparator(UI::Metrics::TOOL_ACTION_SEPARATOR_HEIGHT);
+    toolStrip->addSeparator(UI::Metrics::Tools::TOOL_ACTION_SEPARATOR_HEIGHT);
 
     for (const UI::SketchToolType type : UI::SKETCH_TOOL_TYPES) {
         addActionButton(new UI::ToolActionButton(type, toolStrip));
@@ -116,7 +116,7 @@ UI::ToolsWidget::ToolsWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole:
 
     auto *snapToolsPage = new ThemePanelWidget(ThemeColorRole::ToolsBackground, pageStack_);
     setWidgetName(*snapToolsPage, WidgetName::SnapToolsPage);
-    auto *snapToolsStrip = new ResponsiveToolStrip(Metrics::TOOLS_BAR_HEIGHT, Metrics::TOOL_ACTION_BUTTON_SIZE, snapToolsPage);
+    auto *snapToolsStrip = new ResponsiveToolStrip(Metrics::Tools::TOOLS_BAR_HEIGHT, Metrics::Tools::TOOL_ACTION_BUTTON_SIZE, snapToolsPage);
     snapToolsPage->contentLayout()->addWidget(snapToolsStrip);
     for (const SnapTool option : SNAP_TOOLS) {
         auto *button = new SnapToolButton(option, snapToolsStrip);

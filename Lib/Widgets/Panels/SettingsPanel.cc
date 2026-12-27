@@ -24,7 +24,10 @@
 #include <QStyleOptionButton>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/MenuMetrics.h"
+#include "../../Appearance/Metrics/SettingsMetrics.h"
+#include "../../Appearance/Metrics/WindowMetrics.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Diagnostics/ApplicationLogger.h"
@@ -53,8 +56,9 @@ protected:
         const auto &colors = UI::AppTheme::currentPalette();
         painter.setPen(colors.panelBorder);
         painter.setBrush(isEnabled() ? colors.mainWidgetBackground : colors.disabledSurface);
-        painter.drawRoundedRect(rect().adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL),
-                                Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
+        painter.drawRoundedRect(
+            rect().adjusted(Metrics::Geometry::HALF_PIXEL, Metrics::Geometry::HALF_PIXEL, -Metrics::Geometry::HALF_PIXEL, -Metrics::Geometry::HALF_PIXEL),
+            Metrics::Settings::SETTINGS_CARD_RADIUS, Metrics::Settings::SETTINGS_CARD_RADIUS);
     }
 };
 
@@ -63,7 +67,7 @@ public:
     explicit SettingsCheckBox(QWidget *parent = nullptr) : QCheckBox(parent) {
         setMouseTracking(true);
         setAttribute(Qt::WA_Hover);
-        setMinimumHeight(Metrics::SETTINGS_CHECKBOX_CARD_HEIGHT);
+        setMinimumHeight(Metrics::Settings::SETTINGS_CHECKBOX_CARD_HEIGHT);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     }
 
@@ -80,24 +84,25 @@ protected:
         if (cardBackgroundEnabled_) {
             painter.setRenderHint(QPainter::Antialiasing);
             const auto &colors = UI::AppTheme::currentPalette();
-            const QRectF cardRect = QRectF(rect()).adjusted(Metrics::HALF_PIXEL, Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL, -Metrics::HALF_PIXEL);
+            const QRectF cardRect = QRectF(rect()).adjusted(Metrics::Geometry::HALF_PIXEL, Metrics::Geometry::HALF_PIXEL, -Metrics::Geometry::HALF_PIXEL,
+                                                            -Metrics::Geometry::HALF_PIXEL);
             painter.setPen(Qt::NoPen);
             painter.setBrush(isEnabled() ? colors.mainWidgetBackground : colors.disabledSurface);
-            painter.drawRoundedRect(cardRect, Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
+            painter.drawRoundedRect(cardRect, Metrics::Settings::SETTINGS_CARD_RADIUS, Metrics::Settings::SETTINGS_CARD_RADIUS);
             if (isEnabled() && (isDown() || isChecked() || underMouse())) {
                 const QColor overlay = isDown() ? colors.surfacePressed : (isChecked() ? colors.surfaceSelected : colors.surfaceHover);
                 painter.setBrush(overlay);
-                painter.drawRoundedRect(cardRect, Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
+                painter.drawRoundedRect(cardRect, Metrics::Settings::SETTINGS_CARD_RADIUS, Metrics::Settings::SETTINGS_CARD_RADIUS);
             }
             painter.setPen(colors.panelBorder);
             painter.setBrush(Qt::NoBrush);
-            painter.drawRoundedRect(cardRect, Metrics::SETTINGS_CARD_RADIUS, Metrics::SETTINGS_CARD_RADIUS);
+            painter.drawRoundedRect(cardRect, Metrics::Settings::SETTINGS_CARD_RADIUS, Metrics::Settings::SETTINGS_CARD_RADIUS);
         }
         QStyleOptionButton option;
         initStyleOption(&option);
         if (cardBackgroundEnabled_) {
-            option.rect.adjust(Metrics::SETTINGS_CHECKBOX_HORIZONTAL_INSET, Metrics::ZERO_INSET, -Metrics::SETTINGS_CHECKBOX_HORIZONTAL_INSET,
-                               Metrics::ZERO_INSET);
+            option.rect.adjust(Metrics::Settings::SETTINGS_CHECKBOX_HORIZONTAL_INSET, Metrics::Geometry::ZERO_INSET,
+                               -Metrics::Settings::SETTINGS_CHECKBOX_HORIZONTAL_INSET, Metrics::Geometry::ZERO_INSET);
         }
         style()->drawControl(QStyle::CE_CheckBox, &option, &painter, this);
     }
@@ -192,7 +197,7 @@ private:
             popupFrame->setFrameShape(QFrame::NoFrame);
         }
         QPainterPath popupShape;
-        popupShape.addRoundedRect(QRectF(popup->rect()), Metrics::MENU_RADIUS, Metrics::MENU_RADIUS);
+        popupShape.addRoundedRect(QRectF(popup->rect()), Metrics::Menus::MENU_RADIUS, Metrics::Menus::MENU_RADIUS);
         popup->setMask(QRegion(popupShape.toFillPolygon().toPolygon()));
         popupView->setProperty("uiSettingsComboPopup", true);
         popupView->setAttribute(Qt::WA_StyledBackground);
@@ -221,8 +226,9 @@ QScrollArea *makeScrollArea(QWidget *parent, const UI::WidgetName scrollBarName)
 QWidget *makeScrollContent(QScrollArea *scrollArea, QVBoxLayout **layout) {
     auto *content = new QWidget(scrollArea);
     *layout = new QVBoxLayout(content);
-    (*layout)->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
-    (*layout)->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
+    (*layout)->setContentsMargins(Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET,
+                                  Metrics::Settings::SETTINGS_CARD_INSET);
+    (*layout)->setSpacing(Metrics::Settings::SETTINGS_SECTION_SPACING);
     scrollArea->setWidget(content);
     content->setAutoFillBackground(false);
     return content;
@@ -249,17 +255,18 @@ void setComboData(QComboBox *combo, const int data) {
 
 UI::SettingsPanel::SettingsPanel(QWidget *parent) : BaseFramelessPanel(TextId::EditorSettingsTooltip, parent) {
     setWidgetName(*this, WidgetName::SettingsPanel);
-    resize(Metrics::SETTINGS_PANEL_WIDTH, Metrics::SETTINGS_PANEL_HEIGHT);
+    resize(Metrics::Settings::SETTINGS_PANEL_WIDTH, Metrics::Settings::SETTINGS_PANEL_HEIGHT);
     setResizeEnabled(false);
 
     auto *columnsLayout = new QHBoxLayout;
-    columnsLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    columnsLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
+    columnsLayout->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                      Metrics::Geometry::ZERO_INSET);
+    columnsLayout->setSpacing(Metrics::Settings::SETTINGS_ROW_SPACING);
     centralLayout()->addLayout(columnsLayout);
 
     auto *categoriesScrollArea = makeScrollArea(this, WidgetName::SettingsCategoriesScrollBar);
     setWidgetName(*categoriesScrollArea, WidgetName::SettingsCategories);
-    categoriesScrollArea->setMinimumWidth(Metrics::SETTINGS_CATEGORY_MINIMUM_WIDTH);
+    categoriesScrollArea->setMinimumWidth(Metrics::Settings::SETTINGS_CATEGORY_MINIMUM_WIDTH);
     columnsLayout->addWidget(categoriesScrollArea, 0);
 
     QVBoxLayout *categoriesLayout = nullptr;
@@ -270,8 +277,8 @@ UI::SettingsPanel::SettingsPanel(QWidget *parent) : BaseFramelessPanel(TextId::E
     auto *columnSeparator = new QFrame(this);
     columnSeparator->setFrameShape(QFrame::VLine);
     columnSeparator->setFrameShadow(QFrame::Plain);
-    columnSeparator->setLineWidth(Metrics::FRAMELESS_PANEL_SEPARATOR_HEIGHT);
-    columnSeparator->setFixedWidth(Metrics::FRAMELESS_PANEL_SEPARATOR_HEIGHT);
+    columnSeparator->setLineWidth(Metrics::Window::FRAMELESS_PANEL_SEPARATOR_HEIGHT);
+    columnSeparator->setFixedWidth(Metrics::Window::FRAMELESS_PANEL_SEPARATOR_HEIGHT);
     columnSeparator->setForegroundRole(QPalette::Midlight);
     columnsLayout->addWidget(columnSeparator);
 
@@ -365,7 +372,7 @@ QPushButton *UI::SettingsPanel::addCategoryButton(const TextId textId, const Wid
     auto *button = new QPushButton;
     setWidgetName(*button, widgetName);
     button->setProperty("uiSettingsCategoryButton", true);
-    button->setMinimumHeight(Metrics::SETTINGS_CATEGORY_BUTTON_MINIMUM_HEIGHT);
+    button->setMinimumHeight(Metrics::Settings::SETTINGS_CATEGORY_BUTTON_MINIMUM_HEIGHT);
     button->setCheckable(true);
     button->setFlat(true);
     button->setFocusPolicy(Qt::NoFocus);
@@ -384,9 +391,9 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
     auto *page = new QWidget;
     setWidgetName(*page, WidgetName::SettingsGeneralPage);
     auto *layout = new QVBoxLayout(page);
-    layout->setContentsMargins(Metrics::SETTINGS_SECTION_INSET, Metrics::SETTINGS_SECTION_INSET, Metrics::SETTINGS_SECTION_INSET,
-                               Metrics::SETTINGS_SECTION_INSET);
-    layout->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
+    layout->setContentsMargins(Metrics::Settings::SETTINGS_SECTION_INSET, Metrics::Settings::SETTINGS_SECTION_INSET, Metrics::Settings::SETTINGS_SECTION_INSET,
+                               Metrics::Settings::SETTINGS_SECTION_INSET);
+    layout->setSpacing(Metrics::Settings::SETTINGS_SECTION_SPACING);
 
     const auto addDirectoryField = [
 #ifndef OURPAINT_WASM
@@ -397,8 +404,9 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         auto *card = new SettingsCard(page);
         setWidgetName(*card, cardName);
         auto *cardLayout = new QVBoxLayout(card);
-        cardLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
-        cardLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
+        cardLayout->setContentsMargins(Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET,
+                                       Metrics::Settings::SETTINGS_CARD_INSET);
+        cardLayout->setSpacing(Metrics::Settings::SETTINGS_ROW_SPACING);
 
         auto *title = makeTranslatedLabel(titleId, card);
         setWidgetName(*title, titleName);
@@ -408,8 +416,8 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         cardLayout->addWidget(title);
 
         auto *row = new QHBoxLayout;
-        row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-        row->setSpacing(Metrics::ITEM_SPACING);
+        row->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+        row->setSpacing(Metrics::Geometry::ITEM_SPACING);
 
         auto *pathLabel = new SettingsPathLabel(card);
         setWidgetName(*pathLabel, pathName);
@@ -425,8 +433,8 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
 #else
         auto *openDirectoryButton = new ToolButton(iconButtonName, card);
         setWidgetName(*openDirectoryButton, buttonName);
-        openDirectoryButton->setIconSize(QSize(Metrics::SETTINGS_PATH_ICON_SIZE, Metrics::SETTINGS_PATH_ICON_SIZE));
-        openDirectoryButton->setFixedSize(Metrics::SETTINGS_PATH_BUTTON_SIZE, Metrics::SETTINGS_PATH_BUTTON_SIZE);
+        openDirectoryButton->setIconSize(QSize(Metrics::Settings::SETTINGS_PATH_ICON_SIZE, Metrics::Settings::SETTINGS_PATH_ICON_SIZE));
+        openDirectoryButton->setFixedSize(Metrics::Settings::SETTINGS_PATH_BUTTON_SIZE, Metrics::Settings::SETTINGS_PATH_BUTTON_SIZE);
         openDirectoryButton->setAccessibleName(TranslationManager::translatedText(TextId::SettingsSelectDirectory));
         row->addWidget(openDirectoryButton, 0, Qt::AlignTop);
         connect(openDirectoryButton, &QToolButton::clicked, this, [this, pathLabel, field] { browseForDirectory(field, pathLabel); });
@@ -450,9 +458,10 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         createFlag(SettingsField::HideConstraintRendering, WidgetName::SettingsHideConstraintRenderingCheckBox, TextId::SettingsHideConstraintRendering, page));
 
     auto *form = new QFormLayout;
-    form->setContentsMargins(Metrics::ZERO_INSET, Metrics::SETTINGS_FORM_TOP_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    form->setHorizontalSpacing(Metrics::SETTINGS_FORM_HORIZONTAL_SPACING);
-    form->setVerticalSpacing(Metrics::SETTINGS_FORM_VERTICAL_SPACING);
+    form->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Settings::SETTINGS_FORM_TOP_INSET, Metrics::Geometry::ZERO_INSET,
+                             Metrics::Geometry::ZERO_INSET);
+    form->setHorizontalSpacing(Metrics::Settings::SETTINGS_FORM_HORIZONTAL_SPACING);
+    form->setVerticalSpacing(Metrics::Settings::SETTINGS_FORM_VERTICAL_SPACING);
     form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
     const auto addCombo = [this, form, page]<typename Value>(const SettingsField field, const TextId text, const WidgetName labelName,
@@ -462,7 +471,7 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
         auto *combo = new SettingsComboBox(page);
         setWidgetName(*combo, comboName);
         combo->setProperty("uiSettingsInput", true);
-        combo->setMaximumWidth(Metrics::SETTINGS_COMBO_MAXIMUM_WIDTH);
+        combo->setMaximumWidth(Metrics::Settings::SETTINGS_COMBO_MAXIMUM_WIDTH);
         auto *popupView = new QListView(combo);
         popupView->setFrameShape(QFrame::NoFrame);
         popupView->setMouseTracking(true);
@@ -559,27 +568,29 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
     auto *page = new QWidget;
     setWidgetName(*page, WidgetName::SettingsSnapPage);
     auto *layout = new QVBoxLayout(page);
-    layout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
-    layout->setSpacing(Metrics::SETTINGS_SECTION_SPACING);
+    layout->setContentsMargins(Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET,
+                               Metrics::Settings::SETTINGS_CARD_INSET);
+    layout->setSpacing(Metrics::Settings::SETTINGS_SECTION_SPACING);
 
     const auto addStep = [this, page, layout](const StepControlSpec &spec) {
         auto *card = new SettingsCard(page);
         setWidgetName(*card, spec.cardName);
         auto *cardLayout = new QVBoxLayout(card);
-        cardLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET);
-        cardLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
+        cardLayout->setContentsMargins(Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET,
+                                       Metrics::Settings::SETTINGS_CARD_INSET);
+        cardLayout->setSpacing(Metrics::Settings::SETTINGS_ROW_SPACING);
 
         auto *controls = new QWidget(card);
         setWidgetName(*controls, spec.controlsName);
         cardLayout->addWidget(createFlag(spec.toggleField, spec.checkBoxName, spec.toggleText, card, controls, false));
 
         auto *row = new QHBoxLayout(controls);
-        row->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-        row->setSpacing(Metrics::ITEM_SPACING);
+        row->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+        row->setSpacing(Metrics::Geometry::ITEM_SPACING);
         auto *slider = new QSlider(Qt::Horizontal, controls);
         setWidgetName(*slider, spec.sliderName);
         slider->setProperty("uiSettingsSlider", true);
-        slider->setMinimumHeight(Metrics::SETTINGS_SLIDER_MINIMUM_HEIGHT);
+        slider->setMinimumHeight(Metrics::Settings::SETTINGS_SLIDER_MINIMUM_HEIGHT);
         slider->setRange(qRound(SettingsData::MINIMUM_STEP), qRound(SettingsData::MAXIMUM_STEP));
         row->addWidget(slider, 1);
         auto *input = new QDoubleSpinBox(controls);
@@ -588,7 +599,7 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
         input->setDecimals(0);
         input->setRange(SettingsData::MINIMUM_STEP, SettingsData::MAXIMUM_STEP);
         input->setSingleStep(1.0);
-        input->setFixedWidth(Metrics::SETTINGS_NUMERIC_INPUT_WIDTH);
+        input->setFixedWidth(Metrics::Settings::SETTINGS_NUMERIC_INPUT_WIDTH);
         row->addWidget(input);
         steps_.insert(spec.stepField, {slider, input});
 
@@ -604,8 +615,8 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
         });
 
         auto *form = new QFormLayout;
-        form->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-        form->setHorizontalSpacing(Metrics::SETTINGS_FORM_HORIZONTAL_SPACING);
+        form->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET);
+        form->setHorizontalSpacing(Metrics::Settings::SETTINGS_FORM_HORIZONTAL_SPACING);
         auto *label = makeTranslatedLabel(spec.stepText, page);
         setWidgetName(*label, spec.labelName);
         form->addRow(label, controls);
@@ -619,9 +630,9 @@ QWidget *UI::SettingsPanel::createSnapSettingsPage() {
     constraintSettings_ = new SettingsCard(page);
     setWidgetName(*constraintSettings_, WidgetName::SettingsConstraintControls);
     auto *constraintSettingsLayout = new QVBoxLayout(constraintSettings_);
-    constraintSettingsLayout->setContentsMargins(Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET, Metrics::SETTINGS_CARD_INSET,
-                                                 Metrics::SETTINGS_CARD_INSET);
-    constraintSettingsLayout->setSpacing(Metrics::SETTINGS_ROW_SPACING);
+    constraintSettingsLayout->setContentsMargins(Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET,
+                                                 Metrics::Settings::SETTINGS_CARD_INSET, Metrics::Settings::SETTINGS_CARD_INSET);
+    constraintSettingsLayout->setSpacing(Metrics::Settings::SETTINGS_ROW_SPACING);
     constraintSettingsLayout->addWidget(createFlag(SettingsField::AutomaticConstraintsEnabled, WidgetName::SettingsAutoConstraintsCheckBox,
                                                    TextId::SettingsAutoConstraints, constraintSettings_, nullptr, false));
     layout->addWidget(constraintSettings_);

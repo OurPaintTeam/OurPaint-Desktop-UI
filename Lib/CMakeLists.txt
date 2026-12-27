@@ -67,6 +67,18 @@ set(UI_MODEL_SOURCES
 
 set(UI_APPEARANCE_SOURCES
         Appearance/Metrics.h
+        Appearance/Metrics/DialogMetrics.h
+        Appearance/Metrics/GeometryMetrics.h
+        Appearance/Metrics/MenuMetrics.h
+        Appearance/Metrics/NotificationMetrics.h
+        Appearance/Metrics/SettingsMetrics.h
+        Appearance/Metrics/StartPageMetrics.h
+        Appearance/Metrics/TabMetrics.h
+        Appearance/Metrics/TimingMetrics.h
+        Appearance/Metrics/ToolMetrics.h
+        Appearance/Metrics/TypographyMetrics.h
+        Appearance/Metrics/WindowMetrics.h
+        Appearance/Metrics/WorkspaceMetrics.h
         Appearance/AppTheme.cc
         Appearance/AppTheme.h
         Appearance/AppStyle.cc
@@ -133,6 +145,8 @@ set(UI_WIDGET_SOURCES
         Widgets/NotificationSeverity.h
         Widgets/ResponsiveToolStrip.cc
         Widgets/ResponsiveToolStrip.h
+        Widgets/ResponsiveToolStripLayout.cc
+        Widgets/ResponsiveToolStripLayout.h
         Widgets/ToolOverflowPanel.cc
         Widgets/ToolOverflowPanel.h
         Widgets/ThemePanelWidget.cc
