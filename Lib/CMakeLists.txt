@@ -81,6 +81,8 @@ set(UI_APPEARANCE_SOURCES
         Appearance/Metrics/TypographyMetrics.h
         Appearance/Metrics/WindowMetrics.h
         Appearance/Metrics/WorkspaceMetrics.h
+        Appearance/NavigationSurface.cc
+        Appearance/NavigationSurface.h
         Appearance/AppTheme.cc
         Appearance/AppTheme.h
         Appearance/AppStyle.cc
@@ -322,3 +324,17 @@ if(WIN32 AND NOT EMSCRIPTEN)
 endif()
 
 ourpaint_enable_warnings(ourpaint_ui)
+
+option(OURPAINT_UI_EXPERIMENTAL_RHI "Build the opt-in desktop navigation surface with QRhiWidget" OFF)
+if(OURPAINT_UI_EXPERIMENTAL_RHI)
+    if(EMSCRIPTEN OR Qt6_VERSION VERSION_LESS 6.7 OR NOT TARGET Qt6::GuiPrivate)
+        message(FATAL_ERROR "The experimental navigation surface needs desktop Qt 6.7+ and matching GuiPrivate headers. Disable OURPAINT_UI_EXPERIMENTAL_RHI for QPainter.")
+    endif()
+    find_package(Qt6 6.7 REQUIRED COMPONENTS ShaderTools)
+    target_sources(ourpaint_ui PRIVATE Appearance/Rhi/NavigationLayer.cc Appearance/Rhi/PanelRenderer.cc Appearance/Rhi/PanelRenderer.h)
+    target_link_libraries(ourpaint_ui PRIVATE Qt6::GuiPrivate)
+    target_compile_definitions(ourpaint_ui PRIVATE OURPAINT_UI_EXPERIMENTAL_RHI)
+    qt_add_shaders(ourpaint_ui ourpaint_panel_shaders
+            PREFIX "/OurPaint/Rhi" BASE "${CMAKE_CURRENT_SOURCE_DIR}/Appearance/Rhi"
+            FILES "${CMAKE_CURRENT_SOURCE_DIR}/Appearance/Rhi/panel.vert" "${CMAKE_CURRENT_SOURCE_DIR}/Appearance/Rhi/panel.frag")
+endif()
