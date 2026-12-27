@@ -49,6 +49,7 @@
 #include "../Lib/Widgets/Panels/SettingsPanel.h"
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
 #include "../Lib/Widgets/ToolOverflowPanel.h"
+#include "../Lib/Windows/Chrome/ResizeGeometry.h"
 #include "../Lib/Windows/FirstFrameWaiter.h"
 #include "../Lib/Windows/LightEditorWindow.h"
 #include "../Lib/Windows/MainWindow.h"
@@ -167,6 +168,7 @@ private slots:
     void constructionTreeFollowsDocument();
     void constructionTreeReleasesBindings();
     void languageRefreshesBindings();
+    void resizeKeepsOppositeEdges();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -304,6 +306,17 @@ void MainWindowTests::languageRefreshesBindings() {
         QCOMPARE(combo.toolTip(), text);
         QCOMPARE(combo.itemText(0), text);
     }
+}
+
+void MainWindowTests::resizeKeepsOppositeEdges() {
+    const QRect initial(-25, 20, 400, 300);
+    const auto resize = [&](Qt::Edges edges, QPoint delta) { return UI::Detail::resizedGeometry(initial, edges, delta, {100, 80}, {500, 380}); };
+    QCOMPARE(resize(Qt::LeftEdge | Qt::TopEdge, {800, 600}), QRect(275, 240, 100, 80));
+    QCOMPARE(resize(Qt::RightEdge | Qt::BottomEdge, {800, 600}), QRect(-25, 20, 500, 380));
+    QCOMPARE(resize(Qt::LeftEdge | Qt::BottomEdge, {-120, -60}), QRect(-125, 20, 500, 240));
+    QCOMPARE(resize(Qt::TopEdge | Qt::RightEdge, {-380, -90}), QRect(-25, -60, 100, 380));
+    QCOMPARE(resize(Qt::LeftEdge, {20, 20}), QRect(-5, 20, 380, 300));
+    QCOMPARE(resize({}, {20, 20}), initial);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

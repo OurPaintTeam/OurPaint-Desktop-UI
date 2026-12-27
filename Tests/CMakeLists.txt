@@ -129,3 +129,6 @@ endif()
 
 add_test(NAME translation_catalog COMMAND ourpaint_ui_tests languageRefreshesBindings)
 set_tests_properties(translation_catalog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME resize_geometry COMMAND ourpaint_ui_tests resizeKeepsOppositeEdges)
+set_tests_properties(resize_geometry PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
