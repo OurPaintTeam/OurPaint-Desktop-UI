@@ -2,6 +2,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QContextMenuEvent>
+#include <QDialog>
 #include <QDoubleSpinBox>
 #include <QGuiApplication>
 #include <QKeySequence>
@@ -17,6 +18,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScreen>
+#include <QShortcutEvent>
 #include <QSignalSpy>
 #include <QSlider>
 #include <QTest>
@@ -191,6 +193,8 @@ private slots:
     void mainRenderWindowLifetime();
     void lightEditorRenderWindowLifetime();
     void rejectedLightEditorReleasesRender();
+    void historyActionsOfferHostFirst();
+    void historyShortcutRespectsTextAndModal();
     void lightEditorActionsFollowDocument();
     void reopenedLightEditorRoutesOnce();
     void dialogsFollowDocumentWindow();
@@ -848,6 +852,102 @@ void MainWindowTests::rejectedLightEditorReleasesRender() {
     for (const auto *window : windows) {
         QVERIFY(window->objectName() != UI::objectNameFor(UI::WidgetName::LightEditorWindow));
     }
+}
+
+void MainWindowTests::historyActionsOfferHostFirst() {
+    QList<UI::ActionRequest> offered;
+    bool consume = true;
+    UI::UIManager manager;
+    manager.setHostActionHandler([&](const UI::ActionRequest &request) {
+        offered.append(request);
+        return consume;
+    });
+    constexpr UI::DocumentID LIGHT_DOCUMENT_ID = 2;
+    const UI::DocumentInfo drawing{TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")};
+    const UI::DocumentInfo lightDocument{LIGHT_DOCUMENT_ID, {}, QStringLiteral("Light drawing")};
+    manager.showDocument(drawing);
+    auto *main = topLevelWindow<UI::MainWindow>();
+    QVERIFY(main);
+    auto *mainActions = main->findChild<UI::ActionSystem *>();
+    QVERIFY(mainActions);
+    auto *undo = mainActions->action(UI::ActionId::Undo);
+    QVERIFY(undo);
+    manager.setUndoRedoEnabled(drawing.id, true, true);
+    auto *light = openNewLightEditor(manager, lightDocument);
+    QVERIFY(light);
+    auto *lightActions = light->findChild<UI::ActionSystem *>();
+    QVERIFY(lightActions);
+    QSignalSpy fallback(&manager, &UI::UIManager::actionRequested);
+
+    undo->trigger();
+    QCOMPARE(offered.size(), 1);
+    auto request = offered.takeFirst();
+    QCOMPARE(request.id, UI::ActionId::Undo);
+    QCOMPARE(std::get<UI::DocumentID>(request.payload), drawing.id);
+    QCOMPARE(fallback.size(), 0);
+
+    lightActions->dispatch({UI::ActionId::Undo, {}});
+    QCOMPARE(offered.size(), 1);
+    request = offered.takeFirst();
+    QCOMPARE(request.id, UI::ActionId::Undo);
+    QCOMPARE(std::get<UI::DocumentID>(request.payload), lightDocument.id);
+    QCOMPARE(fallback.size(), 0);
+
+    consume = false;
+    lightActions->dispatch({UI::ActionId::Redo, drawing.id});
+    QCOMPARE(offered.size(), 1);
+    request = offered.takeFirst();
+    QCOMPARE(request.id, UI::ActionId::Redo);
+    QCOMPARE(std::get<UI::DocumentID>(request.payload), drawing.id);
+    verifyDocumentAction(fallback, UI::ActionId::Redo, drawing.id);
+
+    manager.setHostActionHandler({});
+    lightActions->dispatch({UI::ActionId::Undo, {}});
+    QCOMPARE(offered.size(), 0);
+    verifyDocumentAction(fallback, UI::ActionId::Undo, lightDocument.id);
+}
+
+void MainWindowTests::historyShortcutRespectsTextAndModal() {
+    int offered = 0;
+    UI::UIManager manager;
+    manager.setHostActionHandler([&](const UI::ActionRequest &) {
+        ++offered;
+        return true;
+    });
+    manager.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")});
+    auto *main = topLevelWindow<UI::MainWindow>();
+    QVERIFY(main);
+    QVERIFY(QTest::qWaitForWindowActive(main));
+    auto *actions = main->findChild<UI::ActionSystem *>();
+    QVERIFY(actions);
+    auto *undo = actions->action(UI::ActionId::Undo);
+    QVERIFY(undo);
+    manager.setUndoRedoEnabled(TEST_DOCUMENT_ID, true, true);
+
+    QLineEdit input(main);
+    input.show();
+    input.setFocus();
+    QTRY_VERIFY(input.hasFocus());
+    QTest::keyClicks(&input, "abc");
+    QTest::keyClick(&input, undo->shortcut()[0].key(), undo->shortcut()[0].keyboardModifiers());
+    QVERIFY(input.text().isEmpty());
+    QCOMPARE(offered, 0);
+
+    QShortcutEvent shortcut(undo->shortcut(), 0);
+    QApplication::sendEvent(undo, &shortcut);
+    QCOMPARE(offered, 0);
+
+    QToolButton button(main);
+    button.setDefaultAction(undo);
+    button.click();
+    QCOMPARE(offered, 1);
+
+    QDialog modal(main);
+    modal.setModal(true);
+    modal.show();
+    QTRY_COMPARE(QApplication::activeModalWidget(), static_cast<QWidget *>(&modal));
+    QApplication::sendEvent(undo, &shortcut);
+    QCOMPARE(offered, 1);
 }
 
 void MainWindowTests::lightEditorActionsFollowDocument() {

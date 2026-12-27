@@ -7,6 +7,7 @@
 #include <QPointer>
 #include <QStringList>
 #include <QVector>
+#include <functional>
 #include <memory>
 
 #include "../Actions/ActionTypes.h"
@@ -87,6 +88,9 @@ public:
     bool isNotificationPresentationReady() const;
     void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
     void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
+    // GUI-thread callback for Undo/Redo, with a document ID in the payload.
+    // Return true to suppress UI fallback and actionRequested. Pass {} to clear.
+    void setHostActionHandler(std::function<bool(const ActionRequest&)> handler);
 #ifndef OURPAINT_WASM
     // Transfers ownership even on rejection. A rejected render is destroyed immediately.
     // An accepted render lives until replacement or window destruction.
@@ -121,11 +125,13 @@ private:
     LightEditorWindow* ensureLightEditorWindow(const DocumentInfo& document);
     void routeLightEditorAction(DocumentID documentId, ActionRequest request);
 #endif
+    bool offerHostAction(const ActionRequest& request, DocumentID fallbackDocumentId);
     QWidget* dialogOwner(DocumentID documentId) const;
     bool activateExistingModal();
     void submitConsoleCommand(DocumentID documentId, const QString& command);
     QPointer<ModalPanel> activeModal_;
     QHash<DocumentID, QPointer<QAbstractItemModel>> constructionTreeModels_;
+    std::shared_ptr<std::function<bool(const ActionRequest&)>> hostActionHandler_;
     std::unique_ptr<MainWindow> mainWindow_;
 #ifndef OURPAINT_WASM
     QHash<DocumentID, QPointer<LightEditorWindow>> lightEditorWindows_;

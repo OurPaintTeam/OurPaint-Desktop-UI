@@ -4,6 +4,7 @@
 #include <QPointer>
 #include <QStringList>
 #include <QVector>
+#include <functional>
 
 #include "../Actions/ActionTypes.h"
 #include "../Application/UIControlTypes.h"
@@ -30,6 +31,7 @@ class ActionSystem;
 class EditorPage;
 class StartPage;
 class NotificationToast;
+class UIManager;
 
 class MainWindow final : public BaseWindow {
     Q_OBJECT
@@ -95,6 +97,8 @@ signals:
     void notificationPresentationReady();
 
 private:
+    friend class UIManager;
+
     enum class Phase { StartPage, EnteringEditor, WaitingForFrame, RevealingEditor, Editor, Closing, CloseApproved, Closed };
 
     void positionNotification();
@@ -109,6 +113,7 @@ private:
     void finishEditorReveal();
     bool isClosing() const;
 
+    std::function<bool(const ActionRequest&, DocumentID)> offerHostAction_;
     ActionSystem* actions_{nullptr};
     QString projectsDirectory_;
     QString scriptsDirectory_;

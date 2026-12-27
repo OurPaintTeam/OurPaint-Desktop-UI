@@ -71,6 +71,9 @@ void UI::MainWindow::finishConsoleSubmission(const QString& error) { editorPage_
 
 void UI::MainWindow::routeAction(const ActionRequest& request) {
     if (isPageCurrent(editorPage_)) {
+        if (offerHostAction_ && offerHostAction_(request, editorPage_->activeDocumentId())) {
+            return;
+        }
         if (editorPage_->handleLocalAction(request)) {
             return;
         }

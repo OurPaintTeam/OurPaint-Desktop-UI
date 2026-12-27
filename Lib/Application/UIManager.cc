@@ -18,6 +18,7 @@
 
 UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
+    mainWindow_->offerHostAction_ = [this](const ActionRequest& request, const DocumentID documentId) { return offerHostAction(request, documentId); };
     connect(mainWindow_.get(), &MainWindow::actionRequested, this, &UIManager::actionRequested);
     connect(mainWindow_.get(), &MainWindow::consoleCommandEntered, this, &UIManager::submitConsoleCommand);
     connect(mainWindow_.get(), &MainWindow::recentFilesHovered, this, &UIManager::recentFilesHovered);
@@ -329,6 +330,24 @@ void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId, const bool c
     setDocumentActionEnabled(documentId, ActionId::Redo, canRedo);
 }
 
+void UI::UIManager::setHostActionHandler(std::function<bool(const ActionRequest&)> handler) {
+    hostActionHandler_ = handler ? std::make_shared<std::function<bool(const ActionRequest&)>>(std::move(handler)) : nullptr;
+}
+
+bool UI::UIManager::offerHostAction(const ActionRequest& request, const DocumentID fallbackDocumentId) {
+    // Keep the callable alive if the host replaces it during dispatch.
+    const auto handler = hostActionHandler_;
+    if (!handler || (request.id != ActionId::Undo && request.id != ActionId::Redo)) {
+        return false;
+    }
+    const auto* document = std::get_if<DocumentID>(&request.payload);
+    if (!document && !std::holds_alternative<std::monostate>(request.payload)) {
+        return false;
+    }
+    const DocumentID documentId = document ? *document : fallbackDocumentId;
+    return documentId != 0 && (*handler)({request.id, documentId});
+}
+
 #ifndef OURPAINT_WASM
 void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document, QWindow* renderWindow) {
     std::unique_ptr<QWindow> render(renderWindow);
@@ -380,7 +399,9 @@ void UI::UIManager::routeLightEditorAction(const DocumentID documentId, ActionRe
                std::holds_alternative<std::monostate>(request.payload)) {
         request.payload = documentId;
     }
-    emit actionRequested(request);
+    if (!offerHostAction(request, documentId)) {
+        emit actionRequested(request);
+    }
 }
 
 void UI::UIManager::closeLightEditorWindow(const DocumentID documentId) {

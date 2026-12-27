@@ -14,6 +14,8 @@
 | Dialogs and shutdown | `showSavePathDialog()` (desktop), `showDownloadDialog()`, `showUnsavedChanges()`, `showParameterInput()`, `approveApplicationClose()` |
 | Lightweight editor (desktop only) | `createAndShowLightEditorWindowWithRenderWindow()`, `setLightEditorDofValue()`, `closeLightEditorWindow()`, `approveLightEditorClose()` |
 
+For Undo/Redo, register an optional `setHostActionHandler()` on the GUI thread. It receives the validated action ID and source document ID (an explicit ID takes precedence), before local handling or the legacy signal. Return `true` if consumed, or `false` to continue the existing route. Pass an empty handler to clear it. This covers the main editor and Light Editor UI commands; embedded renderer input is still the host's responsibility. Text edits and modal windows retain their own shortcut handling.
+
 Connect the manager's signals before presenting the first page:
 
 | Signal | What the host does with it |

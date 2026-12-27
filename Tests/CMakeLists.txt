@@ -80,7 +80,8 @@ add_test(NAME light_editor_render_window_lifetime
 add_test(NAME light_editor_action_routing
         COMMAND ourpaint_ui_tests lightEditorActionsFollowDocument reopenedLightEditorRoutesOnce
 )
-set_tests_properties(light_editor_action_routing PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+add_test(NAME host_first_history_actions COMMAND ourpaint_ui_tests historyActionsOfferHostFirst historyShortcutRespectsTextAndModal)
+set_tests_properties(light_editor_action_routing host_first_history_actions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME dialog_ownership
         COMMAND ourpaint_ui_tests dialogsFollowDocumentWindow dialogsRejectInvalidOrDuplicateRequests approvedCloseBlocksDialogs

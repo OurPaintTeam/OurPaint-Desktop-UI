@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QEvent>
 #include <QIcon>
 #include <QKeySequence>
 #include <QLineEdit>
@@ -25,6 +26,32 @@
 #include "../Resources/ResourceInitializer.h"
 
 namespace {
+class DocumentHistoryAction final : public QAction {
+public:
+    using QAction::QAction;
+
+protected:
+    bool event(QEvent* event) override {
+        if (event->type() == QEvent::Shortcut) {
+            if (QApplication::activeModalWidget() || QApplication::activePopupWidget()) {
+                return true;
+            }
+            // Native text editing has priority, including focus proxies and editor viewports.
+            for (auto* focus = QApplication::focusWidget(); focus; focus = focus->parentWidget()) {
+                if (qobject_cast<QLineEdit*>(focus) || qobject_cast<QTextEdit*>(focus) || qobject_cast<QPlainTextEdit*>(focus) ||
+                    qobject_cast<QAbstractSpinBox*>(focus)) {
+                    return true;
+                }
+                if (const auto* combo = qobject_cast<QComboBox*>(focus); combo && combo->isEditable()) {
+                    return true;
+                }
+            }
+        }
+        // Menu/toolbar activation calls QAction::trigger() without a Shortcut event.
+        return QAction::event(event);
+    }
+};
+
 #ifdef Q_OS_LINUX
 // An embedded QWindow can hold keyboard focus with no focused QWidget.
 constexpr auto SHORTCUT_CONTEXT = Qt::WindowShortcut;
@@ -180,7 +207,8 @@ void UI::ActionSystem::createActions(const Scope scope) {
 #endif
             continue;
         }
-        auto *action = new QAction(this);
+        const bool isDocumentHistory = id == ActionId::Undo || id == ActionId::Redo;
+        QAction *action = isDocumentHistory ? new DocumentHistoryAction(this) : new QAction(this);
         assignObjectName(*action, actionObjectName(id));
         action->setProperty("uiActionName", QString::fromLatin1(definition.objectName));
         if (definition.buttonName) {
