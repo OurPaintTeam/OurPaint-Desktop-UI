@@ -240,8 +240,10 @@ set(UI_MENU_SOURCES
 set(UI_START_WIDGET_SOURCES
         Widgets/Start/DocumentLoaderWidget.cc
         Widgets/Start/DocumentLoaderWidget.h
-        Widgets/Start/DocumentFileWidget.cc
-        Widgets/Start/DocumentFileWidget.h
+        Widgets/Start/ProjectListView.cc
+        Widgets/Start/ProjectListView.h
+        Widgets/Start/ProjectListModel.cc
+        Widgets/Start/ProjectListModel.h
         Widgets/Start/WelcomeWidget.cc
         Widgets/Start/WelcomeWidget.h
 )
