@@ -299,7 +299,10 @@ jobs:
   macos:
     if: github.ref_name != 'new_ui'
     name: Build and test (Apple Silicon, Qt 6.8.3)
-    runs-on: macos-26
+    runs-on: macos-15
+    env:
+      # The Qt 6.8.3 kit still links AGL, absent from the macOS 26 SDK.
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
