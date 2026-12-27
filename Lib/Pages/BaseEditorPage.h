@@ -12,6 +12,7 @@ class StatisticsWidget;
 class WorkspaceWidget;
 class BaseEditorPage : public BasePage {
 public:
+    void setFramePending(bool pending);
     void setDofValue(quint64 value);
     void setQWindowRender(QWindow *renderWindow);
     void setRenderVisible(bool visible);

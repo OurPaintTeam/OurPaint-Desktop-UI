@@ -205,6 +205,8 @@ QString catalogText(const TextId textId) {
             return QCoreApplication::translate("UI", "Save");
         case TextId::FileSaveAs:
             return QCoreApplication::translate("UI", "Save As…");
+        case TextId::WaitingForFrame:
+            return QCoreApplication::translate("UI", "Preparing view…");
         case TextId::SaveFilePrompt:
             return QCoreApplication::translate("UI", "Save file");
         case TextId::FileSaveAll:

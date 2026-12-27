@@ -134,7 +134,8 @@ enum class TextId {
     FileAssociationNotNow,
     FileAssociationFailed,
     FileSaveAs,
-    SaveFilePrompt
+    SaveFilePrompt,
+    WaitingForFrame
 };
 
 enum class UiLanguage { English, Russian, Belarusian };

@@ -128,6 +128,7 @@
         <message><source>Open script</source><translation>Открыть скрипт</translation></message>
         <message><source>Save</source><translation>Сохранить</translation></message>
         <message><source>Save As…</source><translation>Сохранить как…</translation></message>
+        <message><source>Preparing view…</source><translation>Подготовка вида…</translation></message>
         <message><source>Save file</source><translation>Сохранить файл</translation></message>
         <message><source>Save all</source><translation>Сохранить всё</translation></message>
         <message><source>Recent files</source><translation>Недавние файлы</translation></message>

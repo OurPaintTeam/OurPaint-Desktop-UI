@@ -4,6 +4,7 @@
 #include "../Actions/ActionTypes.h"
 #include "../Documents/DocumentInfo.h"
 #include "BaseWindow.h"
+#include "FirstFrameWaiter.h"
 
 class QCloseEvent;
 class QWindow;
@@ -37,6 +38,8 @@ protected:
     bool acceptsProjectFileDrops() const override;
 
 private:
+    FirstFrameWaiter firstFrameWaiter_{this};
+    QPointer<QWindow> render_;
     DocumentID documentId_{0};
     LightEditorPage *page_{nullptr};
     bool closing_{false};

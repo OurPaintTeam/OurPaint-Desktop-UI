@@ -4,7 +4,6 @@
 #include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QEasingCurve>
-#include <QGraphicsOpacityEffect>
 #include <QLayout>
 #include <QMimeData>
 #include <QPointer>
@@ -165,35 +164,17 @@ void UI::BaseWindow::addPage(BasePage *page) {
     }
 }
 
-void UI::BaseWindow::fadeInPage(BasePage *page, std::function<void()> finished) {
+void UI::BaseWindow::showPageBeforeRender(BasePage *page, std::function<void()> finished) {
     if (!page || pageStack_->indexOf(page) < 0) {
         return;
     }
     finishPageTransition();
-    // Start the native renderer immediately. Only the surrounding widgets fade in.
-    auto *effect = new QGraphicsOpacityEffect(page);
-    assignObjectName(*effect, QStringLiteral("ui.window.pageOpacity"));
-    effect->setOpacity(0.0);
-    page->setGraphicsEffect(effect);
     pageStack_->setCurrentWidget(page);
     finishPageTransition();
-
-    auto *animation = new QPropertyAnimation(effect, "opacity", effect);
-    assignObjectName(*animation, QStringLiteral("ui.window.firstEditorFade"));
-    animation->setDuration(0);
-    animation->setStartValue(0.0);
-    animation->setEndValue(1.0);
-    animation->setEasingCurve(QEasingCurve::OutCubic);
-    connect(
-        animation, &QPropertyAnimation::finished, page,
-        [page, finished = std::move(finished)]() {
-            page->setGraphicsEffect(nullptr);
-            if (finished) {
-                finished();
-            }
-        },
-        Qt::QueuedConnection);
-    animation->start();
+    // Paint the opaque editor background before exposing the native child.
+    // A graphics effect would only capture QWidget content.
+    page->repaint();
+    QTimer::singleShot(0, page, std::move(finished));
 }
 
 void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransition, std::function<void()> finished) {
