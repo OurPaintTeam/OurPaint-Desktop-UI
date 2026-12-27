@@ -6,7 +6,7 @@ Requires CMake 3.22+, C++20, and Qt 6.4+ with Widgets, OpenGL, Svg, and Linguist
 
 ## UI overview
 
-`UI::UIManager` is the single entry point for the host application. It coordinates pages, document tabs, editor windows, dialogs, settings, and UI state. The host provides document data and a render widget or window, and handles requests emitted by the UI.
+`UI::UIManager` is the single entry point for the host application. It coordinates pages, document tabs, editor windows, dialogs, settings, and UI state. The host provides document data and a render window, and handles requests emitted by the UI.
 
 UI behavior is centralized:
 
@@ -15,6 +15,18 @@ UI behavior is centralized:
 - `WidgetName` and `ButtonName` provide consistent Qt object names.
 - `AppTheme`, `AppStyle`, and `Metrics` define shared colors, styles, and dimensions.
 - Icons, fonts, translations, and previews are bundled as Qt resources.
+
+## Documentation
+
+| Guide | Start here to |
+| --- | --- |
+| [Integration](docs/Integration.md) | Create a session and connect host operations |
+| [Architecture](Architecture.md) | Check ownership, commands and signals |
+| [Styles](docs/Styles.md) | Change a palette or a button variant |
+| [Rendering](docs/Rendering.md) | Attach a view, animate a widget or try the QRhi background |
+| [Logging](docs/Logger.md) | Inspect a session and understand retention |
+| [Building and testing](docs/Build.md) | Choose a Qt kit and verify a consumer |
+| [Changelog](CHANGELOG.md) | Check migration requirements |
 
 ## Integrate the library
 
@@ -35,7 +47,7 @@ cmake --build build-consumer --config Release
 ctest --test-dir build-consumer -C Release --output-on-failure --no-tests=error
 ```
 
-Include `<Application/UIManager.h>` and create a `UI::UIManager` after creating your `QApplication`. Connect `UIManager::actionRequested` to your application's controller, then call `showStartPage()` or `showEditorPage()`. The application owns the document model, file I/O, and renderer creation; the library provides the UI.
+Include [`<OurPaint/UI/UIManager.h>`](include/OurPaint/UI/UIManager.h) and create a `UI::UIManager` after creating your `QApplication`. Connect `UIManager::actionRequested` to your application's controller, then call `showStartPage()` or `showEditorPage()`. The application owns the document model, file I/O, and renderer creation. The library provides the UI.
 
 ## UIManager API
 
@@ -60,34 +72,18 @@ Call `ui.setConstructionTreeModel(document.id, model)` on the GUI thread with a 
 
 The view uses the model's item flags and sends edits to its `setData()` implementation. Use a read-only model for unsupported edits. The optional `UI::ConstructionTreeModel` starts with empty Name and Value columns and supports numeric editors through its `NumericValueRole`.
 
+## Styles and rendering
+
+The build generates C++ palettes and path button variants from [the style sources](Lib/Appearance/Styles). The default path uses Qt Widgets and QPainter. A tab-strip animation may temporarily reuse a bounded QPixmap. Native document windows stay outside the capture area.
+
+An [experimental desktop surface](docs/Rendering.md) renders only the tool navigation background with QRhiWidget. It requires both a build option and a runtime opt-in. The default library build has no ShaderTools or private Qt header requirement.
+
 ## Build
 
-Build the static UI library:
-
 ```sh
-cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/kit
-cmake --build build --config Release --target ourpaint_ui
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build --target ourpaint_ui_tests
+ctest --test-dir build --output-on-failure --no-tests=error
 ```
 
-### Static Qt
-
-`ourpaint_ui` is always a static library. To link it into an executable that uses static Qt, use a **static Qt kit** and enable `OURPAINT_STATIC_BUILD`. This mode supports Linux and Windows (MSVC, MinGW, and LLVM-MinGW). Use the same compiler and architecture that were used to build the Qt kit. For MSVC, build Qt with `-static -static-runtime`.
-
-```sh
-cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/path/to/static/Qt -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON
-cmake --build build-static --target ourpaint_ui_tests
-ctest --test-dir build-static -C Release --output-on-failure --no-tests=error
-```
-
-Run the commands in an x64 Developer Command Prompt for MSVC, or put your MinGW or LLVM-MinGW compiler on `PATH` and select it with `-DCMAKE_CXX_COMPILER` if needed. The test executable verifies that the static UI library links and starts; this repository does not build the host application. Static Qt does not remove dependencies on operating-system libraries.
-
-### WebAssembly
-
-Use a [Qt for WebAssembly kit and its matching Emscripten SDK](https://doc.qt.io/qt-6.5/wasm.html). Configure with the kit's `qt-cmake` (`qt-cmake.bat` on Windows):
-
-```sh
-/path/to/qt-wasm/bin/qt-cmake -S . -B build-wasm
-cmake --build build-wasm --target ourpaint_ui
-```
-
-Emscripten sets the CMake variable `EMSCRIPTEN`. When it is set, the library selects its Web-specific sources and exports the C++ macro `OURPAINT_WASM` to targets linked against `OurPaint::UI`. Do not pass either as a manual substitute for the WebAssembly toolchain. This builds only a static library; the host application supplies its own executable entry point and browser page. Its public UI entry point is still `UI::UIManager`. For browser downloads, call `showDownloadDialog()` and start the download in the host only on `documentDownloadConfirmed`. Canceling or dismissing the dialog emits `documentDownloadCancelled` instead.
+See the [build guide](docs/Build.md) for static Qt, WebAssembly and offline documentation.
