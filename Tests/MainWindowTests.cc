@@ -13,6 +13,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QMovie>
 #include <QOpenGLWindow>
 #include <QPainter>
 #include <QPlainTextEdit>
@@ -49,6 +50,7 @@
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
 #include "../Lib/Widgets/Editor/TabPanelWidget.h"
 #include "../Lib/Widgets/NotificationToast.h"
+#include "../Lib/Widgets/Panels/ConstraintToolTipPanel.h"
 #include "../Lib/Widgets/Panels/SettingsPanel.h"
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
 #include "../Lib/Widgets/ToolOverflowPanel.h"
@@ -175,6 +177,7 @@ private slots:
     void panelVisibilitySharesPlacement();
     void fileSelectionPreservesSuppliedPath();
     void historySurvivesEdits();
+    void tooltipPlaybackFollowsVisibility();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -414,6 +417,30 @@ void MainWindowTests::historySurvivesEdits() {
     QTest::keyClick(input, Qt::Key_Return);
     QCOMPARE(submitted.size(), 2);
     QCOMPARE(submitted.last().last().toString(), QStringLiteral("Ж"));
+}
+
+void MainWindowTests::tooltipPlaybackFollowsVisibility() {
+    QWidget anchor;
+    anchor.show();
+    UI::ConstraintToolTipPanel tip;
+    tip.showFor(UI::ConstraintType::Distance, &anchor);
+    QPointer<QMovie> first = tip.findChild<QMovie *>();
+    QVERIFY(first);
+    QCOMPARE(first->state(), QMovie::Running);
+    tip.hide();
+    QCOMPARE(first->state(), QMovie::NotRunning);
+    QEvent language(QEvent::LanguageChange);
+    QApplication::sendEvent(&tip, &language);
+    QVERIFY(first);
+    QCOMPARE(first->state(), QMovie::NotRunning);
+    tip.showFor(UI::ConstraintType::Distance, &anchor);
+    QCOMPARE(tip.findChild<QMovie *>(), first.data());
+    QCOMPARE(first->state(), QMovie::Running);
+    tip.showFor(UI::SnapTool::Midpoint, &anchor);
+    QVERIFY(!first);
+    QCOMPARE(tip.findChildren<QMovie *>().size(), 1);
+    tip.hide();
+    QCOMPARE(tip.findChild<QMovie *>()->state(), QMovie::NotRunning);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
