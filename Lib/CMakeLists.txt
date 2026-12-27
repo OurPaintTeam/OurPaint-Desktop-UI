@@ -33,6 +33,7 @@ set(UI_CONTROL_SOURCES
         Controls/ToolMenuButton.h
         Controls/ConstraintMenuButton.cc
         Controls/ConstraintMenuButton.h
+        Controls/PlainToolTip.h
         Controls/ToolButton.cc
         Controls/ToolButton.h
         Controls/WidgetName.cc
@@ -81,6 +82,8 @@ set(UI_APPEARANCE_SOURCES
         Appearance/Metrics/TypographyMetrics.h
         Appearance/Metrics/WindowMetrics.h
         Appearance/Metrics/WorkspaceMetrics.h
+        Appearance/NavigationSurface.cc
+        Appearance/NavigationSurface.h
         Appearance/AppTheme.cc
         Appearance/AppTheme.h
         Appearance/AppStyle.cc
@@ -280,8 +283,22 @@ qt_add_library(ourpaint_ui STATIC
 add_library(OurPaint::UI ALIAS ourpaint_ui)
 
 target_compile_features(ourpaint_ui PUBLIC cxx_std_20)
-target_include_directories(ourpaint_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(ourpaint_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+        INTERFACE "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>")
 target_link_libraries(ourpaint_ui PUBLIC Qt6::Widgets Qt6::OpenGL PRIVATE Qt6::Svg)
+
+set(style_dir "${CMAKE_CURRENT_SOURCE_DIR}/Appearance/Styles")
+set(style_header "${CMAKE_CURRENT_BINARY_DIR}/generated/OurPaintStyle.generated.h")
+add_custom_command(OUTPUT "${style_header}"
+        COMMAND "${CMAKE_COMMAND}" "-Dinput=${style_dir}" "-Doutput=${style_header}"
+                "-Dschema=${CMAKE_CURRENT_SOURCE_DIR}/Appearance/AppTheme.h"
+                -P "${style_dir}/GenerateStyle.cmake"
+        DEPENDS "${style_dir}/GenerateStyle.cmake" Appearance/AppTheme.h
+                "${style_dir}/Buttons.style" "${style_dir}/Main.palette"
+                "${style_dir}/Dark.palette" "${style_dir}/Light.palette"
+        VERBATIM)
+target_sources(ourpaint_ui PRIVATE "${style_header}")
+target_include_directories(ourpaint_ui PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 if(EMSCRIPTEN)
     target_compile_definitions(ourpaint_ui PUBLIC OURPAINT_WASM)
@@ -309,3 +326,17 @@ if(WIN32 AND NOT EMSCRIPTEN)
 endif()
 
 ourpaint_enable_warnings(ourpaint_ui)
+
+option(OURPAINT_UI_EXPERIMENTAL_RHI "Build the opt-in desktop navigation surface with QRhiWidget" OFF)
+if(OURPAINT_UI_EXPERIMENTAL_RHI)
+    if(EMSCRIPTEN OR Qt6_VERSION VERSION_LESS 6.7 OR NOT TARGET Qt6::GuiPrivate)
+        message(FATAL_ERROR "The experimental navigation surface needs desktop Qt 6.7+ and matching GuiPrivate headers. Disable OURPAINT_UI_EXPERIMENTAL_RHI for QPainter.")
+    endif()
+    find_package(Qt6 6.7 REQUIRED COMPONENTS ShaderTools)
+    target_sources(ourpaint_ui PRIVATE Appearance/Rhi/NavigationLayer.cc Appearance/Rhi/PanelRenderer.cc Appearance/Rhi/PanelRenderer.h)
+    target_link_libraries(ourpaint_ui PRIVATE Qt6::GuiPrivate)
+    target_compile_definitions(ourpaint_ui PRIVATE OURPAINT_UI_EXPERIMENTAL_RHI)
+    qt_add_shaders(ourpaint_ui ourpaint_panel_shaders
+            PREFIX "/OurPaint/Rhi" BASE "${CMAKE_CURRENT_SOURCE_DIR}/Appearance/Rhi"
+            FILES "${CMAKE_CURRENT_SOURCE_DIR}/Appearance/Rhi/panel.vert" "${CMAKE_CURRENT_SOURCE_DIR}/Appearance/Rhi/panel.frag")
+endif()

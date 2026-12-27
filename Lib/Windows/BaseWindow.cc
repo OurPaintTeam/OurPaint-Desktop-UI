@@ -98,12 +98,16 @@ void UI::BaseWindow::present(const bool animateAppearance, std::function<void()>
     }
     raise();
     activateWindow();
+    const QPointer<BaseWindow> guard(this);
     if (shouldAnimateAppearance) {
         animateWindowOpacity(1.0, std::move(finished));
     } else if (finished) {
         finished();
     }
-    const QPointer<BaseWindow> guard(this);
+    // A synchronous completion can close and destroy the owning host.
+    if (!guard) {
+        return;
+    }
     QTimer::singleShot(0, this, [guard]() {
         if (!guard || !guard->isVisible()) {
             return;

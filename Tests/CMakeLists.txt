@@ -156,3 +156,47 @@ set_tests_properties(project_list PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscr
 
 add_test(NAME pending_view COMMAND ourpaint_ui_tests pendingViewShowsStatus)
 set_tests_properties(pending_view PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME compiled_button_styles COMMAND ourpaint_ui_tests compiledButtonStyles)
+set_tests_properties(compiled_button_styles PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME style_generator COMMAND "${CMAKE_COMMAND}"
+        "-Dscratch=${CMAKE_CURRENT_BINARY_DIR}/style-test" -P "${CMAKE_CURRENT_SOURCE_DIR}/StyleGenerator.cmake")
+
+# Keep timing out of the default test run. Use a fresh process for each workload.
+qt_add_executable(ourpaint_ui_benchmark EXCLUDE_FROM_ALL UiBenchmark.cc)
+target_link_libraries(ourpaint_ui_benchmark PRIVATE ourpaint_ui)
+ourpaintConfigureExecutable(ourpaint_ui_benchmark)
+ourpaint_enable_warnings(ourpaint_ui_benchmark)
+
+if(OURPAINT_UI_EXPERIMENTAL_RHI)
+    qt_add_executable(ourpaint_navigation_tests NavigationLayerTests.cc)
+    target_link_libraries(ourpaint_navigation_tests PRIVATE ourpaint_ui Qt6::Test Qt6::GuiPrivate)
+    ourpaintConfigureExecutable(ourpaint_navigation_tests)
+    ourpaint_enable_warnings(ourpaint_navigation_tests)
+    if(OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
+        qt_import_plugins(ourpaint_navigation_tests INCLUDE Qt6::QOffscreenIntegrationPlugin)
+    endif()
+    add_dependencies(ourpaint_ui_tests ourpaint_navigation_tests)
+    add_test(NAME navigation_layer COMMAND ourpaint_navigation_tests)
+    set_tests_properties(navigation_layer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
+add_test(NAME ui_callback_lifetime COMMAND ourpaint_ui_tests callbacksAndDocumentText)
+set_tests_properties(ui_callback_lifetime PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME ui_update_invalidation COMMAND ourpaint_ui_tests uiUpdateInvalidation)
+set_tests_properties(ui_update_invalidation PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+qt_add_executable(ourpaint_ui_consumer Consumer/Main.cc)
+target_link_libraries(ourpaint_ui_consumer PRIVATE OurPaint::UI)
+ourpaintConfigureExecutable(ourpaint_ui_consumer)
+if(OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
+    qt_import_plugins(ourpaint_ui_consumer INCLUDE Qt6::QOffscreenIntegrationPlugin)
+endif()
+add_dependencies(ourpaint_ui_tests ourpaint_ui_consumer)
+add_test(NAME public_header_consumer COMMAND ourpaint_ui_consumer)
+set_tests_properties(public_header_consumer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME tab_in_place_reorder COMMAND ourpaint_ui_tests tabInPlaceReorder)
+set_tests_properties(tab_in_place_reorder PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

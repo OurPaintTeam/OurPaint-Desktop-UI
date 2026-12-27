@@ -4,12 +4,13 @@
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QPainter>
-#include <QPainterPath>
+#include <QResizeEvent>
 #include <QToolButton>
 
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics/GeometryMetrics.h"
 #include "../../Appearance/Metrics/ToolMetrics.h"
+#include "../../Appearance/NavigationSurface.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 #include "../../Resources/ResourceInitializer.h"
@@ -23,6 +24,8 @@ UI::ToolNavigationWidget::ToolNavigationWidget(QWidget *parent)
     initializeResources();
     setWidgetName(*this, WidgetName::ToolNavigation);
     setAutoFillBackground(false);
+    layer_ = Detail::createNavigationLayer(this);
+    refreshSurface();
     buttonGroup_->setExclusive(true);
 
     setWidgetName(*sketchingButton_, WidgetName::SketchingNavigationButton);
@@ -82,7 +85,7 @@ void UI::ToolNavigationWidget::setDocumentTabsPanelVisible(const bool visible) {
     }
 
     documentTabsPanelVisible_ = visible;
-    update();
+    refreshSurface();
 }
 
 void UI::ToolNavigationWidget::setPageButtonEnabled(const ToolStackPage page, const bool enabled) {
@@ -117,38 +120,40 @@ void UI::ToolNavigationWidget::setPageButtonVisible(const ToolStackPage page, co
     }
 }
 
+UI::Detail::NavigationSurface UI::ToolNavigationWidget::surface() const {
+    const auto &colors = AppTheme::currentPalette();
+    return {size(), documentTabsPanelVisible_ ? colors.toolNavigationWithTabsBackground : colors.toolNavigationBackground,
+            Metrics::Tools::TOOL_NAVIGATION_CORNER_RADIUS, documentTabsPanelVisible_};
+}
+
+void UI::ToolNavigationWidget::refreshSurface() {
+    if (layer_ && layer_->active()) {
+        layer_->synchronize(surface());
+    } else {
+        update();
+    }
+}
+
+void UI::ToolNavigationWidget::resizeEvent(QResizeEvent *event) {
+    ThemePanelWidget::resizeEvent(event);
+    if (layer_ && layer_->active()) {
+        layer_->synchronize(surface());
+    }
+}
+
 void UI::ToolNavigationWidget::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(Qt::NoPen);
-    if (documentTabsPanelVisible_) {
-        painter.setBrush(AppTheme::currentPalette().toolNavigationWithTabsBackground);
-        const QRectF backgroundRect =
-            rect().adjusted(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL);
-        const qreal radius = Metrics::Tools::TOOL_NAVIGATION_CORNER_RADIUS;
-        QPainterPath backgroundPath;
-        backgroundPath.moveTo(backgroundRect.left(), backgroundRect.bottom());
-        backgroundPath.lineTo(backgroundRect.left(), backgroundRect.top() + radius);
-        backgroundPath.quadTo(backgroundRect.left(), backgroundRect.top(), backgroundRect.left() + radius, backgroundRect.top());
-        backgroundPath.lineTo(backgroundRect.right() - radius, backgroundRect.top());
-        backgroundPath.quadTo(backgroundRect.right(), backgroundRect.top(), backgroundRect.right(), backgroundRect.top() + radius);
-        backgroundPath.lineTo(backgroundRect.right(), backgroundRect.bottom());
-        backgroundPath.closeSubpath();
-        painter.drawPath(backgroundPath);
-    } else {
-        painter.setBrush(AppTheme::currentPalette().toolNavigationBackground);
-        painter.drawRoundedRect(
-            rect().adjusted(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL),
-            Metrics::Tools::TOOL_NAVIGATION_CORNER_RADIUS, Metrics::Tools::TOOL_NAVIGATION_CORNER_RADIUS);
+    if (!layer_ || !layer_->active()) {
+        QPainter painter(this);
+        surface().paint(painter);
     }
 }
 
 void UI::ToolNavigationWidget::changeEvent(QEvent *event) {
     ThemePanelWidget::changeEvent(event);
-    if (event->type() == QEvent::ApplicationPaletteChange || event->type() == QEvent::StyleChange) {
+    if (event->type() == QEvent::ApplicationPaletteChange || event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange) {
         setAutoFillBackground(false);
-        update();
+        refreshSurface();
     }
 }
 

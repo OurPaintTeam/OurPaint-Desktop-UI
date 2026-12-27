@@ -22,9 +22,12 @@ public:
 #endif
 private:
     TabPanelWidget &panel_;
+    int targetIndex(const DocumentTabWidget *tab, int globalX) const;
     void reorderTab(DocumentTabWidget *tab, int globalX);
 #ifndef OURPAINT_WASM
     bool eventFilter(QObject *watched, QEvent *event) override;
+    void endReorder();
+    DocumentTabWidget *reordering_{};
     void restoreSource();
     void startDetachedTabDrag(DocumentTabWidget *tab, const QPoint &globalPosition);
     void updateDetachedTabDrag(const QPoint &globalPosition);

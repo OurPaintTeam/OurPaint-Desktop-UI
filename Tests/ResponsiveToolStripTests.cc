@@ -1,6 +1,7 @@
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QSignalSpy>
 #include <QTest>
 #include <QWidget>
@@ -67,6 +68,7 @@ class ResponsiveToolStripTests final : public QObject {
 private slots:
     void firstFittingWidth_data();
     void firstFittingWidth();
+    void thresholdsMatchFullScan();
     void availabilityChangesPlan();
     void popupRestoresWidgetsAfterResize();
     void popupAbortsWhenReparentingChangesAvailability();
@@ -97,6 +99,46 @@ void ResponsiveToolStripTests::firstFittingWidth() {
     QCOMPARE(plan.overflowItems.size(), overflowCount);
 }
 
+void ResponsiveToolStripTests::thresholdsMatchFullScan() {
+    QRandomGenerator random(0x4154);
+    for (int round = 0; round < 300; ++round) {
+        QVector<UI::Detail::ToolStripLayoutItem> items;
+        const int length = random.bounded(32);
+        for (int i = 0; i < length; ++i) {
+            items.append(UI::Detail::ToolStripLayoutItem{random.bounded(1, 45), random.bounded(3) != 0, random.bounded(4) == 0, random.bounded(5) != 0});
+        }
+        const int spacing = random.bounded(8);
+        const int button = random.bounded(1, 64);
+        const UI::Detail::ResponsiveToolStripLayout layout(items, spacing, button);
+        const auto total =
+            std::count_if(items.begin(), items.end(), [](const auto& entry) { return entry.available && entry.canOverflow && !entry.separator; });
+        QVector<int> widths;
+        for (int n = 0; n <= total; ++n) {
+            const auto plan = layout.planForOverflowCount(n);
+            int width = n ? button : 0;
+            int count = n ? 1 : 0;
+            for (int i = 0; i < length; ++i) {
+                if (plan.mainVisibility.testBit(i)) {
+                    QVERIFY(items.at(i).available);
+                    width += items.at(i).width;
+                    ++count;
+                }
+            }
+            widths.append(width + qMax(0, count - 1) * spacing);
+        }
+        for (const int threshold : widths) {
+            for (int delta : {-1, 0, 1}) {
+                const int width = threshold + delta;
+                int expected = 0;
+                while (expected < total && widths.at(expected) > width) {
+                    ++expected;
+                }
+                QCOMPARE(layout.overflowCountForWidth(width), expected);
+            }
+        }
+    }
+}
+
 void ResponsiveToolStripTests::availabilityChangesPlan() {
     auto items = toolbarModel();
     const UI::Detail::ResponsiveToolStripLayout all(items, TOOL_SPACING, BUTTON_SIZE);
@@ -112,10 +154,10 @@ void ResponsiveToolStripTests::availabilityChangesPlan() {
     QVERIFY(!plan.overflowItems.at(0).separatorBefore && !plan.overflowItems.at(1).separatorBefore);
     QCOMPARE(plan.overflowContentWidth({TOOL_WIDTH, TOOL_WIDTH}, TOOL_SPACING, SEPARATOR_WIDTH), 2 * TOOL_WIDTH + TOOL_SPACING);
 
-    // Keep the existing asymmetric rule: an unavailable item only contributes on the right of a separator.
+    // A divider needs an available control on both sides.
     const UI::Detail::ResponsiveToolStripLayout unavailableRight(
         {{TOOL_WIDTH, false, false, true}, {SEPARATOR_WIDTH, false, true, true}, {TOOL_WIDTH, true, false, false}}, TOOL_SPACING, BUTTON_SIZE);
-    QCOMPARE(visibilityMask(unavailableRight.planForOverflowCount(0).mainVisibility), QStringLiteral("110"));
+    QCOMPARE(visibilityMask(unavailableRight.planForOverflowCount(0).mainVisibility), QStringLiteral("100"));
     const UI::Detail::ResponsiveToolStripLayout unavailableLeft(
         {{TOOL_WIDTH, false, false, false}, {SEPARATOR_WIDTH, false, true, true}, {TOOL_WIDTH, true, false, true}}, TOOL_SPACING, BUTTON_SIZE);
     QCOMPARE(visibilityMask(unavailableLeft.planForOverflowCount(0).mainVisibility), QStringLiteral("001"));

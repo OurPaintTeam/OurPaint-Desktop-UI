@@ -6,13 +6,16 @@
 #include <QFileInfo>
 #include <QFontMetrics>
 #include <QMenu>
+#include <QSet>
 #include <QShowEvent>
 #include <QToolTip>
+#include <utility>
 
 #include "../Actions/ActionSystem.h"
 #include "../Actions/ActionTypes.h"
 #include "../Appearance/Metrics/GeometryMetrics.h"
 #include "../Appearance/Metrics/MenuMetrics.h"
+#include "../Controls/PlainToolTip.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/LocalizationTypes.h"
 #include "../Localization/TranslationManager.h"
@@ -33,7 +36,7 @@ UI::RecentFilesMenu::RecentFilesMenu(ActionSystem &actionSystem, QWidget *parent
             QToolTip::hideText();
             return;
         }
-        QToolTip::showText(QCursor::pos(), tooltip, this);
+        QToolTip::showText(QCursor::pos(), UI::Detail::plainToolTip(tooltip), this);
     });
     connect(this, &QMenu::aboutToHide, this, []() { QToolTip::hideText(); });
     emptyStateAction_ = addAction(QString());
@@ -42,13 +45,20 @@ UI::RecentFilesMenu::RecentFilesMenu(ActionSystem &actionSystem, QWidget *parent
 }
 
 void UI::RecentFilesMenu::setRecentFiles(const QStringList &fullPaths) {
-    recentFiles_.clear();
+    QStringList paths;
+    QSet<QString> seen;
+    paths.reserve(fullPaths.size());
+    seen.reserve(fullPaths.size());
     for (const QString &path : fullPaths) {
-        if (!path.trimmed().isEmpty() && !recentFiles_.contains(path)) {
-            recentFiles_.append(path);
+        if (!path.trimmed().isEmpty() && !seen.contains(path)) {
+            seen.insert(path);
+            paths.append(path);
         }
     }
-
+    if (paths == recentFiles_) {
+        return;
+    }
+    recentFiles_ = std::move(paths);
     clear();
     emptyStateAction_ = nullptr;
     if (recentFiles_.isEmpty()) {
@@ -64,7 +74,7 @@ void UI::RecentFilesMenu::setRecentFiles(const QStringList &fullPaths) {
         auto *action = addAction(fileName.isEmpty() ? path : fileName);
         assignObjectName(*action, QStringLiteral("ui.action.document.recentFile.%1").arg(index));
         const QFileInfo fileInfo(path);
-        action->setToolTip(fileInfo.isAbsolute() ? path : (fileName.isEmpty() ? action->text() : fileName));
+        action->setToolTip(UI::Detail::plainToolTip(fileInfo.isAbsolute() ? path : (fileName.isEmpty() ? action->text() : fileName)));
         action->setData(path);
         connect(action, &QAction::triggered, this, [this, action]() {
             if (actionSystem_) {

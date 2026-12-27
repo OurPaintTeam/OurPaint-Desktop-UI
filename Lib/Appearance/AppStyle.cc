@@ -11,6 +11,7 @@
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionSlider>
 #include <QStyleOptionToolButton>
+#include <limits>
 
 #include "../Controls/ToolButton.h"
 #include "../Localization/LocalizationTypes.h"
@@ -75,26 +76,6 @@ QFont menuShortcutFont(const QFont &font) {
             qMax(Metrics::Menus::MENU_SHORTCUT_FONT_MINIMUM_SIZE, shortcutFont.pixelSize() - Metrics::Menus::MENU_SHORTCUT_FONT_SIZE_REDUCTION));
     }
     return shortcutFont;
-}
-
-struct MenuTextColumns {
-    int labelWidth{Metrics::Geometry::ZERO_SIZE};
-    int shortcutWidth{Metrics::Geometry::ZERO_SIZE};
-};
-
-MenuTextColumns fileMenuTextColumns(const UI::FileMenu &menu, const QFont &font) {
-    MenuTextColumns columns;
-    const QFontMetrics labelMetrics(font);
-    const QFontMetrics shortcutMetrics(menuShortcutFont(font));
-    for (const QAction *action : menu.actions()) {
-        if (!action || action->isSeparator()) {
-            continue;
-        }
-        const MenuItemText text = menuActionText(*action);
-        columns.labelWidth = qMax(columns.labelWidth, labelMetrics.horizontalAdvance(text.label));
-        columns.shortcutWidth = qMax(columns.shortcutWidth, shortcutMetrics.horizontalAdvance(text.shortcut));
-    }
-    return columns;
 }
 
 int menuActionsTextWidth(const QMenu &menu, const QFont &font, const int shortcutGap) {
@@ -177,24 +158,28 @@ bool isFramelessPanelActionButton(const QWidget *widget) {
     return false;
 }
 
-QPixmap iconPixmap(const QIcon &icon, const QSize size, const qreal scale, const QIcon::Mode mode, const UI::ThemePalette &colors) {
-    const auto pixmap = icon.pixmap(size, scale, mode, QIcon::Off);
-    if (pixmap.isNull() || colors.panelBackground.lightness() < ICON_RECOLOR_MIN_PANEL_LIGHTNESS) {
-        return pixmap;
+QPixmap iconPixmap(const QIcon &icon, const QSize size, const qreal scale, const QIcon::Mode mode, const UI::ThemePalette &colors,
+                   const QColor *tint = nullptr) {
+    if (icon.isNull() || colors.panelBackground.lightness() < ICON_RECOLOR_MIN_PANEL_LIGHTNESS) {
+        return icon.pixmap(size, scale, mode, QIcon::Off);
     }
+    const auto foreground = tint ? *tint : (mode == QIcon::Disabled ? colors.disabledText : colors.primaryText);
     const QString key = QStringLiteral("ourpaint.icon.%1.%2.%3.%4.%5.%6")
                             .arg(icon.cacheKey())
                             .arg(size.width())
                             .arg(size.height())
-                            .arg(scale)
+                            .arg(scale, 0, 'g', std::numeric_limits<qreal>::max_digits10)
                             .arg(static_cast<int>(mode))
-                            .arg(colors.primaryText.rgba());
+                            .arg(foreground.rgba());
     QPixmap result;
     if (QPixmapCache::find(key, &result)) {
         return result;
     }
+    const auto pixmap = icon.pixmap(size, scale, mode, QIcon::Off);
+    if (pixmap.isNull()) {
+        return {};
+    }
     auto image = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
-    const auto foreground = mode == QIcon::Disabled ? colors.disabledText : colors.primaryText;
     for (int y = 0; y < image.height(); ++y) {
         auto *row = reinterpret_cast<QRgb *>(image.scanLine(y));
         for (int x = 0; x < image.width(); ++x) {
@@ -209,10 +194,10 @@ QPixmap iconPixmap(const QIcon &icon, const QSize size, const qreal scale, const
     return result;
 }
 
-void drawSymbol(QPainter &painter, const QStyleOptionToolButton &option, const QColor &color) {
+void drawSymbol(QPainter &painter, const QStyleOptionToolButton &option, const QColor &color, const UI::ThemePalette &colors) {
     const auto mode = option.state & QStyle::State_Enabled ? QIcon::Normal : QIcon::Disabled;
     const auto scale = painter.device()->devicePixelRatioF();
-    const QPixmap symbol = iconPixmap(option.icon, option.iconSize, scale, mode, UI::AppTheme::currentPalette());
+    const QPixmap symbol = iconPixmap(option.icon, option.iconSize, scale, mode, colors, &color);
     if (symbol.isNull()) {
         painter.save();
         painter.setPen(color);
@@ -262,7 +247,7 @@ QSize menuItemSize(const QStyleOptionMenuItem &item, const QSize &contentsSize, 
     int extra = Metrics::Menus::MENU_TEXT_WIDTH_EXTRA;
     int width = contentsSize.width();
     if (fileMenu) {
-        const auto columns = fileMenuTextColumns(*fileMenu, item.font);
+        const auto columns = fileMenu->textColumns(item.font);
         width = columns.labelWidth + gap + columns.shortcutWidth;
         extra = Metrics::Menus::MENU_FILE_TEXT_WIDTH_EXTRA;
     } else if (wideMenu && menu) {
@@ -435,7 +420,7 @@ void UI::AppStyle::drawMenuContent(const QStyleOptionMenuItem *item, QPainter *p
     } else {
         const auto shortcutFont = menuShortcutFont(item->font);
         const int gap = menuShortcutGap(widget);
-        const auto columns = fileMenu ? fileMenuTextColumns(*fileMenu, item->font) : MenuTextColumns{};
+        const auto columns = fileMenu ? fileMenu->textColumns(item->font) : UI::FileMenu::TextColumns{};
         const int shortcutWidth = fileMenu ? columns.shortcutWidth : QFontMetrics(shortcutFont).horizontalAdvance(text.shortcut);
         const int labelWidth = fileMenu ? columns.labelWidth : textRect.width() - shortcutWidth - gap;
         const QRect labelRect(textRect.left(), textRect.top(), labelWidth, textRect.height());
@@ -461,7 +446,7 @@ void UI::AppStyle::drawSubmenuIndicator(const QStyleOptionMenuItem *item, QPaint
     int indicatorRight = menuItemRect.right() - Metrics::Menus::MENU_SUBMENU_INDICATOR_RIGHT_INSET;
     int iconRightShift = Metrics::Geometry::ZERO_SIZE;
     if (fileMenu) {
-        const MenuTextColumns columns = fileMenuTextColumns(*fileMenu, item->font);
+        const auto columns = fileMenu->textColumns(item->font);
         const int shortcutLeft = textRect.left() + columns.labelWidth + Metrics::Menus::MENU_FILE_SHORTCUT_GAP;
         indicatorRight = shortcutLeft + columns.shortcutWidth - Metrics::Geometry::ONE_PIXEL;
         iconRightShift = Metrics::Menus::MENU_SUBMENU_INDICATOR_VISIBLE_RIGHT_SHIFT;
@@ -828,25 +813,7 @@ bool UI::AppStyle::drawButtonSurface(PrimitiveElement element, const QStyleOptio
         return true;
     }
     if (element == PE_PanelButtonCommand || element == PE_PanelButtonTool) {
-        const auto state = option->state;
-        const QColor *background = &colors.surface;
-        if (!(state & State_Enabled)) {
-            background = &colors.disabledSurface;
-        } else if (state & State_Sunken) {
-            background = &colors.surfacePressed;
-        } else if (state & State_On) {
-            background = &colors.surfaceSelected;
-        } else if ((state & (State_MouseOver | State_HasFocus)) && !(widget && widget->property("uiSnapOptionButton").toBool())) {
-            background = widget && widget->property("uiStrongHighlight").toBool() ? &colors.surfaceSelected : &colors.surfaceHover;
-        } else if (state & State_AutoRaise) {
-            return true;
-        }
-        const bool squareButton = widget && widget->property("uiSquareButton").toBool();
-        const bool compactTopBarHighlight = widget && widget->property("uiActionStyle").toString() == QStringLiteral("compactTopBar");
-        const QRect panelRect = compactTopBarHighlight ? option->rect.adjusted(Metrics::Geometry::ONE_PIXEL, Metrics::Geometry::ONE_PIXEL,
-                                                                               -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL)
-                                                       : option->rect;
-        drawButtonPanel(*painter, panelRect, *background, squareButton ? Metrics::Geometry::ZERO_RADIUS : Metrics::Geometry::BUTTON_RADIUS);
+        drawButtonBackground(option, painter, widget);
         return true;
     }
     return false;
@@ -1051,9 +1018,37 @@ void UI::AppStyle::drawToolButton(const QStyleOptionToolButton *tool, QPainter *
     } else {
         drawPrimitive(PE_PanelButtonTool, tool, painter, widget);
     }
-    const QColor &foreground = enabled ? colors.primaryText : colors.disabledText;
-    drawSymbol(*painter, *tool, danger ? colors.highlightedText : foreground);
+    const auto *style = button ? button->buttonStyle() : nullptr;
+    const QColor &foreground = enabled ? (style ? colors.*(style->foreground) : colors.primaryText) : colors.disabledText;
+    drawSymbol(*painter, *tool, danger ? colors.highlightedText : foreground, colors);
     if (widget && widget->property("uiMenuIndicator").toBool()) {
         drawMenuIndicator(*painter, tool->rect, foreground);
     }
+}
+
+void UI::AppStyle::drawButtonBackground(const QStyleOption *option, QPainter *painter, const QWidget *widget) const {
+    const auto &colors = *currentPalette_;
+    const auto state = option->state;
+    const auto *button = qobject_cast<const ToolButton *>(widget);
+    const auto *style = button ? button->buttonStyle() : nullptr;
+    const QColor *background = &colors.surface;
+    if (!(state & State_Enabled)) {
+        background = &colors.disabledSurface;
+    } else if (state & State_Sunken) {
+        background = &colors.surfacePressed;
+    } else if (state & State_On) {
+        background = &colors.surfaceSelected;
+    } else if ((state & (State_MouseOver | State_HasFocus)) && !(widget && widget->property("uiSnapOptionButton").toBool())) {
+        background =
+            style ? &(colors.*(style->hover)) : (widget && widget->property("uiStrongHighlight").toBool() ? &colors.surfaceSelected : &colors.surfaceHover);
+    } else if (state & State_AutoRaise) {
+        return;
+    }
+    const bool squareButton = widget && widget->property("uiSquareButton").toBool();
+    const bool compactTopBarHighlight = widget && widget->property("uiActionStyle").toString() == QStringLiteral("compactTopBar");
+    const QRect panelRect = compactTopBarHighlight ? option->rect.adjusted(Metrics::Geometry::ONE_PIXEL, Metrics::Geometry::ONE_PIXEL,
+                                                                           -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL)
+                                                   : option->rect;
+    const int radius = style ? style->radius : Metrics::Geometry::BUTTON_RADIUS;
+    drawButtonPanel(*painter, panelRect, *background, squareButton ? Metrics::Geometry::ZERO_RADIUS : radius);
 }

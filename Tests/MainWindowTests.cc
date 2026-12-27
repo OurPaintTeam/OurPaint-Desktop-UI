@@ -11,6 +11,7 @@
 #include <QInputMethodEvent>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
@@ -29,6 +30,7 @@
 #include <QSlider>
 #include <QStandardPaths>
 #include <QTest>
+#include <QTextDocument>
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
@@ -49,6 +51,8 @@
 #include "../Lib/Controls/ToolButton.h"
 #include "../Lib/Controls/WidgetName.h"
 #include "../Lib/Localization/TranslationManager.h"
+#include "../Lib/Menus/FileMenu.h"
+#include "../Lib/Menus/RecentFilesMenu.h"
 #include "../Lib/Models/ConstructionTreeModel.h"
 #include "../Lib/Pages/EditorPage.h"
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
@@ -58,6 +62,7 @@
 #include "../Lib/Widgets/Panels/SettingsPanel.h"
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
 #include "../Lib/Widgets/Start/DocumentLoaderWidget.h"
+#include "../Lib/Widgets/Start/ProjectListModel.h"
 #include "../Lib/Widgets/ToolOverflowPanel.h"
 #include "../Lib/Windows/Chrome/ResizeGeometry.h"
 #include "../Lib/Windows/FirstFrameWaiter.h"
@@ -187,6 +192,10 @@ private slots:
     void escapeRestoresDragSource();
     void projectRowsAreVirtualized();
     void pendingViewShowsStatus();
+    void compiledButtonStyles();
+    void callbacksAndDocumentText();
+    void uiUpdateInvalidation();
+    void tabInPlaceReorder();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -601,6 +610,119 @@ void MainWindowTests::pendingViewShowsStatus() {
     QVERIFY(pending && !pending->isHidden());
     other->frameSwapped();
     QTRY_VERIFY(pending->isHidden());
+}
+
+void MainWindowTests::compiledButtonStyles() {
+    UI::ToolButton button(UI::ButtonName::OpenDirectory);
+    for (const auto variant : {UI::ButtonVariant::Path, UI::ButtonVariant::SettingsPath}) {
+        button.setButtonStyle(variant);
+        const auto *style = button.buttonStyle();
+        QVERIFY(style);
+        QCOMPARE(button.size(), QSize(34, 34));
+        QCOMPARE(button.iconSize(), QSize(20, 20));
+        for (const auto theme : {UI::ThemeVariant::Main, UI::ThemeVariant::Dark, UI::ThemeVariant::Light}) {
+            UI::AppTheme::applyTo(*qApp, theme);
+            const auto &palette = UI::AppTheme::currentPalette();
+            QCOMPARE(palette.*(style->foreground), palette.primaryText);
+            QCOMPARE(palette.*(style->hover), palette.surfaceHover);
+            for (const qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
+                QImage image(button.size() * dpr, QImage::Format_ARGB32_Premultiplied);
+                image.setDevicePixelRatio(dpr);
+                for (bool enabled : {false, true}) {
+                    button.setEnabled(enabled);
+                    image.fill(Qt::transparent);
+                    button.render(&image);
+                    QCOMPARE(button.size(), QSize(style->size, style->size));
+                    QVERIFY(!image.isNull());
+                }
+            }
+        }
+    }
+    UI::AppTheme::applyTo(*qApp);
+}
+
+void MainWindowTests::callbacksAndDocumentText() {
+    QPointer<UI::MainWindow> window = new UI::MainWindow;
+    window->present(false, [&window] { delete window.data(); });
+    QVERIFY(window.isNull());
+    QCoreApplication::processEvents();
+
+    const QString name = QStringLiteral("<b>abc & def</b>");
+    UI::DocumentTabWidget tab({1, {}, name});
+    auto *button = tab.findChild<QPushButton *>(UI::objectNameFor(UI::WidgetName::DocumentTabNameButton));
+    QVERIFY(button);
+    QCOMPARE(button->toolTip(), Qt::convertFromPlainText(name));
+    const QString path = QStringLiteral("/home/a&b.ourp");
+    tab.setDocumentInfo({1, path, name});
+    QCOMPARE(button->toolTip(), path);
+}
+
+void MainWindowTests::uiUpdateInvalidation() {
+    QWidget root;
+    UI::ActionSystem actions(&root);
+    UI::FileMenu menu(actions, &root);
+    const auto font = menu.font();
+    const auto initial = menu.itemContentWidth(font);
+    auto *extra = menu.addAction(QString(120, QLatin1Char('X')));
+    QVERIFY(menu.itemContentWidth(font) > initial);
+    extra->setText(QStringLiteral("X"));
+    QCOMPARE(menu.itemContentWidth(font), initial);
+    extra->setText(QStringLiteral("Y\t") + QString(120, QLatin1Char('M')));
+    QVERIFY(menu.itemContentWidth(font) > initial);
+    menu.removeAction(extra);
+    QCOMPARE(menu.itemContentWidth(font), initial);
+    auto large = font;
+    large.setPixelSize(60);
+    QVERIFY(menu.itemContentWidth(large) > initial);
+    QCOMPARE(menu.itemContentWidth(font), initial);
+
+    const QString path = QStringLiteral("/docs/data.ourp");
+    UI::RecentFilesMenu recent(actions, &root);
+    recent.setRecentFiles({path, path, {}});
+    QCOMPARE(recent.actions().size(), 1);
+    QPointer<QAction> original = recent.actions().first();
+    recent.setRecentFiles({path});
+    QCOMPARE(recent.actions().first(), original.data());
+    UI::Detail::ProjectListModel projects;
+    const QVector<UI::DocumentFileInfo> entries{{QStringLiteral("Alpha"), path}};
+    projects.replace(entries);
+    QSignalSpy resets(&projects, &QAbstractItemModel::modelReset);
+    QSignalSpy updates(&projects, &QAbstractItemModel::dataChanged);
+    QPersistentModelIndex persistent(projects.index(0, 0));
+    projects.replace(entries);
+    projects.rename(path, QStringLiteral("Beta"));
+    QCOMPARE(resets.size(), 0);
+    QCOMPARE(updates.size(), 1);
+    QCOMPARE(persistent.data().toString(), QStringLiteral("Beta"));
+    projects.filter(QStringLiteral("beta"));
+    projects.rename(path, QStringLiteral("Other"));
+    QCOMPARE(projects.rowCount(), 0);
+    projects.rename(path, QStringLiteral("Beta"));
+    QCOMPARE(projects.rowCount(), 1);
+}
+
+void MainWindowTests::tabInPlaceReorder() {
+    UI::TabPanelWidget panel;
+    panel.resize(900, 40);
+    auto *left = panel.addDocumentTab({1, {}, QStringLiteral("First")});
+    auto *middle = panel.addDocumentTab({2, {}, QStringLiteral("Second")});
+    auto *right = panel.addDocumentTab({3, {}, QStringLiteral("Third")});
+    panel.show();
+    QTRY_VERIFY(left->x() < middle->x() && middle->x() < right->x());
+    auto *layout = left->parentWidget()->layout();
+    auto *untouched = layout->itemAt(0);
+    auto *moved = layout->itemAt(2);
+    auto toMiddle = middle->mapToGlobal(QPoint(1, 1));
+    right->dragMoved(right, toMiddle, false);
+    QCOMPARE(layout->itemAt(0), untouched);
+    QCOMPARE(layout->itemAt(1), moved);
+    QTest::keyClick(&panel, Qt::Key_Escape);
+    QTRY_VERIFY(left->x() < middle->x() && middle->x() < right->x());
+    auto toLeft = left->mapToGlobal(QPoint(1, 1));
+    right->dragMoved(right, toLeft, false);
+    right->dragFinished(right, toLeft, false);
+    QTRY_VERIFY(right->x() < left->x() && left->x() < middle->x());
+    QCOMPARE(panel.activeTab(), right);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
