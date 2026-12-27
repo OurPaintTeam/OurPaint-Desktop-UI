@@ -28,6 +28,7 @@ class LightEditorWindow;
 class MainWindow;
 class ModalPanel;
 
+/// GUI-thread entry point. Construct after QApplication and destroy before it.
 class UIManager final : public QObject {
     Q_OBJECT
 
@@ -38,6 +39,7 @@ public:
     void showStartPage();
     void showEditorPage();
     bool activateDocumentTab(DocumentID documentId);
+    /// Replace the project snapshot. The host supplies unique, nonempty paths.
     void setStartPageDocuments(const QVector<DocumentFileInfo>& documents);
     void setRecentFiles(const QStringList& fullPaths);
     void renameStartPageDocument(const QString& path, const QString& newName);
@@ -45,11 +47,13 @@ public:
     void createDocumentTab(const DocumentInfo& document);
     void updateDocumentTabInfo(const DocumentInfo& document);
     void renameDocumentTab(DocumentID documentId, const QString& newName);
+    /// Remove a tab after the host has resolved pending work or completed a detach.
     void closeDocumentTab(DocumentID documentId);
-    // The host owns the model. Pass nullptr to clear the binding for this document.
+    /// The host owns the model. Pass nullptr to clear the binding for this document.
     void setConstructionTreeModel(DocumentID documentId, QAbstractItemModel* model);
     void setConstraintButtonsVisible(QVector<ConstraintType> constraints, bool visible);
     void setToolButtonsHighlighted(QVector<SketchAction> actions, bool highlighted);
+    /// Set a window-wide command default and clear existing overrides for this action.
     void setActionEnabled(ActionId actionId, bool enabled);
     void setActionActive(ActionId actionId, bool active);
     void setSnapToolActive(SnapTool option, bool active);
@@ -66,48 +70,56 @@ public:
     void setToolNavigationButtonVisible(ToolStackPage page, bool visible);
     void setToolNavigationPage(ToolStackPage page);
     void setSettings(const SettingsData& settings);
-    // Transfers ownership to the UI. The UI deletes the render when replaced, cleared, or
-    // when its window is destroyed; the caller must not delete it after this call.
+    /// Transfers ownership to the UI. The UI deletes the render when replaced, cleared, or
+    /// when its window is destroyed. The caller must not delete it after this call.
     void setMainEditorWindowRender(QWindow* renderWindow);
     void clearMainEditorRender();
     void setMainEditorDofValue(quint64 value);
 #ifndef OURPAINT_WASM
     void setLightEditorDofValue(DocumentID documentId, quint64 value);
 #endif
+    /// Request a path. Listen for savePathSelected before writing data.
     bool showSavePathDialog(const DocumentInfo& document, const QString& suggestedPath = {}, const QString& validationError = {});
     bool showDownloadDialog(const DocumentInfo& document);
     bool showUnsavedChanges(const DocumentInfo& document);
 #ifndef OURPAINT_WASM
     void approveLightEditorClose(DocumentID documentId);
 #endif
+    /// Complete a close request after resolving unsaved changes in the host.
     void approveApplicationClose();
     void showParameterInput(DocumentID documentId, ConstraintType constraint);
     void showNotification(const QString& message, NotificationSeverity severity);
     void hideNotification();
     bool isNotificationPresentationReady() const;
+    /// Override a command for a known tab until it closes or the default is reset.
     void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
     void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
-    // Disabled by default: the host may own keyboard handling. Buttons remain available.
+    /// Disabled by default because the host may own keyboard handling. Buttons remain available.
     void setUndoRedoShortcutsEnabled(bool enabled);
 #ifndef OURPAINT_WASM
-    // Transfers ownership even on rejection. A rejected render is destroyed immediately.
-    // An accepted render lives until replacement or window destruction.
+    /// Transfers ownership even on rejection. A rejected render is destroyed immediately.
+    /// An accepted render lives until replacement or window destruction.
     void createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document, QWindow* renderWindow);
     void closeLightEditorWindow(DocumentID documentId);
 #endif
     bool setLanguage(UiLanguage language);
 
 signals:
+    /// Dispatch a typed command to the host. A request does not imply completion.
     void actionRequested(UI::ActionRequest request);
+    /// Deliver the command without its prompt and identify the document at submission.
     void consoleCommandRequested(UI::DocumentID documentId, const QString& command);
     void recentFilesHovered();
     void documentDownloadConfirmed(UI::DocumentID documentId);
     void documentDownloadCancelled(UI::DocumentID documentId);
+    /// Commit the selected path in the host only after a successful write.
     void savePathSelected(UI::DocumentID documentId, const QString& fullPath);
     void unsavedChangesChoice(UI::DocumentID documentId, UI::UnsavedChangesChoice choice);
     void parameterAccepted(UI::DocumentID documentId, UI::ConstraintType constraint, double value);
     void startPageShown();
+    /// Report a nonzero document ID, or zero when no tab is active.
     void activeDocumentChanged(UI::DocumentID documentId);
+    /// Ask the host to resolve any pending changes before approving shutdown.
     void applicationCloseRequested();
 #ifndef OURPAINT_WASM
     void lightEditorCloseRequested(UI::DocumentID documentId);
