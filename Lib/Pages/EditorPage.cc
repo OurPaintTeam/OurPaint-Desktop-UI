@@ -1,18 +1,14 @@
 #include "EditorPage.h"
 
-#include <QAbstractAnimation>
 #include <QAction>
-#include <QEasingCurve>
-#include <QPropertyAnimation>
 
 #include "../Appearance/Metrics/GeometryMetrics.h"
-#include "../Appearance/Metrics/TabMetrics.h"
-#include "../Appearance/Metrics/TimingMetrics.h"
 #include "../Appearance/Metrics/ToolMetrics.h"
 #include "../Appearance/Metrics/WorkspaceMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Widgets/Editor/DocumentTabWidget.h"
 #include "../Widgets/Editor/TabPanelWidget.h"
+#include "../Widgets/Editor/TabStripSlide.h"
 #include "../Widgets/Editor/ToolNavigationWidget.h"
 #include "../Widgets/Editor/ToolsWidget.h"
 #include "../Widgets/Panels/AboutApplicationPanel.h"
@@ -31,7 +27,8 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
 
     actionSystem_->activateDocument(0);
     documentTabs_ = new TabPanelWidget(this);
-    addWorkspaceHeaderWidget(documentTabs_);
+    tabSlide_ = new TabStripSlide(documentTabs_, this);
+    addWorkspaceHeaderWidget(tabSlide_);
     connect(documentTabs_, &TabPanelWidget::documentRenameRequested, this,
             [this](const DocumentID documentId, const QString& name) { actionSystem_->renameDocument(documentId, name); });
     connect(documentTabs_, &TabPanelWidget::documentCreationRequested, this,
@@ -65,14 +62,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     toolNavigation_->setFixedHeight(Metrics::Tools::TOOL_NAVIGATION_HEIGHT);
     addWorkspaceControl(toolNavigation_, 0);
 
-    documentTabsAnimation_ = new QPropertyAnimation(documentTabs_, "collapseHeight", this);
-    connect(documentTabsAnimation_, &QPropertyAnimation::finished, this, [this]() {
-        if (!documentTabsExpanded_) {
-            documentTabs_->hide();
-            toolNavigation_->setDocumentTabsPanelVisible(false);
-        }
-        documentTabs_->restoreExpandedHeightConstraints();
-    });
+    connect(tabSlide_, &TabStripSlide::spaceReserved, toolNavigation_, &ToolNavigationWidget::setDocumentTabsPanelVisible);
 
     toolsWidget_ = new ToolsWidget(this);
     toolsWidget_->setFixedHeight(Metrics::Tools::TOOLS_BAR_HEIGHT);
@@ -137,29 +127,6 @@ bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
 }
 
 void UI::EditorPage::setRecentFiles(const QStringList& fullPaths) { editorTopBar_->setRecentFiles(fullPaths); }
-
-void UI::EditorPage::setDocumentTabsVisible(const bool visible) {
-    if (documentTabsExpanded_ == visible) {
-        return;
-    }
-    const bool animationRunning = documentTabsAnimation_->state() == QAbstractAnimation::Running;
-    const int currentHeight =
-        animationRunning ? documentTabs_->collapseHeight() : (documentTabsExpanded_ ? documentTabs_->height() : Metrics::Geometry::ZERO_SIZE);
-    documentTabsAnimation_->stop();
-
-    documentTabsExpanded_ = visible;
-    documentTabs_->setCollapseHeight(currentHeight);
-    if (visible) {
-        documentTabs_->show();
-        toolNavigation_->setDocumentTabsPanelVisible(true);
-    }
-
-    documentTabsAnimation_->setDuration(visible ? Metrics::Timing::DOCUMENT_TABS_EXPAND_ANIMATION_MS : Metrics::Timing::DOCUMENT_TABS_COLLAPSE_ANIMATION_MS);
-    documentTabsAnimation_->setEasingCurve(visible ? QEasingCurve::OutCubic : QEasingCurve::InCubic);
-    documentTabsAnimation_->setStartValue(currentHeight);
-    documentTabsAnimation_->setEndValue(visible ? Metrics::Tabs::DOCUMENT_TABS_HEIGHT : Metrics::Geometry::ZERO_SIZE);
-    documentTabsAnimation_->start();
-}
 
 void UI::EditorPage::setPanelVisible(BaseFramelessPanel* panel, std::optional<bool> visible, const int rightOffset, const int topOffset) {
     if (!panel) {
@@ -242,7 +209,7 @@ void UI::EditorPage::setEditorPanelVisible(const EditorPanel panel, const bool v
 void UI::EditorPage::updatePanel(EditorPanel panel, std::optional<bool> visible) {
     switch (panel) {
         case EditorPanel::DocumentTabs:
-            setDocumentTabsVisible(visible.value_or(!documentTabsExpanded_));
+            tabSlide_->setExpanded(visible.value_or(!tabSlide_->expanded()));
             break;
         case EditorPanel::Console:
             setPanelVisible(consolePanel_, visible, Metrics::Workspace::EDITOR_PANEL_CONSOLE_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_CONSOLE_TOP_INSET);

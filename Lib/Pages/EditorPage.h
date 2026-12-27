@@ -12,9 +12,9 @@
 #include "BaseEditorPage.h"
 
 class QAbstractItemModel;
-class QPropertyAnimation;
 
 namespace UI {
+class TabStripSlide;
 class TabPanelWidget;
 class SettingsPanel;
 class EditorTopBar;
@@ -78,12 +78,10 @@ private:
     ConsolePanel *consolePanel_{nullptr};
     BaseFramelessPanel *aboutApplicationPanel_{nullptr};
     ActionSystem *actionSystem_{nullptr};
-    QPropertyAnimation *documentTabsAnimation_{nullptr};
-    bool documentTabsExpanded_{true};
+    TabStripSlide *tabSlide_{nullptr};
     bool snapEnabled_{false};
 
     void updatePanel(EditorPanel panel, std::optional<bool> visible);
-    void setDocumentTabsVisible(bool visible);
     void setPanelVisible(BaseFramelessPanel *panel, std::optional<bool> visible, int rightOffset, int topOffset);
     void updateShortcutContext();
     void disableToolShortcuts();

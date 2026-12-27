@@ -3,6 +3,7 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
+#include <QCommonStyle>
 #include <QContextMenuEvent>
 #include <QDir>
 #include <QDoubleSpinBox>
@@ -34,6 +35,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
+#include <QVBoxLayout>
 #include <QWindow>
 #include <QtGui/QKeyEvent>
 #include <algorithm>
@@ -57,6 +59,7 @@
 #include "../Lib/Pages/EditorPage.h"
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
 #include "../Lib/Widgets/Editor/TabPanelWidget.h"
+#include "../Lib/Widgets/Editor/TabStripSlide.h"
 #include "../Lib/Widgets/NotificationToast.h"
 #include "../Lib/Widgets/Panels/ConstraintToolTipPanel.h"
 #include "../Lib/Widgets/Panels/SettingsPanel.h"
@@ -197,6 +200,7 @@ private slots:
     void uiUpdateInvalidation();
     void tabInPlaceReorder();
     void commandsFollowDocument();
+    void tabSnapshotLifetime();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -768,6 +772,110 @@ void MainWindowTests::commandsFollowDocument() {
     actions->setSnapShortcutsEnabled(false);
     actions->setSnapShortcutsEnabled(true);
     QVERIFY(!actions->action(snap)->isEnabled());
+}
+
+void MainWindowTests::tabSnapshotLifetime() {
+    using UI::TabStripSlide;
+    QCOMPARE(TabStripSlide::frameSizeFor(QSize(101, 31), 1.25), QSize(127, 39));
+    QCOMPARE(TabStripSlide::frameSizeFor(QSize(101, 31), 1.5), QSize(152, 47));
+    QCOMPARE(TabStripSlide::frameSizeFor(QSize(400, 64), 2.0), QSize(800, 128));
+    QVERIFY(TabStripSlide::frameSizeFor(QSize(1920, 1080), 2.0).isEmpty());
+    QVERIFY(TabStripSlide::frameSizeFor(QSize(10, 10), 0.0).isEmpty());
+    QVERIFY(TabStripSlide::frameSizeFor(QSize(), 1).isEmpty());
+
+    class Counter final : public QObject {
+    public:
+        int paints{};
+        int resizes{};
+        bool eventFilter(QObject *, QEvent *event) override {
+            paints += event->type() == QEvent::Paint;
+            resizes += event->type() == QEvent::Resize;
+            return false;
+        }
+    } stripEvents, documentEvents;
+    class Style final : public QCommonStyle {
+    public:
+        bool animations{true};
+        int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *result) const override {
+            if (hint == SH_Widget_Animation_Duration) {
+                return animations ? 200 : 0;
+            }
+            return QCommonStyle::styleHint(hint, option, widget, result);
+        }
+    } style;
+    QWidget root;
+    root.setFocusPolicy(Qt::StrongFocus);
+    auto *layout = new QVBoxLayout(&root);
+    auto *tabs = new UI::TabPanelWidget(&root);
+    auto *strip = new TabStripSlide(tabs, &root);
+    strip->setStyle(&style);
+    layout->addWidget(strip);
+    auto *document = new QWidget(&root);
+    layout->addWidget(document, 1);
+    auto *tab = tabs->addDocumentTab({1, {}, QStringLiteral("First")});
+    root.resize(720, 440);
+    root.show();
+    root.setFocus();
+    QCoreApplication::processEvents();
+    QVERIFY(tabs->canSnapshot());
+    auto *slide = strip->findChild<QVariantAnimation *>(QString(), Qt::FindDirectChildrenOnly);
+    QVERIFY(slide);
+    tabs->installEventFilter(&stripEvents);
+    document->installEventFilter(&documentEvents);
+    const auto normal = document->geometry();
+    strip->setExpanded(false);
+    QVERIFY(strip->hasSnapshot());
+    slide->pause();
+    QCOMPARE(stripEvents.paints, 1);
+    const int count = stripEvents.paints;
+    for (int step = 1; step < 8; ++step) {
+        slide->setCurrentTime(slide->duration() * step / 8);
+        const auto frame = strip->grab();
+        QVERIFY(!frame.isNull());
+        QCOMPARE(stripEvents.paints, count);
+        QCOMPARE(document->geometry(), normal);
+    }
+    QCOMPARE(documentEvents.resizes, 0);
+    strip->setExpanded(true);
+    QVERIFY(strip->hasSnapshot());
+    QCOMPARE(stripEvents.paints, count);
+    slide->setCurrentTime(slide->duration());
+    QVERIFY(!strip->hasSnapshot());
+    QVERIFY(tabs->isVisible());
+    QCOMPARE(documentEvents.resizes, 0);
+
+    strip->setExpanded(false);
+    QVERIFY(strip->hasSnapshot());
+    slide->setCurrentTime(slide->duration());
+    layout->activate();
+    QVERIFY(!strip->hasSnapshot());
+    QVERIFY(strip->isHidden());
+    QCOMPARE(documentEvents.resizes, 1);
+    strip->setExpanded(true);
+    QVERIFY(strip->hasSnapshot());
+    QCOMPARE(documentEvents.resizes, 2);
+    tab->setDocumentName(QStringLiteral("Updated"));
+    QVERIFY(!strip->hasSnapshot());
+    QVERIFY(tabs->isVisible());
+    QCOMPARE(document->geometry(), normal);
+
+    strip->setExpanded(false);
+    QVERIFY(strip->hasSnapshot());
+    QEvent theme(QEvent::PaletteChange);
+    QCoreApplication::sendEvent(tabs, &theme);
+    QVERIFY(!strip->hasSnapshot());
+    strip->setExpanded(true);
+    QVERIFY(strip->hasSnapshot());
+    root.resize(root.width() + 20, root.height());
+    layout->activate();
+    QVERIFY(!strip->hasSnapshot());
+    style.animations = false;
+    strip->setExpanded(false);
+    QVERIFY(!strip->hasSnapshot());
+    QVERIFY(strip->isHidden());
+    strip->setExpanded(true);
+    QVERIFY(!strip->hasSnapshot());
+    QVERIFY(tabs->isVisible());
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

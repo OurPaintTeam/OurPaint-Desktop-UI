@@ -100,27 +100,32 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent) : ThemePanelWidget(ThemeColo
     row->addStretch();
     contentLayout()->addLayout(row);
 
+    connect(tabViewport_->horizontalScrollBar(), &QScrollBar::valueChanged, this, &TabPanelWidget::contentsChanged);
     connect(addTabButton_, &QToolButton::clicked, this, &TabPanelWidget::beginNewDocumentTab);
 }
 
-int UI::TabPanelWidget::collapseHeight() const { return maximumHeight(); }
-
-void UI::TabPanelWidget::setCollapseHeight(const int height) {
-    const int boundedHeight = qMax(Metrics::Geometry::ZERO_SIZE, qMin(height, Metrics::Tabs::DOCUMENT_TABS_HEIGHT));
-    setMinimumHeight(Metrics::Geometry::ZERO_SIZE);
-    setMaximumHeight(boundedHeight);
-    addTabButton_->setMinimumHeight(Metrics::Geometry::ZERO_SIZE);
-    addTabButton_->setMaximumHeight(qMin(boundedHeight, Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT));
+bool UI::TabPanelWidget::canSnapshot() const {
+    const auto *focus = QApplication::focusWidget();
+    if (pendingNewTab_ || reorderAnimation_ || (focus && isAncestorOf(focus))) {
+        return false;
+    }
+#ifndef OURPAINT_WASM
+    if (drag_.active()) {
+        return false;
+    }
+#endif
+    return true;
 }
 
-void UI::TabPanelWidget::restoreExpandedHeightConstraints() {
-    setFixedHeight(Metrics::Tabs::DOCUMENT_TABS_HEIGHT);
-    addTabButton_->setFixedHeight(Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT);
+void UI::TabPanelWidget::setDocumentTabCreationEnabled(const bool enabled) {
+    emit contentsChanged();
+    addTabButton_->setEnabled(enabled);
 }
 
-void UI::TabPanelWidget::setDocumentTabCreationEnabled(const bool enabled) { addTabButton_->setEnabled(enabled); }
-
-void UI::TabPanelWidget::setDocumentTabCreationVisible(const bool visible) { addTabButton_->setVisible(visible); }
+void UI::TabPanelWidget::setDocumentTabCreationVisible(const bool visible) {
+    emit contentsChanged();
+    addTabButton_->setVisible(visible);
+}
 
 UI::DocumentTabWidget *UI::TabPanelWidget::addDocumentTab(const DocumentInfo &document) {
     if (document.id == 0) {
@@ -249,6 +254,8 @@ bool UI::TabPanelWidget::eventFilter(QObject *watched, QEvent *event) {
 
 UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo &document) {
     auto *tab = new DocumentTabWidget(document, tabViewport_->widget());
+    emit contentsChanged();
+    connect(tab, &DocumentTabWidget::appearanceChanged, this, &TabPanelWidget::contentsChanged);
     tabs_.append(tab);
     buttonGroup_->addButton(tab->nameButton());
     tab->setHasLeftTab(tabs_.size() > 1);
@@ -514,6 +521,7 @@ void UI::TabPanelWidget::removeTabWidget(DocumentTabWidget *tab) {
     }
 
     stopReorderAnimation();
+    emit contentsChanged();
     drag_.removing(tab);
 
     buttonGroup_->removeButton(tab->nameButton());
