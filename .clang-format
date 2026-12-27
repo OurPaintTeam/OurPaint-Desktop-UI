@@ -1,9 +1,13 @@
 BasedOnStyle: Google
 Language: Cpp
-IndentWidth: 4 # 2
-AccessModifierOffset: -4 # -1
-ColumnLimit: 160 # 80
 Standard: c++20
-InsertBraces: true
+IndentWidth: 4
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+UseTab: Never
+ColumnLimit: 160
+DerivePointerAlignment: true
+PointerAlignment: Right
+InsertBraces: false
 AllowShortIfStatementsOnASingleLine: Never
-AllowShortBlocksOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
