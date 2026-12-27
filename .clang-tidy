@@ -1,7 +1,12 @@
-Checks: '-*,readability-braces-around-statements,readability-else-after-return,readability-magic-numbers,clang-analyzer-core.NullDereference,clang-analyzer-core.DivideZero,bugprone-dangling-handle,bugprone-use-after-move,readability-function-cognitive-complexity,readability-identifier-naming,cppcoreguidelines-virtual-class-destructor,modernize-use-override,modernize-use-nullptr,performance-unnecessary-copy-initialization'
-WarningsAsErrors: 'readability-braces-around-statements,readability-else-after-return,readability-magic-numbers'
-HeaderFilterRegex: '(^|/)(App|Lib)/'
+Checks: '-*,clang-analyzer-core.NullDereference,clang-analyzer-core.DivideZero,bugprone-dangling-handle,bugprone-use-after-move,cppcoreguidelines-virtual-class-destructor,readability-braces-around-statements,readability-else-after-return,readability-function-cognitive-complexity,readability-identifier-naming,readability-magic-numbers,performance-unnecessary-copy-initialization,modernize-use-override,modernize-use-nullptr'
+WarningsAsErrors: 'clang-analyzer-core.NullDereference,clang-analyzer-core.DivideZero,bugprone-dangling-handle,bugprone-use-after-move,cppcoreguidelines-virtual-class-destructor,readability-braces-around-statements,readability-else-after-return'
+HeaderFilterRegex: '(^|/)(App|Lib|Tests|include/OurPaint)/'
 CheckOptions:
+  readability-function-cognitive-complexity.Threshold: '25'
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.FunctionCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
   readability-braces-around-statements.ShortStatementLines: '0'
   readability-magic-numbers.IgnoredIntegerValues: '1'
   readability-magic-numbers.IgnoredFloatingPointValues: '1.0'

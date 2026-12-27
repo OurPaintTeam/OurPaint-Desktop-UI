@@ -1,0 +1,28 @@
+#!/bin/sh
+# Apply only a diff computed from the index. Never stage the working tree.
+set -eu
+git diff --cached --quiet -- '*.cc' '*.cpp' '*.c' '*.h' '*.hh' '*.hpp' '*.cxx' '*.hxx' && exit 0
+formatter=clang-format-18
+driver=git-clang-format-18
+command -v "$formatter" >/dev/null 2>&1 || formatter=clang-format
+command -v "$driver" >/dev/null 2>&1 || driver=git-clang-format
+"$formatter" --version | grep -Eq 'version 18\.' || { echo 'Install clang-format 18.' >&2; exit 1; }
+patch=$(mktemp)
+trap 'rm -f "$patch"' EXIT
+base=$(git rev-parse --verify -q HEAD) || { echo "No parent commit for line formatting." >&2; exit 0; }
+status=0
+"$driver" --staged --diff -q --binary "$formatter" --style=file \
+    --extensions c,cc,cpp,cxx,h,hh,hpp,hxx "$base" >"$patch" || status=$?
+if [ "$status" -eq 0 ]; then
+    exit 0
+fi
+if [ "$status" -ne 1 ] || ! grep -q '^diff --git ' "$patch"; then
+    cat "$patch" >&2
+    exit "$status"
+fi
+if git apply --check --index "$patch" 2>/dev/null; then
+    git apply --index "$patch"
+else
+    git apply --cached "$patch"
+    echo 'Formatted the index only. Unstaged work is unchanged. Check git diff after committing.'
+fi
