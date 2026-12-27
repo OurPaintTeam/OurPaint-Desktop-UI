@@ -192,6 +192,7 @@ set(UI_PANEL_SOURCES
         Widgets/Panels/ConstraintToolTipPanel.h
         Widgets/Panels/ConstructionTreePanel.cc
         Widgets/Panels/ConstructionTreePanel.h
+        Widgets/Panels/ConsoleInputRange.h
         Widgets/Panels/ConsolePanel.cc
         Widgets/Panels/ConsolePanel.h
         Widgets/Panels/AboutApplicationPanel.cc

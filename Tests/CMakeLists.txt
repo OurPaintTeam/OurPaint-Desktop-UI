@@ -138,3 +138,6 @@ set_tests_properties(panel_visibility PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=of
 
 add_test(NAME file_selection COMMAND ourpaint_ui_tests fileSelectionPreservesSuppliedPath)
 set_tests_properties(file_selection PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME console_input_range COMMAND ourpaint_ui_tests historySurvivesEdits)
+set_tests_properties(console_input_range PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
