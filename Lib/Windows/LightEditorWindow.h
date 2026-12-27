@@ -22,6 +22,7 @@ public:
     void setQWindowRender(QWindow *renderWindow);
     void setDofValue(quint64 value);
     void setDocumentName(const QString &name);
+    void setUndoRedoShortcutsEnabled(bool enabled);
     void setDocumentActionEnabled(ActionId actionId, bool enabled);
     void setDocumentActionActive(ActionId actionId, bool active);
     void setDocumentActionVisible(ActionId actionId, bool visible);

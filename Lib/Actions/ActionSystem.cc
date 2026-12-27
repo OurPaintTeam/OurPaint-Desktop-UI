@@ -83,6 +83,14 @@ void UI::ActionSystem::setVisible(const ActionId id, const bool visible) {
     }
 }
 
+void UI::ActionSystem::setUndoRedoShortcutsEnabled(const bool enabled) {
+    for (auto it = historyShortcuts_.cbegin(); it != historyShortcuts_.cend(); ++it) {
+        if (auto *historyAction = action(it.key())) {
+            historyAction->setShortcuts(enabled ? it.value() : QList<QKeySequence>{});
+        }
+    }
+}
+
 void UI::ActionSystem::setSnapShortcutsEnabled(const bool enabled) {
     for (QAction *action : std::as_const(snapToolActions_)) {
         action->setEnabled(enabled);
@@ -122,7 +130,10 @@ void UI::ActionSystem::bindButton(const ActionId id, QToolButton &button) {
     button.setDefaultAction(sharedAction);
     button.setProperty("uiActionName", actionObjectName(id));
     button.setProperty("uiActionStyle", definition.styleRole == ActionStyleRole::CompactTopBar ? QStringLiteral("compactTopBar") : QStringLiteral("default"));
-    if (definition.textId && !qobject_cast<ToolButton *>(&button)) {
+    const auto history = historyShortcuts_.constFind(id);
+    if (definition.textId && history != historyShortcuts_.cend()) {
+        TranslationManager::instance().registerToolTip(button, *definition.textId, history.value().constFirst().toString(QKeySequence::NativeText));
+    } else if (definition.textId && !qobject_cast<ToolButton *>(&button)) {
         TranslationManager::instance().registerToolTip(button, *definition.textId);
     }
 }
@@ -189,7 +200,6 @@ void UI::ActionSystem::createActions(const Scope scope) {
                 action->setIcon(QIcon(iconPath));
             }
         }
-        TranslationManager::instance().registerActionText(*action, *definition.textId);
         QList<QKeySequence> shortcuts;
         if (definition.standardShortcut != QKeySequence::UnknownKey) {
             shortcuts.append(QKeySequence(definition.standardShortcut));
@@ -200,15 +210,24 @@ void UI::ActionSystem::createActions(const Scope scope) {
                 shortcuts.append(customShortcut);
             }
         }
-        if (!shortcuts.isEmpty()) {
 #ifdef Q_OS_LINUX
+        if (!shortcuts.isEmpty()) {
             const auto originalShortcuts = shortcuts;
             for (const auto &shortcut : originalShortcuts) {
                 addRussianShortcut(shortcuts, shortcut);
             }
-#endif
-            action->setShortcuts(shortcuts);
         }
+#endif
+        QString shortcutHint;
+        if (!shortcuts.isEmpty()) {
+            if (id == ActionId::Undo || id == ActionId::Redo) {
+                historyShortcuts_.insert(id, shortcuts);
+                shortcutHint = shortcuts.constFirst().toString(QKeySequence::NativeText);
+            } else {
+                action->setShortcuts(shortcuts);
+            }
+        }
+        TranslationManager::instance().registerActionText(*action, *definition.textId, shortcutHint);
 #ifdef OURPAINT_WASM
         const bool browserShortcut = id == ActionId::CreateDocument || id == ActionId::SaveDocument || id == ActionId::SaveAllDocuments;
         action->setShortcutContext(browserShortcut ? Qt::ApplicationShortcut : Qt::WidgetWithChildrenShortcut);

@@ -329,6 +329,18 @@ void UI::UIManager::setUndoRedoEnabled(const DocumentID documentId, const bool c
     setDocumentActionEnabled(documentId, ActionId::Redo, canRedo);
 }
 
+void UI::UIManager::setUndoRedoShortcutsEnabled(const bool enabled) {
+    undoRedoShortcutsEnabled_ = enabled;
+    mainWindow_->setUndoRedoShortcutsEnabled(enabled);
+#ifndef OURPAINT_WASM
+    for (const auto& window : std::as_const(lightEditorWindows_)) {
+        if (window && !window->isClosing()) {
+            window->setUndoRedoShortcutsEnabled(enabled);
+        }
+    }
+#endif
+}
+
 #ifndef OURPAINT_WASM
 void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const DocumentInfo& document, QWindow* renderWindow) {
     std::unique_ptr<QWindow> render(renderWindow);
@@ -346,6 +358,7 @@ UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo
     auto window = lightEditorWindows_.value(documentId);
     if (!window || window->isClosing()) {
         window = new LightEditorWindow(document);
+        window->setUndoRedoShortcutsEnabled(undoRedoShortcutsEnabled_);
         window->setAttribute(Qt::WA_DeleteOnClose);
         lightEditorWindows_.insert(documentId, window);
         connect(window, &BaseWindow::projectFileDropped, this,

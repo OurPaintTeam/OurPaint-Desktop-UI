@@ -185,6 +185,7 @@ private slots:
     void toolShortcutsFollowPage();
     void hiddenEditorDisablesToolShortcuts();
     void shortcutSettersPreserveBindings();
+    void undoRedoShortcutsAreOptIn();
     void distanceRespectsAvailability();
     void stepSettingsStayIndependent();
     void stepControlsKeepLabelsAndToggles();
@@ -633,6 +634,95 @@ void MainWindowTests::hiddenEditorDisablesToolShortcuts() {
     window.setToolNavigationPage(UI::ToolStackPage::Sketching);
     QTest::keyClick(&window, Qt::Key_1);
     QCOMPARE(requests.size(), 0);
+}
+
+void MainWindowTests::undoRedoShortcutsAreOptIn() {
+    class KeyProbe final : public QWidget {
+    public:
+        using QWidget::QWidget;
+        int presses{0};
+
+    protected:
+        void keyPressEvent(QKeyEvent *event) override {
+            if (event->key() != Qt::Key_Control && event->key() != Qt::Key_Meta && event->key() != Qt::Key_Shift) {
+                ++presses;
+            }
+            event->accept();
+        }
+    };
+
+    UI::UIManager manager;
+    manager.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")});
+    auto *main = topLevelWindow<UI::MainWindow>();
+    QVERIFY(main);
+    QVERIFY(QTest::qWaitForWindowActive(main));
+    auto *actions = main->findChild<UI::ActionSystem *>();
+    QVERIFY(actions);
+    auto *undo = actions->action(UI::ActionId::Undo);
+    auto *redo = actions->action(UI::ActionId::Redo);
+    QVERIFY(undo && redo);
+    manager.setUndoRedoEnabled(TEST_DOCUMENT_ID, true, true);
+    QVERIFY(undo->isEnabled() && redo->isEnabled());
+    QVERIFY(undo->shortcuts().isEmpty() && redo->shortcuts().isEmpty());
+    const QKeySequence undoBinding(QKeySequence::Undo);
+    const QKeySequence redoBinding(QKeySequence::Redo);
+    QVERIFY(undo->toolTip().contains(undoBinding.toString(QKeySequence::NativeText)));
+    QVERIFY(redo->toolTip().contains(redoBinding.toString(QKeySequence::NativeText)));
+    QToolButton button(main);
+    actions->bindButton(UI::ActionId::Undo, button);
+    QVERIFY(button.toolTip().contains(undoBinding.toString(QKeySequence::NativeText)));
+
+    QSignalSpy requests(&manager, &UI::UIManager::actionRequested);
+    KeyProbe probe(main);
+    probe.setFocusPolicy(Qt::StrongFocus);
+    probe.show();
+    probe.setFocus();
+    QTRY_VERIFY(probe.hasFocus());
+    const auto press = [&probe](const QKeySequence &sequence) { QTest::keyClick(&probe, sequence[0].key(), sequence[0].keyboardModifiers()); };
+    press(undoBinding);
+    press(redoBinding);
+    QCOMPARE(probe.presses, 2);
+    QCOMPARE(requests.size(), 0);
+
+    button.click();
+    QCOMPARE(requests.size(), 1);
+    QCOMPARE(requests.takeFirst().first().value<UI::ActionRequest>().id, UI::ActionId::Undo);
+
+    manager.setUndoRedoShortcutsEnabled(true);
+    QVERIFY(undo->shortcuts().contains(undoBinding));
+    QVERIFY(redo->shortcuts().contains(redoBinding));
+    QVERIFY(redo->shortcuts().contains(QKeySequence(QStringLiteral("Ctrl+Shift+Z"))));
+    press(undoBinding);
+    press(redoBinding);
+    QCOMPARE(probe.presses, 2);
+    QCOMPARE(requests.size(), 2);
+    QCOMPARE(requests.takeFirst().first().value<UI::ActionRequest>().id, UI::ActionId::Undo);
+    QCOMPARE(requests.takeFirst().first().value<UI::ActionRequest>().id, UI::ActionId::Redo);
+
+    manager.setUndoRedoShortcutsEnabled(false);
+    QVERIFY(undo->shortcuts().isEmpty() && redo->shortcuts().isEmpty());
+    press(undoBinding);
+    QCOMPARE(probe.presses, 3);
+    QCOMPARE(requests.size(), 0);
+    QVERIFY(button.toolTip().contains(undoBinding.toString(QKeySequence::NativeText)));
+
+    constexpr UI::DocumentID LIGHT_DOCUMENT_ID = 2;
+    constexpr UI::DocumentID SECOND_LIGHT_DOCUMENT_ID = 3;
+    auto *light = openNewLightEditor(manager, {LIGHT_DOCUMENT_ID, {}, QStringLiteral("Light drawing")});
+    QVERIFY(light);
+    auto *lightActions = light->findChild<UI::ActionSystem *>();
+    QVERIFY(lightActions);
+    QVERIFY(lightActions->action(UI::ActionId::Undo)->shortcuts().isEmpty());
+    manager.setUndoRedoShortcutsEnabled(true);
+    QVERIFY(lightActions->action(UI::ActionId::Undo)->shortcuts().contains(undoBinding));
+    auto *secondLight = openNewLightEditor(manager, {SECOND_LIGHT_DOCUMENT_ID, {}, QStringLiteral("Second light drawing")});
+    QVERIFY(secondLight);
+    auto *secondActions = secondLight->findChild<UI::ActionSystem *>();
+    QVERIFY(secondActions);
+    QVERIFY(secondActions->action(UI::ActionId::Redo)->shortcuts().contains(redoBinding));
+    manager.setUndoRedoShortcutsEnabled(false);
+    QVERIFY(lightActions->action(UI::ActionId::Undo)->shortcuts().isEmpty());
+    QVERIFY(secondActions->action(UI::ActionId::Redo)->shortcuts().isEmpty());
 }
 
 void MainWindowTests::shortcutSettersPreserveBindings() {
