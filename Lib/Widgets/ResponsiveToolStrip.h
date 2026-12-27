@@ -7,7 +7,8 @@
 #include <QWidget>
 #include <optional>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/ToolMetrics.h"
 #include "ResponsiveToolStripLayout.h"
 
 class QEvent;
@@ -48,9 +49,9 @@ private:
     QPointer<QWidget> overlayWindow_;
     QPointer<ToolOverflowPanel> overflowPanel_;
     ToolButton *overflowButton_{nullptr};
-    int stripHeight_{Metrics::ZERO_SIZE};
-    int buttonSize_{Metrics::ZERO_SIZE};
-    int spacing_{Metrics::TOOLBAR_BUTTON_GAP};
+    int stripHeight_{Metrics::Geometry::ZERO_SIZE};
+    int buttonSize_{Metrics::Geometry::ZERO_SIZE};
+    int spacing_{Metrics::Tools::TOOLBAR_BUTTON_GAP};
     std::optional<Detail::ResponsiveToolStripLayout> layout_;
     Detail::ToolStripLayoutPlan layoutPlan_;
     bool openingOverflowPanel_{false};

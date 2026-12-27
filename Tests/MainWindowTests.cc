@@ -1,6 +1,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QContextMenuEvent>
 #include <QDoubleSpinBox>
 #include <QGuiApplication>
 #include <QKeySequence>
@@ -29,7 +30,10 @@
 #include "../Lib/Actions/ActionCatalog.h"
 #include "../Lib/Actions/ActionSystem.h"
 #include "../Lib/Appearance/AppTheme.h"
-#include "../Lib/Appearance/Metrics.h"
+#include "../Lib/Appearance/Metrics/GeometryMetrics.h"
+#include "../Lib/Appearance/Metrics/MenuMetrics.h"
+#include "../Lib/Appearance/Metrics/NotificationMetrics.h"
+#include "../Lib/Appearance/Metrics/WindowMetrics.h"
 #include "../Lib/Application/UIManager.h"
 #include "../Lib/Controls/ConstraintMenuButton.h"
 #include "../Lib/Controls/ObjectName.h"
@@ -84,6 +88,28 @@ Window *topLevelWindow() {
     return nullptr;
 }
 
+UI::LightEditorWindow *openNewLightEditor(UI::UIManager &manager, const UI::DocumentInfo &document) {
+    const auto existingWindows = QApplication::topLevelWidgets();
+    manager.createAndShowLightEditorWindowWithRenderWindow(document, new QWindow);
+    for (auto *window : QApplication::topLevelWidgets()) {
+        if (!existingWindows.contains(window)) {
+            if (auto *editor = qobject_cast<UI::LightEditorWindow *>(window)) {
+                return editor;
+            }
+        }
+    }
+    return nullptr;
+}
+
+void verifyDocumentAction(QSignalSpy &requests, const UI::ActionId action, const UI::DocumentID expectedDocument) {
+    QCOMPARE(requests.size(), 1);
+    const auto request = requests.takeFirst().first().value<UI::ActionRequest>();
+    QCOMPARE(request.id, action);
+    const auto *document = std::get_if<UI::DocumentID>(&request.payload);
+    QVERIFY(document);
+    QCOMPARE(*document, expectedDocument);
+}
+
 QTreeView *constructionTree() {
     auto *window = topLevelWindow<UI::MainWindow>();
     return window ? window->findChild<QTreeView *>(UI::objectNameFor(UI::WidgetName::ConstructionTree)) : nullptr;
@@ -100,6 +126,15 @@ void verifyAndCloseDialog(QWidget *owner, const UI::WidgetName name) {
     QCOMPARE(dialog->objectName(), UI::objectNameFor(name));
     QCOMPARE(dialog->parentWidget(), owner);
     QVERIFY(dialog->close());
+}
+
+void clickModalButton(const QString &name) {
+    auto *dialog = QApplication::activeModalWidget();
+    QVERIFY(dialog);
+    auto *button = dialog->findChild<QPushButton *>(name);
+    QVERIFY(button);
+    QTest::mouseClick(button, Qt::LeftButton);
+    QTRY_VERIFY(!QApplication::activeModalWidget());
 }
 
 void verifyDocumentDialogs(UI::UIManager &manager, const UI::DocumentInfo &document, QWidget *owner) {
@@ -156,8 +191,11 @@ private slots:
     void mainRenderWindowLifetime();
     void lightEditorRenderWindowLifetime();
     void rejectedLightEditorReleasesRender();
+    void lightEditorActionsFollowDocument();
+    void reopenedLightEditorRoutesOnce();
     void dialogsFollowDocumentWindow();
     void dialogsRejectInvalidOrDuplicateRequests();
+    void downloadDialogOutcomes();
     void approvedCloseBlocksDialogs();
     void notificationFollowsOwnerScreen();
     void consoleSubmitsToCurrentDocument();
@@ -167,6 +205,8 @@ private slots:
     void linuxEditorWindow();
     void linuxOverflowPanelCorners();
 #endif
+    void tabContextMenuClosesSnapshot_data();
+    void tabContextMenuClosesSnapshot();
     void detachWaitsForConfirmation_data();
     void detachWaitsForConfirmation();
     void rejectedDetachPreservesTabOrder();
@@ -810,6 +850,78 @@ void MainWindowTests::rejectedLightEditorReleasesRender() {
     }
 }
 
+void MainWindowTests::lightEditorActionsFollowDocument() {
+    UI::UIManager manager;
+    constexpr UI::DocumentID OTHER_DOCUMENT_ID = 2;
+    const UI::DocumentInfo first{TEST_DOCUMENT_ID, {}, QStringLiteral("A")};
+    const UI::DocumentInfo second{OTHER_DOCUMENT_ID, {}, QStringLiteral("B")};
+    auto *firstWindow = openNewLightEditor(manager, first);
+    auto *secondWindow = openNewLightEditor(manager, second);
+    QVERIFY(firstWindow && secondWindow);
+    auto *firstActions = firstWindow->findChild<UI::ActionSystem *>();
+    auto *secondActions = secondWindow->findChild<UI::ActionSystem *>();
+    QVERIFY(firstActions && secondActions);
+    QSignalSpy requests(&manager, &UI::UIManager::actionRequested);
+
+    for (auto *actions : {firstActions, secondActions}) {
+        auto *save = actions->action(UI::ActionId::SaveDocument);
+        QVERIFY(save);
+        save->trigger();
+        verifyDocumentAction(requests, UI::ActionId::SaveDocument, actions == firstActions ? first.id : second.id);
+
+        const UI::SketchAction distance{UI::ConstraintType::Distance};
+        actions->dispatch({UI::ActionId::ActivateSketchAction, distance});
+        QCOMPARE(requests.size(), 1);
+        const auto request = requests.takeFirst().first().value<UI::ActionRequest>();
+        QCOMPARE(request.id, UI::ActionId::ActivateSketchAction);
+        const auto *sketch = std::get_if<UI::DocumentSketchPayload>(&request.payload);
+        QVERIFY(sketch);
+        QCOMPARE(sketch->documentId, actions == firstActions ? first.id : second.id);
+        QVERIFY(sketch->action == distance);
+    }
+
+    firstActions->dispatch({UI::ActionId::ExportPng, {}});
+    verifyDocumentAction(requests, UI::ActionId::ExportPng, first.id);
+    firstActions->dispatch({UI::ActionId::SaveDocument, second.id});
+    verifyDocumentAction(requests, UI::ActionId::SaveDocument, second.id);
+
+    const auto windowCount = QApplication::topLevelWidgets().size();
+    manager.createAndShowLightEditorWindowWithRenderWindow(first, new QWindow);
+    QCOMPARE(QApplication::topLevelWidgets().size(), windowCount);
+    firstActions->dispatch({UI::ActionId::Undo, {}});
+    verifyDocumentAction(requests, UI::ActionId::Undo, first.id);
+    QVERIFY(requests.isEmpty());
+}
+
+void MainWindowTests::reopenedLightEditorRoutesOnce() {
+    UI::UIManager manager;
+    const UI::DocumentInfo document{TEST_DOCUMENT_ID, {}, QStringLiteral("Drawing")};
+    QPointer<UI::LightEditorWindow> original = openNewLightEditor(manager, document);
+    QVERIFY(original);
+    QSignalSpy requests(&manager, &UI::UIManager::actionRequested);
+    QSignalSpy closed(&manager, &UI::UIManager::lightEditorClosed);
+
+    manager.closeLightEditorWindow(document.id);
+    QVERIFY(original && original->isClosing());
+    auto *replacement = openNewLightEditor(manager, document);
+    QVERIFY(replacement);
+    QTRY_VERIFY(original.isNull());
+    QCOMPARE(closed.size(), 1);
+    QCOMPARE(closed.takeFirst().at(0).toULongLong(), document.id);
+    QVERIFY(requests.isEmpty());
+
+    const auto windowCount = QApplication::topLevelWidgets().size();
+    manager.createAndShowLightEditorWindowWithRenderWindow(document, new QWindow);
+    QCOMPARE(QApplication::topLevelWidgets().size(), windowCount);
+    auto *actions = replacement->findChild<UI::ActionSystem *>();
+    QVERIFY(actions);
+    auto *returnToMain = actions->action(UI::ActionId::ReturnDocumentToMain);
+    QVERIFY(returnToMain);
+    returnToMain->trigger();
+    verifyDocumentAction(requests, UI::ActionId::ReturnDocumentToMain, document.id);
+    QVERIFY(requests.isEmpty());
+}
+
 void MainWindowTests::dialogsFollowDocumentWindow() {
     UI::UIManager manager;
     manager.showStartPage();
@@ -841,6 +953,49 @@ void MainWindowTests::dialogsRejectInvalidOrDuplicateRequests() {
     QVERIFY(manager.showUnsavedChanges(document));
     QVERIFY(QApplication::activeModalWidget());
     verifyDialogsBlocked(manager, document);
+}
+
+void MainWindowTests::downloadDialogOutcomes() {
+    UI::UIManager manager;
+    manager.showStartPage();
+    const UI::DocumentInfo first{TEST_DOCUMENT_ID, {}, QStringLiteral("A")};
+    constexpr UI::DocumentID OTHER_DOCUMENT_ID = 2;
+    const UI::DocumentInfo second{OTHER_DOCUMENT_ID, {}, QStringLiteral("B")};
+    QSignalSpy confirmed(&manager, &UI::UIManager::documentDownloadConfirmed);
+    QSignalSpy cancelled(&manager, &UI::UIManager::documentDownloadCancelled);
+    QSignalSpy unsaved(&manager, &UI::UIManager::unsavedChangesChoice);
+
+    QVERIFY(manager.showDownloadDialog(first));
+    clickModalButton(QStringLiteral("ui.dialog.cancel"));
+    QCOMPARE(unsaved.size(), 0);
+    QCOMPARE(confirmed.size(), 0);
+    QCOMPARE(cancelled.size(), 1);
+    QCOMPARE(cancelled.takeFirst().at(0).toULongLong(), first.id);
+
+    QVERIFY(manager.showDownloadDialog(second));
+    clickModalButton(QStringLiteral("ui.dialog.downloadDocument"));
+    QCOMPARE(confirmed.size(), 1);
+    QCOMPARE(confirmed.takeFirst().at(0).toULongLong(), second.id);
+    QCOMPARE(cancelled.size(), 0);
+    QCOMPARE(unsaved.size(), 0);
+
+    QVERIFY(manager.showDownloadDialog(second));
+    auto *dialog = QApplication::activeModalWidget();
+    QVERIFY(dialog);
+    QVERIFY(dialog->close());
+    QCOMPARE(cancelled.size(), 1);
+    QCOMPARE(cancelled.takeFirst().at(0).toULongLong(), second.id);
+    QCOMPARE(unsaved.size(), 0);
+    QCOMPARE(confirmed.size(), 0);
+
+    QVERIFY(manager.showUnsavedChanges(first));
+    clickModalButton(QStringLiteral("ui.dialog.cancel"));
+    QCOMPARE(unsaved.size(), 1);
+    const auto choice = unsaved.takeFirst();
+    QCOMPARE(choice.at(0).toULongLong(), first.id);
+    QCOMPARE(choice.at(1).value<UI::UnsavedChangesChoice>(), UI::UnsavedChangesChoice::Cancel);
+    QCOMPARE(cancelled.size(), 0);
+    QCOMPARE(confirmed.size(), 0);
 }
 
 void MainWindowTests::approvedCloseBlocksDialogs() {
@@ -934,8 +1089,8 @@ void MainWindowTests::notificationFollowsOwnerScreen() {
     window.showNotification(QStringLiteral("Tool selected"), UI::NotificationSeverity::Info);
     QPointer<UI::NotificationToast> toast = window.findChild<UI::NotificationToast *>();
     QVERIFY(toast && toast->isWindow());
-    const QSize expectedSize(UI::Metrics::NOTIFICATION_WIDTH, UI::Metrics::NOTIFICATION_MINIMUM_HEIGHT);
-    const QPoint margin(UI::Metrics::NOTIFICATION_CORNER_MARGIN, UI::Metrics::NOTIFICATION_CORNER_MARGIN);
+    const QSize expectedSize(UI::Metrics::Notifications::NOTIFICATION_WIDTH, UI::Metrics::Notifications::NOTIFICATION_MINIMUM_HEIGHT);
+    const QPoint margin(UI::Metrics::Notifications::NOTIFICATION_CORNER_MARGIN, UI::Metrics::Notifications::NOTIFICATION_CORNER_MARGIN);
 
     // The corner crosses the boundary before most of the editor does.
     const QRect area = first->availableGeometry();
@@ -980,7 +1135,7 @@ void MainWindowTests::linuxWindowCorners() {
             QCOMPARE(frame.pixelColor(bounds.topRight()), background);
             return;
         }
-        const int radius = qRound(UI::Metrics::WINDOW_CORNER_RADIUS * frame.devicePixelRatio());
+        const int radius = qRound(UI::Metrics::Window::WINDOW_CORNER_RADIUS * frame.devicePixelRatio());
         QCOMPARE(frame.pixelColor(bounds.right() - radius, 0), background);
         bool smoothEdge = false;
         for (int x = 0; x < radius; ++x) {
@@ -1008,15 +1163,15 @@ void MainWindowTests::linuxWindowCorners() {
 
 void MainWindowTests::linuxOverflowPanelCorners() {
     UI::AppTheme::applyTo(*qApp);
-    UI::ToolOverflowPanel overflowPanel(UI::Metrics::THIRTY_TWO_PIXELS);
-    overflowPanel.setViewportWidth(UI::Metrics::THIRTY_TWO_PIXELS);
+    UI::ToolOverflowPanel overflowPanel(UI::Metrics::Geometry::THIRTY_TWO_PIXELS);
+    overflowPanel.setViewportWidth(UI::Metrics::Geometry::THIRTY_TWO_PIXELS);
     overflowPanel.show();
     QVERIFY(QTest::qWaitForWindowExposed(&overflowPanel));
     const QImage overflowFrame = overflowPanel.grab().toImage();
     QVERIFY(!overflowFrame.isNull());
     QCOMPARE(overflowFrame.pixelColor(QPoint()).alpha(), 0);
     bool smoothOverflowCorner = false;
-    const qint32 menuRadius = qRound(UI::Metrics::MENU_RADIUS * overflowFrame.devicePixelRatio());
+    const qint32 menuRadius = qRound(UI::Metrics::Menus::MENU_RADIUS * overflowFrame.devicePixelRatio());
     for (qint32 x = 0; x <= menuRadius; ++x) {
         const auto alpha = overflowFrame.pixelColor(x, 0).alpha();
         if (alpha > 0 && alpha < 255) {
@@ -1028,9 +1183,9 @@ void MainWindowTests::linuxOverflowPanelCorners() {
     overflowPanel.hide();
 
     QWidget root;
-    root.resize(UI::Metrics::APPLICATION_WINDOW_MINIMUM_WIDTH, UI::Metrics::APPLICATION_WINDOW_MINIMUM_HEIGHT);
-    UI::ResponsiveToolStrip strip(UI::Metrics::THIRTY_TWO_PIXELS, UI::Metrics::THIRTY_TWO_PIXELS, &root);
-    strip.setGeometry(0, 0, UI::Metrics::THIRTY_TWO_PIXELS, UI::Metrics::THIRTY_TWO_PIXELS);
+    root.resize(UI::Metrics::Window::APPLICATION_WINDOW_MINIMUM_WIDTH, UI::Metrics::Window::APPLICATION_WINDOW_MINIMUM_HEIGHT);
+    UI::ResponsiveToolStrip strip(UI::Metrics::Geometry::THIRTY_TWO_PIXELS, UI::Metrics::Geometry::THIRTY_TWO_PIXELS, &root);
+    strip.setGeometry(0, 0, UI::Metrics::Geometry::THIRTY_TWO_PIXELS, UI::Metrics::Geometry::THIRTY_TWO_PIXELS);
     for (qint32 index = 0; index < 3; ++index) {
         strip.addItem(new QPushButton(QString::number(index), &root));
     }
@@ -1072,7 +1227,7 @@ void MainWindowTests::linuxEditorWindow() {
     const QImage frame = window.grab().toImage();
     QVERIFY(!frame.isNull());
     QCOMPARE(frame.pixelColor(QPoint()).alpha(), 0);
-    const qint32 radius = qRound(UI::Metrics::WINDOW_CORNER_RADIUS * frame.devicePixelRatio());
+    const qint32 radius = qRound(UI::Metrics::Window::WINDOW_CORNER_RADIUS * frame.devicePixelRatio());
     QVERIFY(radius < frame.width());
     bool smoothEdge = false;
     for (qint32 x = 0; x < radius; ++x) {
@@ -1099,7 +1254,7 @@ void MainWindowTests::linuxEditorWindow() {
     close->setNativeHover(false);
 
     const QPoint center = window.rect().center();
-    constexpr qint32 EDGE = UI::Metrics::ONE_PIXEL;
+    constexpr qint32 EDGE = UI::Metrics::Geometry::ONE_PIXEL;
     auto *handle = window.windowHandle();
     QVERIFY(handle);
     // Inspect each move before native enter/leave events can change the cursor again.
@@ -1156,7 +1311,7 @@ void MainWindowTests::linuxEditorWindow() {
         QVERIFY(cursor && !cursor->pixmap().isNull());
         QCOMPARE(cursor->pixmap().deviceIndependentSize().toSize(), tab->size());
     } else {
-        QTRY_VERIFY((preview->geometry().center() - outside).manhattanLength() <= UI::Metrics::TWO_PIXELS);
+        QTRY_VERIFY((preview->geometry().center() - outside).manhattanLength() <= UI::Metrics::Geometry::TWO_PIXELS);
     }
     tab->dragFinished(tab, dock, true);
     QVERIFY(!QGuiApplication::overrideCursor());
@@ -1172,8 +1327,8 @@ void MainWindowTests::linuxEditorWindow() {
     auto *container = window.findChild<QWidget *>(QStringLiteral("ui.workspace.renderContainer"));
     QVERIFY(container);
     const QSize initialSurface = container->size();
-    const QPoint margin(UI::Metrics::NOTIFICATION_CORNER_MARGIN, UI::Metrics::NOTIFICATION_CORNER_MARGIN);
-    const QSize delta(UI::Metrics::EIGHTY_PIXELS, UI::Metrics::FORTY_PIXELS);
+    const QPoint margin(UI::Metrics::Notifications::NOTIFICATION_CORNER_MARGIN, UI::Metrics::Notifications::NOTIFICATION_CORNER_MARGIN);
+    const QSize delta(UI::Metrics::Geometry::EIGHTY_PIXELS, UI::Metrics::Geometry::FORTY_PIXELS);
     for (const QSize &requested : {initial + delta, initial - delta, initial}) {
         presented = {};
         window.resize(requested);
@@ -1226,6 +1381,97 @@ void MainWindowTests::linuxEditorWindow() {
     QTRY_VERIFY(!window.isVisible());
 }
 #endif
+
+void MainWindowTests::tabContextMenuClosesSnapshot_data() {
+    using UI::TextId;
+    QTest::addColumn<int>("tabCount");
+    QTest::addColumn<int>("contextIndex");
+    QTest::addColumn<TextId>("selectedAction");
+    QTest::addColumn<QList<UI::DocumentID>>("expectedClosed");
+    constexpr int TAB_COUNT = 5;
+    constexpr int CENTER_TAB = 2;
+    QTest::newRow("close left") << TAB_COUNT << CENTER_TAB << TextId::TabCloseLeft << QList<UI::DocumentID>{1, 2};
+    QTest::newRow("close right") << TAB_COUNT << CENTER_TAB << TextId::TabCloseRight << QList<UI::DocumentID>{4, 5};
+    QTest::newRow("close others") << TAB_COUNT << CENTER_TAB << TextId::TabCloseOthers << QList<UI::DocumentID>{1, 2, 4, 5};
+    QTest::newRow("close all") << TAB_COUNT << CENTER_TAB << TextId::TabCloseAll << QList<UI::DocumentID>{1, 2, 3, 4, 5};
+    QTest::newRow("first tab") << 3 << 0 << TextId::TabCloseRight << QList<UI::DocumentID>{2, 3};
+    QTest::newRow("last tab") << 3 << 2 << TextId::TabCloseLeft << QList<UI::DocumentID>{1, 2};
+    QTest::newRow("single tab") << 1 << 0 << TextId::TabClose << QList<UI::DocumentID>{1};
+}
+
+void MainWindowTests::tabContextMenuClosesSnapshot() {
+    using UI::TextId;
+    QFETCH(int, tabCount);
+    QFETCH(int, contextIndex);
+    QFETCH(TextId, selectedAction);
+    QFETCH(QList<UI::DocumentID>, expectedClosed);
+
+    UI::UIManager manager;
+    for (int index = 0; index < tabCount; ++index) {
+        manager.showDocument({static_cast<UI::DocumentID>(index + 1), {}, QString::number(index + 1)});
+    }
+    auto *window = topLevelWindow<UI::MainWindow>();
+    QVERIFY(window);
+    auto *tabs = window->findChild<UI::TabPanelWidget *>();
+    QVERIFY(tabs && tabs->activeTab());
+    auto *originalActiveTab = tabs->activeTab();
+    const auto contextId = static_cast<UI::DocumentID>(contextIndex + 1);
+    const auto documentTabs = tabs->findChildren<UI::DocumentTabWidget *>();
+    const auto context =
+        std::find_if(documentTabs.begin(), documentTabs.end(), [contextId](const UI::DocumentTabWidget *tab) { return tab->document().id == contextId; });
+    QVERIFY(context != documentTabs.end());
+    auto *contextTab = *context;
+    const QPoint localPosition = contextTab->rect().center();
+    QContextMenuEvent openEvent(QContextMenuEvent::Mouse, localPosition, contextTab->mapToGlobal(localPosition));
+    QApplication::sendEvent(contextTab, &openEvent);
+    QPointer<QMenu> menu = tabs->findChild<QMenu *>(UI::objectNameFor(UI::WidgetName::TabContextMenu));
+    QVERIFY(menu && menu->isVisible());
+    QCOMPARE(tabs->activeTab(), originalActiveTab);
+
+    const QList<std::optional<TextId>> expectedLayout{TextId::TabRename,   std::nullopt,           TextId::TabDelete,    TextId::TabClose,
+                                                      std::nullopt,        TextId::TabCloseOthers, TextId::TabCloseLeft, TextId::TabCloseRight,
+                                                      TextId::TabCloseAll, std::nullopt,           TextId::TabDetach};
+    const auto actions = menu->actions();
+    QCOMPARE(actions.size(), expectedLayout.size());
+    QAction *actionToTrigger = nullptr;
+    for (qsizetype index = 0; index < actions.size(); ++index) {
+        auto *action = actions.at(index);
+        const auto textId = expectedLayout.at(index);
+        QCOMPARE(action->isSeparator(), !textId.has_value());
+        if (!textId) {
+            continue;
+        }
+        QCOMPARE(action->text(), UI::TranslationManager::translatedText(*textId));
+        const bool enabled = (*textId != TextId::TabCloseOthers || tabCount > 1) && (*textId != TextId::TabCloseLeft || contextIndex > 0) &&
+                             (*textId != TextId::TabCloseRight || contextIndex < tabCount - 1);
+        QCOMPARE(action->isEnabled(), enabled);
+        if (textId == selectedAction) {
+            actionToTrigger = action;
+        }
+    }
+    QVERIFY(actionToTrigger && actionToTrigger->isEnabled());
+    QList<UI::DocumentID> closed;
+    connect(&manager, &UI::UIManager::actionRequested, &manager, [&](const UI::ActionRequest &request) {
+        QCOMPARE(request.id, UI::ActionId::CloseDocument);
+        const auto *id = std::get_if<UI::DocumentID>(&request.payload);
+        QVERIFY(id);
+        if (closed.isEmpty()) {
+            QCOMPARE(tabs->activeTab(), contextTab);
+        }
+        closed.append(*id);
+        manager.closeDocumentTab(*id);
+    });
+
+    menu->setActiveAction(actionToTrigger);
+    QTest::keyClick(menu.data(), Qt::Key_Return);
+    QCOMPARE(closed, expectedClosed);
+    QTRY_VERIFY(!menu || !menu->isVisible());
+    if (expectedClosed.contains(contextId)) {
+        QVERIFY(!tabs->activeTab());
+    } else {
+        QCOMPARE(tabs->activeTab(), contextTab);
+    }
+}
 
 namespace {
 void requestDetachFromMenu(UI::TabPanelWidget *tabs, UI::DocumentTabWidget *tab) {

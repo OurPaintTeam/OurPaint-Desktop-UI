@@ -2,6 +2,13 @@ qt_add_executable(ourpaint_tool_strip_tests ResponsiveToolStripTests.cc)
 target_link_libraries(ourpaint_tool_strip_tests PRIVATE ourpaint_ui Qt6::Test)
 ourpaintConfigureExecutable(ourpaint_tool_strip_tests)
 
+qt_add_executable(ourpaint_logger_tests ApplicationLoggerTests.cc)
+target_link_libraries(ourpaint_logger_tests PRIVATE ourpaint_ui Qt6::Test)
+ourpaintConfigureExecutable(ourpaint_logger_tests)
+ourpaint_enable_warnings(ourpaint_logger_tests)
+add_test(NAME application_logger_sessions COMMAND ourpaint_logger_tests)
+set_tests_properties(application_logger_sessions PROPERTIES TIMEOUT 90)
+
 qt_add_executable(ourpaint_ui_tests
         MainWindowTests.cc
 )
@@ -14,7 +21,7 @@ target_link_libraries(ourpaint_ui_tests PRIVATE
 ourpaintConfigureExecutable(ourpaint_ui_tests)
 
 # Building this target must also provide every executable registered with CTest.
-add_dependencies(ourpaint_ui_tests ourpaint_tool_strip_tests)
+add_dependencies(ourpaint_ui_tests ourpaint_tool_strip_tests ourpaint_logger_tests)
 
 # CTest runs these tests headlessly with QT_QPA_PLATFORM=offscreen.
 if(OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
@@ -70,10 +77,16 @@ add_test(NAME main_render_window_lifetime
 add_test(NAME light_editor_render_window_lifetime
         COMMAND ourpaint_ui_tests lightEditorRenderWindowLifetime rejectedLightEditorReleasesRender
 )
+add_test(NAME light_editor_action_routing
+        COMMAND ourpaint_ui_tests lightEditorActionsFollowDocument reopenedLightEditorRoutesOnce
+)
+set_tests_properties(light_editor_action_routing PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 add_test(NAME dialog_ownership
         COMMAND ourpaint_ui_tests dialogsFollowDocumentWindow dialogsRejectInvalidOrDuplicateRequests approvedCloseBlocksDialogs
 )
-set_tests_properties(dialog_ownership PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+add_test(NAME download_dialog_outcomes COMMAND ourpaint_ui_tests downloadDialogOutcomes)
+set_tests_properties(dialog_ownership download_dialog_outcomes PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME notification_screens
         COMMAND ourpaint_ui_tests notificationFollowsOwnerScreen
@@ -92,6 +105,9 @@ add_test(NAME console_submission
         COMMAND ourpaint_ui_tests consoleSubmitsToCurrentDocument consolePreservesUnavailableInput
 )
 set_tests_properties(console_submission PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME tab_context_menu COMMAND ourpaint_ui_tests tabContextMenuClosesSnapshot)
+set_tests_properties(tab_context_menu PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME tab_detachment
         COMMAND ourpaint_ui_tests detachWaitsForConfirmation rejectedDetachPreservesTabOrder hostCanConfirmDetachImmediately

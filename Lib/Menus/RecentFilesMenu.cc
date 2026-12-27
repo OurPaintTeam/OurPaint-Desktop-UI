@@ -11,7 +11,8 @@
 
 #include "../Actions/ActionSystem.h"
 #include "../Actions/ActionTypes.h"
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/MenuMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/LocalizationTypes.h"
 #include "../Localization/TranslationManager.h"
@@ -81,7 +82,7 @@ int UI::RecentFilesMenu::itemContentWidth(const QFont &font) const {
         const QString fileName = QFileInfo(path).fileName();
         labelWidth = qMax(labelWidth, metrics.horizontalAdvance(fileName.isEmpty() ? path : fileName));
     }
-    return Metrics::MENU_EXPORT_TEXT_LEFT_INSET + labelWidth + Metrics::MENU_EXPORT_TEXT_RIGHT_INSET;
+    return Metrics::Menus::MENU_EXPORT_TEXT_LEFT_INSET + labelWidth + Metrics::Menus::MENU_EXPORT_TEXT_RIGHT_INSET;
 }
 
 void UI::RecentFilesMenu::showEvent(QShowEvent *event) {
@@ -95,9 +96,9 @@ void UI::RecentFilesMenu::showEvent(QShowEvent *event) {
     const int parentPanelWidth = fileMenu ? fileMenu->panelWidth(fileMenu->font()) : parentMenu->width();
     const QRect parentFrame = parentMenu->frameGeometry();
     const QRect menuFrame = frameGeometry();
-    const int panelRight = parentFrame.left() + parentPanelWidth - Metrics::ONE_PIXEL;
+    const int panelRight = parentFrame.left() + parentPanelWidth - Metrics::Geometry::ONE_PIXEL;
     const bool opensToLeft = menuFrame.center().x() < panelRight;
-    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width() : panelRight + Metrics::ONE_PIXEL;
+    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width() : panelRight + Metrics::Geometry::ONE_PIXEL;
     move(targetX, menuFrame.top());
 }
 

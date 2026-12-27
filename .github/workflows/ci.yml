@@ -109,7 +109,10 @@ jobs:
 
       - name: Lint C++
         if: runner.os == 'Linux'
-        run: run-clang-tidy-18 -p build -j 2 '/Lib/.*\.cc$'
+        run: |
+          # Anchor to the checkout so build/Lib/ourpaint_ui_autogen is not treated as source.
+          source_root=$(pwd -P | sed 's/[][\\.^$*+?(){}|]/\\&/g')
+          run-clang-tidy-18 -p build -j 2 -header-filter="^${source_root}/(App|Lib)/" "^${source_root}/Lib/.*\.cc$"
 
   linux-sanitizers:
     if: github.ref_name != 'new_ui'

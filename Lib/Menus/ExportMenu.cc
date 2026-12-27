@@ -4,7 +4,7 @@
 #include <QShowEvent>
 
 #include "../Actions/ActionCatalog.h"
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "FileMenu.h"
 
@@ -28,8 +28,8 @@ void UI::ExportMenu::showEvent(QShowEvent *event) {
     const int parentPanelWidth = fileMenu ? fileMenu->panelWidth(fileMenu->font()) : parentMenu->width();
     const QRect parentFrame = parentMenu->frameGeometry();
     const QRect menuFrame = frameGeometry();
-    const int panelRight = parentFrame.left() + parentPanelWidth - Metrics::ONE_PIXEL;
+    const int panelRight = parentFrame.left() + parentPanelWidth - Metrics::Geometry::ONE_PIXEL;
     const bool opensToLeft = menuFrame.center().x() < panelRight;
-    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width() : panelRight + Metrics::ONE_PIXEL;
+    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width() : panelRight + Metrics::Geometry::ONE_PIXEL;
     move(targetX, menuFrame.top());
 }

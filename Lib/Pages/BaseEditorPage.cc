@@ -3,28 +3,31 @@
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/WorkspaceMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Widgets/Editor/StatisticsWidget.h"
 #include "../Widgets/WorkspaceWidget.h"
 
 UI::BaseEditorPage::BaseEditorPage(const WidgetName name, QWidget *parent) : BasePage(name, parent) {
     auto *editorLayout = new QVBoxLayout;
-    editorLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    editorLayout->setSpacing(Metrics::ZERO_SPACING);
+    editorLayout->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                     Metrics::Geometry::ZERO_INSET);
+    editorLayout->setSpacing(Metrics::Geometry::ZERO_SPACING);
     centerLayout()->addLayout(editorLayout);
 
     auto *workspaceLayout = new QVBoxLayout;
-    constexpr int INSET = Metrics::WORKSPACE_PAGE_INSET;
-    workspaceLayout->setContentsMargins(INSET, Metrics::ZERO_INSET, INSET, Metrics::ZERO_INSET);
+    constexpr int INSET = Metrics::Workspace::WORKSPACE_PAGE_INSET;
+    workspaceLayout->setContentsMargins(INSET, Metrics::Geometry::ZERO_INSET, INSET, Metrics::Geometry::ZERO_INSET);
     editorLayout->addLayout(workspaceLayout, 1);
     workspaceWidget_ = new WorkspaceWidget(this);
     workspaceControlsLayout_ = workspaceWidget_->controlsLayout();
     workspaceLayout->addWidget(workspaceWidget_);
 
     auto *statisticsLayout = new QHBoxLayout;
-    statisticsLayout->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    statisticsLayout->setSpacing(Metrics::ZERO_SPACING);
+    statisticsLayout->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                         Metrics::Geometry::ZERO_INSET);
+    statisticsLayout->setSpacing(Metrics::Geometry::ZERO_SPACING);
     editorLayout->addLayout(statisticsLayout);
     statisticsWidget_ = new StatisticsWidget(this);
     statisticsLayout->addWidget(statisticsWidget_);
@@ -50,7 +53,7 @@ void UI::BaseEditorPage::addWorkspaceControl(QWidget *widget, const int horizont
         return;
     }
     auto *controlLayout = new QHBoxLayout;
-    controlLayout->setContentsMargins(horizontalInset, Metrics::ZERO_INSET, horizontalInset, Metrics::ZERO_INSET);
+    controlLayout->setContentsMargins(horizontalInset, Metrics::Geometry::ZERO_INSET, horizontalInset, Metrics::Geometry::ZERO_INSET);
     controlLayout->addWidget(widget);
     workspaceControlsLayout_->addLayout(controlLayout);
 }
