@@ -220,16 +220,9 @@ void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransi
 #else
     const bool preserveWindowSize = isVisible() && !isMaximized() && !isFullScreen();
 #endif
-    QWidget *currentPage = pageStack_->currentWidget();
-    if (currentPage == page) {
-        finishPageTransition();
-        if (!fadeInAfterTransition) {
-            setWindowOpacity(0.0);
-        }
-        if (finished) {
-            finished();
-        }
-    } else if (!currentPage || !isVisible() || pageStack_->width() <= 0) {
+    QPointer<BaseWindow> guard(this);
+    auto *current = pageStack_->currentWidget();
+    if (current == page || !current || !isVisible() || pageStack_->width() <= 0) {
         pageStack_->setCurrentWidget(page);
         finishPageTransition();
         if (!fadeInAfterTransition) {
@@ -239,44 +232,38 @@ void UI::BaseWindow::setCurrentPage(BasePage *page, const bool fadeInAfterTransi
             finished();
         }
     } else {
-        pendingPage_ = page;
-        animateWindowOpacity(0.0, [this, page, preserveWindowSize, currentWindowSize, fadeInAfterTransition, finished = std::move(finished)]() mutable {
-            if (pendingPage_ != page) {
-                return;
-            }
-
-            pageStack_->setCurrentWidget(page);
-            pendingPage_.clear();
-            for (int index = 0; index < pageStack_->count(); ++index) {
-                QWidget *stackedPage = pageStack_->widget(index);
-                stackedPage->setGeometry(pageStack_->rect());
-                if (stackedPage == page) {
-                    stackedPage->show();
-                    stackedPage->raise();
-                } else {
-                    stackedPage->hide();
-                }
-            }
-            if (preserveWindowSize && isVisible() && !isMaximized() && !isFullScreen()) {
-                resize(currentWindowSize);
-            }
-            if (fadeInAfterTransition) {
-                animateWindowOpacity(1.0, std::move(finished));
-            } else {
-                setWindowOpacity(0.0);
-                if (finished) {
-                    finished();
-                }
-            }
-        });
+        beginPageTransition(page, preserveWindowSize ? currentWindowSize : QSize{}, fadeInAfterTransition, std::move(finished));
     }
 
-    if (preserveWindowSize && !pendingPage_) {
-        QTimer::singleShot(0, this, [this, currentWindowSize]() {
-            if (isVisible() && !isMaximized() && !isFullScreen()) {
-                resize(currentWindowSize);
-            }
-        });
+    if (guard && preserveWindowSize && !pendingPage_) {
+        QTimer::singleShot(0, this, [this, currentWindowSize]() { restoreNormalSize(currentWindowSize); });
+    }
+}
+
+void UI::BaseWindow::beginPageTransition(BasePage *page, const QSize &restoreSize, const bool fadeInAfterTransition, std::function<void()> finished) {
+    pendingPage_ = page;
+    animateWindowOpacity(0.0, [this, page, restoreSize, fadeInAfterTransition, finished = std::move(finished)]() mutable {
+        if (pendingPage_ != page) {
+            return;
+        }
+        pageStack_->setCurrentWidget(page);
+        pendingPage_.clear();
+        finishPageTransition();
+        restoreNormalSize(restoreSize);
+        if (fadeInAfterTransition) {
+            animateWindowOpacity(1.0, std::move(finished));
+            return;
+        }
+        setWindowOpacity(0.0);
+        if (finished) {
+            finished();
+        }
+    });
+}
+
+void UI::BaseWindow::restoreNormalSize(const QSize &normalSize) {
+    if (normalSize.isValid() && isVisible() && !isMaximized() && !isFullScreen()) {
+        resize(normalSize);
     }
 }
 
