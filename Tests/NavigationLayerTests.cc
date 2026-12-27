@@ -72,16 +72,18 @@ void NavigationLayerTests::layerLifecycle() {
         QCOMPARE(widget->size(), command.extent);
         QVERIFY(layer->active());
         if (!softwareTest) {
+            qInfo() << "Readback" << i << command.extent << command.fill << command.topOnly;
             const auto image = widget->grabFramebuffer();
             QVERIFY(layer->active());
             QVERIFY(!image.isNull());
+            QCOMPARE(image.size(), command.extent * widget->devicePixelRatioF());
             QCOMPARE(image.pixelColor(image.width() / 2, image.height() / 2), command.fill);
             QCOMPARE(image.pixelColor(0, 0).alpha(), 0);
             QVERIFY((image.pixelColor(0, image.height() - 3).alpha() > 0) == command.topOnly);
         }
         command.extent.rwidth() += 30;
         command.topOnly = !command.topOnly;
-        command.fill = QColor(Qt::green);
+        command.fill = i == 0 ? QColor(Qt::green) : QColor(Qt::red);
     }
     // A render failure retires the layer instead of scheduling more frames.
     QVERIFY(QMetaObject::invokeMethod(widget, "renderFailed"));
