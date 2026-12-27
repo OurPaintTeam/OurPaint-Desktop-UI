@@ -4,6 +4,7 @@
 #include <QCommonStyle>
 
 #include "AppTheme.h"
+#include "IconPixmapCache.h"
 
 class QStyleOptionMenuItem;
 class QStyleOptionToolButton;
@@ -30,6 +31,7 @@ private:
     bool drawButtonLabel(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     bool drawNavigationLabel(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     void drawMenuItem(const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget) const;
+    void drawMenuIcon(const QStyleOptionMenuItem *item, QPainter *painter, const QRect &menuItemRect, const QString &label, bool isFileMenu) const;
     void drawMenuContent(const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget, const QRect &menuItemRect) const;
     QRect menuTextRect(const QStyleOptionMenuItem *item, const QWidget *widget, const QRect &menuItemRect) const;
     bool drawEditorFrame(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
@@ -47,6 +49,7 @@ private:
     void drawInputArrows(ComplexControl control, const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
     void drawToolButton(const QStyleOptionToolButton *tool, QPainter *painter, const QWidget *widget) const;
 
+    mutable Detail::IconPixmapCache icons_;
     const ThemePalette *currentPalette_;
 };
 }  // namespace UI

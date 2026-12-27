@@ -4,14 +4,12 @@
 #include <QIcon>
 #include <QPainter>
 #include <QPainterPath>
-#include <QPixmapCache>
 #include <QPushButton>
 #include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionSlider>
 #include <QStyleOptionToolButton>
-#include <limits>
 
 #include "../Controls/ToolButton.h"
 #include "../Localization/LocalizationTypes.h"
@@ -36,7 +34,6 @@ namespace {
 namespace Metrics = UI::Metrics;
 
 constexpr int ICON_RECOLOR_MIN_PANEL_LIGHTNESS = 180;
-constexpr int ICON_RECOLOR_MIN_CHANNEL_VALUE = 206;
 const QColor DOCUMENT_SCROLLBAR_THUMB_COLOR(QStringLiteral("#D8D8F6"));
 
 const QIcon &submenuIndicatorIcon() {
@@ -158,46 +155,16 @@ bool isFramelessPanelActionButton(const QWidget *widget) {
     return false;
 }
 
-QPixmap iconPixmap(const QIcon &icon, const QSize size, const qreal scale, const QIcon::Mode mode, const UI::ThemePalette &colors,
-                   const QColor *tint = nullptr) {
-    if (icon.isNull() || colors.panelBackground.lightness() < ICON_RECOLOR_MIN_PANEL_LIGHTNESS) {
-        return icon.pixmap(size, scale, mode, QIcon::Off);
-    }
-    const auto foreground = tint ? *tint : (mode == QIcon::Disabled ? colors.disabledText : colors.primaryText);
-    const QString key = QStringLiteral("ourpaint.icon.%1.%2.%3.%4.%5.%6")
-                            .arg(icon.cacheKey())
-                            .arg(size.width())
-                            .arg(size.height())
-                            .arg(scale, 0, 'g', std::numeric_limits<qreal>::max_digits10)
-                            .arg(static_cast<int>(mode))
-                            .arg(foreground.rgba());
-    QPixmap result;
-    if (QPixmapCache::find(key, &result)) {
-        return result;
-    }
-    const auto pixmap = icon.pixmap(size, scale, mode, QIcon::Off);
-    if (pixmap.isNull()) {
-        return {};
-    }
-    auto image = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
-    for (int y = 0; y < image.height(); ++y) {
-        auto *row = reinterpret_cast<QRgb *>(image.scanLine(y));
-        for (int x = 0; x < image.width(); ++x) {
-            const auto pixel = row[x];
-            if (qAlpha(pixel) && qMin(qRed(pixel), qMin(qGreen(pixel), qBlue(pixel))) >= ICON_RECOLOR_MIN_CHANNEL_VALUE) {
-                row[x] = qRgba(foreground.red(), foreground.green(), foreground.blue(), qAlpha(pixel));
-            }
-        }
-    }
-    result = QPixmap::fromImage(std::move(image));
-    QPixmapCache::insert(key, result);
-    return result;
+QColor iconTint(const UI::ThemePalette &colors, const QColor &foreground) {
+    return colors.panelBackground.lightness() >= ICON_RECOLOR_MIN_PANEL_LIGHTNESS ? foreground : QColor{};
 }
 
-void drawSymbol(QPainter &painter, const QStyleOptionToolButton &option, const QColor &color, const UI::ThemePalette &colors) {
+void drawSymbol(QPainter &painter, const QStyleOptionToolButton &option, const QColor &color, const UI::ThemePalette &colors,
+                UI::Detail::IconPixmapCache &icons) {
     const auto mode = option.state & QStyle::State_Enabled ? QIcon::Normal : QIcon::Disabled;
     const auto scale = painter.device()->devicePixelRatioF();
-    const QPixmap symbol = iconPixmap(option.icon, option.iconSize, scale, mode, colors, &color);
+    const auto state = option.state & QStyle::State_On ? QIcon::On : QIcon::Off;
+    const QPixmap symbol = icons.get(option.icon, option.iconSize, scale, mode, state, iconTint(colors, color));
     if (symbol.isNull()) {
         painter.save();
         painter.setPen(color);
@@ -393,23 +360,29 @@ void UI::AppStyle::drawMenuItem(const QStyleOptionMenuItem *item, QPainter *pain
     painter->restore();
 }
 
-void UI::AppStyle::drawMenuContent(const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget, const QRect &menuItemRect) const {
+void UI::AppStyle::drawMenuIcon(const QStyleOptionMenuItem *item, QPainter *painter, const QRect &menuItemRect, const QString &label, bool isFileMenu) const {
     const auto &colors = *currentPalette_;
-    const auto *fileMenu = dynamic_cast<const FileMenu *>(widget);
-    const bool isFileMenu = fileMenu != nullptr;
-    const MenuItemText text = menuItemText(item->text);
-    const bool isRecentFilesAction = isFileMenu && text.label == TranslationManager::translatedText(TextId::FileRecentFiles);
+    const bool isRecentFilesAction = isFileMenu && label == TranslationManager::translatedText(TextId::FileRecentFiles);
     const int menuIconSize =
         isRecentFilesAction ? Metrics::Menus::MENU_RECENT_FILES_ICON_SIZE : (isFileMenu ? Metrics::Menus::MENU_FILE_ICON_SIZE : Metrics::Menus::MENU_ICON_SIZE);
     const int menuIconVerticalInset = isFileMenu ? menuIconSize / Metrics::Geometry::TWO_PIXELS : Metrics::Menus::MENU_ICON_VERTICAL_INSET;
     const QRect iconRect(menuItemRect.left() + Metrics::Menus::MENU_ICON_LEFT_INSET, menuItemRect.center().y() - menuIconVerticalInset, menuIconSize,
                          menuIconSize);
+    const bool enabled = item->state & State_Enabled;
+    const auto pixmap = icons_.get(item->icon, iconRect.size(), painter->device()->devicePixelRatioF(), enabled ? QIcon::Normal : QIcon::Disabled,
+                                   item->checked ? QIcon::On : QIcon::Off, iconTint(colors, enabled ? colors.primaryText : colors.disabledText));
+    painter->drawPixmap(iconRect, pixmap);
+}
+
+void UI::AppStyle::drawMenuContent(const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget, const QRect &menuItemRect) const {
+    const auto &colors = *currentPalette_;
+    const auto *fileMenu = dynamic_cast<const FileMenu *>(widget);
+    const MenuItemText text = menuItemText(item->text);
+    const bool enabled = item->state & State_Enabled;
     if (!item->icon.isNull()) {
-        const auto pixmap = iconPixmap(item->icon, iconRect.size(), painter->device()->devicePixelRatioF(), QIcon::Normal, colors);
-        painter->drawPixmap(iconRect, pixmap);
+        drawMenuIcon(item, painter, menuItemRect, text.label, fileMenu != nullptr);
     }
     const auto textRect = menuTextRect(item, widget, menuItemRect);
-    const bool enabled = item->state & State_Enabled;
     painter->setPen(enabled ? colors.primaryText : colors.disabledText);
     if (text.shortcut.isEmpty()) {
         if (widget && widget->property("uiMenuItemTextCentered").toBool()) {
@@ -455,7 +428,8 @@ void UI::AppStyle::drawSubmenuIndicator(const QStyleOptionMenuItem *item, QPaint
                               menuItemRect.center().y() - indicatorSize.height() / Metrics::Geometry::TWO_PIXELS, indicatorSize.width(),
                               indicatorSize.height());
     const QIcon::Mode iconMode = enabled ? QIcon::Normal : QIcon::Disabled;
-    const QPixmap indicator = iconPixmap(submenuIndicatorIcon(), indicatorSize, painter->device()->devicePixelRatioF(), iconMode, colors);
+    const QPixmap indicator = icons_.get(submenuIndicatorIcon(), indicatorSize, painter->device()->devicePixelRatioF(), iconMode, QIcon::Off,
+                                         iconTint(colors, enabled ? colors.primaryText : colors.disabledText));
     painter->drawPixmap(indicatorRect, indicator);
 }
 
@@ -1020,7 +994,7 @@ void UI::AppStyle::drawToolButton(const QStyleOptionToolButton *tool, QPainter *
     }
     const auto *style = button ? button->buttonStyle() : nullptr;
     const QColor &foreground = enabled ? (style ? colors.*(style->foreground) : colors.primaryText) : colors.disabledText;
-    drawSymbol(*painter, *tool, danger ? colors.highlightedText : foreground, colors);
+    drawSymbol(*painter, *tool, danger ? colors.highlightedText : foreground, colors, icons_);
     if (widget && widget->property("uiMenuIndicator").toBool()) {
         drawMenuIndicator(*painter, tool->rect, foreground);
     }
