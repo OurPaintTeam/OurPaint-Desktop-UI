@@ -4,6 +4,7 @@
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QDoubleSpinBox>
+#include <QFileDialog>
 #include <QGuiApplication>
 #include <QKeySequence>
 #include <QLabel>
@@ -170,6 +171,7 @@ private slots:
     void languageRefreshesBindings();
     void resizeKeepsOppositeEdges();
     void panelVisibilitySharesPlacement();
+    void fileSelectionPreservesSuppliedPath();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -354,6 +356,27 @@ void MainWindowTests::panelVisibilitySharesPlacement() {
     window.setEditorPanelVisible(UI::EditorPanel::DocumentTabs, true);
     QTRY_VERIFY(!tabs->isHidden());
     QCOMPARE(requests.size(), 0);
+}
+
+void MainWindowTests::fileSelectionPreservesSuppliedPath() {
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    UI::MainWindow window;
+    QSignalSpy requests(&window, &UI::MainWindow::actionRequested);
+    for (auto id : {UI::ActionId::OpenDocumentFile, UI::ActionId::OpenScriptFile}) {
+        const auto path = QStringLiteral("/tmp/Existing file.ourp");
+        window.dispatchAction({id, path});
+        QCOMPARE(requests.size(), 1);
+        const auto result = requests.takeFirst().first().value<UI::ActionRequest>();
+        QCOMPARE(result.id, id);
+        QCOMPARE(std::get<QString>(result.payload), path);
+        QTimer::singleShot(0, &window, []() {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                dialog->reject();
+            }
+        });
+        window.dispatchAction({id, {}});
+        QCOMPARE(requests.size(), 0);
+    }
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
