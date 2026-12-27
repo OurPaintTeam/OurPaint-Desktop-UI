@@ -187,3 +187,13 @@ set_tests_properties(ui_callback_lifetime PROPERTIES ENVIRONMENT "QT_QPA_PLATFOR
 
 add_test(NAME ui_update_invalidation COMMAND ourpaint_ui_tests uiUpdateInvalidation)
 set_tests_properties(ui_update_invalidation PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+qt_add_executable(ourpaint_ui_consumer Consumer/Main.cc)
+target_link_libraries(ourpaint_ui_consumer PRIVATE OurPaint::UI)
+ourpaintConfigureExecutable(ourpaint_ui_consumer)
+if(OURPAINT_QT_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
+    qt_import_plugins(ourpaint_ui_consumer INCLUDE Qt6::QOffscreenIntegrationPlugin)
+endif()
+add_dependencies(ourpaint_ui_tests ourpaint_ui_consumer)
+add_test(NAME public_header_consumer COMMAND ourpaint_ui_consumer)
+set_tests_properties(public_header_consumer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
