@@ -90,6 +90,7 @@ set(UI_APPEARANCE_SOURCES
 set(UI_WINDOW_CHROME_SOURCES
         Windows/Chrome/FramelessWindow.cc
         Windows/Chrome/FramelessWindow.h
+        Windows/Chrome/ResizeGeometry.h
         Windows/Chrome/FramelessBehavior.cc
         Windows/Chrome/FramelessBehavior.h
         Windows/Chrome/IWindowChrome.h

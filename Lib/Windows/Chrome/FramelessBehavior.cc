@@ -8,6 +8,8 @@
 #include <QWindow>
 #include <utility>
 
+#include "ResizeGeometry.h"
+
 UI::FramelessBehavior::FramelessBehavior(QWidget *window, const ResizeMode resizeMode, const bool nativeFrame, const int resizeBorder, QObject *parent)
     : QObject(parent), window_(window), resizeMode_(resizeMode), resizeBorder_(resizeBorder), nativeFrame_(nativeFrame) {
     if (window_) {
@@ -203,22 +205,7 @@ void UI::FramelessBehavior::resizeFromGlobalPosition(const QPoint &position) {
         return;
     }
     const QPoint delta = position - initialGlobalPosition_;
-    QRect geometry = initialGeometry_;
-    if (activeResizeEdges_ & Qt::LeftEdge) {
-        const int nextWidth = qBound(window_->minimumWidth(), initialGeometry_.width() - delta.x(), window_->maximumWidth());
-        geometry.setX(initialGeometry_.x() + initialGeometry_.width() - nextWidth);
-        geometry.setWidth(nextWidth);
-    } else if (activeResizeEdges_ & Qt::RightEdge) {
-        geometry.setWidth(qBound(window_->minimumWidth(), initialGeometry_.width() + delta.x(), window_->maximumWidth()));
-    }
-    if (activeResizeEdges_ & Qt::TopEdge) {
-        const int nextHeight = qBound(window_->minimumHeight(), initialGeometry_.height() - delta.y(), window_->maximumHeight());
-        geometry.setY(initialGeometry_.y() + initialGeometry_.height() - nextHeight);
-        geometry.setHeight(nextHeight);
-    } else if (activeResizeEdges_ & Qt::BottomEdge) {
-        geometry.setHeight(qBound(window_->minimumHeight(), initialGeometry_.height() + delta.y(), window_->maximumHeight()));
-    }
-    window_->setGeometry(geometry);
+    window_->setGeometry(Detail::resizedGeometry(initialGeometry_, activeResizeEdges_, delta, window_->minimumSize(), window_->maximumSize()));
 }
 
 bool UI::FramelessBehavior::handleMoveAreaEvent(QEvent *event) {
