@@ -327,3 +327,37 @@ jobs:
 
       - name: Run Qt tests
         run: ctest --test-dir build-macos --output-on-failure --no-tests=error --timeout 60
+
+  rhi-navigation:
+    name: Navigation shaders and OpenGL readback (Qt 6.8.3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install software OpenGL and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libgl1-mesa-dri libxkbcommon-dev libxcb-cursor0 libxkbcommon-x11-0 xvfb xauth
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: gcc_64
+          cache: true
+
+      - name: Build the opt-in navigation surface
+        run: |
+          cmake -S . -B build-rhi -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DOURPAINT_UI_EXPERIMENTAL_RHI=ON "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
+          cmake --build build-rhi --target ourpaint_navigation_tests --parallel 3
+
+      - name: Check QRhi resources, fallback and framebuffer pixels
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          ctest --test-dir build-rhi -R '^navigation_layer$' --no-tests=error --output-on-failure --timeout 60
+          OURPAINT_TEST_RHI_API=opengl QT_QPA_PLATFORM=xcb xvfb-run -a ./build-rhi/Tests/ourpaint_navigation_tests
