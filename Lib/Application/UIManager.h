@@ -87,6 +87,8 @@ public:
     bool isNotificationPresentationReady() const;
     void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
     void setUndoRedoEnabled(DocumentID documentId, bool canUndo, bool canRedo);
+    // Disabled by default: the host may own keyboard handling. Buttons remain available.
+    void setUndoRedoShortcutsEnabled(bool enabled);
 #ifndef OURPAINT_WASM
     // Transfers ownership even on rejection. A rejected render is destroyed immediately.
     // An accepted render lives until replacement or window destruction.
@@ -126,6 +128,7 @@ private:
     void submitConsoleCommand(DocumentID documentId, const QString& command);
     QPointer<ModalPanel> activeModal_;
     QHash<DocumentID, QPointer<QAbstractItemModel>> constructionTreeModels_;
+    bool undoRedoShortcutsEnabled_{false};
     std::unique_ptr<MainWindow> mainWindow_;
 #ifndef OURPAINT_WASM
     QHash<DocumentID, QPointer<LightEditorWindow>> lightEditorWindows_;

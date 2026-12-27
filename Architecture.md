@@ -14,6 +14,8 @@
 | Dialogs and shutdown | `showSavePathDialog()` (desktop), `showDownloadDialog()`, `showUnsavedChanges()`, `showParameterInput()`, `approveApplicationClose()` |
 | Lightweight editor (desktop only) | `createAndShowLightEditorWindowWithRenderWindow()`, `setLightEditorDofValue()`, `closeLightEditorWindow()`, `approveLightEditorClose()` |
 
+Undo/Redo have translated tooltip hints and remain available as button/menu commands. Their actual Qt keyboard bindings are not registered by default, so host keyboard input can pass through. Call `setUndoRedoShortcutsEnabled(true)` to opt in across the main and Light Editor windows, or pass `false` to unregister the bindings again. This setting is independent of per-document command availability (`setUndoRedoEnabled()`).
+
 Connect the manager's signals before presenting the first page:
 
 | Signal | What the host does with it |

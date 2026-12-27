@@ -39,6 +39,8 @@ void UI::LightEditorWindow::setDofValue(const quint64 value) { page_->setDofValu
 
 void UI::LightEditorWindow::setDocumentName(const QString &name) { page_->setDocumentName(name); }
 
+void UI::LightEditorWindow::setUndoRedoShortcutsEnabled(const bool enabled) { actions_->setUndoRedoShortcutsEnabled(enabled); }
+
 void UI::LightEditorWindow::setDocumentActionEnabled(const ActionId actionId, const bool enabled) { actions_->setEnabled(actionId, enabled); }
 
 void UI::LightEditorWindow::setDocumentActionActive(const ActionId actionId, const bool active) { actions_->setActive(actionId, active); }

@@ -21,6 +21,11 @@ constexpr char LABEL_TEXT[] = "uiLabelTextId";
 constexpr char BUTTON_TEXT[] = "uiButtonTextId";
 constexpr char ACTION_TEXT[] = "uiActionTextId";
 constexpr char TOOL_TIP[] = "uiToolTipId";
+constexpr char SHORTCUT_HINT[] = "uiShortcutHint";
+
+QString withShortcutHint(const QString &label, const QString &hint) {
+    return hint.isEmpty() ? label : QStringLiteral("%1 (%2)").arg(label, hint);
+}
 constexpr char LINE_EDIT_PLACEHOLDER[] = "uiLineEditPlaceholderId";
 constexpr char WINDOW_TITLE[] = "uiWindowTitleId";
 constexpr char COMBO_BOX_ITEM_TEXT_IDS[] = "uiComboBoxItemTextIds";
@@ -105,16 +110,27 @@ void TranslationManager::registerComboBoxItem(QComboBox &comboBox, const int ind
     comboBox.installEventFilter(this);
 }
 
-void TranslationManager::registerActionText(QAction &action, const TextId textId) {
+void TranslationManager::registerActionText(QAction &action, const TextId textId, const QString &shortcutHint) {
+    const auto retranslateAction = [&action]() {
+        const auto text = translatedText(action.property(ACTION_TEXT).value<TextId>());
+        action.setText(text);
+        const auto hint = action.property(SHORTCUT_HINT).toString();
+        if (!hint.isEmpty()) {
+            action.setToolTip(withShortcutHint(text, hint));
+        }
+    };
     if (!action.property(ACTION_TEXT).isValid()) {
-        connect(this, &TranslationManager::languageChanged, &action,
-                [&action]() { action.setText(translatedText(action.property(ACTION_TEXT).value<TextId>())); });
+        connect(this, &TranslationManager::languageChanged, &action, retranslateAction);
     }
     action.setProperty(ACTION_TEXT, QVariant::fromValue(textId));
-    action.setText(translatedText(textId));
+    action.setProperty(SHORTCUT_HINT, shortcutHint);
+    retranslateAction();
 }
 
-void TranslationManager::registerToolTip(QWidget &widget, const TextId textId) { bind(widget, TOOL_TIP, textId); }
+void TranslationManager::registerToolTip(QWidget &widget, const TextId textId, const QString &shortcutHint) {
+    widget.setProperty(SHORTCUT_HINT, shortcutHint);
+    bind(widget, TOOL_TIP, textId);
+}
 
 void TranslationManager::registerWindowTitle(QWidget &window, const TextId textId) { bind(window, WINDOW_TITLE, textId); }
 
@@ -151,7 +167,7 @@ void TranslationManager::retranslate(QWidget &widget) {
     const auto toolTip = widget.property(TOOL_TIP);
     if (toolTip.isValid()) {
         const auto text = translatedText(toolTip.value<TextId>());
-        widget.setToolTip(text);
+        widget.setToolTip(withShortcutHint(text, widget.property(SHORTCUT_HINT).toString()));
         if (auto *button = qobject_cast<QAbstractButton *>(&widget)) {
             const auto *toolButton = qobject_cast<QToolButton *>(button);
             if (button->text().isEmpty() || (toolButton && toolButton->toolButtonStyle() == Qt::ToolButtonIconOnly)) {

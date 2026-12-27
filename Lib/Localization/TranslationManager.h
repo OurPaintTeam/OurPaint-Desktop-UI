@@ -28,8 +28,8 @@ public:
     void registerPlaceholder(QLineEdit& lineEdit, TextId textId);
     void registerButtonText(QAbstractButton& button, TextId textId);
     void registerComboBoxItem(QComboBox& comboBox, int index, TextId textId);
-    void registerActionText(QAction& action, TextId textId);
-    void registerToolTip(QWidget& widget, TextId textId);
+    void registerActionText(QAction& action, TextId textId, const QString& shortcutHint = {});
+    void registerToolTip(QWidget& widget, TextId textId, const QString& shortcutHint = {});
     void registerWindowTitle(QWidget& window, TextId textId);
     static QString translatedText(TextId textId);
 

@@ -64,7 +64,8 @@ add_test(NAME sketch_action_availability COMMAND ourpaint_ui_tests distanceRespe
 add_test(NAME tool_shortcut_context
         COMMAND ourpaint_ui_tests toolShortcutsFollowPage hiddenEditorDisablesToolShortcuts shortcutSettersPreserveBindings
 )
-set_tests_properties(sketch_action_availability tool_shortcut_context PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+add_test(NAME undo_redo_shortcuts_opt_in COMMAND ourpaint_ui_tests undoRedoShortcutsAreOptIn)
+set_tests_properties(sketch_action_availability tool_shortcut_context undo_redo_shortcuts_opt_in PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME settings_step_controls
         COMMAND ourpaint_ui_tests stepSettingsStayIndependent stepControlsKeepLabelsAndToggles

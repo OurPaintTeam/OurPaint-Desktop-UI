@@ -76,6 +76,7 @@ public:
     void hideNotification();
     bool isNotificationPresentationReady() const;
     bool canHostDialog() const;
+    void setUndoRedoShortcutsEnabled(bool enabled);
     void setDocumentActionEnabled(DocumentID documentId, ActionId actionId, bool enabled);
     void approveClose();
 
