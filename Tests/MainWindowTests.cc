@@ -678,9 +678,7 @@ void MainWindowTests::undoRedoShortcutsAreOptIn() {
     probe.show();
     probe.setFocus();
     QTRY_VERIFY(probe.hasFocus());
-    const auto press = [&probe](const QKeySequence &sequence) {
-        QTest::keyClick(&probe, sequence[0].key(), sequence[0].keyboardModifiers());
-    };
+    const auto press = [&probe](const QKeySequence &sequence) { QTest::keyClick(&probe, sequence[0].key(), sequence[0].keyboardModifiers()); };
     press(undoBinding);
     press(redoBinding);
     QCOMPARE(probe.presses, 2);

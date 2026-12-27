@@ -23,9 +23,7 @@ constexpr char ACTION_TEXT[] = "uiActionTextId";
 constexpr char TOOL_TIP[] = "uiToolTipId";
 constexpr char SHORTCUT_HINT[] = "uiShortcutHint";
 
-QString withShortcutHint(const QString &label, const QString &hint) {
-    return hint.isEmpty() ? label : QStringLiteral("%1 (%2)").arg(label, hint);
-}
+QString withShortcutHint(const QString &label, const QString &hint) { return hint.isEmpty() ? label : QStringLiteral("%1 (%2)").arg(label, hint); }
 constexpr char LINE_EDIT_PLACEHOLDER[] = "uiLineEditPlaceholderId";
 constexpr char WINDOW_TITLE[] = "uiWindowTitleId";
 constexpr char COMBO_BOX_ITEM_TEXT_IDS[] = "uiComboBoxItemTextIds";
