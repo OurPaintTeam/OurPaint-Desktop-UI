@@ -34,6 +34,7 @@ public:
     bool isActive() const;
 
 signals:
+    void appearanceChanged();
     void activated(UI::DocumentTabWidget *tab);
     void nameSubmitted(UI::DocumentID documentId, const QString &name);
     void renameCanceled(UI::DocumentID documentId);

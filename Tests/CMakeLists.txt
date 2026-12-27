@@ -203,3 +203,9 @@ set_tests_properties(tab_in_place_reorder PROPERTIES ENVIRONMENT "QT_QPA_PLATFOR
 
 add_test(NAME document_command_state COMMAND ourpaint_ui_tests commandsFollowDocument)
 set_tests_properties(document_command_state PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME tab_strip_snapshot COMMAND ourpaint_ui_tests tabSnapshotLifetime)
+set_tests_properties(tab_strip_snapshot PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME tab_strip_fractional_dpr COMMAND ourpaint_ui_tests tabSnapshotLifetime)
+set_tests_properties(tab_strip_fractional_dpr PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.25")

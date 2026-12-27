@@ -23,13 +23,10 @@ class ToolButton;
 
 class TabPanelWidget final : public ThemePanelWidget {
     Q_OBJECT
-    Q_PROPERTY(int collapseHeight READ collapseHeight WRITE setCollapseHeight)
 
 public:
     explicit TabPanelWidget(QWidget *parent = nullptr);
-    int collapseHeight() const;
-    void setCollapseHeight(int height);
-    void restoreExpandedHeightConstraints();
+    bool canSnapshot() const;
     void setDocumentTabCreationEnabled(bool enabled);
     void setDocumentTabCreationVisible(bool visible);
 
@@ -49,6 +46,7 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 signals:
+    void contentsChanged();
     void activeTabChanged(UI::DocumentTabWidget *tab);
     void documentRenameRequested(UI::DocumentID documentId, const QString &newName);
     void documentCreationRequested(const QString &name);
