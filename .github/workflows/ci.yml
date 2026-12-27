@@ -299,7 +299,7 @@ jobs:
   macos:
     if: github.ref_name != 'new_ui'
     name: Build and test (Apple Silicon, Qt 6.8.3)
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
