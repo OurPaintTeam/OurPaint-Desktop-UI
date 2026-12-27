@@ -200,3 +200,6 @@ set_tests_properties(public_header_consumer PROPERTIES ENVIRONMENT "QT_QPA_PLATF
 
 add_test(NAME tab_in_place_reorder COMMAND ourpaint_ui_tests tabInPlaceReorder)
 set_tests_properties(tab_in_place_reorder PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME document_command_state COMMAND ourpaint_ui_tests commandsFollowDocument)
+set_tests_properties(document_command_state PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

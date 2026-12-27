@@ -43,6 +43,9 @@ void UI::MainWindow::dispatchAction(ActionRequest request) { actions_->dispatch(
 void UI::MainWindow::finishConsoleSubmission(const QString& error) { editorPage_->finishConsoleSubmission(error); }
 
 void UI::MainWindow::routeAction(const ActionRequest& request) {
+    if (!canHostDialog()) {
+        return;
+    }
     if (isPageCurrent(editorPage_)) {
         if (editorPage_->handleLocalAction(request)) {
             return;
@@ -58,7 +61,7 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
     }
     files_.choose(this, request.id, [window = QPointer<MainWindow>(this), id = request.id](const QString& path) {
         if (window && !window->isClosing() && !path.isEmpty()) {
-            emit window->actionRequested({id, path});
+            window->dispatchAction({id, path});
         }
     });
 }
@@ -253,9 +256,7 @@ bool UI::MainWindow::canHostDialog() const { return !isClosing() && phase_ != Ph
 void UI::MainWindow::setUndoRedoShortcutsEnabled(const bool enabled) { actions_->setUndoRedoShortcutsEnabled(enabled); }
 
 void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId, const ActionId actionId, const bool enabled) {
-    if (editorPage_->activeDocumentId() == documentId) {
-        actions_->setEnabled(actionId, enabled);
-    }
+    actions_->setDocumentEnabled(documentId, actionId, enabled);
 }
 
 bool UI::MainWindow::isClosing() const { return phase_ == Phase::Closing || phase_ == Phase::CloseApproved; }
