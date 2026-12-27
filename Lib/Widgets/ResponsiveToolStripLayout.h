@@ -36,14 +36,9 @@ public:
     ToolStripLayoutPlan planForOverflowCount(qsizetype overflowCount) const;
 
 private:
-    QBitArray mainVisibility(const QBitArray& overflowed) const;
-    int requiredWidth(const QBitArray& visible, bool showOverflowButton) const;
-
     QVector<ToolStripLayoutItem> items_;
     QVector<qsizetype> overflowOrder_;
-    QVector<int> widthsByOverflowCount_;
-    int spacing_;
-    int overflowButtonWidth_;
+    QVector<qint64> widthsByOverflowCount_;
 };
 }  // namespace UI::Detail
 

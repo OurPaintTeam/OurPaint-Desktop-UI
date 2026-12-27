@@ -223,6 +223,7 @@ void UI::ToolsWidget::setSketchActionsVisible(const QVector<SketchAction> &actio
     if (!sketchingToolStrip_) {
         return;
     }
+    QHash<QWidget *, bool> availability;
     const auto buttons = buttonGroup_->buttons();
     for (const auto &action : actions) {
         for (auto *item : buttons) {
@@ -238,9 +239,10 @@ void UI::ToolsWidget::setSketchActionsVisible(const QVector<SketchAction> &actio
             if (!visible && current) {
                 setButtonChecked(buttonGroup_, button, false);
             }
-            sketchingToolStrip_->setItemAvailable(button, available.value_or(visible));
+            availability.insert(button, available.value_or(visible));
         }
     }
+    sketchingToolStrip_->setItemsAvailable(availability);
 }
 
 void UI::ToolsWidget::setSketchActionsActive(const QVector<SketchAction> &actions, const bool active) { setToolButtonsHighlighted(actions, active); }

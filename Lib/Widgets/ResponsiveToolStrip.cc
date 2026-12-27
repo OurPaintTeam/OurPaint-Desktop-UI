@@ -132,23 +132,33 @@ void UI::ResponsiveToolStrip::addItem(QWidget *item, const bool canOverflow) {
     }
 }
 
-void UI::ResponsiveToolStrip::setItemAvailable(QWidget *widget, const bool available) {
-    if (!widget) {
+void UI::ResponsiveToolStrip::setItemAvailable(QWidget *widget, const bool available) { setItemsAvailable({{widget, available}}); }
+
+void UI::ResponsiveToolStrip::setItemsAvailable(const QHash<QWidget *, bool> &changes) {
+    if (changes.isEmpty()) {
         return;
     }
-    auto item = std::find_if(items_.begin(), items_.end(), [widget](const StripItem &entry) { return entry.widget == widget && !entry.separator; });
-    if (item == items_.end() || item->available == available) {
+    bool changed = false;
+    for (auto &item : items_) {
+        const auto it = changes.constFind(item.widget);
+        if (!item.widget || item.separator || it == changes.cend() || item.available == it.value()) {
+            continue;
+        }
+        item.available = it.value();
+        changed = true;
+        if (!isVisible()) {
+            item.widget->setVisible(item.available);
+        }
+    }
+    if (!changed) {
         return;
     }
+    layout_.reset();
     if (overflowPanel_ && overflowPanel_->isVisible()) {
         overflowPanel_->hide();
     }
-    item->available = available;
-    layout_.reset();
     if (isVisible()) {
         updateResponsiveVisibility();
-    } else {
-        widget->setVisible(available);
     }
 }
 
@@ -265,9 +275,12 @@ void UI::ResponsiveToolStrip::layoutMainItems() {
             x += spacing_;
         }
         const int widgetHeight = widget->height();
-        widget->setGeometry(x, qMax(Metrics::Geometry::ZERO_INSET, (height() - widgetHeight) / Metrics::Geometry::VERTICAL_CENTER_DIVISOR), itemWidth(widget),
-                            widgetHeight);
-        x += itemWidth(widget);
+        const QRect bounds(x, qMax(Metrics::Geometry::ZERO_INSET, (height() - widgetHeight) / Metrics::Geometry::VERTICAL_CENTER_DIVISOR), itemWidth(widget),
+                           widgetHeight);
+        if (widget->geometry() != bounds) {
+            widget->setGeometry(bounds);
+        }
+        x += bounds.width();
         ++visibleCount;
     }
 
@@ -277,7 +290,10 @@ void UI::ResponsiveToolStrip::layoutMainItems() {
         if (visibleCount > 0) {
             x += spacing_;
         }
-        overflowButton_->setGeometry(x, centerY, buttonSize_, buttonSize_);
+        const QRect bounds(x, centerY, buttonSize_, buttonSize_);
+        if (overflowButton_->geometry() != bounds) {
+            overflowButton_->setGeometry(bounds);
+        }
     }
 }
 
