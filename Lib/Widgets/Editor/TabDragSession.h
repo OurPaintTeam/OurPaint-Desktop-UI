@@ -17,6 +17,7 @@ public:
     void handleTabDragMoved(DocumentTabWidget *tab, const QPoint &globalPosition, bool detached);
     void handleTabDragFinished(DocumentTabWidget *tab, const QPoint &globalPosition, bool detached);
 #ifndef OURPAINT_WASM
+    bool active() const { return draggedTab_ || reordering_; }
     DocumentTabWidget *detachedTab() const { return draggedTab_; }
     QWidget *placeholder() const { return tabPlaceholder_; }
 #endif

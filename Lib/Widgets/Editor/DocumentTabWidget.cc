@@ -271,6 +271,7 @@ void UI::DocumentTabWidget::cancelDrag() { static_cast<DocumentTabNameButton *>(
 QPushButton *UI::DocumentTabWidget::nameButton() const { return nameButton_; }
 
 void UI::DocumentTabWidget::beginRename() {
+    emit appearanceChanged();
     renameEditor_->setCancelOnFocusOut(document_.id == 0);
     const int editorWidth = qMax(Metrics::Tabs::DOCUMENT_TAB_MINIMUM_RENAME_WIDTH, nameButton_->width());
     nameStack_->setFixedSize(editorWidth, tabHeight());
@@ -377,6 +378,7 @@ void UI::DocumentTabWidget::paintEvent(QPaintEvent *event) {
 int UI::DocumentTabWidget::tabHeight() const { return active_ ? Metrics::Tabs::DOCUMENT_TABS_HEIGHT : Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT; }
 
 void UI::DocumentTabWidget::updateNameGeometry() {
+    emit appearanceChanged();
     const auto metrics = nameButton_->fontMetrics();
     const QString text = metrics.elidedText(document_.name, Qt::ElideMiddle, Metrics::Tabs::DOCUMENT_TAB_MAXIMUM_NAME_WIDTH);
     nameButton_->setText(text);
