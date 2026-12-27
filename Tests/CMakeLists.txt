@@ -184,3 +184,6 @@ endif()
 
 add_test(NAME ui_callback_lifetime COMMAND ourpaint_ui_tests callbacksAndDocumentText)
 set_tests_properties(ui_callback_lifetime PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME ui_update_invalidation COMMAND ourpaint_ui_tests uiUpdateInvalidation)
+set_tests_properties(ui_update_invalidation PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

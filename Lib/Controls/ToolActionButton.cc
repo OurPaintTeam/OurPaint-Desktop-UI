@@ -186,18 +186,16 @@ UI::SnapToolButton::SnapToolButton(const SnapTool option, QWidget *parent) : QTo
     setProperty("uiActionName", objectNameFor(option_));
     setToolTip(QString());
     updateOptionText();
-    connect(this, &QToolButton::toggled, this, [this](const bool enabled) {
-        repaint();
-        emit optionToggled(option_, enabled);
-    });
+    connect(this, &QToolButton::toggled, this, [this](const bool enabled) { emit optionToggled(option_, enabled); });
 }
 
 UI::SnapTool UI::SnapToolButton::option() const { return option_; }
 
 void UI::SnapToolButton::setOptionEnabled(const bool enabled) {
-    const QSignalBlocker blocker(this);
-    setChecked(enabled);
-    repaint();
+    if (isChecked() != enabled) {
+        const QSignalBlocker blocker(this);
+        setChecked(enabled);
+    }
 }
 
 void UI::SnapToolButton::updateOptionText() { setAccessibleName(displayName(option_)); }

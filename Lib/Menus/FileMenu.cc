@@ -1,6 +1,7 @@
 #include "FileMenu.h"
 
 #include <QAction>
+#include <QEvent>
 #include <QFontMetrics>
 #include <QIcon>
 #include <QKeySequence>
@@ -14,11 +15,6 @@
 #include "RecentFilesMenu.h"
 
 namespace {
-struct MenuTextColumns {
-    int labelWidth{UI::Metrics::Geometry::ZERO_SIZE};
-    int shortcutWidth{UI::Metrics::Geometry::ZERO_SIZE};
-};
-
 QFont menuShortcutFont(QFont font) {
     if (font.pixelSize() > UI::Metrics::Geometry::ZERO_SIZE) {
         font.setPixelSize(qMax(UI::Metrics::Menus::MENU_SHORTCUT_FONT_MINIMUM_SIZE, font.pixelSize() - UI::Metrics::Menus::MENU_SHORTCUT_FONT_SIZE_REDUCTION));
@@ -26,10 +22,10 @@ QFont menuShortcutFont(QFont font) {
     return font;
 }
 
-MenuTextColumns fileMenuTextColumns(const UI::FileMenu& menu, const QFont& font) {
-    MenuTextColumns columns;
-    const QFontMetrics labelMetrics(font);
-    const QFontMetrics shortcutMetrics(menuShortcutFont(font));
+UI::FileMenu::TextColumns fileMenuTextColumns(const UI::FileMenu& menu, const QFont& font) {
+    UI::FileMenu::TextColumns columns;
+    const QFontMetrics labelMetrics(font, &menu);
+    const QFontMetrics shortcutMetrics(menuShortcutFont(font), &menu);
     for (const QAction* action : menu.actions()) {
         if (!action || action->isSeparator()) {
             continue;
@@ -107,8 +103,34 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget* parent) : BaseMenu(p
     connect(this, &QMenu::aboutToHide, &recentFilesTimer_, &QTimer::stop);
 }
 
+bool UI::FileMenu::event(QEvent* event) {
+    switch (event->type()) {
+        case QEvent::ActionAdded:
+        case QEvent::ActionRemoved:
+        case QEvent::ActionChanged:
+        case QEvent::LanguageChange:
+        case QEvent::StyleChange:
+        case QEvent::FontChange:
+        case QEvent::ApplicationFontChange:
+            measurements_.reset();
+            break;
+        default:
+            break;
+    }
+    return BaseMenu::event(event);
+}
+
+UI::FileMenu::TextColumns UI::FileMenu::textColumns(const QFont& font) const {
+    const auto dpi = logicalDpiY();
+    const auto scale = devicePixelRatioF();
+    if (!measurements_ || measurements_->font != font || measurements_->dpi != dpi || measurements_->scale != scale) {
+        measurements_ = Measurements{font, dpi, scale, fileMenuTextColumns(*this, font)};
+    }
+    return measurements_->columns;
+}
+
 int UI::FileMenu::itemContentWidth(const QFont& font) const {
-    const MenuTextColumns columns = fileMenuTextColumns(*this, font);
+    const auto columns = textColumns(font);
     return Metrics::Menus::MENU_FILE_TEXT_LEFT_INSET + columns.labelWidth + Metrics::Menus::MENU_FILE_SHORTCUT_GAP + columns.shortcutWidth +
            Metrics::Menus::MENU_FILE_TEXT_WIDTH_EXTRA;
 }
