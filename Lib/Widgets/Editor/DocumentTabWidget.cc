@@ -17,6 +17,7 @@
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics/GeometryMetrics.h"
 #include "../../Appearance/Metrics/TabMetrics.h"
+#include "../../Controls/PlainToolTip.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
@@ -380,7 +381,7 @@ void UI::DocumentTabWidget::updateNameGeometry() {
     const QString text = metrics.elidedText(document_.name, Qt::ElideMiddle, Metrics::Tabs::DOCUMENT_TAB_MAXIMUM_NAME_WIDTH);
     nameButton_->setText(text);
     nameButton_->setAccessibleName(document_.name);
-    nameButton_->setToolTip(document_.path.isEmpty() ? document_.name : document_.path);
+    nameButton_->setToolTip(UI::Detail::plainToolTip(document_.path.isEmpty() ? document_.name : document_.path));
     const int nameWidth = metrics.horizontalAdvance(text) + Metrics::Tabs::DOCUMENT_TAB_TOTAL_NAME_PADDING;
     const int markerWidth = Metrics::Tabs::DOCUMENT_TAB_ACTIVE_MARKER_WIDTH;
     activeTabLeftMarker_->setFixedSize(markerWidth, tabHeight());

@@ -11,6 +11,7 @@
 #include "../../Appearance/Metrics/DialogMetrics.h"
 #include "../../Appearance/Metrics/GeometryMetrics.h"
 #include "../../Appearance/Metrics/WindowMetrics.h"
+#include "../../Controls/PlainToolTip.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
 #include "../../Localization/TranslationManager.h"
@@ -99,5 +100,5 @@ void UI::UnsavedChangesPanel::updatePrompt() {
     const int availableWidth = qMax(Metrics::Geometry::ZERO_SIZE, width() - horizontalInsets);
     promptLabel_->setText(prompt);
     documentNameLabel_->setText(QFontMetrics(documentNameLabel_->font()).elidedText(documentName_, Qt::ElideMiddle, availableWidth));
-    documentNameLabel_->setToolTip(documentName_);
+    documentNameLabel_->setToolTip(UI::Detail::plainToolTip(documentName_));
 }

@@ -14,6 +14,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
+#include <QPointer>
 #include <QPushButton>
 #include <QRegion>
 #include <QResizeEvent>
@@ -28,6 +29,7 @@
 #include "../../Appearance/Metrics/MenuMetrics.h"
 #include "../../Appearance/Metrics/SettingsMetrics.h"
 #include "../../Appearance/Metrics/WindowMetrics.h"
+#include "../../Controls/PlainToolTip.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Diagnostics/ApplicationLogger.h"
@@ -120,7 +122,7 @@ public:
 
     void setFullPath(const QString &path) {
         fullPath_ = path;
-        setToolTip(fullPath_);
+        setToolTip(UI::Detail::plainToolTip(fullPath_));
         setAccessibleDescription(fullPath_);
         updateDisplayedPath();
     }
@@ -147,7 +149,7 @@ void setPathLabelText(QLabel *label, const QString &path) {
         settingsPathLabel->setFullPath(path);
     } else if (label) {
         label->setText(path);
-        label->setToolTip(path);
+        label->setToolTip(UI::Detail::plainToolTip(path));
     }
 }
 
@@ -653,9 +655,11 @@ void UI::SettingsPanel::browseForDirectory(const SettingsField field, QLabel *pa
             currentPath = QDir::homePath();
         }
     }
+    const QPointer<SettingsPanel> self(this);
+    const QPointer<QLabel> originalLabel(pathLabel);
     const QString selectedPath =
         QFileDialog::getExistingDirectory(this, TranslationManager::translatedText(TextId::SettingsSelectDirectory), currentPath, QFileDialog::ShowDirsOnly);
-    if (selectedPath.isEmpty()) {
+    if (!self || !originalLabel || selectedPath.isEmpty()) {
         return;
     }
 
