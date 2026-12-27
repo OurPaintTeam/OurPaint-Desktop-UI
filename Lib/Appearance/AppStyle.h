@@ -5,6 +5,9 @@
 
 #include "AppTheme.h"
 
+class QStyleOptionMenuItem;
+class QStyleOptionToolButton;
+
 namespace UI {
 class AppStyle final : public QCommonStyle {
 public:
@@ -23,6 +26,25 @@ private:
     friend class AppTheme;
 
     explicit AppStyle(const ThemePalette &palette);
+
+    bool drawButtonLabel(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    bool drawNavigationLabel(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    void drawMenuItem(const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget) const;
+    void drawMenuContent(const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget, const QRect &menuItemRect) const;
+    QRect menuTextRect(const QStyleOptionMenuItem *item, const QWidget *widget, const QRect &menuItemRect) const;
+    bool drawEditorFrame(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    bool drawPanelButton(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    bool drawSettingsField(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    bool drawComboPopup(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    void drawSubmenuIndicator(const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget, const QRect &menuItemRect,
+                              const QRect &textRect) const;
+    bool drawSettingsCheckBox(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    bool drawAssociationCheckBox(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    bool drawMenuPanel(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    bool drawButtonSurface(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    void drawScrollBar(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
+    void drawInputArrows(ComplexControl control, const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
+    void drawToolButton(const QStyleOptionToolButton *tool, QPainter *painter, const QWidget *widget) const;
 
     const ThemePalette *currentPalette_;
 };

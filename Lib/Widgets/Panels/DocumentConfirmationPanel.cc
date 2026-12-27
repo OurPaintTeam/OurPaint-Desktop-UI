@@ -26,21 +26,36 @@ namespace {
 constexpr qsizetype SAVE_PATH_BUTTON_COUNT = 3;
 constexpr qsizetype SAVE_PATH_CANCEL_BUTTON_INDEX = 2;
 constexpr qsizetype DOWNLOAD_BUTTON_COUNT = 2;
+
+using Operation = UI::DocumentConfirmationPanel::Operation;
+UI::TextId titleFor(Operation operation) {
+    switch (operation) {
+        case Operation::Delete:
+            return UI::TextId::DeleteDocumentConfirmationTitle;
+        case Operation::Download:
+            return UI::TextId::DownloadDocumentConfirmationTitle;
+        case Operation::SavePath:
+            return UI::TextId::SaveDocumentConfirmationTitle;
+    }
+    Q_UNREACHABLE();
+}
+
+QSize sizeFor(Operation operation) {
+    using namespace UI::Metrics::Dialogs;
+    switch (operation) {
+        case Operation::Delete:
+            return {SAVE_DIALOG_WIDTH, DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT};
+        case Operation::Download:
+            return {SAVE_DIALOG_WIDTH, DOWNLOAD_DIALOG_HEIGHT};
+        case Operation::SavePath:
+            return {SAVE_AS_DIALOG_WIDTH, SAVE_AS_DIALOG_HEIGHT};
+    }
+    Q_UNREACHABLE();
+}
 }  // namespace
 
 UI::DocumentConfirmationPanel::DocumentConfirmationPanel(const Operation operation, const DocumentInfo &document, QWidget *parent)
-    : ModalPanel(operation == Operation::Delete
-                     ? TextId::DeleteDocumentConfirmationTitle
-                     : (operation == Operation::Download ? TextId::DownloadDocumentConfirmationTitle : TextId::SaveDocumentConfirmationTitle),
-                 operation == Operation::SavePath
-                     ? QSize(Metrics::Dialogs::SAVE_AS_DIALOG_WIDTH, Metrics::Dialogs::SAVE_AS_DIALOG_HEIGHT)
-                     : QSize(Metrics::Dialogs::SAVE_DIALOG_WIDTH,
-                             operation == Operation::Delete
-                                 ? Metrics::Dialogs::DOCUMENT_DELETE_DIALOG_MINIMUM_HEIGHT
-                                 : (operation == Operation::Download ? Metrics::Dialogs::DOWNLOAD_DIALOG_HEIGHT : Metrics::Dialogs::SAVE_DIALOG_HEIGHT)),
-                 parent),
-      operation_(operation),
-      document_(document) {
+    : ModalPanel(titleFor(operation), sizeFor(operation), parent), operation_(operation), document_(document) {
     switch (operation_) {
         case Operation::Delete:
             setWidgetName(*this, WidgetName::DocumentDeleteConfirmationPanel);
@@ -60,10 +75,7 @@ UI::DocumentConfirmationPanel::DocumentConfirmationPanel(const Operation operati
     } else {
         setWidgetName(*promptLabel_, WidgetName::DocumentDownloadPrompt);
     }
-    promptLabel_->setWordWrap(true);
-    if (operation_ == Operation::SavePath || operation_ == Operation::Download) {
-        promptLabel_->setWordWrap(false);
-    }
+    promptLabel_->setWordWrap(operation_ == Operation::Delete);
     promptLabel_->setTextFormat(Qt::PlainText);
     centralLayout()->addWidget(promptLabel_);
     if (operation_ == Operation::SavePath || operation_ == Operation::Download) {
