@@ -283,7 +283,8 @@ qt_add_library(ourpaint_ui STATIC
 add_library(OurPaint::UI ALIAS ourpaint_ui)
 
 target_compile_features(ourpaint_ui PUBLIC cxx_std_20)
-target_include_directories(ourpaint_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(ourpaint_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+        INTERFACE "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>")
 target_link_libraries(ourpaint_ui PUBLIC Qt6::Widgets Qt6::OpenGL PRIVATE Qt6::Svg)
 
 set(style_dir "${CMAKE_CURRENT_SOURCE_DIR}/Appearance/Styles")
