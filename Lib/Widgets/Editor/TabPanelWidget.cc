@@ -3,12 +3,10 @@
 #include <QAction>
 #include <QApplication>
 #include <QButtonGroup>
-#include <QCursor>
 #include <QEasingCurve>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QHash>
-#include <QMouseEvent>
 #include <QParallelAnimationGroup>
 #include <QPointer>
 #include <QPropertyAnimation>
@@ -26,7 +24,6 @@
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 #include "../../Menus/BaseMenu.h"
-#include "../../Windows/WindowPlatform.h"
 #include "../Panels/DocumentConfirmationPanel.h"
 #include "DocumentTabWidget.h"
 
@@ -235,7 +232,7 @@ void UI::TabPanelWidget::revealActiveTab() {
         revealPending_ = false;
         if (activeTab_
 #ifndef OURPAINT_WASM
-            && !draggedTab_
+            && !drag_.detachedTab()
 #endif
         ) {
             tabViewport_->ensureWidgetVisible(activeTab_, 0, 0);
@@ -247,30 +244,6 @@ bool UI::TabPanelWidget::eventFilter(QObject *watched, QEvent *event) {
     if (event && event->type() == QEvent::Resize && watched == tabViewport_->viewport()) {
         revealActiveTab();
     }
-#ifndef OURPAINT_WASM
-    if (!draggedTab_ || !event || watched == draggedTab_->nameButton()) {
-        return ThemePanelWidget::eventFilter(watched, event);
-    }
-
-    if ((event->type() == QEvent::WindowDeactivate && watched == window()) || (event->type() == QEvent::Hide && watched == this)) {
-        dockDraggedTab();
-        return false;
-    }
-    if (event->type() == QEvent::MouseMove) {
-        auto *mouseEvent = static_cast<QMouseEvent *>(event);
-        if (mouseEvent->buttons() & Qt::LeftButton) {
-            updateDetachedTabDrag(mouseEvent->globalPosition().toPoint());
-            return true;
-        }
-    }
-    if (event->type() == QEvent::MouseButtonRelease) {
-        auto *mouseEvent = static_cast<QMouseEvent *>(event);
-        if (mouseEvent->button() == Qt::LeftButton) {
-            handleTabDragFinished(draggedTab_, mouseEvent->globalPosition().toPoint(), true);
-            return true;
-        }
-    }
-#endif
     return ThemePanelWidget::eventFilter(watched, event);
 }
 
@@ -282,8 +255,8 @@ UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo &d
     tab->show();
 
     connect(tab, &DocumentTabWidget::activated, this, &TabPanelWidget::setActiveTab);
-    connect(tab, &DocumentTabWidget::dragMoved, this, &TabPanelWidget::handleTabDragMoved);
-    connect(tab, &DocumentTabWidget::dragFinished, this, &TabPanelWidget::handleTabDragFinished);
+    connect(tab, &DocumentTabWidget::dragMoved, &drag_, &TabDragSession::handleTabDragMoved);
+    connect(tab, &DocumentTabWidget::dragFinished, &drag_, &TabDragSession::handleTabDragFinished);
     connect(tab, &DocumentTabWidget::contextMenuRequested, this, &TabPanelWidget::showTabContextMenu);
     connect(tab, &DocumentTabWidget::nameSubmitted, this, [this](const DocumentID documentId, const QString &name) {
         if (documentId == 0) {
@@ -428,291 +401,6 @@ QVector<UI::DocumentID> UI::TabPanelWidget::tabContextCloseTargets(const TabCont
     return documentIds;
 }
 
-void UI::TabPanelWidget::reorderTab(DocumentTabWidget *tab, const int globalX) {
-    const int currentIndex = tabs_.indexOf(tab);
-    if (currentIndex < 0 || tab == pendingNewTab_) {
-        return;
-    }
-
-    int targetIndex = 0;
-    for (const auto *otherTab : tabs_) {
-        if (otherTab == tab) {
-            continue;
-        }
-        const int centerX = otherTab->mapToGlobal(otherTab->rect().center()).x();
-        if (globalX > centerX) {
-            ++targetIndex;
-        } else {
-            break;
-        }
-    }
-
-    if (targetIndex == currentIndex) {
-        return;
-    }
-
-    stopReorderAnimation();
-    const QHash<QWidget *, QRect> startingGeometries = captureTabStripGeometries();
-
-    tabs_.move(currentIndex, targetIndex);
-    rebuildTabStripLayout();
-
-    QVector<QWidget *> animatedWidgets;
-    animatedWidgets.reserve(tabs_.size() + 1);
-    for (auto *currentTab : tabs_) {
-        if (currentTab != tab) {
-            animatedWidgets.append(currentTab);
-        }
-    }
-    animatedWidgets.append(addTabButton_);
-    animateTabStripShift(startingGeometries, animatedWidgets, tab);
-}
-
-void UI::TabPanelWidget::handleTabDragMoved(DocumentTabWidget *tab, const QPoint &globalPosition, const bool detached) {
-#ifdef OURPAINT_WASM
-    Q_UNUSED(detached);
-    setActiveTab(tab);
-    reorderTab(tab, globalPosition.x());
-#else
-    if (!dragStartIndex_) {
-        dragStartIndex_ = tabs_.indexOf(tab);
-    }
-    if (detached) {
-        if (draggedTab_ != tab) {
-            startDetachedTabDrag(tab, globalPosition);
-        }
-        updateDetachedTabDrag(globalPosition);
-        return;
-    }
-
-    if (draggedTab_ == tab) {
-        updateDetachedTabDrag(globalPosition);
-        return;
-    }
-    reorderTab(tab, globalPosition.x());
-#endif
-}
-
-void UI::TabPanelWidget::handleTabDragFinished(DocumentTabWidget *tab, const QPoint &globalPosition, const bool detached) {
-#ifdef OURPAINT_WASM
-    Q_UNUSED(tab);
-    Q_UNUSED(globalPosition);
-    Q_UNUSED(detached);
-#else
-    if (!detached) {
-        dragStartIndex_.reset();
-        setActiveTab(tab);
-        return;
-    }
-    if (draggedTab_ != tab) {
-        dragStartIndex_.reset();
-        return;
-    }
-
-    updateDetachedTabDrag(globalPosition);
-    if (isDockPosition(globalPosition)) {
-        dockDraggedTab();
-        setActiveTab(tab);
-        return;
-    }
-    detachDraggedTab();
-#endif
-}
-
-#ifndef OURPAINT_WASM
-void UI::TabPanelWidget::startDetachedTabDrag(DocumentTabWidget *tab, const QPoint &globalPosition) {
-    if (!tab || tab == pendingNewTab_ || draggedTab_) {
-        return;
-    }
-
-    const int layoutIndex = tabsLayout_->indexOf(tab);
-    if (layoutIndex < 0) {
-        return;
-    }
-
-    stopReorderAnimation();
-    const QHash<QWidget *, QRect> startingGeometries = captureTabStripGeometries();
-    draggedTab_ = tab;
-    draggedTabStripHeightPinned_ = true;
-    tab->hide();
-    rebuildTabStripLayout();
-
-    QVector<QWidget *> animatedWidgets;
-    animatedWidgets.reserve(tabs_.size());
-    for (auto *currentTab : tabs_) {
-        if (currentTab != tab) {
-            animatedWidgets.append(currentTab);
-        }
-    }
-    animatedWidgets.append(addTabButton_);
-    animateTabStripShift(startingGeometries, animatedWidgets, tab);
-
-    floatingPreview_ = new DocumentTabWidget(tab->document(), this);
-    setWidgetName(*floatingPreview_, WidgetName::FloatingDocumentTabPreview);
-    floatingPreview_->setHasLeftTab(tabs_.indexOf(tab) > 0);
-    floatingPreview_->setActive(tab->isActive());
-    floatingPreview_->setDetachedPreviewAppearance(true);
-    floatingPreview_->setAttribute(Qt::WA_ShowWithoutActivating);
-    if (!usesWayland()) {
-        const Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus;
-        const bool x11 = QGuiApplication::platformName() == QStringLiteral("xcb");
-        floatingPreview_->setWindowFlags(x11 ? flags | Qt::ToolTip | Qt::WindowTransparentForInput : flags | Qt::Tool);
-    }
-    floatingPreview_->setAttribute(Qt::WA_TranslucentBackground);
-    floatingPreview_->setAttribute(Qt::WA_NoSystemBackground);
-    floatingPreview_->setAutoFillBackground(false);
-    QPalette previewPalette = floatingPreview_->palette();
-    previewPalette.setColor(QPalette::Window, Qt::transparent);
-    floatingPreview_->setPalette(previewPalette);
-    if (usesWayland()) {
-        // A cursor surface follows the pointer even over the embedded native canvas.
-        floatingPreview_->resize(tab->size());
-        QApplication::setOverrideCursor(QCursor(floatingPreview_->grab()));
-        connect(floatingPreview_, &QObject::destroyed, qApp, []() { QApplication::restoreOverrideCursor(); });
-    } else {
-        floatingPreview_->move(globalPosition - floatingPreview_->rect().center());
-        floatingPreview_->show();
-        floatingPreview_->raise();
-    }
-    if (QApplication::instance()) {
-        QApplication::instance()->installEventFilter(this);
-    }
-}
-
-void UI::TabPanelWidget::updateDetachedTabDrag(const QPoint &globalPosition) {
-    if (!draggedTab_ || !floatingPreview_) {
-        return;
-    }
-
-    if (!usesWayland()) {
-        moveFloatingPreview(globalPosition);
-    }
-    if (!isDockPosition(globalPosition)) {
-        removeDetachedPlaceholder();
-        return;
-    }
-
-    int targetIndex = 0;
-    for (const auto *otherTab : tabs_) {
-        if (otherTab == draggedTab_) {
-            continue;
-        }
-        const int centerX = otherTab->mapToGlobal(otherTab->rect().center()).x();
-        if (globalPosition.x() > centerX) {
-            ++targetIndex;
-        } else {
-            break;
-        }
-    }
-    moveDetachedPlaceholder(targetIndex);
-}
-
-void UI::TabPanelWidget::moveDetachedPlaceholder(const int targetIndex) {
-    const int currentIndex = tabs_.indexOf(draggedTab_);
-    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= tabs_.size()) {
-        return;
-    }
-
-    if (currentIndex == targetIndex && tabPlaceholder_) {
-        return;
-    }
-
-    stopReorderAnimation();
-    const QHash<QWidget *, QRect> startingGeometries = captureTabStripGeometries();
-    if (!tabPlaceholder_) {
-        tabPlaceholder_ = new QWidget(tabViewport_->widget());
-        setWidgetName(*tabPlaceholder_, WidgetName::DocumentTabDragPlaceholder);
-        tabPlaceholder_->setFixedSize(draggedTab_->size());
-        tabPlaceholder_->setAttribute(Qt::WA_TransparentForMouseEvents);
-    }
-    if (currentIndex != targetIndex) {
-        tabs_.move(currentIndex, targetIndex);
-    }
-    tabPlaceholder_->show();
-    rebuildTabStripLayout();
-
-    QVector<QWidget *> animatedWidgets;
-    animatedWidgets.reserve(tabs_.size());
-    for (auto *tab : tabs_) {
-        if (tab != draggedTab_) {
-            animatedWidgets.append(tab);
-        }
-    }
-    animatedWidgets.append(addTabButton_);
-    animateTabStripShift(startingGeometries, animatedWidgets, draggedTab_);
-}
-
-void UI::TabPanelWidget::removeDetachedPlaceholder() {
-    if (!tabPlaceholder_) {
-        return;
-    }
-
-    stopReorderAnimation();
-    const QHash<QWidget *, QRect> startingGeometries = captureTabStripGeometries();
-    tabsLayout_->removeWidget(tabPlaceholder_);
-    tabPlaceholder_->deleteLater();
-    tabPlaceholder_ = nullptr;
-    rebuildTabStripLayout();
-
-    QVector<QWidget *> animatedWidgets;
-    animatedWidgets.reserve(tabs_.size());
-    for (auto *tab : tabs_) {
-        if (tab != draggedTab_) {
-            animatedWidgets.append(tab);
-        }
-    }
-    animatedWidgets.append(addTabButton_);
-    animateTabStripShift(startingGeometries, animatedWidgets, draggedTab_);
-}
-
-void UI::TabPanelWidget::clearFloatingPreview() {
-    stopFloatingPositionAnimation();
-    if (QApplication::instance()) {
-        QApplication::instance()->removeEventFilter(this);
-    }
-    delete floatingPreview_;
-    floatingPreview_ = nullptr;
-}
-
-void UI::TabPanelWidget::dockDraggedTab() {
-    if (!draggedTab_) {
-        return;
-    }
-
-    dragStartIndex_.reset();
-    clearFloatingPreview();
-
-    if (tabPlaceholder_) {
-        tabsLayout_->removeWidget(tabPlaceholder_);
-        tabPlaceholder_->deleteLater();
-        tabPlaceholder_ = nullptr;
-    }
-    draggedTab_->show();
-    draggedTab_->nameButton()->setDown(false);
-    draggedTab_ = nullptr;
-    rebuildTabStripLayout();
-    draggedTabStripHeightPinned_ = false;
-    tabViewport_->widget()->setMinimumHeight(Metrics::Geometry::ZERO_SIZE);
-    revealActiveTab();
-}
-
-void UI::TabPanelWidget::detachDraggedTab() {
-    if (!draggedTab_) {
-        return;
-    }
-
-    const DocumentID documentId = draggedTab_->document().id;
-    stopReorderAnimation();
-    // Restore the source before dispatch. The host may confirm synchronously.
-    const qsizetype currentIndex = tabs_.indexOf(draggedTab_);
-    if (currentIndex >= 0 && dragStartIndex_ && *dragStartIndex_ >= 0 && *dragStartIndex_ < tabs_.size()) {
-        tabs_.move(currentIndex, *dragStartIndex_);
-    }
-    dockDraggedTab();
-    requestDocumentDetach(documentId);
-}
-#endif
-
 void UI::TabPanelWidget::rebuildTabStripLayout() {
     while (tabsLayout_->count() > 0) {
         QLayoutItem *item = tabsLayout_->takeAt(0);
@@ -723,9 +411,9 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
         auto *tab = tabs_.at(index);
         tab->setHasLeftTab(index > 0);
 #ifndef OURPAINT_WASM
-        if (tab == draggedTab_) {
-            if (tabPlaceholder_) {
-                tabsLayout_->addWidget(tabPlaceholder_);
+        if (tab == drag_.detachedTab()) {
+            if (drag_.placeholder()) {
+                tabsLayout_->addWidget(drag_.placeholder());
             }
             continue;
         }
@@ -737,7 +425,7 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
     tabsLayout_->invalidate();
     tabsLayout_->activate();
 #ifndef OURPAINT_WASM
-    if (draggedTabStripHeightPinned_) {
+    if (drag_.detachedTab()) {
         tabViewport_->widget()->setMinimumHeight(Metrics::Tabs::DOCUMENT_TABS_HEIGHT);
     }
 #endif
@@ -748,36 +436,6 @@ void UI::TabPanelWidget::rebuildTabStripLayout() {
 void UI::TabPanelWidget::updateAddTabSpacing() {
     addTabSpacing_->setFixedWidth(tabs_.isEmpty() ? Metrics::Geometry::ZERO_SIZE : Metrics::Tabs::DOCUMENT_TAB_SPACING);
 }
-
-#ifndef OURPAINT_WASM
-void UI::TabPanelWidget::moveFloatingPreview(const QPoint &globalPosition) {
-    if (!floatingPreview_) {
-        return;
-    }
-
-    const QPoint targetPosition = globalPosition - QPoint(floatingPreview_->width() / 2, floatingPreview_->height() / 2);
-    if (floatingPreview_->pos() == targetPosition) {
-        return;
-    }
-
-    stopFloatingPositionAnimation();
-    auto *animation = new QPropertyAnimation(floatingPreview_, "pos", this);
-    floatingPositionAnimation_ = animation;
-    animation->setDuration(Metrics::Timing::DOCUMENT_TAB_FLOAT_ANIMATION_MS);
-    animation->setStartValue(floatingPreview_->pos());
-    animation->setEndValue(targetPosition);
-    animation->setEasingCurve(QEasingCurve::OutCubic);
-    connect(animation, &QPropertyAnimation::finished, this, [this, animation]() {
-        if (floatingPositionAnimation_ == animation) {
-            floatingPositionAnimation_ = nullptr;
-        }
-        animation->deleteLater();
-    });
-    animation->start();
-}
-
-bool UI::TabPanelWidget::isDockPosition(const QPoint &globalPosition) const { return isVisible() && rect().contains(mapFromGlobal(globalPosition)); }
-#endif
 
 void UI::TabPanelWidget::stopReorderAnimation() {
     if (!reorderAnimation_) {
@@ -792,17 +450,6 @@ void UI::TabPanelWidget::stopReorderAnimation() {
     contentLayout()->invalidate();
     contentLayout()->activate();
 }
-
-#ifndef OURPAINT_WASM
-void UI::TabPanelWidget::stopFloatingPositionAnimation() {
-    if (!floatingPositionAnimation_) {
-        return;
-    }
-    floatingPositionAnimation_->stop();
-    floatingPositionAnimation_->deleteLater();
-    floatingPositionAnimation_ = nullptr;
-}
-#endif
 
 QHash<QWidget *, QRect> UI::TabPanelWidget::captureTabStripGeometries() const {
     QHash<QWidget *, QRect> geometries;
@@ -862,19 +509,7 @@ void UI::TabPanelWidget::removeTabWidget(DocumentTabWidget *tab) {
     }
 
     stopReorderAnimation();
-#ifndef OURPAINT_WASM
-    dragStartIndex_.reset();
-    if (draggedTab_ == tab) {
-        clearFloatingPreview();
-        if (tabPlaceholder_) {
-            tabsLayout_->removeWidget(tabPlaceholder_);
-            tabPlaceholder_->deleteLater();
-            tabPlaceholder_ = nullptr;
-        }
-        draggedTab_ = nullptr;
-        draggedTabStripHeightPinned_ = false;
-    }
-#endif
+    drag_.removing(tab);
 
     buttonGroup_->removeButton(tab->nameButton());
     tabsLayout_->removeWidget(tab);
