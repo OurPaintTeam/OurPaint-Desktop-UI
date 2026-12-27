@@ -181,6 +181,7 @@ private slots:
     void historySurvivesEdits();
     void tooltipPlaybackFollowsVisibility();
     void saveAsUsesActiveTab();
+    void escapeRestoresDragSource();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -495,6 +496,25 @@ void MainWindowTests::saveAsUsesActiveTab() {
         QCOMPARE(actions.size(), 1);
         QCOMPARE(actions.takeFirst().first().value<UI::ActionRequest>().id, id);
     }
+}
+
+void MainWindowTests::escapeRestoresDragSource() {
+    UI::TabPanelWidget tabs;
+    auto *first = tabs.addDocumentTab({1, {}, QStringLiteral("First")});
+    auto *second = tabs.addDocumentTab({2, {}, QStringLiteral("Second")});
+    tabs.show();
+    QTRY_VERIFY(first->x() < second->x());
+    QSignalSpy detach(&tabs, &UI::TabPanelWidget::documentDetachRequested);
+    const auto outside = tabs.mapToGlobal(QPoint(tabs.width(), tabs.height() + 100));
+    const auto left = tabs.mapToGlobal(QPoint(0, tabs.rect().center().y()));
+    second->dragMoved(second, outside, true);
+    second->dragMoved(second, left, true);
+    QTest::keyClick(&tabs, Qt::Key_Escape);
+    second->dragFinished(second, outside, true);
+    QCOMPARE(detach.size(), 0);
+    QCOMPARE(tabs.activeTab(), second);
+    QVERIFY(!tabs.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::FloatingDocumentTabPreview)));
+    QTRY_VERIFY(first->isVisible() && second->isVisible() && first->x() < second->x());
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

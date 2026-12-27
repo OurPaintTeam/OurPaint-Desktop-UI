@@ -147,3 +147,6 @@ set_tests_properties(tooltip_preview PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=off
 
 add_test(NAME save_as COMMAND ourpaint_ui_tests saveAsUsesActiveTab)
 set_tests_properties(save_as PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME drag_cancel COMMAND ourpaint_ui_tests escapeRestoresDragSource)
+set_tests_properties(drag_cancel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

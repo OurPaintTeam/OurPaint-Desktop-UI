@@ -161,6 +161,8 @@ set(UI_WIDGET_SOURCES
 set(UI_EDITOR_WIDGET_SOURCES
         Widgets/Editor/ToolNavigationWidget.cc
         Widgets/Editor/ToolNavigationWidget.h
+        Widgets/Editor/TabDragSession.cc
+        Widgets/Editor/TabDragSession.h
         Widgets/Editor/TabPanelWidget.cc
         Widgets/Editor/TabPanelWidget.h
         Widgets/Editor/DocumentTabWidget.cc

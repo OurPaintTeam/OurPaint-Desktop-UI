@@ -22,6 +22,7 @@ public:
 
     QString title() const;
     const DocumentInfo &document() const;
+    void cancelDrag();
     QPushButton *nameButton() const;
     void beginRename();
     void cancelRename();

@@ -86,6 +86,13 @@ public:
 
     void setDoubleClickHandler(std::function<void()> handler) { doubleClickHandler_ = std::move(handler); }
 
+    void cancelDrag() {
+        cancelled_ = true;
+        dragging_ = false;
+        detached_ = false;
+        setDown(false);
+    }
+
     void setDragHandlers(std::function<void(const QPoint &, bool)> moveHandler, std::function<void(const QPoint &, bool)> finishHandler) {
         dragMoveHandler_ = std::move(moveHandler);
         dragFinishHandler_ = std::move(finishHandler);
@@ -96,6 +103,7 @@ public:
 protected:
     void mousePressEvent(QMouseEvent *event) override {
         if (event->button() == Qt::LeftButton) {
+            cancelled_ = false;
             pressGlobalPosition_ = event->globalPosition().toPoint();
             dragging_ = false;
             detached_ = false;
@@ -159,6 +167,9 @@ protected:
 
 private:
     bool updateDrag(const QPoint &position) {
+        if (cancelled_) {
+            return false;
+        }
         const QPoint delta = position - pressGlobalPosition_;
 #ifndef OURPAINT_WASM
         const bool detach = qAbs(delta.y()) >= UI::Metrics::Tabs::DOCUMENT_TAB_DETACH_VERTICAL_THRESHOLD;
@@ -181,6 +192,7 @@ private:
     std::function<void(const QPoint &, bool)> dragMoveHandler_;
     std::function<void(const QPoint &, bool)> dragFinishHandler_;
     QPoint pressGlobalPosition_;
+    bool cancelled_{false};
     bool dragging_{false};
     bool detached_{false};
 };
@@ -252,6 +264,8 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo &document, QWidget *
 QString UI::DocumentTabWidget::title() const { return document_.name; }
 
 const UI::DocumentInfo &UI::DocumentTabWidget::document() const { return document_; }
+
+void UI::DocumentTabWidget::cancelDrag() { static_cast<DocumentTabNameButton *>(nameButton_)->cancelDrag(); }
 
 QPushButton *UI::DocumentTabWidget::nameButton() const { return nameButton_; }
 
