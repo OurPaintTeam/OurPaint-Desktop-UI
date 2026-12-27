@@ -33,6 +33,8 @@ UI::BaseEditorPage::BaseEditorPage(const WidgetName name, QWidget *parent) : Bas
     statisticsLayout->addWidget(statisticsWidget_);
 }
 
+void UI::BaseEditorPage::setFramePending(bool pending) { statisticsWidget_->setFramePending(pending); }
+
 void UI::BaseEditorPage::setDofValue(const quint64 value) { statisticsWidget_->setDofValue(value); }
 
 void UI::BaseEditorPage::clearRender() { workspaceWidget_->clearRender(); }

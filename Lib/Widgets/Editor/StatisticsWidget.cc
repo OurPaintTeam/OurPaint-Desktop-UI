@@ -29,6 +29,19 @@ UI::StatisticsWidget::StatisticsWidget(QWidget *parent) : ThemePanelWidget(Theme
     dofValueLabel_->setFont(AppTheme::font(TypographyRole::ToolTip));
     layout->addWidget(dofValueLabel_);
     layout->addStretch(1);
+    pendingLabel_ = new QLabel(this);
+    assignObjectName(*pendingLabel_, QStringLiteral("ui.status.waitForFrame"));
+    pendingLabel_->setFont(AppTheme::font(TypographyRole::ToolTip));
+    TranslationManager::instance().registerLabel(*pendingLabel_, TextId::WaitingForFrame);
+    pendingLabel_->hide();
+    layout->addWidget(pendingLabel_);
 }
 
-void UI::StatisticsWidget::setDofValue(const quint64 value) { dofValueLabel_->setText(QString::number(value)); }
+void UI::StatisticsWidget::setFramePending(bool pending) { pendingLabel_->setVisible(pending); }
+
+void UI::StatisticsWidget::setDofValue(const quint64 value) {
+    if (dof_ != value) {
+        dof_ = value;
+        dofValueLabel_->setText(QString::number(value));
+    }
+}

@@ -153,3 +153,6 @@ set_tests_properties(drag_cancel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscre
 
 add_test(NAME project_list COMMAND ourpaint_ui_tests projectRowsAreVirtualized)
 set_tests_properties(project_list PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME pending_view COMMAND ourpaint_ui_tests pendingViewShowsStatus)
+set_tests_properties(pending_view PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

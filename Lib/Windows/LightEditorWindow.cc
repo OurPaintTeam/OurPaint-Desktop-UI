@@ -1,6 +1,7 @@
 #include "LightEditorWindow.h"
 
 #include <QCloseEvent>
+#include <QWindow>
 
 #include "../Actions/ActionSystem.h"
 #include "../Controls/WidgetName.h"
@@ -13,6 +14,9 @@ UI::LightEditorWindow::LightEditorWindow(const DocumentInfo &document, QWidget *
     connect(actions_, &ActionSystem::actionRequested, this, &LightEditorWindow::actionRequested);
     page_ = new LightEditorPage(document, *actions_, this);
     addPage(page_);
+    const auto done = [this]() { page_->setFramePending(false); };
+    connect(&firstFrameWaiter_, &FirstFrameWaiter::ready, this, done);
+    connect(&firstFrameWaiter_, &FirstFrameWaiter::renderDestroyed, this, done);
 }
 
 bool UI::LightEditorWindow::isClosing() const { return closing_; }
@@ -22,6 +26,7 @@ void UI::LightEditorWindow::approveClose() {
         return;
     }
     closing_ = true;
+    firstFrameWaiter_.cancel();
     if (!isVisible()) {
         closeApproved_ = true;
         close();
@@ -33,7 +38,15 @@ void UI::LightEditorWindow::approveClose() {
     });
 }
 
-void UI::LightEditorWindow::setQWindowRender(QWindow *renderWindow) { page_->setQWindowRender(renderWindow); }
+void UI::LightEditorWindow::setQWindowRender(QWindow *renderWindow) {
+    if (!renderWindow || render_ == renderWindow) {
+        return;
+    }
+    render_ = renderWindow;
+    firstFrameWaiter_.start(renderWindow);
+    page_->setFramePending(firstFrameWaiter_.isWaiting());
+    page_->setQWindowRender(renderWindow);
+}
 
 void UI::LightEditorWindow::setDofValue(const quint64 value) { page_->setDofValue(value); }
 
