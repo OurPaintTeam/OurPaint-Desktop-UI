@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,9 +28,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang-format-18
 
-      - name: Commit formatting to the same working branch
+      - name: Format the branch or prepare a review patch
+        id: format
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
@@ -66,7 +69,25 @@ jobs:
             exit 0
           fi
 
+          # Preserve the reviewed head. Let the author apply the suggested patch.
+          open_prs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f "head=$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" --jq 'length')
+          if [[ "$open_prs" != 0 ]]; then
+            git diff --binary HEAD -- > "$RUNNER_TEMP/format.patch"
+            echo "patch=true" >> "$GITHUB_OUTPUT"
+            echo "Open PR found. Uploading the proposed formatting instead of writing to its branch."
+            exit 0
+          fi
+
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -am "style: format changed C++ lines"
           git push origin "HEAD:$GITHUB_REF"
+
+      - name: Attach proposed formatting
+        if: steps.format.outputs.patch == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatting-patch
+          path: ${{ runner.temp }}/format.patch
+          if-no-files-found: error
