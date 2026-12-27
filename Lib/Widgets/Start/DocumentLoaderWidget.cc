@@ -8,7 +8,6 @@
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPalette>
-#include <QScrollArea>
 #include <QScrollBar>
 #include <QStackedWidget>
 #include <QToolButton>
@@ -23,7 +22,9 @@
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
 #include "../../Localization/TranslationManager.h"
-#include "DocumentFileWidget.h"
+#include "../Panels/DocumentConfirmationPanel.h"
+#include "ProjectListModel.h"
+#include "ProjectListView.h"
 
 UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole::PanelBackground, parent) {
     setWidgetName(*this, WidgetName::DocumentLoader);
@@ -100,14 +101,13 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent) : ThemePanelWidg
     TranslationManager::instance().registerLabel(*noMatchingProjectsLabel_, TextId::NoMatchingProjects);
     documentStack_->addWidget(noMatchingProjectsLabel_);
 
-    documentScrollArea_ = new QScrollArea(documentStack_);
+    documentScrollArea_ = new Detail::ProjectListView(documentStack_);
     setWidgetName(*documentScrollArea_, WidgetName::DocumentListScrollArea);
     documentScrollArea_->setProperty("uiDocumentListScrollArea", true);
     documentScrollArea_->setProperty("uiStartPageDocumentListScrollArea", true);
     documentScrollArea_->setFrameShape(QFrame::Box);
     documentScrollArea_->setLineWidth(Metrics::Geometry::ONE_PIXEL);
     documentScrollArea_->setMidLineWidth(Metrics::Geometry::ZERO_SIZE);
-    documentScrollArea_->setWidgetResizable(true);
     documentScrollArea_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     documentScrollArea_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     documentScrollArea_->setBackgroundRole(QPalette::Base);
@@ -121,108 +121,60 @@ UI::DocumentLoaderWidget::DocumentLoaderWidget(QWidget *parent) : ThemePanelWidg
     scrollBar->updateGeometry();
     scrollBar->update();
 
-    auto *documentList = new QWidget(documentScrollArea_);
-    documentList->setBackgroundRole(QPalette::Base);
-    documentsLayout_ = new QVBoxLayout(documentList);
-    documentsLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
-                                         Metrics::Geometry::ZERO_INSET);
-    documentsLayout_->setSpacing(Metrics::Geometry::ITEM_SPACING);
-    documentsLayout_->addStretch(1);
-    documentScrollArea_->setWidget(documentList);
-    documentList->setAutoFillBackground(true);
+    projects_ = new Detail::ProjectListModel(this);
+    documentScrollArea_->setModel(projects_);
+    connect(projects_, &Detail::ProjectListModel::renameRequested, this, &DocumentLoaderWidget::documentRenameRequested);
+    connect(documentScrollArea_, &Detail::ProjectListView::openRequested, this, &DocumentLoaderWidget::documentOpenRequested);
+    connect(documentScrollArea_, &Detail::ProjectListView::deleteRequested, this, &DocumentLoaderWidget::confirmDeletion);
+    connect(documentScrollArea_, &Detail::ProjectListView::downloadRequested, this, &DocumentLoaderWidget::documentDownloadRequested);
+    connect(projects_, &QAbstractItemModel::modelAboutToBeReset, this, [this] {
+        const auto current = documentScrollArea_->currentIndex();
+        if (current.isValid()) {
+            selectedPath_ = current.data(Detail::ProjectListModel::Path).toString();
+        }
+        scrollPosition_ = documentScrollArea_->verticalScrollBar()->value();
+    });
+    connect(projects_, &QAbstractItemModel::modelReset, this, &DocumentLoaderWidget::restoreView);
     documentStack_->addWidget(documentScrollArea_);
-
     contentLayout()->addWidget(documentStack_, 1);
     documentStack_->setCurrentWidget(emptyStateLabel_);
 }
 
-void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentFileInfo> &documents) {
-    projectSearchInput_->clear();
-    QHash<QString, DocumentFileWidget *> previous;
-    previous.swap(documentWidgets_);
-    documentInfos_.clear();
-    documentWidgets_.reserve(documents.size());
-    documentInfos_.reserve(documents.size());
-    int index = 0;
-    for (const auto &document : documents) {
-        if (document.path.isEmpty() || documentWidgets_.contains(document.path)) {
-            continue;
-        }
-        auto *row = previous.take(document.path);
-        if (!row) {
-            row = createRow(document);
-            documentsLayout_->insertWidget(index, row);
-        } else {
-            row->setDocumentName(document.name);
-            row->setDocumentPath(document.path);
-            auto *item = documentsLayout_->itemAt(index);
-            if (!item || item->widget() != row) {
-                documentsLayout_->removeWidget(row);
-                documentsLayout_->insertWidget(index, row);
-            }
-        }
-        documentWidgets_.insert(document.path, row);
-        documentInfos_.insert(document.path, document);
-        ++index;
-    }
-    for (auto *row : previous) {
-        if (row == selectedDocumentWidget_) {
-            selectedDocumentWidget_ = nullptr;
-        }
-        row->disconnect(this);
-        documentsLayout_->removeWidget(row);
-        row->hide();
-        row->deleteLater();
-    }
-    applyProjectFilter();
-}
+void UI::DocumentLoaderWidget::setDocuments(const QVector<DocumentFileInfo> &documents) { projects_->replace(documents); }
 
-UI::DocumentFileWidget *UI::DocumentLoaderWidget::createRow(const DocumentFileInfo &document) {
-    auto *row = new DocumentFileWidget(document, documentScrollArea_->widget());
-    connect(row, &DocumentFileWidget::activated, this, [this, row](const QString &path) {
-        if (selectedDocumentWidget_) {
-            selectedDocumentWidget_->setSelected(false);
-        }
-        selectedDocumentWidget_ = row;
-        row->setSelected(true);
-        emit documentOpenRequested(path);
-    });
-    connect(row, &DocumentFileWidget::deleteRequested, this, &DocumentLoaderWidget::documentDeleteRequested);
-    connect(row, &DocumentFileWidget::renameRequested, this, &DocumentLoaderWidget::documentRenameRequested);
-    connect(row, &DocumentFileWidget::downloadRequested, this, &DocumentLoaderWidget::documentDownloadRequested);
-    return row;
-}
+void UI::DocumentLoaderWidget::renameDocument(const QString &path, const QString &newName) { projects_->rename(path, newName); }
 
-void UI::DocumentLoaderWidget::renameDocument(const QString &path, const QString &newName) {
-    if (auto *row = documentWidgets_.value(path)) {
-        row->setDocumentName(newName);
-        auto documentInfo = documentInfos_.value(path);
-        documentInfo.name = newName;
-        documentInfos_.insert(path, documentInfo);
-        applyProjectFilter();
+void UI::DocumentLoaderWidget::applyProjectFilter() { projects_->filter(projectSearchInput_->text()); }
+
+void UI::DocumentLoaderWidget::restoreView() {
+    if (!projects_->contains(selectedPath_)) {
+        selectedPath_.clear();
     }
-}
-
-void UI::DocumentLoaderWidget::applyProjectFilter() {
-    if (documentWidgets_.isEmpty()) {
-        documentStack_->setCurrentWidget(emptyStateLabel_);
-        return;
-    }
-
-    const QString query = projectSearchInput_->text().trimmed();
-    bool hasVisibleProjects = false;
-    for (auto it = documentWidgets_.cbegin(); it != documentWidgets_.cend(); ++it) {
-        const DocumentFileInfo document = documentInfos_.value(it.key());
-        const bool matches = query.isEmpty() || document.name.contains(query, Qt::CaseInsensitive) || document.path.contains(query, Qt::CaseInsensitive);
-        it.value()->setVisible(matches);
-        hasVisibleProjects = hasVisibleProjects || matches;
-    }
-
-    if (!hasVisibleProjects) {
-        documentStack_->setCurrentWidget(noMatchingProjectsLabel_);
+    const auto index = projects_->indexForPath(selectedPath_);
+    if (projects_->rowCount() == 0) {
+        documentStack_->setCurrentWidget(projects_->empty() ? emptyStateLabel_ : noMatchingProjectsLabel_);
         return;
     }
     documentStack_->setCurrentWidget(documentScrollArea_);
+    documentScrollArea_->setCurrentIndex(index);
+    documentScrollArea_->doItemsLayout();
+    documentScrollArea_->verticalScrollBar()->setValue(scrollPosition_);
+}
+
+void UI::DocumentLoaderWidget::confirmDeletion(const QString &path, const QString &name) {
+    if (deletePanel_ && deletePanel_->isVisible()) {
+        deletePanel_->present();
+        return;
+    }
+    auto *panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::Delete, DocumentInfo{0, path, name}, this);
+    deletePanel_ = panel;
+    connect(projects_, &QAbstractItemModel::modelAboutToBeReset, panel, &QWidget::close);
+    connect(panel, &DocumentConfirmationPanel::confirmed, this, [this](DocumentID, const QString &target) {
+        if (projects_->contains(target)) {
+            emit documentDeleteRequested(target);
+        }
+    });
+    panel->present();
 }
 
 void UI::DocumentLoaderWidget::paintEvent(QPaintEvent *event) {

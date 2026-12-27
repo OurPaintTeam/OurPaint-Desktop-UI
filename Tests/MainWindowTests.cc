@@ -12,6 +12,7 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListView>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QMovie>
@@ -23,6 +24,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScreen>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QSlider>
 #include <QStandardPaths>
@@ -55,6 +57,7 @@
 #include "../Lib/Widgets/Panels/ConstraintToolTipPanel.h"
 #include "../Lib/Widgets/Panels/SettingsPanel.h"
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
+#include "../Lib/Widgets/Start/DocumentLoaderWidget.h"
 #include "../Lib/Widgets/ToolOverflowPanel.h"
 #include "../Lib/Windows/Chrome/ResizeGeometry.h"
 #include "../Lib/Windows/FirstFrameWaiter.h"
@@ -182,6 +185,7 @@ private slots:
     void tooltipPlaybackFollowsVisibility();
     void saveAsUsesActiveTab();
     void escapeRestoresDragSource();
+    void projectRowsAreVirtualized();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -515,6 +519,64 @@ void MainWindowTests::escapeRestoresDragSource() {
     QCOMPARE(tabs.activeTab(), second);
     QVERIFY(!tabs.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::FloatingDocumentTabPreview)));
     QTRY_VERIFY(first->isVisible() && second->isVisible() && first->x() < second->x());
+}
+
+void MainWindowTests::projectRowsAreVirtualized() {
+    UI::DocumentLoaderWidget loader;
+    loader.resize(360, 680);
+    loader.show();
+    auto *view = loader.findChild<QListView *>();
+    auto *search = loader.findChild<QLineEdit *>(UI::objectNameFor(UI::WidgetName::ProjectSearchInput));
+    QVERIFY(view && search);
+    QVector<UI::DocumentFileInfo> entries;
+    for (int i = 0; i < 10000; ++i) {
+        entries.append(UI::DocumentFileInfo{QStringLiteral("Drawing %1").arg(i), QStringLiteral("/docs/%1.ourp").arg(i)});
+    }
+    entries.append(entries.first());
+    entries.append(UI::DocumentFileInfo{});
+    loader.setDocuments(entries);
+    QTRY_COMPARE(view->model()->rowCount(), 10000);
+    QVERIFY(loader.findChildren<QWidget *>().size() < 100);
+    QVERIFY(!view->findChild<QLineEdit *>());
+    const auto item = view->model()->index(78, 0);
+    view->setCurrentIndex(item);
+    const auto selected = item.data().toString();
+    const auto position = view->verticalScrollBar()->value();
+    loader.setDocuments(entries);
+    QCOMPARE(view->verticalScrollBar()->value(), position);
+    QCOMPARE(view->currentIndex().data().toString(), selected);
+    search->setText(QStringLiteral("  /DOCS/78.ourp "));
+    QCOMPARE(view->model()->rowCount(), 1);
+    QCOMPARE(view->currentIndex().data().toString(), selected);
+    const auto file = entries.at(78);
+    loader.setDocuments({entries.at(11), file});
+    QCOMPARE(view->currentIndex().data().toString(), selected);
+    QSignalSpy opened(&loader, &UI::DocumentLoaderWidget::documentOpenRequested);
+    QTest::keyClick(view, Qt::Key_Return);
+    QCOMPARE(opened.size(), 1);
+    QCOMPARE(opened.first().first().toString(), file.path);
+    QSignalSpy renamed(&loader, &UI::DocumentLoaderWidget::documentRenameRequested);
+    QTest::keyClick(view, Qt::Key_F2);
+    auto *edit = view->findChild<QLineEdit *>();
+    QVERIFY(edit);
+    edit->setText(QStringLiteral("Updated"));
+    QTest::keyClick(edit, Qt::Key_Return);
+    QTRY_COMPARE(renamed.size(), 1);
+    QCOMPARE(renamed.first().first().toString(), file.path);
+    QCOMPARE(renamed.first().last().toString(), QStringLiteral("Updated"));
+    loader.renameDocument(file.path, QStringLiteral("Updated"));
+    QCOMPARE(view->currentIndex().data().toString(), QStringLiteral("Updated"));
+    QSignalSpy deleted(&loader, &UI::DocumentLoaderWidget::documentDeleteRequested);
+    QTest::keyClick(view, Qt::Key_Delete);
+    clickModalButton(QStringLiteral("ui.dialog.accept"));
+    QCOMPARE(deleted.size(), 1);
+    QCOMPARE(deleted.first().first().toString(), file.path);
+    loader.setDocuments({entries.at(11)});
+    QCOMPARE(view->model()->rowCount(), 0);
+    QVERIFY(!view->currentIndex().isValid());
+    QVERIFY(loader.findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::NoMatchingProjects))->isVisible());
+    loader.setDocuments({});
+    QVERIFY(loader.findChild<QLabel *>(UI::objectNameFor(UI::WidgetName::EmptyDocumentList))->isVisible());
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

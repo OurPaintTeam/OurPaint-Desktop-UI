@@ -1,7 +1,7 @@
 #ifndef OURPAINT_UI_DOCUMENTLOADERWIDGET_H
 #define OURPAINT_UI_DOCUMENTLOADERWIDGET_H
 
-#include <QHash>
+#include <QPointer>
 #include <QVector>
 
 #include "../../Documents/DocumentFileInfo.h"
@@ -11,13 +11,14 @@ class QEvent;
 class QLabel;
 class QLineEdit;
 class QPaintEvent;
-class QScrollArea;
 class QStackedWidget;
-class QVBoxLayout;
 
 namespace UI {
-class DocumentFileWidget;
-class ToolButton;
+namespace Detail {
+class ProjectListModel;
+class ProjectListView;
+}  // namespace Detail
+class DocumentConfirmationPanel;
 
 class DocumentLoaderWidget final : public ThemePanelWidget {
     Q_OBJECT
@@ -40,18 +41,19 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
-    DocumentFileWidget *createRow(const DocumentFileInfo &document);
+    void restoreView();
+    void confirmDeletion(const QString &path, const QString &name);
     void applyProjectFilter();
 
     QLineEdit *projectSearchInput_{nullptr};
     QLabel *emptyStateLabel_{nullptr};
     QLabel *noMatchingProjectsLabel_{nullptr};
     QStackedWidget *documentStack_{nullptr};
-    QScrollArea *documentScrollArea_{nullptr};
-    QVBoxLayout *documentsLayout_{nullptr};
-    QHash<QString, DocumentFileWidget *> documentWidgets_;
-    QHash<QString, DocumentFileInfo> documentInfos_;
-    DocumentFileWidget *selectedDocumentWidget_{nullptr};
+    Detail::ProjectListView *documentScrollArea_{nullptr};
+    Detail::ProjectListModel *projects_{nullptr};
+    QPointer<DocumentConfirmationPanel> deletePanel_;
+    QString selectedPath_;
+    int scrollPosition_{0};
 };
 }  // namespace UI
 
