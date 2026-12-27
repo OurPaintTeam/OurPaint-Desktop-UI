@@ -40,6 +40,8 @@ protected:
 
 private:
     void finishPageTransition();
+    void beginPageTransition(BasePage *page, const QSize &restoreSize, bool fadeInAfterTransition, std::function<void()> finished);
+    void restoreNormalSize(const QSize &normalSize);
 
     QStackedWidget *pageStack_;
     QPointer<BasePage> pendingPage_;

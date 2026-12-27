@@ -28,6 +28,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     connect(editorTopBar_, &EditorTopBar::recentFilesHovered, this, &EditorPage::recentFilesHovered);
     setWindowTitleBar(editorTopBar_);
 
+    actionSystem_->setEnabled(ActionId::SaveDocumentAs, false);
     documentTabs_ = new TabPanelWidget(this);
     addWorkspaceHeaderWidget(documentTabs_);
     connect(documentTabs_, &TabPanelWidget::documentRenameRequested, this,
@@ -46,6 +47,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     connect(documentTabs_, &TabPanelWidget::activeTabChanged, this, [this](DocumentTabWidget* tab) {
         const DocumentID documentId = tab ? tab->document().id : 0;
         consolePanel_->setActiveTabName(tab ? tab->title() : QString());
+        actionSystem_->setEnabled(ActionId::SaveDocumentAs, documentId != 0);
         emit activeDocumentChanged(documentId);
     });
 
@@ -109,19 +111,19 @@ bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
             editorTopBar_->showAboutMenu();
             return true;
         case ActionId::ShowAboutApplication:
-            togglePanel(aboutApplicationPanel_, Metrics::Workspace::EDITOR_PANEL_ABOUT_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_ABOUT_TOP_INSET);
+            updatePanel(EditorPanel::AboutApplication, std::nullopt);
             return true;
         case ActionId::ToggleDocumentTabs:
-            toggleDocumentTabs();
+            updatePanel(EditorPanel::DocumentTabs, std::nullopt);
             return true;
         case ActionId::ToggleConsole:
-            togglePanel(consolePanel_, Metrics::Workspace::EDITOR_PANEL_CONSOLE_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_CONSOLE_TOP_INSET);
+            updatePanel(EditorPanel::Console, std::nullopt);
             return true;
         case ActionId::ToggleConstructionTree:
-            togglePanel(constructionTreePanel_, Metrics::Workspace::EDITOR_PANEL_TREE_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_TREE_TOP_INSET);
+            updatePanel(EditorPanel::ConstructionTree, std::nullopt);
             return true;
         case ActionId::ToggleSettings:
-            togglePanel(settingsPanel_, Metrics::Workspace::EDITOR_PANEL_SETTINGS_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_SETTINGS_TOP_INSET);
+            updatePanel(EditorPanel::Settings, std::nullopt);
             return true;
         default:
             return false;
@@ -129,8 +131,6 @@ bool UI::EditorPage::handleLocalAction(const ActionRequest& request) {
 }
 
 void UI::EditorPage::setRecentFiles(const QStringList& fullPaths) { editorTopBar_->setRecentFiles(fullPaths); }
-
-void UI::EditorPage::toggleDocumentTabs() { setDocumentTabsVisible(!documentTabsExpanded_); }
 
 void UI::EditorPage::setDocumentTabsVisible(const bool visible) {
     if (documentTabsExpanded_ == visible) {
@@ -155,18 +155,11 @@ void UI::EditorPage::setDocumentTabsVisible(const bool visible) {
     documentTabsAnimation_->start();
 }
 
-void UI::EditorPage::togglePanel(BaseFramelessPanel* panel, const int rightOffset, const int topOffset) {
+void UI::EditorPage::setPanelVisible(BaseFramelessPanel* panel, std::optional<bool> visible, const int rightOffset, const int topOffset) {
     if (!panel) {
         return;
     }
-    setPanelVisible(panel, panel->isHidden(), rightOffset, topOffset);
-}
-
-void UI::EditorPage::setPanelVisible(BaseFramelessPanel* panel, const bool visible, const int rightOffset, const int topOffset) {
-    if (!panel) {
-        return;
-    }
-    if (!visible) {
+    if (!visible.value_or(panel->isHidden())) {
         panel->hide();
         return;
     }
@@ -183,6 +176,11 @@ void UI::EditorPage::setPanelVisible(BaseFramelessPanel* panel, const bool visib
 void UI::EditorPage::openDocument(const DocumentInfo& document) { documentTabs_->addDocumentTab(document); }
 
 void UI::EditorPage::finishConsoleSubmission(const QString& error) { consolePanel_->finishSubmission(error); }
+
+UI::DocumentInfo UI::EditorPage::activeDocument() const {
+    const auto* tab = documentTabs_->activeTab();
+    return tab ? tab->document() : DocumentInfo{};
+}
 
 UI::DocumentID UI::EditorPage::activeDocumentId() const {
     const auto* tab = documentTabs_->activeTab();
@@ -230,10 +228,12 @@ void UI::EditorPage::setMenuEnabled(const ActionId menuAction, const bool enable
 
 void UI::EditorPage::setMenuVisible(const ActionId menuAction, const bool visible) { editorTopBar_->setMenuVisible(menuAction, visible); }
 
-void UI::EditorPage::setEditorPanelVisible(const EditorPanel panel, const bool visible) {
+void UI::EditorPage::setEditorPanelVisible(const EditorPanel panel, const bool visible) { updatePanel(panel, visible); }
+
+void UI::EditorPage::updatePanel(EditorPanel panel, std::optional<bool> visible) {
     switch (panel) {
         case EditorPanel::DocumentTabs:
-            setDocumentTabsVisible(visible);
+            setDocumentTabsVisible(visible.value_or(!documentTabsExpanded_));
             break;
         case EditorPanel::Console:
             setPanelVisible(consolePanel_, visible, Metrics::Workspace::EDITOR_PANEL_CONSOLE_RIGHT_INSET, Metrics::Workspace::EDITOR_PANEL_CONSOLE_TOP_INSET);

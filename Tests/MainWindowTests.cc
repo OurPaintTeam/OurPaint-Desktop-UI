@@ -1,14 +1,20 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
+#include <QComboBox>
 #include <QContextMenuEvent>
+#include <QDir>
 #include <QDoubleSpinBox>
+#include <QFileDialog>
 #include <QGuiApplication>
+#include <QInputMethodEvent>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QMovie>
 #include <QOpenGLWindow>
 #include <QPainter>
 #include <QPlainTextEdit>
@@ -19,6 +25,7 @@
 #include <QScreen>
 #include <QSignalSpy>
 #include <QSlider>
+#include <QStandardPaths>
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
@@ -45,9 +52,11 @@
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
 #include "../Lib/Widgets/Editor/TabPanelWidget.h"
 #include "../Lib/Widgets/NotificationToast.h"
+#include "../Lib/Widgets/Panels/ConstraintToolTipPanel.h"
 #include "../Lib/Widgets/Panels/SettingsPanel.h"
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
 #include "../Lib/Widgets/ToolOverflowPanel.h"
+#include "../Lib/Windows/Chrome/ResizeGeometry.h"
 #include "../Lib/Windows/FirstFrameWaiter.h"
 #include "../Lib/Windows/LightEditorWindow.h"
 #include "../Lib/Windows/MainWindow.h"
@@ -165,6 +174,14 @@ private slots:
     void constructionTreeStartsEmpty();
     void constructionTreeFollowsDocument();
     void constructionTreeReleasesBindings();
+    void languageRefreshesBindings();
+    void resizeKeepsOppositeEdges();
+    void panelVisibilitySharesPlacement();
+    void fileSelectionPreservesSuppliedPath();
+    void historySurvivesEdits();
+    void tooltipPlaybackFollowsVisibility();
+    void saveAsUsesActiveTab();
+    void escapeRestoresDragSource();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -277,6 +294,227 @@ void MainWindowTests::constructionTreeReleasesBindings() {
     QVERIFY(!tree->model());
     manager.showDocument(document);
     QVERIFY(!tree->model());
+}
+
+void MainWindowTests::languageRefreshesBindings() {
+    auto &translations = UI::TranslationManager::instance();
+    QWidget window;
+    QLabel label(&window);
+    QComboBox combo(&window);
+    combo.addItem(QString{});
+    QAction action(&window);
+    const auto id = UI::TextId::FileSave;
+    translations.registerLabel(label, id);
+    translations.registerComboBoxItem(combo, 0, id);
+    translations.registerToolTip(combo, id);
+    translations.registerActionText(action, id);
+    window.show();
+    for (const auto language : {UI::UiLanguage::English, UI::UiLanguage::Russian, UI::UiLanguage::Belarusian, UI::UiLanguage::English}) {
+        QVERIFY(translations.setLanguage(language));
+        const auto text = UI::TranslationManager::translatedText(id);
+        QVERIFY(!text.isEmpty());
+        QCOMPARE(text == QStringLiteral("Save"), language == UI::UiLanguage::English);
+        QTRY_COMPARE(label.text(), text);
+        QCOMPARE(action.text(), text);
+        QCOMPARE(combo.toolTip(), text);
+        QCOMPARE(combo.itemText(0), text);
+    }
+}
+
+void MainWindowTests::resizeKeepsOppositeEdges() {
+    const QRect initial(-25, 20, 400, 300);
+    const auto resize = [&](Qt::Edges edges, QPoint delta) { return UI::Detail::resizedGeometry(initial, edges, delta, {100, 80}, {500, 380}); };
+    QCOMPARE(resize(Qt::LeftEdge | Qt::TopEdge, {800, 600}), QRect(275, 240, 100, 80));
+    QCOMPARE(resize(Qt::RightEdge | Qt::BottomEdge, {800, 600}), QRect(-25, 20, 500, 380));
+    QCOMPARE(resize(Qt::LeftEdge | Qt::BottomEdge, {-120, -60}), QRect(-125, 20, 500, 240));
+    QCOMPARE(resize(Qt::TopEdge | Qt::RightEdge, {-380, -90}), QRect(-25, -60, 100, 380));
+    QCOMPARE(resize(Qt::LeftEdge, {20, 20}), QRect(-5, 20, 380, 300));
+    QCOMPARE(resize({}, {20, 20}), initial);
+}
+
+void MainWindowTests::panelVisibilitySharesPlacement() {
+    UI::MainWindow window;
+    window.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("Panel test")});
+    struct Panel {
+        UI::EditorPanel panel;
+        UI::ActionId action;
+        UI::WidgetName widget;
+    };
+    const Panel panels[]{{UI::EditorPanel::Settings, UI::ActionId::ToggleSettings, UI::WidgetName::SettingsPanel},
+                         {UI::EditorPanel::Console, UI::ActionId::ToggleConsole, UI::WidgetName::ConsolePanel},
+                         {UI::EditorPanel::ConstructionTree, UI::ActionId::ToggleConstructionTree, UI::WidgetName::ConstructionTreePanel},
+                         {UI::EditorPanel::AboutApplication, UI::ActionId::ShowAboutApplication, UI::WidgetName::AboutApplicationPanel}};
+    QSignalSpy requests(&window, &UI::MainWindow::actionRequested);
+    for (const auto &spec : panels) {
+        window.setEditorPanelVisible(spec.panel, true);
+        auto *panel = window.findChild<QWidget *>(UI::objectNameFor(spec.widget));
+        QVERIFY(panel);
+        QTRY_VERIFY(!panel->isHidden());
+        const auto position = panel->pos();
+        window.dispatchAction({spec.action, {}});
+        QVERIFY(panel->isHidden());
+        window.dispatchAction({spec.action, {}});
+        QVERIFY(!panel->isHidden());
+        QCOMPARE(panel->pos(), position);
+        window.setEditorPanelVisible(spec.panel, false);
+        QVERIFY(panel->isHidden());
+    }
+    auto *tabs = window.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::DocumentTabs));
+    QVERIFY(tabs);
+    window.dispatchAction({UI::ActionId::ToggleDocumentTabs, {}});
+    QTRY_VERIFY(tabs->isHidden());
+    window.setEditorPanelVisible(UI::EditorPanel::DocumentTabs, true);
+    QTRY_VERIFY(!tabs->isHidden());
+    QCOMPARE(requests.size(), 0);
+}
+
+void MainWindowTests::fileSelectionPreservesSuppliedPath() {
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    UI::MainWindow window;
+    QSignalSpy requests(&window, &UI::MainWindow::actionRequested);
+    for (auto id : {UI::ActionId::OpenDocumentFile, UI::ActionId::OpenScriptFile}) {
+        const auto path = QStringLiteral("/tmp/Existing file.ourp");
+        window.dispatchAction({id, path});
+        QCOMPARE(requests.size(), 1);
+        const auto result = requests.takeFirst().first().value<UI::ActionRequest>();
+        QCOMPARE(result.id, id);
+        QCOMPARE(std::get<QString>(result.payload), path);
+        QTimer::singleShot(0, &window, []() {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                dialog->reject();
+            }
+        });
+        window.dispatchAction({id, {}});
+        QCOMPARE(requests.size(), 0);
+    }
+}
+
+void MainWindowTests::historySurvivesEdits() {
+    UI::UIManager manager;
+    manager.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("A")});
+    manager.setEditorPanelVisible(UI::EditorPanel::Console, true);
+    auto *input = consoleInput();
+    QVERIFY(input);
+    QSignalSpy submitted(&manager, &UI::UIManager::consoleCommandRequested);
+    QTest::keyClicks(input, "line");
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(submitted.size(), 1);
+    const auto history = input->toPlainText();
+    QTest::keyClick(input, Qt::Key_Backspace);
+    QTest::keySequence(input, QKeySequence::Undo);
+    QCOMPARE(input->toPlainText(), history);
+    QTest::keyClicks(input, "abc");
+    input->selectAll();
+    QTest::keySequence(input, QKeySequence::Cut);
+    QCOMPARE(input->toPlainText(), history);
+    QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("abc"));
+    QApplication::clipboard()->setText(QStringLiteral("one\ntwo"));
+    QTest::keySequence(input, QKeySequence::Paste);
+    QCOMPARE(input->toPlainText(), history + QStringLiteral("one two"));
+    input->selectAll();
+    QTest::keyClick(input, Qt::Key_Delete);
+    QCOMPARE(input->toPlainText(), history);
+    QInputMethodEvent ime;
+    ime.setCommitString(QStringLiteral("Ж"), -2, 2);
+    QApplication::sendEvent(input, &ime);
+    QCOMPARE(input->toPlainText(), history + QStringLiteral("Ж"));
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(submitted.size(), 2);
+    QCOMPARE(submitted.last().last().toString(), QStringLiteral("Ж"));
+}
+
+void MainWindowTests::tooltipPlaybackFollowsVisibility() {
+    QWidget anchor;
+    anchor.show();
+    UI::ConstraintToolTipPanel tip;
+    tip.showFor(UI::ConstraintType::Distance, &anchor);
+    QPointer<QMovie> first = tip.findChild<QMovie *>();
+    QVERIFY(first);
+    QCOMPARE(first->state(), QMovie::Running);
+    tip.hide();
+    QCOMPARE(first->state(), QMovie::NotRunning);
+    QEvent language(QEvent::LanguageChange);
+    QApplication::sendEvent(&tip, &language);
+    QVERIFY(first);
+    QCOMPARE(first->state(), QMovie::NotRunning);
+    tip.showFor(UI::ConstraintType::Distance, &anchor);
+    QCOMPARE(tip.findChild<QMovie *>(), first.data());
+    QCOMPARE(first->state(), QMovie::Running);
+    tip.showFor(UI::SnapTool::Midpoint, &anchor);
+    QVERIFY(!first);
+    QCOMPARE(tip.findChildren<QMovie *>().size(), 1);
+    tip.hide();
+    QCOMPARE(tip.findChild<QMovie *>()->state(), QMovie::NotRunning);
+}
+
+void MainWindowTests::saveAsUsesActiveTab() {
+    UI::UIManager manager;
+    manager.showEditorPage();
+    auto *window = topLevelWindow<UI::MainWindow>();
+    QVERIFY(window);
+    auto *action = window->findChild<QAction *>(UI::actionObjectName(UI::ActionId::SaveDocumentAs));
+    QVERIFY(action);
+    QVERIFY(!action->isEnabled());
+    QVERIFY(action->shortcut().isEmpty());
+    QSignalSpy paths(&manager, &UI::UIManager::savePathSelected);
+    QSignalSpy choices(&manager, &UI::UIManager::unsavedChangesChoice);
+    QSignalSpy actions(&manager, &UI::UIManager::actionRequested);
+    const auto existing = QDir::home().filePath(QStringLiteral("Existing.ourp"));
+    manager.showDocument({1, existing, QStringLiteral("Existing")});
+    manager.showDocument({2, {}, QStringLiteral("Drawing.OURP.ourp")});
+    QVERIFY(action->isEnabled());
+    action->trigger();
+    QTRY_VERIFY(QApplication::activeModalWidget());
+    auto *dialog = QApplication::activeModalWidget();
+    QVERIFY(!dialog->findChild<QPushButton *>(QStringLiteral("ui.dialog.discardChanges")));
+    auto *input = dialog->findChild<QLineEdit *>();
+    QVERIFY(input);
+    QCOMPARE(input->text(), QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath(QStringLiteral("Drawing.ourp")));
+    clickModalButton(QStringLiteral("ui.dialog.cancel"));
+    QCOMPARE(paths.size(), 0);
+    QCOMPARE(choices.size(), 0);
+    QVERIFY(window->activeDocument().path.isEmpty());
+    QVERIFY(manager.activateDocumentTab(1));
+    action->trigger();
+    QTRY_VERIFY(QApplication::activeModalWidget());
+    input = QApplication::activeModalWidget()->findChild<QLineEdit *>();
+    QVERIFY(input);
+    QCOMPARE(input->text(), existing);
+    const auto updated = QDir::home().filePath(QStringLiteral("Copy.ourp"));
+    input->setText(updated);
+    clickModalButton(QStringLiteral("ui.dialog.accept"));
+    QCOMPARE(paths.size(), 1);
+    QCOMPARE(paths.first().first().toULongLong(), 1ULL);
+    QCOMPARE(paths.first().last().toString(), updated);
+    QCOMPARE(window->activeDocument().path, existing);
+    QCOMPARE(choices.size(), 0);
+    actions.clear();
+    for (auto id : {UI::ActionId::SaveDocument, UI::ActionId::SaveAllDocuments}) {
+        auto *ordinary = window->findChild<QAction *>(UI::actionObjectName(id));
+        QVERIFY(ordinary);
+        ordinary->trigger();
+        QCOMPARE(actions.size(), 1);
+        QCOMPARE(actions.takeFirst().first().value<UI::ActionRequest>().id, id);
+    }
+}
+
+void MainWindowTests::escapeRestoresDragSource() {
+    UI::TabPanelWidget tabs;
+    auto *first = tabs.addDocumentTab({1, {}, QStringLiteral("First")});
+    auto *second = tabs.addDocumentTab({2, {}, QStringLiteral("Second")});
+    tabs.show();
+    QTRY_VERIFY(first->x() < second->x());
+    QSignalSpy detach(&tabs, &UI::TabPanelWidget::documentDetachRequested);
+    const auto outside = tabs.mapToGlobal(QPoint(tabs.width(), tabs.height() + 100));
+    const auto left = tabs.mapToGlobal(QPoint(0, tabs.rect().center().y()));
+    second->dragMoved(second, outside, true);
+    second->dragMoved(second, left, true);
+    QTest::keyClick(&tabs, Qt::Key_Escape);
+    second->dragFinished(second, outside, true);
+    QCOMPARE(detach.size(), 0);
+    QCOMPARE(tabs.activeTab(), second);
+    QVERIFY(!tabs.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::FloatingDocumentTabPreview)));
+    QTRY_VERIFY(first->isVisible() && second->isVisible() && first->x() < second->x());
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

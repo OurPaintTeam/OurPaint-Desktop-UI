@@ -54,7 +54,8 @@ enum class ActionId {
     TogglePerpendicularSnapTool,
     ToggleTangentSnapTool,
     ToggleHorizontalSnapTool,
-    ToggleVerticalSnapTool
+    ToggleVerticalSnapTool,
+    SaveDocumentAs
 };
 
 struct DocumentRenamePayload {

@@ -5,6 +5,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QStackedWidget>
+#include <optional>
 
 #include "../../Actions/ActionCatalog.h"
 #include "../../Appearance/AppTheme.h"
@@ -129,34 +130,12 @@ UI::ToolsWidget::ToolsWidget(QWidget *parent) : ThemePanelWidget(ThemeColorRole:
 }
 
 void UI::ToolsWidget::setConstraintButtonsVisible(const QVector<ConstraintType> &constraints, const bool visible) {
-    if (!sketchingToolStrip_) {
-        return;
+    QVector<SketchAction> actions;
+    actions.reserve(constraints.size());
+    for (const auto constraint : constraints) {
+        actions.append(SketchAction{constraint});
     }
-    for (const ConstraintType constraint : constraints) {
-        for (QAbstractButton *item : buttonGroup_->buttons()) {
-            auto *button = qobject_cast<ToolActionButton *>(item);
-            if (!button) {
-                continue;
-            }
-            if (auto *menuButton = qobject_cast<ConstraintMenuButton *>(button)) {
-                const auto *selectedConstraint = std::get_if<ConstraintType>(&menuButton->action());
-                const bool clearHighlight = !visible && selectedConstraint && *selectedConstraint == constraint && menuButton->isChecked();
-                if (menuButton->setConstraintVisible(constraint, visible)) {
-                    if (clearHighlight) {
-                        setButtonChecked(buttonGroup_, menuButton, false);
-                    }
-                    sketchingToolStrip_->setItemAvailable(menuButton, menuButton->hasVisibleConstraints());
-                }
-                continue;
-            }
-            if (button->action() == SketchAction{constraint}) {
-                if (!visible) {
-                    setButtonChecked(buttonGroup_, button, false);
-                }
-                sketchingToolStrip_->setItemAvailable(button, visible);
-            }
-        }
-    }
+    setSketchActionsVisible(actions, visible);
 }
 
 void UI::ToolsWidget::setToolButtonsHighlighted(const QVector<SketchAction> &actions, const bool highlighted) {
@@ -188,33 +167,52 @@ void UI::ToolsWidget::setToolButtonsHighlighted(const QVector<SketchAction> &act
     }
 }
 
+namespace {
+bool setMenuActionEnabled(UI::ToolActionButton *button, const UI::SketchAction &action, const bool enabled) {
+    if (const auto *primitive = std::get_if<UI::PrimitiveType>(&action)) {
+        auto *menu = qobject_cast<UI::ToolMenuButton *>(button);
+        return menu && menu->setPrimitiveEnabled(*primitive, enabled);
+    }
+    if (const auto *constraint = std::get_if<UI::ConstraintType>(&action)) {
+        auto *menu = qobject_cast<UI::ConstraintMenuButton *>(button);
+        return menu && menu->setConstraintEnabled(*constraint, enabled);
+    }
+    return false;
+}
+
+// A menu can switch its active item while the individual entry is being hidden.
+std::optional<bool> menuAvailability(UI::ToolActionButton *button, const UI::SketchAction &action, const bool visible) {
+    if (const auto *primitive = std::get_if<UI::PrimitiveType>(&action)) {
+        auto *menu = qobject_cast<UI::ToolMenuButton *>(button);
+        if (menu && menu->setPrimitiveVisible(*primitive, visible)) {
+            return menu->hasVisiblePrimitives();
+        }
+    }
+    if (const auto *constraint = std::get_if<UI::ConstraintType>(&action)) {
+        auto *menu = qobject_cast<UI::ConstraintMenuButton *>(button);
+        if (menu && menu->setConstraintVisible(*constraint, visible)) {
+            return menu->hasVisibleConstraints();
+        }
+    }
+    return std::nullopt;
+}
+}  // namespace
+
 void UI::ToolsWidget::setSketchActionsEnabled(const QVector<SketchAction> &actions, const bool enabled) {
-    for (const SketchAction &action : actions) {
-        for (QAbstractButton *item : buttonGroup_->buttons()) {
+    const auto buttons = buttonGroup_->buttons();
+    for (const auto &action : actions) {
+        for (auto *item : buttons) {
             auto *button = qobject_cast<ToolActionButton *>(item);
             if (!button) {
                 continue;
             }
-            if (const auto *primitive = std::get_if<PrimitiveType>(&action)) {
-                auto *menuButton = qobject_cast<ToolMenuButton *>(button);
-                const bool disablesCurrent = !enabled && menuButton && button->action() == action && button->isChecked();
-                if (menuButton && menuButton->setPrimitiveEnabled(*primitive, enabled)) {
-                    if (disablesCurrent) {
-                        setButtonChecked(buttonGroup_, menuButton, false);
-                    }
-                    continue;
+            const bool current = button->action() == action;
+            const bool clear = current && !enabled && button->isChecked();
+            if (setMenuActionEnabled(button, action, enabled)) {
+                if (clear) {
+                    setButtonChecked(buttonGroup_, button, false);
                 }
-            } else if (const auto *constraint = std::get_if<ConstraintType>(&action)) {
-                auto *menuButton = qobject_cast<ConstraintMenuButton *>(button);
-                const bool disablesCurrent = !enabled && menuButton && button->action() == action && button->isChecked();
-                if (menuButton && menuButton->setConstraintEnabled(*constraint, enabled)) {
-                    if (disablesCurrent) {
-                        setButtonChecked(buttonGroup_, menuButton, false);
-                    }
-                    continue;
-                }
-            }
-            if (button->action() == action) {
+            } else if (current) {
                 button->setEnabled(enabled);
             }
         }
@@ -222,33 +220,25 @@ void UI::ToolsWidget::setSketchActionsEnabled(const QVector<SketchAction> &actio
 }
 
 void UI::ToolsWidget::setSketchActionsVisible(const QVector<SketchAction> &actions, const bool visible) {
-    for (const SketchAction &action : actions) {
-        if (const auto *constraint = std::get_if<ConstraintType>(&action)) {
-            setConstraintButtonsVisible({*constraint}, visible);
-            continue;
-        }
-
-        for (QAbstractButton *item : buttonGroup_->buttons()) {
+    if (!sketchingToolStrip_) {
+        return;
+    }
+    const auto buttons = buttonGroup_->buttons();
+    for (const auto &action : actions) {
+        for (auto *item : buttons) {
             auto *button = qobject_cast<ToolActionButton *>(item);
             if (!button) {
                 continue;
             }
-            if (const auto *primitive = std::get_if<PrimitiveType>(&action)) {
-                const bool wasCurrentAction = button->action() == action;
-                if (auto *menuButton = qobject_cast<ToolMenuButton *>(button); menuButton && menuButton->setPrimitiveVisible(*primitive, visible)) {
-                    if (!visible && wasCurrentAction) {
-                        setButtonChecked(buttonGroup_, button, false);
-                    }
-                    sketchingToolStrip_->setItemAvailable(menuButton, menuButton->hasVisiblePrimitives());
-                    continue;
-                }
+            const bool current = button->action() == action;
+            const auto available = menuAvailability(button, action, visible);
+            if (!available && !current) {
+                continue;
             }
-            if (button->action() == action) {
-                if (!visible) {
-                    setButtonChecked(buttonGroup_, button, false);
-                }
-                sketchingToolStrip_->setItemAvailable(button, visible);
+            if (!visible && current) {
+                setButtonChecked(buttonGroup_, button, false);
             }
+            sketchingToolStrip_->setItemAvailable(button, available.value_or(visible));
         }
     }
 }

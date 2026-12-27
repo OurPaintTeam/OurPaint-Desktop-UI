@@ -161,7 +161,7 @@ void UI::ConstraintToolTipPanel::paintEvent(QPaintEvent *event) {
 
 void UI::ConstraintToolTipPanel::changeEvent(QEvent *event) {
     QWidget::changeEvent(event);
-    if (event->type() == QEvent::LanguageChange) {
+    if (event->type() == QEvent::LanguageChange && isVisible()) {
         updateContent();
     } else if (event->type() == QEvent::ApplicationPaletteChange || event->type() == QEvent::StyleChange) {
         updatePaletteColors();
@@ -192,25 +192,42 @@ void UI::ConstraintToolTipPanel::updateContent() {
     shortcutValueLabel_->setVisible(!shortcut.isEmpty());
     shortcutValueLabel_->setText(shortcut);
 
+    updatePreview(option_ ? videoResourcePath(*option_) : videoResourcePath(constraint_), option_ ? iconResourcePath(*option_) : iconResourcePath(constraint_));
+}
+
+void UI::ConstraintToolTipPanel::updatePreview(const QString &videoPath, const QString &iconPath) {
+    const auto size = animationLabel_->size();
+    if (movie_ && movie_->fileName() == videoPath && movie_->scaledSize() == size) {
+        if (isVisible() && movie_->state() != QMovie::Running) {
+            movie_->start();
+        }
+        return;
+    }
+    animationLabel_->clear();
     if (movie_) {
-        animationLabel_->setMovie(nullptr);
         movie_->stop();
         delete movie_;
         movie_ = nullptr;
     }
-    animationLabel_->clear();
-
-    const QString videoPath = option_ ? videoResourcePath(*option_) : videoResourcePath(constraint_);
     auto *movie = new QMovie(videoPath, QByteArrayLiteral("gif"), this);
-    if (movie->isValid()) {
-        movie->setScaledSize(QSize(Metrics::Menus::CONSTRAINT_TOOLTIP_PREVIEW_WIDTH, Metrics::Menus::CONSTRAINT_TOOLTIP_PREVIEW_HEIGHT));
-        movie_ = movie;
-        animationLabel_->setMovie(movie_);
-        movie_->start();
-    } else {
+    if (!movie->isValid()) {
         delete movie;
-        const QString iconPath = option_ ? iconResourcePath(*option_) : iconResourcePath(constraint_);
-        animationLabel_->setPixmap(QIcon(iconPath).pixmap(Metrics::Menus::CONSTRAINT_TOOLTIP_ICON_SIZE, Metrics::Menus::CONSTRAINT_TOOLTIP_ICON_SIZE));
+        const QSize iconSize(Metrics::Menus::CONSTRAINT_TOOLTIP_ICON_SIZE, Metrics::Menus::CONSTRAINT_TOOLTIP_ICON_SIZE);
+        animationLabel_->setPixmap(QIcon(iconPath).pixmap(iconSize, devicePixelRatioF()));
+        return;
+    }
+    movie_ = movie;
+    movie_->setScaledSize(size);
+    animationLabel_->setMovie(movie_);
+    if (isVisible()) {
+        movie_->start();
+    }
+}
+
+void UI::ConstraintToolTipPanel::showEvent(QShowEvent *event) {
+    QWidget::showEvent(event);
+    if (movie_) {
+        movie_->start();
     }
 }
 
@@ -248,8 +265,8 @@ void UI::ConstraintToolTipPanel::updateMenuActionPosition(const QRect &menuGloba
         if (targetPosition.x() + width() > bounds.right()) {
             targetPosition.setX(menuGlobalRect.left() - width() - Metrics::Menus::CONSTRAINT_TOOLTIP_OFFSET);
         }
-        targetPosition.setX(qBound(bounds.left(), targetPosition.x(), bounds.right() - width()));
-        targetPosition.setY(qBound(bounds.top(), targetPosition.y(), bounds.bottom() - height()));
+        targetPosition.setX(qBound(bounds.left(), targetPosition.x(), qMax(bounds.left(), bounds.right() - width())));
+        targetPosition.setY(qBound(bounds.top(), targetPosition.y(), qMax(bounds.top(), bounds.bottom() - height())));
     }
     move(targetPosition);
 }

@@ -50,6 +50,8 @@ set(UI_RENDER_SOURCES
 )
 
 set(UI_LOCALIZATION_SOURCES
+        Localization/TextCatalog.cc
+        Localization/TextCatalog.h
         Localization/TranslationManager.cc
         Localization/TranslationManager.h
         Localization/LocalizationTypes.h
@@ -88,6 +90,7 @@ set(UI_APPEARANCE_SOURCES
 set(UI_WINDOW_CHROME_SOURCES
         Windows/Chrome/FramelessWindow.cc
         Windows/Chrome/FramelessWindow.h
+        Windows/Chrome/ResizeGeometry.h
         Windows/Chrome/FramelessBehavior.cc
         Windows/Chrome/FramelessBehavior.h
         Windows/Chrome/IWindowChrome.h
@@ -113,6 +116,8 @@ set(UI_PAGE_SOURCES
 set(UI_WINDOW_SOURCES
         Windows/BaseWindow.cc
         Windows/BaseWindow.h
+        Windows/FileSelection.cc
+        Windows/FileSelection.h
         Windows/FirstFrameWaiter.cc
         Windows/FirstFrameWaiter.h
         Windows/MainWindow.cc
@@ -156,6 +161,8 @@ set(UI_WIDGET_SOURCES
 set(UI_EDITOR_WIDGET_SOURCES
         Widgets/Editor/ToolNavigationWidget.cc
         Widgets/Editor/ToolNavigationWidget.h
+        Widgets/Editor/TabDragSession.cc
+        Widgets/Editor/TabDragSession.h
         Widgets/Editor/TabPanelWidget.cc
         Widgets/Editor/TabPanelWidget.h
         Widgets/Editor/DocumentTabWidget.cc
@@ -187,6 +194,7 @@ set(UI_PANEL_SOURCES
         Widgets/Panels/ConstraintToolTipPanel.h
         Widgets/Panels/ConstructionTreePanel.cc
         Widgets/Panels/ConstructionTreePanel.h
+        Widgets/Panels/ConsoleInputRange.h
         Widgets/Panels/ConsolePanel.cc
         Widgets/Panels/ConsolePanel.h
         Widgets/Panels/AboutApplicationPanel.cc
@@ -280,7 +288,7 @@ endif()
 qt_add_translations(ourpaint_ui
         TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_ru.ts"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_be.ts"
-        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TranslationManager.cc"
+        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TextCatalog.cc"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Controls/SketchToolTypes.cc"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Models/ConstructionTreeModel.cc"
         QM_FILES_OUTPUT_VARIABLE OURPAINT_UI_TRANSLATION_QM_FILES

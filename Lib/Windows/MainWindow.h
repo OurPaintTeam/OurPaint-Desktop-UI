@@ -12,12 +12,8 @@
 #include "../Settings/SettingsData.h"
 #include "../Widgets/NotificationSeverity.h"
 #include "BaseWindow.h"
+#include "FileSelection.h"
 #include "FirstFrameWaiter.h"
-
-#ifdef OURPAINT_WASM
-#include <QByteArray>
-#include <QTemporaryDir>
-#endif
 
 class QAbstractItemModel;
 class QCloseEvent;
@@ -45,6 +41,7 @@ public:
     void setStartPageDocuments(const QVector<DocumentFileInfo>& documents);
     void setRecentFiles(const QStringList& fullPaths);
     void renameStartPageDocument(const QString& path, const QString& newName);
+    DocumentInfo activeDocument() const;
     void showDocument(const DocumentInfo& document);
     void createDocumentTab(const DocumentInfo& document);
     void updateDocumentTabInfo(const DocumentInfo& document);
@@ -100,9 +97,6 @@ private:
 
     void positionNotification();
     void routeAction(const ActionRequest& request);
-#ifdef OURPAINT_WASM
-    QString createTemporaryFileCopy(const QString& fileName, const QByteArray& contents);
-#endif
     void presentEditorPage();
     bool isPresentingEditor() const;
     void editorPageEntered();
@@ -111,11 +105,7 @@ private:
     bool isClosing() const;
 
     ActionSystem* actions_{nullptr};
-    QString projectsDirectory_;
-    QString scriptsDirectory_;
-#ifdef OURPAINT_WASM
-    QTemporaryDir importedFilesDirectory_;
-#endif
+    Detail::FileSelection files_;
 
     StartPage* startPage_{nullptr};
     EditorPage* editorPage_{nullptr};
