@@ -67,11 +67,21 @@ void NavigationLayerTests::layerLifecycle() {
         widget->setApi(QRhiWidget::Api::Vulkan);
     }
     UI::Detail::NavigationSurface command{{256, 26}, QColor(Qt::blue), 10, true};
+    if (!softwareTest) {
+        // Use the window's persistent device for the entire sequence. A hidden widget
+        // can acquire a temporary offscreen device on each grab in Qt 6.8.
+        owner.resize(400, 80);
+        layer->synchronize(command);
+        owner.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&owner));
+        QVERIFY(widget->isVisible());
+    }
     for (int i = 0; i < 3; ++i) {
         layer->synchronize(command);
         QCOMPARE(widget->size(), command.extent);
         QVERIFY(layer->active());
         if (!softwareTest) {
+            QCoreApplication::processEvents();
             qInfo() << "Readback" << i << command.extent << command.fill << command.topOnly;
             const auto image = widget->grabFramebuffer();
             QVERIFY(layer->active());
