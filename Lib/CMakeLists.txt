@@ -33,6 +33,7 @@ set(UI_CONTROL_SOURCES
         Controls/ToolMenuButton.h
         Controls/ConstraintMenuButton.cc
         Controls/ConstraintMenuButton.h
+        Controls/PlainToolTip.h
         Controls/ToolButton.cc
         Controls/ToolButton.h
         Controls/WidgetName.cc

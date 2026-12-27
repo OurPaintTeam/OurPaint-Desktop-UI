@@ -11,6 +11,7 @@
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QStandardPaths>
 
@@ -19,6 +20,7 @@
 #include "../../Appearance/Metrics/GeometryMetrics.h"
 #include "../../Appearance/Metrics/WindowMetrics.h"
 #include "../../Controls/ButtonName.h"
+#include "../../Controls/PlainToolTip.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
@@ -199,9 +201,11 @@ void UI::DocumentConfirmationPanel::browseForDirectory() {
     if (currentDirectory.isEmpty() || !QDir(currentDirectory).exists()) {
         currentDirectory = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     }
+    const QPointer<DocumentConfirmationPanel> self(this);
+    const QPointer<QLineEdit> input(pathInput_);
     const QString selectedDirectory = QFileDialog::getExistingDirectory(this, TranslationManager::translatedText(TextId::SettingsSelectDirectory),
                                                                         currentDirectory, QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
-    if (selectedDirectory.isEmpty()) {
+    if (!self || !input || selectedDirectory.isEmpty()) {
         return;
     }
 
@@ -253,10 +257,10 @@ void UI::DocumentConfirmationPanel::updatePrompt() {
     const TextId promptId = operation_ == Operation::Download ? TextId::DownloadDocumentConfirmationPrompt : TextId::SaveDocumentConfirmationPrompt;
     const QString prompt = TranslationManager::translatedText(operation_ == Operation::SaveAs ? TextId::SaveFilePrompt : promptId);
     promptLabel_->setText(QFontMetrics(promptLabel_->font()).elidedText(prompt, Qt::ElideRight, availableWidth));
-    promptLabel_->setToolTip(prompt);
+    promptLabel_->setToolTip(UI::Detail::plainToolTip(prompt));
     if (documentNameLabel_) {
         documentNameLabel_->setText(QFontMetrics(documentNameLabel_->font()).elidedText(document_.name, Qt::ElideMiddle, availableWidth));
-        documentNameLabel_->setToolTip(document_.name);
+        documentNameLabel_->setToolTip(UI::Detail::plainToolTip(document_.name));
     }
 }
 

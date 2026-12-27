@@ -181,3 +181,6 @@ if(OURPAINT_UI_EXPERIMENTAL_RHI)
     add_test(NAME navigation_layer COMMAND ourpaint_navigation_tests)
     set_tests_properties(navigation_layer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
+
+add_test(NAME ui_callback_lifetime COMMAND ourpaint_ui_tests callbacksAndDocumentText)
+set_tests_properties(ui_callback_lifetime PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

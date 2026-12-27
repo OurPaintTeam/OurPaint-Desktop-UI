@@ -13,6 +13,7 @@
 #include "../Actions/ActionTypes.h"
 #include "../Appearance/Metrics/GeometryMetrics.h"
 #include "../Appearance/Metrics/MenuMetrics.h"
+#include "../Controls/PlainToolTip.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/LocalizationTypes.h"
 #include "../Localization/TranslationManager.h"
@@ -33,7 +34,7 @@ UI::RecentFilesMenu::RecentFilesMenu(ActionSystem &actionSystem, QWidget *parent
             QToolTip::hideText();
             return;
         }
-        QToolTip::showText(QCursor::pos(), tooltip, this);
+        QToolTip::showText(QCursor::pos(), UI::Detail::plainToolTip(tooltip), this);
     });
     connect(this, &QMenu::aboutToHide, this, []() { QToolTip::hideText(); });
     emptyStateAction_ = addAction(QString());
@@ -64,7 +65,7 @@ void UI::RecentFilesMenu::setRecentFiles(const QStringList &fullPaths) {
         auto *action = addAction(fileName.isEmpty() ? path : fileName);
         assignObjectName(*action, QStringLiteral("ui.action.document.recentFile.%1").arg(index));
         const QFileInfo fileInfo(path);
-        action->setToolTip(fileInfo.isAbsolute() ? path : (fileName.isEmpty() ? action->text() : fileName));
+        action->setToolTip(UI::Detail::plainToolTip(fileInfo.isAbsolute() ? path : (fileName.isEmpty() ? action->text() : fileName)));
         action->setData(path);
         connect(action, &QAction::triggered, this, [this, action]() {
             if (actionSystem_) {

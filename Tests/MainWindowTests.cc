@@ -29,6 +29,7 @@
 #include <QSlider>
 #include <QStandardPaths>
 #include <QTest>
+#include <QTextDocument>
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
@@ -188,6 +189,7 @@ private slots:
     void projectRowsAreVirtualized();
     void pendingViewShowsStatus();
     void compiledButtonStyles();
+    void callbacksAndDocumentText();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -631,6 +633,22 @@ void MainWindowTests::compiledButtonStyles() {
         }
     }
     UI::AppTheme::applyTo(*qApp);
+}
+
+void MainWindowTests::callbacksAndDocumentText() {
+    QPointer<UI::MainWindow> window = new UI::MainWindow;
+    window->present(false, [&window] { delete window.data(); });
+    QVERIFY(window.isNull());
+    QCoreApplication::processEvents();
+
+    const QString name = QStringLiteral("<b>abc & def</b>");
+    UI::DocumentTabWidget tab({1, {}, name});
+    auto *button = tab.findChild<QPushButton *>(UI::objectNameFor(UI::WidgetName::DocumentTabNameButton));
+    QVERIFY(button);
+    QCOMPARE(button->toolTip(), Qt::convertFromPlainText(name));
+    const QString path = QStringLiteral("/home/a&b.ourp");
+    tab.setDocumentInfo({1, path, name});
+    QCOMPARE(button->toolTip(), path);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

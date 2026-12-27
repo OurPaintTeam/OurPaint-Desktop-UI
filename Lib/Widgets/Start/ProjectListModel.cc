@@ -1,5 +1,6 @@
 #include "ProjectListModel.h"
 
+#include "../../Controls/PlainToolTip.h"
 #include "../../Localization/TranslationManager.h"
 
 namespace UI::Detail {
@@ -18,7 +19,7 @@ QVariant ProjectListModel::data(const QModelIndex &index, int role) const {
         case Path:
             return file.path;
         case Qt::ToolTipRole:
-            return (file.name + QChar::LineFeed + file.path).toHtmlEscaped();
+            return plainToolTip(file.name + QChar::LineFeed + file.path);
         case Qt::AccessibleDescriptionRole: {
             QString description = file.path + QStringLiteral("  F2 ") + TranslationManager::translatedText(TextId::EditDocumentTooltip) +
                                   QStringLiteral("  Del ") + TranslationManager::translatedText(TextId::DeleteDocumentTooltip);
