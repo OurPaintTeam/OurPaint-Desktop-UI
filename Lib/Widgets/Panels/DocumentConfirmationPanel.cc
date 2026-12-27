@@ -14,6 +14,7 @@
 #include <QPushButton>
 #include <QStandardPaths>
 
+#include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics/DialogMetrics.h"
 #include "../../Appearance/Metrics/GeometryMetrics.h"
 #include "../../Appearance/Metrics/WindowMetrics.h"
@@ -161,7 +162,7 @@ void UI::DocumentConfirmationPanel::addPathInput() {
     auto *directoryButton = new ToolButton(ButtonName::OpenDirectory, this);
     setWidgetName(*directoryButton, WidgetName::DocumentSavePathDirectoryButton);
     directoryButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    directoryButton->setFixedSize(Metrics::Dialogs::SAVE_DIALOG_PATH_BUTTON_SIZE, Metrics::Dialogs::SAVE_DIALOG_PATH_BUTTON_SIZE);
+    directoryButton->setButtonStyle(ButtonVariant::Path);
     pathLayout->addWidget(directoryButton);
     centralLayout()->addLayout(pathLayout);
 

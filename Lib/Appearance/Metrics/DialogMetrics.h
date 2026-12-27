@@ -18,7 +18,6 @@ inline constexpr int SAVE_AS_DIALOG_HEIGHT = Geometry::TWO_HUNDRED_TEN_PIXELS;
 inline constexpr int SAVE_DIALOG_WIDTH = Geometry::FOUR_HUNDRED_TWENTY_PIXELS;
 inline constexpr int SAVE_DIALOG_HEIGHT = 190;
 inline constexpr int DOWNLOAD_DIALOG_HEIGHT = 160;
-inline constexpr int SAVE_DIALOG_PATH_BUTTON_SIZE = Geometry::THIRTY_FOUR_PIXELS;
 inline constexpr int SAVE_DIALOG_PATH_SPACING = Geometry::SIX_PIXELS;
 inline constexpr int SAVE_DIALOG_VERTICAL_SPACING = Geometry::FOUR_PIXELS;
 inline constexpr int UNSAVED_CHANGES_DIALOG_WIDTH = Geometry::THREE_HUNDRED_EIGHTY_PIXELS;

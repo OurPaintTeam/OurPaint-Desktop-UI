@@ -48,11 +48,22 @@ struct ThemePalette {
     QPalette toQPalette() const;
 };
 
+enum class ButtonVariant { Path, SettingsPath };
+
+struct ButtonStyle {
+    int size;
+    int iconSize;
+    int radius;
+    QColor ThemePalette::*foreground;
+    QColor ThemePalette::*hover;
+};
+
 class AppTheme final {
 public:
     static void applyTo(QApplication& application, ThemeVariant variant = ThemeVariant::Main);
     static const ThemePalette& palette(ThemeVariant variant);
     static const ThemePalette& currentPalette();
+    static const ButtonStyle& buttonStyle(ButtonVariant variant);
     static QFont font(TypographyRole typographyRole);
 };
 }  // namespace UI

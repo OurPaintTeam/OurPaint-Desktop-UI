@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QStyleOptionToolButton>
 
+#include "../Appearance/AppTheme.h"
 #include "../Appearance/Metrics/GeometryMetrics.h"
 #include "../Localization/TranslationManager.h"
 #include "../Resources/ResourceInitializer.h"
@@ -105,6 +106,13 @@ void ToolButton::setButtonName(const ButtonName name) {
         setText(QString());
     }
     TranslationManager::instance().registerToolTip(*this, definition.toolTip);
+}
+
+void ToolButton::setButtonStyle(ButtonVariant variant) {
+    style_ = &AppTheme::buttonStyle(variant);
+    setFixedSize(style_->size, style_->size);
+    setIconSize(QSize(style_->iconSize, style_->iconSize));
+    update();
 }
 
 void ToolButton::setNativeHover(const bool hovered) {

@@ -283,6 +283,19 @@ target_compile_features(ourpaint_ui PUBLIC cxx_std_20)
 target_include_directories(ourpaint_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ourpaint_ui PUBLIC Qt6::Widgets Qt6::OpenGL PRIVATE Qt6::Svg)
 
+set(style_dir "${CMAKE_CURRENT_SOURCE_DIR}/Appearance/Styles")
+set(style_header "${CMAKE_CURRENT_BINARY_DIR}/generated/OurPaintStyle.generated.h")
+add_custom_command(OUTPUT "${style_header}"
+        COMMAND "${CMAKE_COMMAND}" "-Dinput=${style_dir}" "-Doutput=${style_header}"
+                "-Dschema=${CMAKE_CURRENT_SOURCE_DIR}/Appearance/AppTheme.h"
+                -P "${style_dir}/GenerateStyle.cmake"
+        DEPENDS "${style_dir}/GenerateStyle.cmake" Appearance/AppTheme.h
+                "${style_dir}/Buttons.style" "${style_dir}/Main.palette"
+                "${style_dir}/Dark.palette" "${style_dir}/Light.palette"
+        VERBATIM)
+target_sources(ourpaint_ui PRIVATE "${style_header}")
+target_include_directories(ourpaint_ui PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
 if(EMSCRIPTEN)
     target_compile_definitions(ourpaint_ui PUBLIC OURPAINT_WASM)
 endif()
