@@ -50,6 +50,8 @@ set(UI_RENDER_SOURCES
 )
 
 set(UI_LOCALIZATION_SOURCES
+        Localization/TextCatalog.cc
+        Localization/TextCatalog.h
         Localization/TranslationManager.cc
         Localization/TranslationManager.h
         Localization/LocalizationTypes.h
@@ -280,7 +282,7 @@ endif()
 qt_add_translations(ourpaint_ui
         TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_ru.ts"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Translations/OurPaint_be.ts"
-        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TranslationManager.cc"
+        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Localization/TextCatalog.cc"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Controls/SketchToolTypes.cc"
                 "${CMAKE_CURRENT_SOURCE_DIR}/Models/ConstructionTreeModel.cc"
         QM_FILES_OUTPUT_VARIABLE OURPAINT_UI_TRANSLATION_QM_FILES

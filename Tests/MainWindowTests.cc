@@ -1,6 +1,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QContextMenuEvent>
 #include <QDoubleSpinBox>
 #include <QGuiApplication>
@@ -165,6 +166,7 @@ private slots:
     void constructionTreeStartsEmpty();
     void constructionTreeFollowsDocument();
     void constructionTreeReleasesBindings();
+    void languageRefreshesBindings();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -277,6 +279,31 @@ void MainWindowTests::constructionTreeReleasesBindings() {
     QVERIFY(!tree->model());
     manager.showDocument(document);
     QVERIFY(!tree->model());
+}
+
+void MainWindowTests::languageRefreshesBindings() {
+    auto &translations = UI::TranslationManager::instance();
+    QWidget window;
+    QLabel label(&window);
+    QComboBox combo(&window);
+    combo.addItem(QString{});
+    QAction action(&window);
+    const auto id = UI::TextId::FileSave;
+    translations.registerLabel(label, id);
+    translations.registerComboBoxItem(combo, 0, id);
+    translations.registerToolTip(combo, id);
+    translations.registerActionText(action, id);
+    window.show();
+    for (const auto language : {UI::UiLanguage::English, UI::UiLanguage::Russian, UI::UiLanguage::Belarusian, UI::UiLanguage::English}) {
+        QVERIFY(translations.setLanguage(language));
+        const auto text = UI::TranslationManager::translatedText(id);
+        QVERIFY(!text.isEmpty());
+        QCOMPARE(text == QStringLiteral("Save"), language == UI::UiLanguage::English);
+        QTRY_COMPARE(label.text(), text);
+        QCOMPARE(action.text(), text);
+        QCOMPARE(combo.toolTip(), text);
+        QCOMPARE(combo.itemText(0), text);
+    }
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

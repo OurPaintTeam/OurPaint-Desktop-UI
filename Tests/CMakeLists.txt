@@ -126,3 +126,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME linux_overflow_panel COMMAND ourpaint_ui_tests linuxOverflowPanelCorners)
     endif()
 endif()
+
+add_test(NAME translation_catalog COMMAND ourpaint_ui_tests languageRefreshesBindings)
+set_tests_properties(translation_catalog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
