@@ -100,6 +100,7 @@ signals:
     void consoleCommandRequested(UI::DocumentID documentId, const QString& command);
     void recentFilesHovered();
     void documentDownloadConfirmed(UI::DocumentID documentId);
+    void documentDownloadCancelled(UI::DocumentID documentId);
     void savePathSelected(UI::DocumentID documentId, const QString& fullPath);
     void unsavedChangesChoice(UI::DocumentID documentId, UI::UnsavedChangesChoice choice);
     void parameterAccepted(UI::DocumentID documentId, UI::ConstraintType constraint, double value);
