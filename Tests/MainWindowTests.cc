@@ -50,6 +50,8 @@
 #include "../Lib/Controls/ToolButton.h"
 #include "../Lib/Controls/WidgetName.h"
 #include "../Lib/Localization/TranslationManager.h"
+#include "../Lib/Menus/FileMenu.h"
+#include "../Lib/Menus/RecentFilesMenu.h"
 #include "../Lib/Models/ConstructionTreeModel.h"
 #include "../Lib/Pages/EditorPage.h"
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
@@ -59,6 +61,7 @@
 #include "../Lib/Widgets/Panels/SettingsPanel.h"
 #include "../Lib/Widgets/ResponsiveToolStrip.h"
 #include "../Lib/Widgets/Start/DocumentLoaderWidget.h"
+#include "../Lib/Widgets/Start/ProjectListModel.h"
 #include "../Lib/Widgets/ToolOverflowPanel.h"
 #include "../Lib/Windows/Chrome/ResizeGeometry.h"
 #include "../Lib/Windows/FirstFrameWaiter.h"
@@ -190,6 +193,7 @@ private slots:
     void pendingViewShowsStatus();
     void compiledButtonStyles();
     void callbacksAndDocumentText();
+    void uiUpdateInvalidation();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -649,6 +653,50 @@ void MainWindowTests::callbacksAndDocumentText() {
     const QString path = QStringLiteral("/home/a&b.ourp");
     tab.setDocumentInfo({1, path, name});
     QCOMPARE(button->toolTip(), path);
+}
+
+void MainWindowTests::uiUpdateInvalidation() {
+    QWidget root;
+    UI::ActionSystem actions(&root);
+    UI::FileMenu menu(actions, &root);
+    const auto font = menu.font();
+    const auto initial = menu.itemContentWidth(font);
+    auto *extra = menu.addAction(QString(120, QLatin1Char('X')));
+    QVERIFY(menu.itemContentWidth(font) > initial);
+    extra->setText(QStringLiteral("X"));
+    QCOMPARE(menu.itemContentWidth(font), initial);
+    extra->setText(QStringLiteral("Y\t") + QString(120, QLatin1Char('M')));
+    QVERIFY(menu.itemContentWidth(font) > initial);
+    menu.removeAction(extra);
+    QCOMPARE(menu.itemContentWidth(font), initial);
+    auto large = font;
+    large.setPixelSize(60);
+    QVERIFY(menu.itemContentWidth(large) > initial);
+    QCOMPARE(menu.itemContentWidth(font), initial);
+
+    const QString path = QStringLiteral("/docs/data.ourp");
+    UI::RecentFilesMenu recent(actions, &root);
+    recent.setRecentFiles({path, path, {}});
+    QCOMPARE(recent.actions().size(), 1);
+    QPointer<QAction> original = recent.actions().first();
+    recent.setRecentFiles({path});
+    QCOMPARE(recent.actions().first(), original.data());
+    UI::Detail::ProjectListModel projects;
+    const QVector<UI::DocumentFileInfo> entries{{QStringLiteral("Alpha"), path}};
+    projects.replace(entries);
+    QSignalSpy resets(&projects, &QAbstractItemModel::modelReset);
+    QSignalSpy updates(&projects, &QAbstractItemModel::dataChanged);
+    QPersistentModelIndex persistent(projects.index(0, 0));
+    projects.replace(entries);
+    projects.rename(path, QStringLiteral("Beta"));
+    QCOMPARE(resets.size(), 0);
+    QCOMPARE(updates.size(), 1);
+    QCOMPARE(persistent.data().toString(), QStringLiteral("Beta"));
+    projects.filter(QStringLiteral("beta"));
+    projects.rename(path, QStringLiteral("Other"));
+    QCOMPARE(projects.rowCount(), 0);
+    projects.rename(path, QStringLiteral("Beta"));
+    QCOMPARE(projects.rowCount(), 1);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

@@ -1,5 +1,7 @@
 #include "ProjectListModel.h"
 
+#include <algorithm>
+
 #include "../../Controls/PlainToolTip.h"
 #include "../../Localization/TranslationManager.h"
 
@@ -48,6 +50,10 @@ bool ProjectListModel::setData(const QModelIndex &index, const QVariant &value, 
 }
 
 void ProjectListModel::replace(const QVector<DocumentFileInfo> &entries) {
+    if (std::equal(entries_.cbegin(), entries_.cend(), entries.cbegin(), entries.cend(),
+                   [](const Entry &previous, const DocumentFileInfo &next) { return previous.file.name == next.name && previous.file.path == next.path; })) {
+        return;
+    }
     beginResetModel();
     entries_.clear();
     paths_.clear();
@@ -69,11 +75,23 @@ void ProjectListModel::rename(const QString &path, const QString &name) {
     if (entry < 0 || entries_.at(entry).file.name == name) {
         return;
     }
-    beginResetModel();
-    entries_[entry].file.name = name;
-    entries_[entry].name = name.toCaseFolded();
-    rebuild();
-    endResetModel();
+    const auto key = name.toCaseFolded();
+    auto &record = entries_[entry];
+    const bool visible = query_.isEmpty() || key.contains(query_) || record.path.contains(query_);
+    if (visible != (record.row >= 0)) {
+        beginResetModel();
+        record.file.name = name;
+        record.name = key;
+        rebuild();
+        endResetModel();
+        return;
+    }
+    record.file.name = name;
+    record.name = key;
+    if (visible) {
+        const auto changed = index(record.row, 0);
+        emit dataChanged(changed, changed, {Qt::DisplayRole, Qt::EditRole, Qt::AccessibleTextRole, Qt::ToolTipRole});
+    }
 }
 
 void ProjectListModel::filter(const QString &query) {

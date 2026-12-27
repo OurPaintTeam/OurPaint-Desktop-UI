@@ -78,26 +78,6 @@ QFont menuShortcutFont(const QFont &font) {
     return shortcutFont;
 }
 
-struct MenuTextColumns {
-    int labelWidth{Metrics::Geometry::ZERO_SIZE};
-    int shortcutWidth{Metrics::Geometry::ZERO_SIZE};
-};
-
-MenuTextColumns fileMenuTextColumns(const UI::FileMenu &menu, const QFont &font) {
-    MenuTextColumns columns;
-    const QFontMetrics labelMetrics(font);
-    const QFontMetrics shortcutMetrics(menuShortcutFont(font));
-    for (const QAction *action : menu.actions()) {
-        if (!action || action->isSeparator()) {
-            continue;
-        }
-        const MenuItemText text = menuActionText(*action);
-        columns.labelWidth = qMax(columns.labelWidth, labelMetrics.horizontalAdvance(text.label));
-        columns.shortcutWidth = qMax(columns.shortcutWidth, shortcutMetrics.horizontalAdvance(text.shortcut));
-    }
-    return columns;
-}
-
 int menuActionsTextWidth(const QMenu &menu, const QFont &font, const int shortcutGap) {
     int width = Metrics::Geometry::ZERO_SIZE;
     const QFontMetrics labelMetrics(font);
@@ -267,7 +247,7 @@ QSize menuItemSize(const QStyleOptionMenuItem &item, const QSize &contentsSize, 
     int extra = Metrics::Menus::MENU_TEXT_WIDTH_EXTRA;
     int width = contentsSize.width();
     if (fileMenu) {
-        const auto columns = fileMenuTextColumns(*fileMenu, item.font);
+        const auto columns = fileMenu->textColumns(item.font);
         width = columns.labelWidth + gap + columns.shortcutWidth;
         extra = Metrics::Menus::MENU_FILE_TEXT_WIDTH_EXTRA;
     } else if (wideMenu && menu) {
@@ -440,7 +420,7 @@ void UI::AppStyle::drawMenuContent(const QStyleOptionMenuItem *item, QPainter *p
     } else {
         const auto shortcutFont = menuShortcutFont(item->font);
         const int gap = menuShortcutGap(widget);
-        const auto columns = fileMenu ? fileMenuTextColumns(*fileMenu, item->font) : MenuTextColumns{};
+        const auto columns = fileMenu ? fileMenu->textColumns(item->font) : UI::FileMenu::TextColumns{};
         const int shortcutWidth = fileMenu ? columns.shortcutWidth : QFontMetrics(shortcutFont).horizontalAdvance(text.shortcut);
         const int labelWidth = fileMenu ? columns.labelWidth : textRect.width() - shortcutWidth - gap;
         const QRect labelRect(textRect.left(), textRect.top(), labelWidth, textRect.height());
@@ -466,7 +446,7 @@ void UI::AppStyle::drawSubmenuIndicator(const QStyleOptionMenuItem *item, QPaint
     int indicatorRight = menuItemRect.right() - Metrics::Menus::MENU_SUBMENU_INDICATOR_RIGHT_INSET;
     int iconRightShift = Metrics::Geometry::ZERO_SIZE;
     if (fileMenu) {
-        const MenuTextColumns columns = fileMenuTextColumns(*fileMenu, item->font);
+        const auto columns = fileMenu->textColumns(item->font);
         const int shortcutLeft = textRect.left() + columns.labelWidth + Metrics::Menus::MENU_FILE_SHORTCUT_GAP;
         indicatorRight = shortcutLeft + columns.shortcutWidth - Metrics::Geometry::ONE_PIXEL;
         iconRightShift = Metrics::Menus::MENU_SUBMENU_INDICATOR_VISIBLE_RIGHT_SHIFT;
