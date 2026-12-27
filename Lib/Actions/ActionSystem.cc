@@ -162,122 +162,142 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
     emit actionRequested(std::move(request));
 }
 
-void UI::ActionSystem::createActions(const Scope scope) {
+namespace {
+bool toolInputBlocked() {
+    const auto *focus = QApplication::focusWidget();
+    return QApplication::activePopupWidget() || qobject_cast<const QLineEdit *>(focus) || qobject_cast<const QTextEdit *>(focus) ||
+           qobject_cast<const QPlainTextEdit *>(focus) || qobject_cast<const QAbstractSpinBox *>(focus) || qobject_cast<const QComboBox *>(focus);
+}
+
+bool belongsToScope(const UI::ActionDefinition &definition, UI::ActionSystem::Scope scope) {
+    if (!definition.textId) {
+        return false;
+    }
 #ifdef OURPAINT_WASM
     static_cast<void>(scope);
+    return true;
+#else
+    using UI::ActionId;
+    const auto id = definition.id;
+    if (id == ActionId::DownloadDocument || id == ActionId::DownloadAllDocuments) {
+        return false;
+    }
+    if (scope == UI::ActionSystem::Scope::Main) {
+        return id != ActionId::ReturnDocumentToMain;
+    }
+    const bool shortcut = definition.standardShortcut != QKeySequence::UnknownKey || definition.customShortcut;
+    return !UI::snapToolForAction(id) && (id == ActionId::ReturnDocumentToMain || shortcut || id == ActionId::OpenRecentFilesMenu);
 #endif
+}
+
+QList<QKeySequence> shortcutsFor(const UI::ActionDefinition &definition) {
+    QList<QKeySequence> shortcuts;
+    if (definition.standardShortcut != QKeySequence::UnknownKey) {
+        shortcuts.append(QKeySequence(definition.standardShortcut));
+    }
+    if (definition.customShortcut) {
+        const QKeySequence customShortcut(QString::fromLatin1(definition.customShortcut));
+        if (!shortcuts.contains(customShortcut)) {
+            shortcuts.append(customShortcut);
+        }
+    }
+#ifdef Q_OS_LINUX
+    if (!shortcuts.isEmpty()) {
+        const auto originalShortcuts = shortcuts;
+        for (const auto &shortcut : originalShortcuts) {
+            addRussianShortcut(shortcuts, shortcut);
+        }
+    }
+#endif
+    return shortcuts;
+}
+}  // namespace
+
+void UI::ActionSystem::createActions(const Scope scope) {
     if (!shortcutScope_) {
         return;
     }
     for (const auto &definition : actionDefinitions()) {
-        const auto id = definition.id;
-#ifndef OURPAINT_WASM
-        if (scope == Scope::LightEditor && snapToolForAction(id)) {
-            continue;
+        if (belongsToScope(definition, scope)) {
+            createAction(definition);
         }
-#endif
-#ifndef OURPAINT_WASM
-        if (id == ActionId::DownloadDocument || id == ActionId::DownloadAllDocuments) {
-            continue;
-        }
-#endif
-#ifdef OURPAINT_WASM
-        if (!definition.textId) {
-#else
-        const bool shortcut = definition.standardShortcut != QKeySequence::UnknownKey || definition.customShortcut;
-        const bool sharedMenu = id == ActionId::OpenRecentFilesMenu;
-        const bool home = id == ActionId::ReturnDocumentToMain;
-        if (!definition.textId || (scope == Scope::Main ? home : !home && !shortcut && !sharedMenu)) {
-#endif
-            continue;
-        }
-        auto *action = new QAction(this);
-        assignObjectName(*action, actionObjectName(id));
-        action->setProperty("uiActionName", QString::fromLatin1(definition.objectName));
-        if (definition.buttonName) {
-            const QString iconPath = buttonIconResourcePath(*definition.buttonName);
-            if (!iconPath.isEmpty()) {
-                action->setIcon(QIcon(iconPath));
-            }
-        }
-        QList<QKeySequence> shortcuts;
-        if (definition.standardShortcut != QKeySequence::UnknownKey) {
-            shortcuts.append(QKeySequence(definition.standardShortcut));
-        }
-        if (definition.customShortcut) {
-            const QKeySequence customShortcut(QString::fromLatin1(definition.customShortcut));
-            if (!shortcuts.contains(customShortcut)) {
-                shortcuts.append(customShortcut);
-            }
-        }
-#ifdef Q_OS_LINUX
-        if (!shortcuts.isEmpty()) {
-            const auto originalShortcuts = shortcuts;
-            for (const auto &shortcut : originalShortcuts) {
-                addRussianShortcut(shortcuts, shortcut);
-            }
-        }
-#endif
-        QString shortcutHint;
-        if (!shortcuts.isEmpty()) {
-            if (id == ActionId::Undo || id == ActionId::Redo) {
-                historyShortcuts_.insert(id, shortcuts);
-                shortcutHint = shortcuts.constFirst().toString(QKeySequence::NativeText);
-            } else {
-                action->setShortcuts(shortcuts);
-            }
-        }
-        TranslationManager::instance().registerActionText(*action, *definition.textId, shortcutHint);
-#ifdef OURPAINT_WASM
-        const bool browserShortcut = id == ActionId::CreateDocument || id == ActionId::SaveDocument || id == ActionId::SaveAllDocuments;
-        action->setShortcutContext(browserShortcut ? Qt::ApplicationShortcut : Qt::WidgetWithChildrenShortcut);
-#else
-        action->setShortcutContext(SHORTCUT_CONTEXT);
-#endif
-        shortcutScope_->addAction(action);
-        if (snapToolForAction(id)) {
-            action->setCheckable(true);
-            action->setAutoRepeat(false);
-            snapToolActions_.append(action);
-            connect(action, &QAction::triggered, this, [this, id, action](const bool enabled) {
-                QWidget *focusWidget = QApplication::focusWidget();
-                if (QApplication::activePopupWidget() || qobject_cast<QLineEdit *>(focusWidget) || qobject_cast<QTextEdit *>(focusWidget) ||
-                    qobject_cast<QPlainTextEdit *>(focusWidget) || qobject_cast<QAbstractSpinBox *>(focusWidget) || qobject_cast<QComboBox *>(focusWidget)) {
-                    action->setChecked(!enabled);
-                    return;
-                }
-                dispatch({id, enabled});
-            });
-        } else if (id != ActionId::OpenExportMenu && id != ActionId::OpenRecentFilesMenu) {
-            connect(action, &QAction::triggered, this, [this, id]() { dispatch({id, {}}); });
-        }
-        actions_.insert(id, action);
     }
-
     if (scope == Scope::Main) {
-        for (const ConstraintType constraint : CONSTRAINT_TYPES) {
-            const QKeySequence shortcut = constraintShortcut(constraint);
-            if (shortcut.isEmpty()) {
-                continue;
-            }
-            auto *action = new QAction(this);
-            const QString name = actionObjectName(SketchAction{constraint});
-            assignObjectName(*action, name + QStringLiteral(".shortcut"));
-            action->setProperty("uiActionName", name);
-            action->setShortcut(shortcut);
-            action->setShortcutContext(SHORTCUT_CONTEXT);
-            action->setAutoRepeat(false);
-            shortcutScope_->addAction(action);
-            sketchConstraintShortcutGroup_->addAction(action);
-            sketchConstraintActions_.insert(constraint, action);
-            connect(action, &QAction::triggered, this, [this, constraint]() {
-                QWidget *focusWidget = QApplication::focusWidget();
-                if (QApplication::activePopupWidget() || qobject_cast<QLineEdit *>(focusWidget) || qobject_cast<QTextEdit *>(focusWidget) ||
-                    qobject_cast<QPlainTextEdit *>(focusWidget) || qobject_cast<QAbstractSpinBox *>(focusWidget) || qobject_cast<QComboBox *>(focusWidget)) {
-                    return;
-                }
-                dispatch({ActionId::ActivateSketchAction, SketchAction{constraint}});
-            });
+        for (const auto constraint : CONSTRAINT_TYPES) {
+            createConstraintShortcut(constraint);
         }
     }
+}
+
+void UI::ActionSystem::createAction(const ActionDefinition &definition) {
+    const auto id = definition.id;
+    auto *action = new QAction(this);
+    assignObjectName(*action, actionObjectName(id));
+    action->setProperty("uiActionName", QString::fromLatin1(definition.objectName));
+    if (definition.buttonName) {
+        const QString iconPath = buttonIconResourcePath(*definition.buttonName);
+        if (!iconPath.isEmpty()) {
+            action->setIcon(QIcon(iconPath));
+        }
+    }
+    const auto shortcuts = shortcutsFor(definition);
+    QString shortcutHint;
+    if (!shortcuts.isEmpty()) {
+        if (id == ActionId::Undo || id == ActionId::Redo) {
+            historyShortcuts_.insert(id, shortcuts);
+            shortcutHint = shortcuts.constFirst().toString(QKeySequence::NativeText);
+        } else {
+            action->setShortcuts(shortcuts);
+        }
+    }
+    TranslationManager::instance().registerActionText(*action, *definition.textId, shortcutHint);
+#ifdef OURPAINT_WASM
+    const bool browserShortcut = id == ActionId::CreateDocument || id == ActionId::SaveDocument || id == ActionId::SaveAllDocuments;
+    action->setShortcutContext(browserShortcut ? Qt::ApplicationShortcut : Qt::WidgetWithChildrenShortcut);
+#else
+    action->setShortcutContext(SHORTCUT_CONTEXT);
+#endif
+    shortcutScope_->addAction(action);
+    connectAction(id, action);
+    actions_.insert(id, action);
+}
+
+void UI::ActionSystem::connectAction(const ActionId id, QAction *action) {
+    if (snapToolForAction(id)) {
+        action->setCheckable(true);
+        action->setAutoRepeat(false);
+        snapToolActions_.append(action);
+        connect(action, &QAction::triggered, this, [this, id, action](const bool enabled) {
+            if (toolInputBlocked()) {
+                action->setChecked(!enabled);
+                return;
+            }
+            dispatch({id, enabled});
+        });
+    } else if (id != ActionId::OpenExportMenu && id != ActionId::OpenRecentFilesMenu) {
+        connect(action, &QAction::triggered, this, [this, id]() { dispatch({id, {}}); });
+    }
+}
+
+void UI::ActionSystem::createConstraintShortcut(const ConstraintType constraint) {
+    const QKeySequence shortcut = constraintShortcut(constraint);
+    if (shortcut.isEmpty()) {
+        return;
+    }
+    auto *action = new QAction(this);
+    const QString name = actionObjectName(SketchAction{constraint});
+    assignObjectName(*action, name + QStringLiteral(".shortcut"));
+    action->setProperty("uiActionName", name);
+    action->setShortcut(shortcut);
+    action->setShortcutContext(SHORTCUT_CONTEXT);
+    action->setAutoRepeat(false);
+    shortcutScope_->addAction(action);
+    sketchConstraintShortcutGroup_->addAction(action);
+    sketchConstraintActions_.insert(constraint, action);
+    connect(action, &QAction::triggered, this, [this, constraint]() {
+        if (toolInputBlocked()) {
+            return;
+        }
+        dispatch({ActionId::ActivateSketchAction, SketchAction{constraint}});
+    });
 }
