@@ -251,8 +251,13 @@ UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo &d
     auto *tab = new DocumentTabWidget(document, tabViewport_->widget());
     tabs_.append(tab);
     buttonGroup_->addButton(tab->nameButton());
-    rebuildTabStripLayout();
+    tab->setHasLeftTab(tabs_.size() > 1);
+    tabsLayout_->addWidget(tab, 0, Qt::AlignBottom);
+    if (tabs_.size() == 1) {
+        updateAddTabSpacing();
+    }
     tab->show();
+    tabsLayout_->activate();
 
     connect(tab, &DocumentTabWidget::activated, this, &TabPanelWidget::setActiveTab);
     connect(tab, &DocumentTabWidget::dragMoved, &drag_, &TabDragSession::handleTabDragMoved);

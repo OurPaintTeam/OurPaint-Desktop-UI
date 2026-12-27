@@ -19,21 +19,27 @@
 #include "TabPanelWidget.h"
 
 #ifndef OURPAINT_WASM
+void UI::TabDragSession::endReorder() {
+    reordering_ = nullptr;
+    dragStartIndex_.reset();
+    if (qApp) {
+        qApp->removeEventFilter(this);
+    }
+}
+
 bool UI::TabDragSession::eventFilter(QObject *watched, QEvent *event) {
-    if (!draggedTab_ || !event) {
+    auto *source = draggedTab_ ? draggedTab_ : reordering_;
+    if (!source || !event) {
         return false;
     }
-    if (event->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape) {
-        draggedTab_->cancelDrag();
+    const bool escape = event->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape;
+    const bool leaving = (event->type() == QEvent::WindowDeactivate && watched == panel_.window()) || (event->type() == QEvent::Hide && watched == &panel_);
+    if (escape || leaving) {
+        source->cancelDrag();
         restoreSource();
-        return true;
+        return escape;
     }
-    if (watched == draggedTab_->nameButton()) {
-        return false;
-    }
-    if ((event->type() == QEvent::WindowDeactivate && watched == panel_.window()) || (event->type() == QEvent::Hide && watched == &panel_)) {
-        draggedTab_->cancelDrag();
-        restoreSource();
+    if (!draggedTab_ || watched == draggedTab_->nameButton()) {
         return false;
     }
     if (event->type() == QEvent::MouseMove) {
@@ -58,6 +64,10 @@ void UI::TabDragSession::removing(DocumentTabWidget *tab) {
 #ifdef OURPAINT_WASM
     Q_UNUSED(tab);
 #else
+    if (reordering_) {
+        reordering_->cancelDrag();
+        endReorder();
+    }
     dragStartIndex_.reset();
     if (draggedTab_ == tab) {
         clearFloatingPreview();
@@ -78,38 +88,49 @@ void UI::TabDragSession::reorderTab(DocumentTabWidget *tab, const int globalX) {
         return;
     }
 
-    int targetIndex = 0;
-    for (const auto *otherTab : panel_.tabs_) {
-        if (otherTab == tab) {
-            continue;
-        }
-        const int centerX = otherTab->mapToGlobal(otherTab->rect().center()).x();
-        if (globalX > centerX) {
-            ++targetIndex;
-        } else {
-            break;
-        }
-    }
-
-    if (targetIndex == currentIndex) {
+    const int destination = targetIndex(tab, globalX);
+    if (destination == currentIndex) {
         return;
     }
-
-    panel_.stopReorderAnimation();
-    const QHash<QWidget *, QRect> startingGeometries = panel_.captureTabStripGeometries();
-
-    panel_.tabs_.move(currentIndex, targetIndex);
-    panel_.rebuildTabStripLayout();
-
-    QVector<QWidget *> animatedWidgets;
-    animatedWidgets.reserve(panel_.tabs_.size() + 1);
-    for (auto *currentTab : panel_.tabs_) {
-        if (currentTab != tab) {
-            animatedWidgets.append(currentTab);
+    const auto first = qMin(currentIndex, destination);
+    const auto last = qMax(currentIndex, destination);
+    QHash<QWidget *, QRect> positions;
+    QVector<QWidget *> shifted;
+    shifted.reserve(last - first);
+    for (int i = first; i <= last; ++i) {
+        auto *other = panel_.tabs_.at(i);
+        if (other != tab) {
+            positions.insert(other, other->geometry());
+            shifted.append(other);
         }
     }
-    animatedWidgets.append(panel_.addTabButton_);
-    panel_.animateTabStripShift(startingGeometries, animatedWidgets, tab);
+    panel_.stopReorderAnimation();
+    panel_.tabs_.move(currentIndex, destination);
+    // Keep every existing layout item alive. Only the leading tab can change its edge marker.
+    auto *item = panel_.tabsLayout_->takeAt(currentIndex);
+    panel_.tabsLayout_->insertItem(destination, item);
+    if (first == 0) {
+        panel_.tabs_.first()->setHasLeftTab(false);
+        panel_.tabs_.at(currentIndex == 0 ? destination : 1)->setHasLeftTab(true);
+    }
+    panel_.tabsLayout_->activate();
+    panel_.animateTabStripShift(positions, shifted, tab);
+}
+
+int UI::TabDragSession::targetIndex(const DocumentTabWidget *tab, int globalX) const {
+    // All tab geometries are local to the same viewport child, including when scrolled.
+    const int x = panel_.tabViewport_->widget()->mapFromGlobal(QPoint(globalX, 0)).x();
+    int result = 0;
+    for (const auto *other : panel_.tabs_) {
+        if (other == tab) {
+            continue;
+        }
+        if (x <= other->geometry().center().x()) {
+            break;
+        }
+        ++result;
+    }
+    return result;
 }
 
 void UI::TabDragSession::handleTabDragMoved(DocumentTabWidget *tab, const QPoint &globalPosition, const bool detached) {
@@ -118,8 +139,10 @@ void UI::TabDragSession::handleTabDragMoved(DocumentTabWidget *tab, const QPoint
     panel_.setActiveTab(tab);
     reorderTab(tab, globalPosition.x());
 #else
-    if (!dragStartIndex_) {
+    if (!dragStartIndex_ && !draggedTab_) {
         dragStartIndex_ = panel_.tabs_.indexOf(tab);
+        reordering_ = tab;
+        qApp->installEventFilter(this);
     }
     if (detached) {
         if (draggedTab_ != tab) {
@@ -144,12 +167,14 @@ void UI::TabDragSession::handleTabDragFinished(DocumentTabWidget *tab, const QPo
     Q_UNUSED(detached);
 #else
     if (!detached) {
-        dragStartIndex_.reset();
+        endReorder();
         panel_.setActiveTab(tab);
         return;
     }
     if (draggedTab_ != tab) {
-        dragStartIndex_.reset();
+        if (!draggedTab_) {
+            endReorder();
+        }
         return;
     }
 
@@ -177,6 +202,7 @@ void UI::TabDragSession::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
     panel_.stopReorderAnimation();
     const QHash<QWidget *, QRect> startingGeometries = panel_.captureTabStripGeometries();
     draggedTab_ = tab;
+    reordering_ = nullptr;
     tab->hide();
     panel_.rebuildTabStripLayout();
 
@@ -217,9 +243,6 @@ void UI::TabDragSession::startDetachedTabDrag(DocumentTabWidget *tab, const QPoi
         floatingPreview_->show();
         floatingPreview_->raise();
     }
-    if (QApplication::instance()) {
-        QApplication::instance()->installEventFilter(this);
-    }
 }
 
 void UI::TabDragSession::updateDetachedTabDrag(const QPoint &globalPosition) {
@@ -235,19 +258,7 @@ void UI::TabDragSession::updateDetachedTabDrag(const QPoint &globalPosition) {
         return;
     }
 
-    int targetIndex = 0;
-    for (const auto *otherTab : panel_.tabs_) {
-        if (otherTab == draggedTab_) {
-            continue;
-        }
-        const int centerX = otherTab->mapToGlobal(otherTab->rect().center()).x();
-        if (globalPosition.x() > centerX) {
-            ++targetIndex;
-        } else {
-            break;
-        }
-    }
-    moveDetachedPlaceholder(targetIndex);
+    moveDetachedPlaceholder(targetIndex(draggedTab_, globalPosition.x()));
 }
 
 void UI::TabDragSession::moveDetachedPlaceholder(const int targetIndex) {
@@ -351,11 +362,17 @@ void UI::TabDragSession::detachDraggedTab() {
 void UI::TabDragSession::restoreSource() {
     panel_.stopReorderAnimation();
     // Restore the source before dispatch. The host may confirm synchronously.
-    const qsizetype currentIndex = panel_.tabs_.indexOf(draggedTab_);
+    const qsizetype currentIndex = panel_.tabs_.indexOf(draggedTab_ ? draggedTab_ : reordering_);
     if (currentIndex >= 0 && dragStartIndex_ && *dragStartIndex_ >= 0 && *dragStartIndex_ < panel_.tabs_.size()) {
         panel_.tabs_.move(currentIndex, *dragStartIndex_);
     }
-    dockDraggedTab();
+    if (draggedTab_) {
+        dockDraggedTab();
+    } else {
+        endReorder();
+        panel_.rebuildTabStripLayout();
+        panel_.revealActiveTab();
+    }
 }
 #endif
 #ifndef OURPAINT_WASM

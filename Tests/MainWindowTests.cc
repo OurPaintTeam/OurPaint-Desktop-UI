@@ -11,6 +11,7 @@
 #include <QInputMethodEvent>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
@@ -194,6 +195,7 @@ private slots:
     void compiledButtonStyles();
     void callbacksAndDocumentText();
     void uiUpdateInvalidation();
+    void tabInPlaceReorder();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -697,6 +699,30 @@ void MainWindowTests::uiUpdateInvalidation() {
     QCOMPARE(projects.rowCount(), 0);
     projects.rename(path, QStringLiteral("Beta"));
     QCOMPARE(projects.rowCount(), 1);
+}
+
+void MainWindowTests::tabInPlaceReorder() {
+    UI::TabPanelWidget panel;
+    panel.resize(900, 40);
+    auto *left = panel.addDocumentTab({1, {}, QStringLiteral("First")});
+    auto *middle = panel.addDocumentTab({2, {}, QStringLiteral("Second")});
+    auto *right = panel.addDocumentTab({3, {}, QStringLiteral("Third")});
+    panel.show();
+    QTRY_VERIFY(left->x() < middle->x() && middle->x() < right->x());
+    auto *layout = left->parentWidget()->layout();
+    auto *untouched = layout->itemAt(0);
+    auto *moved = layout->itemAt(2);
+    auto toMiddle = middle->mapToGlobal(QPoint(1, 1));
+    right->dragMoved(right, toMiddle, false);
+    QCOMPARE(layout->itemAt(0), untouched);
+    QCOMPARE(layout->itemAt(1), moved);
+    QTest::keyClick(&panel, Qt::Key_Escape);
+    QTRY_VERIFY(left->x() < middle->x() && middle->x() < right->x());
+    auto toLeft = left->mapToGlobal(QPoint(1, 1));
+    right->dragMoved(right, toLeft, false);
+    right->dragFinished(right, toLeft, false);
+    QTRY_VERIFY(right->x() < left->x() && left->x() < middle->x());
+    QCOMPARE(panel.activeTab(), right);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
