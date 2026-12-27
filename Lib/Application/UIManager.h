@@ -119,6 +119,7 @@ signals:
 private:
 #ifndef OURPAINT_WASM
     LightEditorWindow* ensureLightEditorWindow(const DocumentInfo& document);
+    void routeLightEditorAction(DocumentID documentId, ActionRequest request);
 #endif
     QWidget* dialogOwner(DocumentID documentId) const;
     bool activateExistingModal();
