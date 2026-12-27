@@ -95,7 +95,9 @@ add_test(NAME notification_screens
 )
 set_tests_properties(notification_screens PROPERTIES
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=NotificationScreens.json"
+        # These displays define their own 100% and 125% scales. Avoid multiplying both
+        # ratios by the scale used to exercise the other tests in this process group.
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=NotificationScreens.json;QT_SCALE_FACTOR=1"
 )
 
 set_tests_properties(start_page_launch editor_document_tab
