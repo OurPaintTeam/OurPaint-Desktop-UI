@@ -34,3 +34,11 @@ When planning, implementing, and reviewing changes, consider **Windows, Linux, m
 - Keep shared code platform-neutral. Isolate platform-specific behavior behind a platform implementation or a scoped build guard. If a capability is unavailable on a target, keep that target buildable and document the limitation or fallback.
 - Check the affected behavior on the relevant targets. Window management, keyboard shortcuts, file dialogs, and native integrations may behave differently. For browser-facing changes, distinguish a WebAssembly compile from running the application in a browser.
 - In the PR, state which platforms were built or tested, how they were tested, and which remain unverified. For documentation-only changes, platform testing is not required.
+
+## Review and release
+
+- See [the agent guide](AGENTS.md), [C++ style](CODE_STYLE.md), [review cases](REVIEW.md) and [CI policy](CI.md). Consult the base branch's [code owners](.github/CODEOWNERS) for reviewer routing. An automated review supplies feedback. It cannot provide a required owner's approval.
+- Keep a working branch current without rewriting shared history. Before review, check the exact head, the linked issue, documentation, tests, and host impact. If a change arrives during review, recheck the diff and any dismissed approvals. When the author is the only eligible reviewer, leave the protected PR pending for an authorized human resolution.
+- Prefer squash for a completed topic into dev. For a reviewed dev to main release, preserve ancestry with a merge commit where the target permits it. Follow the active queue and repository rules. Never bypass them to change merge strategy.
+- Link release notes to the tested revision. Use [CHANGELOG.md](CHANGELOG.md) for user-visible changes, migration and known limitations. Close a host issue only after verifying its stated behavior.
+- For a documentation-only change, verify the links and build the public HTML. Internal contributor guides do not appear in the generated site.
