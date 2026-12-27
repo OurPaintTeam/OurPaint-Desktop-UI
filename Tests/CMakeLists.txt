@@ -162,3 +162,9 @@ set_tests_properties(compiled_button_styles PROPERTIES ENVIRONMENT "QT_QPA_PLATF
 
 add_test(NAME style_generator COMMAND "${CMAKE_COMMAND}"
         "-Dscratch=${CMAKE_CURRENT_BINARY_DIR}/style-test" -P "${CMAKE_CURRENT_SOURCE_DIR}/StyleGenerator.cmake")
+
+# Keep timing out of the default test run. Use a fresh process for each workload.
+qt_add_executable(ourpaint_ui_benchmark EXCLUDE_FROM_ALL UiBenchmark.cc)
+target_link_libraries(ourpaint_ui_benchmark PRIVATE ourpaint_ui)
+ourpaintConfigureExecutable(ourpaint_ui_benchmark)
+ourpaint_enable_warnings(ourpaint_ui_benchmark)
