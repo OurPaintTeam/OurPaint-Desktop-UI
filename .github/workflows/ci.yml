@@ -5,14 +5,60 @@ on:
     branches: [dev, main]
   pull_request:
     branches: [dev, main]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
 
 jobs:
+  scope:
+    name: Classify changes and check issue reference
+    runs-on: ubuntu-24.04
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+      base: ${{ steps.scope.outputs.base }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -B tools/test_ci.py
+      - id: scope
+        run: python3 tools/ci.py scope
+
+  documentation:
+    name: Build guides and verify local links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Doxygen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends doxygen
+      - name: Validate Markdown, API and rendered site
+        run: |
+          python3 -B tools/test_docs.py
+          python3 tools/docs.py
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+        with:
+          name: ourpaint-ui-docs-${{ github.sha }}
+          path: build/docs/html
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: build/docs/html
+
   format-check:
+    needs: scope
     name: Check changed C++ formatting
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -29,19 +75,26 @@ jobs:
       - name: Check formatting against the PR base
         shell: bash
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ needs.scope.outputs.base }}
         run: |
           set -euo pipefail
-          status=0
-          git-clang-format-18 --binary clang-format-18 --style=file \
-            --extensions c,cc,cpp,cxx,h,hh,hpp,hxx "$BASE_SHA" || status=$?
-          if (( status != 0 )) && { (( status != 1 )) || git diff --quiet HEAD --; }; then
-            exit "$status"
+          if [[ "$(git cat-file -t "$BASE_SHA")" == tree ]]; then
+            git ls-files -z -- '*.cc' '*.cpp' '*.h' '*.hh' '*.hpp' '*.c' '*.cxx' '*.hxx' |
+              xargs -0 -r clang-format-18 --dry-run --Werror
+          else
+            git-clang-format-18 --binary clang-format-18 --style=file --diff -q \
+              --extensions c,cc,cpp,cxx,h,hh,hpp,hxx "$BASE_SHA" > format.patch
           fi
-          git --no-pager diff --exit-code HEAD --
+      - name: Attach formatting corrections
+        if: failure() && hashFiles('format.patch') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatting-patch
+          path: format.patch
 
   build:
-    if: github.ref_name != 'new_ui'
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     name: Build (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -71,6 +124,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Install Linux build tools
         if: runner.os == 'Linux'
@@ -107,15 +162,38 @@ jobs:
       - name: Run UI tests
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error --timeout 60
 
+      - name: Check standalone parent without Qt Test
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S Tests/Consumer -B build-consumer -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
+          cmake --build build-consumer --parallel 3
+          ctest --test-dir build-consumer --output-on-failure --no-tests=error --timeout 60
+
       - name: Lint C++
         if: runner.os == 'Linux'
         run: |
-          # Anchor to the checkout so build/Lib/ourpaint_ui_autogen is not treated as source.
+          clang-tidy-18 --version
+          python3 tools/check_tidy.py clang-tidy-18
           source_root=$(pwd -P | sed 's/[][\\.^$*+?(){}|]/\\&/g')
-          run-clang-tidy-18 -p build -j 2 -header-filter="^${source_root}/(App|Lib)/" "^${source_root}/Lib/.*\.cc$"
+          status=0
+          run-clang-tidy-18 -p build -j 3 -header-filter="^${source_root}/(App|Lib|Tests|include/OurPaint)/" \
+            "^${source_root}/(Lib|Tests)/.*\.cc$" > clang-tidy.log 2>&1 || status=$?
+          grep -E '(: error:|: warning:)' clang-tidy.log | head -n 40 || true
+          if (( status != 0 )); then
+            tail -n 80 clang-tidy.log
+            exit "$status"
+          fi
+      - name: Save complete analysis
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clang-tidy
+          path: clang-tidy.log
+          if-no-files-found: error
 
   linux-sanitizers:
-    if: github.ref_name != 'new_ui'
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     name: UI tests with ASan and LeakSanitizer (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -142,7 +220,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON \
             "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" \
             -DCMAKE_CXX_COMPILER=clang++-18 \
-            "-DCMAKE_CXX_FLAGS=-fsanitize=address -fno-omit-frame-pointer"
+            "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer"
 
       - name: Build sanitized UI tests
         run: cmake --build build-sanitizers --target ourpaint_ui_tests --parallel 2
@@ -150,11 +228,13 @@ jobs:
       - name: Run UI tests with leak detection
         env:
           ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
           ASAN_SYMBOLIZER_PATH: /usr/bin/llvm-symbolizer-18
         run: ctest --test-dir build-sanitizers --output-on-failure --no-tests=error --timeout 120
 
   wasm:
-    if: github.ref_name != 'new_ui'
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     name: Build (Qt WebAssembly)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -192,7 +272,8 @@ jobs:
         run: cmake --build build-wasm --target ourpaint_ui --parallel
 
   static-qt:
-    if: github.ref_name != 'new_ui'
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     name: Build with static Qt (${{ matrix.compiler }} on ${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -297,7 +378,8 @@ jobs:
         run: ctest --test-dir build-static -C Release --output-on-failure --no-tests=error --timeout 60
 
   macos:
-    if: github.ref_name != 'new_ui'
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     name: Build and test (Apple Silicon, Qt 6.8.3)
     runs-on: macos-15
     env:
@@ -332,6 +414,8 @@ jobs:
         run: ctest --test-dir build-macos --output-on-failure --no-tests=error --timeout 60
 
   rhi-navigation:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     name: Navigation shaders and OpenGL readback (Qt 6.8.3)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -365,3 +449,39 @@ jobs:
         run: |
           ctest --test-dir build-rhi -R '^navigation_layer$' --no-tests=error --output-on-failure --timeout 60
           OURPAINT_TEST_RHI_API=opengl QT_QPA_PLATFORM=xcb xvfb-run -a ./build-rhi/Tests/ourpaint_navigation_tests
+
+  ui-required:
+    name: ui-required
+    if: always()
+    runs-on: ubuntu-24.04
+    needs: [scope, documentation, format-check, build, linux-sanitizers, wasm, static-qt, macos, rhi-navigation]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require each expected result
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+          FULL: ${{ needs.scope.outputs.full }}
+        run: python3 tools/ci.py verify
+
+  publish:
+    name: Publish stable documentation
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'OurPaintTeam/OurPaint-Desktop-UI'
+    needs: ui-required
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy reviewed HTML
+        id: deployment
+        uses: actions/deploy-pages@v4
