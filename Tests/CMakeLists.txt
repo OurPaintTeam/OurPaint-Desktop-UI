@@ -1,3 +1,10 @@
+qt_add_executable(ourpaint_logger_tests ApplicationLoggerTests.cc)
+target_link_libraries(ourpaint_logger_tests PRIVATE ourpaint_ui Qt6::Test)
+ourpaintConfigureExecutable(ourpaint_logger_tests)
+ourpaint_enable_warnings(ourpaint_logger_tests)
+add_test(NAME application_logger_sessions COMMAND ourpaint_logger_tests)
+set_tests_properties(application_logger_sessions PROPERTIES TIMEOUT 90)
+
 qt_add_executable(ourpaint_ui_tests
         MainWindowTests.cc
 )
