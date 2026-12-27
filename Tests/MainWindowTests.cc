@@ -169,6 +169,7 @@ private slots:
     void constructionTreeReleasesBindings();
     void languageRefreshesBindings();
     void resizeKeepsOppositeEdges();
+    void panelVisibilitySharesPlacement();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -317,6 +318,42 @@ void MainWindowTests::resizeKeepsOppositeEdges() {
     QCOMPARE(resize(Qt::TopEdge | Qt::RightEdge, {-380, -90}), QRect(-25, -60, 100, 380));
     QCOMPARE(resize(Qt::LeftEdge, {20, 20}), QRect(-5, 20, 380, 300));
     QCOMPARE(resize({}, {20, 20}), initial);
+}
+
+void MainWindowTests::panelVisibilitySharesPlacement() {
+    UI::MainWindow window;
+    window.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("Panel test")});
+    struct Panel {
+        UI::EditorPanel panel;
+        UI::ActionId action;
+        UI::WidgetName widget;
+    };
+    const Panel panels[]{{UI::EditorPanel::Settings, UI::ActionId::ToggleSettings, UI::WidgetName::SettingsPanel},
+                         {UI::EditorPanel::Console, UI::ActionId::ToggleConsole, UI::WidgetName::ConsolePanel},
+                         {UI::EditorPanel::ConstructionTree, UI::ActionId::ToggleConstructionTree, UI::WidgetName::ConstructionTreePanel},
+                         {UI::EditorPanel::AboutApplication, UI::ActionId::ShowAboutApplication, UI::WidgetName::AboutApplicationPanel}};
+    QSignalSpy requests(&window, &UI::MainWindow::actionRequested);
+    for (const auto &spec : panels) {
+        window.setEditorPanelVisible(spec.panel, true);
+        auto *panel = window.findChild<QWidget *>(UI::objectNameFor(spec.widget));
+        QVERIFY(panel);
+        QTRY_VERIFY(!panel->isHidden());
+        const auto position = panel->pos();
+        window.dispatchAction({spec.action, {}});
+        QVERIFY(panel->isHidden());
+        window.dispatchAction({spec.action, {}});
+        QVERIFY(!panel->isHidden());
+        QCOMPARE(panel->pos(), position);
+        window.setEditorPanelVisible(spec.panel, false);
+        QVERIFY(panel->isHidden());
+    }
+    auto *tabs = window.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::DocumentTabs));
+    QVERIFY(tabs);
+    window.dispatchAction({UI::ActionId::ToggleDocumentTabs, {}});
+    QTRY_VERIFY(tabs->isHidden());
+    window.setEditorPanelVisible(UI::EditorPanel::DocumentTabs, true);
+    QTRY_VERIFY(!tabs->isHidden());
+    QCOMPARE(requests.size(), 0);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

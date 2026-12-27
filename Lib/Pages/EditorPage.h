@@ -3,6 +3,7 @@
 
 #include <QStringList>
 #include <QVector>
+#include <optional>
 
 #include "../Actions/ActionSystem.h"
 #include "../Application/UIControlTypes.h"
@@ -80,10 +81,9 @@ private:
     bool documentTabsExpanded_{true};
     bool snapEnabled_{false};
 
-    void toggleDocumentTabs();
+    void updatePanel(EditorPanel panel, std::optional<bool> visible);
     void setDocumentTabsVisible(bool visible);
-    void setPanelVisible(BaseFramelessPanel *panel, bool visible, int rightOffset, int topOffset);
-    void togglePanel(BaseFramelessPanel *panel, int rightOffset, int topOffset);
+    void setPanelVisible(BaseFramelessPanel *panel, std::optional<bool> visible, int rightOffset, int topOffset);
     void updateShortcutContext();
     void disableToolShortcuts();
 };

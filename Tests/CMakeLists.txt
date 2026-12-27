@@ -132,3 +132,6 @@ set_tests_properties(translation_catalog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM
 
 add_test(NAME resize_geometry COMMAND ourpaint_ui_tests resizeKeepsOppositeEdges)
 set_tests_properties(resize_geometry PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME panel_visibility COMMAND ourpaint_ui_tests panelVisibilitySharesPlacement)
+set_tests_properties(panel_visibility PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
