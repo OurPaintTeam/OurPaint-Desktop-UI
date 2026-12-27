@@ -141,3 +141,6 @@ set_tests_properties(file_selection PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offs
 
 add_test(NAME console_input_range COMMAND ourpaint_ui_tests historySurvivesEdits)
 set_tests_properties(console_input_range PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME tooltip_preview COMMAND ourpaint_ui_tests tooltipPlaybackFollowsVisibility)
+set_tests_properties(tooltip_preview PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
