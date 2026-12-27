@@ -1,11 +1,13 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QGuiApplication>
+#include <QInputMethodEvent>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
@@ -172,6 +174,7 @@ private slots:
     void resizeKeepsOppositeEdges();
     void panelVisibilitySharesPlacement();
     void fileSelectionPreservesSuppliedPath();
+    void historySurvivesEdits();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -377,6 +380,40 @@ void MainWindowTests::fileSelectionPreservesSuppliedPath() {
         window.dispatchAction({id, {}});
         QCOMPARE(requests.size(), 0);
     }
+}
+
+void MainWindowTests::historySurvivesEdits() {
+    UI::UIManager manager;
+    manager.showDocument({TEST_DOCUMENT_ID, {}, QStringLiteral("A")});
+    manager.setEditorPanelVisible(UI::EditorPanel::Console, true);
+    auto *input = consoleInput();
+    QVERIFY(input);
+    QSignalSpy submitted(&manager, &UI::UIManager::consoleCommandRequested);
+    QTest::keyClicks(input, "line");
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(submitted.size(), 1);
+    const auto history = input->toPlainText();
+    QTest::keyClick(input, Qt::Key_Backspace);
+    QTest::keySequence(input, QKeySequence::Undo);
+    QCOMPARE(input->toPlainText(), history);
+    QTest::keyClicks(input, "abc");
+    input->selectAll();
+    QTest::keySequence(input, QKeySequence::Cut);
+    QCOMPARE(input->toPlainText(), history);
+    QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("abc"));
+    QApplication::clipboard()->setText(QStringLiteral("one\ntwo"));
+    QTest::keySequence(input, QKeySequence::Paste);
+    QCOMPARE(input->toPlainText(), history + QStringLiteral("one two"));
+    input->selectAll();
+    QTest::keyClick(input, Qt::Key_Delete);
+    QCOMPARE(input->toPlainText(), history);
+    QInputMethodEvent ime;
+    ime.setCommitString(QStringLiteral("Ж"), -2, 2);
+    QApplication::sendEvent(input, &ime);
+    QCOMPARE(input->toPlainText(), history + QStringLiteral("Ж"));
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(submitted.size(), 2);
+    QCOMPARE(submitted.last().last().toString(), QStringLiteral("Ж"));
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

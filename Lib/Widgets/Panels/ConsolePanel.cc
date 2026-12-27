@@ -21,6 +21,7 @@
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics/WorkspaceMetrics.h"
 #include "../../Controls/WidgetName.h"
+#include "ConsoleInputRange.h"
 
 namespace UI {
 class ConsoleTextEdit final : public QPlainTextEdit {
@@ -34,6 +35,7 @@ public:
         document()->setDocumentMargin(Metrics::Workspace::CONSOLE_EDITOR_PADDING);
         setContextMenuPolicy(Qt::NoContextMenu);
         setAcceptDrops(false);
+        setUndoRedoEnabled(false);  // History and prompt changes must never be undone by input shortcuts.
         setActiveTabName(QString());
     }
 
@@ -88,12 +90,13 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent *event) override {
-        const int inputStart = currentInputStart();
+        const auto range = inputRange();
+        const int inputStart = range.start();
         QTextCursor cursor = textCursor();
 
         if (event->matches(QKeySequence::SelectAll)) {
             cursor.setPosition(inputStart);
-            cursor.setPosition(documentEnd(), QTextCursor::KeepAnchor);
+            cursor.setPosition(range.end(), QTextCursor::KeepAnchor);
             setTextCursor(cursor);
             event->accept();
             return;
@@ -119,7 +122,7 @@ protected:
             return;
         }
         if (event->key() == Qt::Key_End) {
-            cursor.setPosition(documentEnd(), event->modifiers().testFlag(Qt::ShiftModifier) ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor);
+            cursor.setPosition(range.end(), event->modifiers().testFlag(Qt::ShiftModifier) ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor);
             setTextCursor(cursor);
             event->accept();
             return;
@@ -129,7 +132,7 @@ protected:
             return;
         }
 
-        cursor = editableCursor(cursor, inputStart);
+        cursor = range.editable(cursor);
         setTextCursor(cursor);
 
         if (event->matches(QKeySequence::Copy)) {
@@ -157,12 +160,30 @@ protected:
             return;
         }
 
+        if (event->matches(QKeySequence::DeleteStartOfWord) && !cursor.hasSelection()) {
+            cursor.movePosition(QTextCursor::PreviousWord, QTextCursor::KeepAnchor);
+            cursor = range.editable(cursor);
+            cursor.removeSelectedText();
+            setTextCursor(cursor);
+            event->accept();
+            return;
+        }
+        if (event->matches(QKeySequence::InsertParagraphSeparator) || event->matches(QKeySequence::InsertLineSeparator) ||
+            event->matches(QKeySequence::DeleteCompleteLine)) {
+            event->accept();
+            return;
+        }
         QPlainTextEdit::keyPressEvent(event);
     }
 
     void inputMethodEvent(QInputMethodEvent *event) override {
-        QTextCursor cursor = editableCursor(textCursor(), currentInputStart());
+        QTextCursor cursor = inputRange().editable(textCursor());
         setTextCursor(cursor);
+        const auto range = inputRange();
+        const int base = cursor.selectionStart();
+        const auto first = range.clamp(qint64(base) + event->replacementStart());
+        const auto last = range.clamp(qint64(base) + event->replacementStart() + qMax(0, event->replacementLength()));
+        event->setCommitString(Detail::singleLine(event->commitString()), first - base, last - first);
         QPlainTextEdit::inputMethodEvent(event);
     }
 
@@ -171,11 +192,8 @@ protected:
             return;
         }
 
-        QTextCursor cursor = editableCursor(textCursor(), currentInputStart());
-        QString pastedText = source->text();
-        pastedText.replace(QChar::LineFeed, QChar::Space);
-        pastedText.replace(QChar::CarriageReturn, QChar::Space);
-        cursor.insertText(pastedText);
+        QTextCursor cursor = inputRange().editable(textCursor());
+        cursor.insertText(Detail::singleLine(source->text()));
         setTextCursor(cursor);
     }
 
@@ -193,30 +211,7 @@ private:
         return format;
     }
 
-    int documentEnd() const { return qMax(0, document()->characterCount() - 1); }
-
-    int currentInputStart() const { return document()->lastBlock().position() + prompt_.size(); }
-
-    QTextCursor editableCursor(QTextCursor cursor, const int inputStart) const {
-        const int end = documentEnd();
-        if (!cursor.hasSelection()) {
-            if (cursor.position() < inputStart || cursor.position() > end) {
-                cursor.setPosition(end);
-            }
-            return cursor;
-        }
-
-        const int selectionStart = qMin(cursor.anchor(), cursor.position());
-        const int selectionEnd = qMax(cursor.anchor(), cursor.position());
-        if (selectionEnd <= inputStart) {
-            cursor.setPosition(end);
-            return cursor;
-        }
-
-        cursor.setPosition(qMax(selectionStart, inputStart));
-        cursor.setPosition(qMin(selectionEnd, end), QTextCursor::KeepAnchor);
-        return cursor;
-    }
+    Detail::ConsoleInputRange inputRange() const { return Detail::ConsoleInputRange(*document(), prompt_.size()); }
 
     QString prompt_;
 };
