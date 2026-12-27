@@ -82,6 +82,8 @@ set(UI_APPEARANCE_SOURCES
         Appearance/Metrics/TypographyMetrics.h
         Appearance/Metrics/WindowMetrics.h
         Appearance/Metrics/WorkspaceMetrics.h
+        Appearance/IconPixmapCache.cc
+        Appearance/IconPixmapCache.h
         Appearance/NavigationSurface.cc
         Appearance/NavigationSurface.h
         Appearance/AppTheme.cc
