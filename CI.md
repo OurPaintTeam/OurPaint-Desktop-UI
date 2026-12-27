@@ -54,6 +54,7 @@ The advisory checks are `readability-function-cognitive-complexity` (threshold 2
 
 - Run CTest with zero tests treated as failure. Linux GCC and Windows MSVC use Qt 6.4.3. MinGW, LLVM-MinGW and Apple Silicon use 6.8.3. The Apple job selects Xcode 16.4 on macOS 15.
 - Link and run with static Qt 6.8.3 on Linux GCC, Windows MSVC and MinGW. The independent Linux parent project disables Qt Test discovery.
+- Linux repeats the tab snapshot, project list, compiled button and icon tests at 125%, 150% and 200%. The mixed-screen fixture supplies its own pair of 100% and 125% displays and isolates their ratios from the outer scale.
 - Linux sanitizers check addresses, leaks and undefined behavior. Linux software OpenGL verifies three QRhi framebuffer sizes and colors. Neither job validates native presentation on the user's GPU.
 - WebAssembly currently compiles the library. Browser runtime, Windows sanitizer and physical multi-monitor checks need separate evidence. See [the review](IntegrationReview.md) for platform limitations.
 

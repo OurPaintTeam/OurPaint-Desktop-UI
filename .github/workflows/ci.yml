@@ -162,6 +162,15 @@ jobs:
       - name: Run UI tests
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error --timeout 60
 
+      - name: Check scaled widget rendering
+        if: runner.os == 'Linux'
+        run: |
+          for scale in 1.25 1.5 2; do
+            echo "Testing with QT_SCALE_FACTOR=$scale"
+            QT_SCALE_FACTOR="$scale" ctest --test-dir build --output-on-failure --no-tests=error --timeout 60 \
+              -R '^(notification_screens|tab_strip_snapshot|project_list|icon_pixmap_budget|compiled_button_styles)$'
+          done
+
       - name: Check standalone parent without Qt Test
         if: runner.os == 'Linux'
         run: |
