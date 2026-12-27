@@ -197,3 +197,6 @@ endif()
 add_dependencies(ourpaint_ui_tests ourpaint_ui_consumer)
 add_test(NAME public_header_consumer COMMAND ourpaint_ui_consumer)
 set_tests_properties(public_header_consumer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME tab_in_place_reorder COMMAND ourpaint_ui_tests tabInPlaceReorder)
+set_tests_properties(tab_in_place_reorder PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
