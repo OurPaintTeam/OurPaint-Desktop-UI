@@ -50,6 +50,9 @@ signals:
 
 private:
     void createActions(Scope scope);
+    void createAction(const ActionDefinition &definition);
+    void connectAction(ActionId id, QAction *action);
+    void createConstraintShortcut(ConstraintType constraint);
 
     QPointer<QWidget> shortcutScope_;
     QHash<ActionId, QAction *> actions_;
