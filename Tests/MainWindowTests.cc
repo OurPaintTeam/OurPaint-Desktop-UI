@@ -43,6 +43,7 @@
 #include "../Lib/Actions/ActionCatalog.h"
 #include "../Lib/Actions/ActionSystem.h"
 #include "../Lib/Appearance/AppTheme.h"
+#include "../Lib/Appearance/IconPixmapCache.h"
 #include "../Lib/Appearance/Metrics/GeometryMetrics.h"
 #include "../Lib/Appearance/Metrics/MenuMetrics.h"
 #include "../Lib/Appearance/Metrics/NotificationMetrics.h"
@@ -201,6 +202,7 @@ private slots:
     void tabInPlaceReorder();
     void commandsFollowDocument();
     void tabSnapshotLifetime();
+    void iconPixmapsAreBounded();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -876,6 +878,41 @@ void MainWindowTests::tabSnapshotLifetime() {
     strip->setExpanded(true);
     QVERIFY(!strip->hasSnapshot());
     QVERIFY(tabs->isVisible());
+}
+
+void MainWindowTests::iconPixmapsAreBounded() {
+    const QSize size(16, 16);
+    const int limit = 16 * 16 * 4 * 2;
+    UI::Detail::IconPixmapCache cache(limit);
+    QPixmap plain(size);
+    plain.fill(Qt::white);
+    QPixmap checked(size);
+    checked.fill(Qt::red);
+    QIcon icon;
+    icon.addPixmap(plain, QIcon::Normal, QIcon::Off);
+    icon.addPixmap(plain, QIcon::Disabled, QIcon::Off);
+    icon.addPixmap(checked, QIcon::Normal, QIcon::On);
+    const auto load = [&](QIcon::Mode mode, QIcon::State state, QColor color) { return cache.get(icon, size, 1.0, mode, state, color); };
+    const auto blue = load(QIcon::Normal, QIcon::Off, Qt::blue);
+    QCOMPARE(blue.toImage().pixelColor(8, 8), QColor(Qt::blue));
+    QCOMPARE(load(QIcon::Normal, QIcon::Off, Qt::blue).cacheKey(), blue.cacheKey());
+    const auto green = load(QIcon::Disabled, QIcon::Off, Qt::green);
+    QCOMPARE(green.toImage().pixelColor(8, 8), QColor(Qt::green));
+    QCOMPARE(load(QIcon::Normal, QIcon::On, Qt::blue).toImage().pixelColor(8, 8), QColor(Qt::red));
+    QVERIFY(cache.pixelBytes() > 0 && cache.pixelBytes() <= limit);
+    QVERIFY(load(QIcon::Normal, QIcon::Off, Qt::blue).cacheKey() != blue.cacheKey());
+
+    QPainter painter(&plain);
+    painter.fillRect(0, 0, 8, 16, Qt::red);
+    painter.end();
+    const auto artwork = cache.get(QIcon(plain), size, 1.0, QIcon::Normal, QIcon::Off, Qt::blue).toImage();
+    QCOMPARE(artwork.pixelColor(0, 0), QColor(Qt::red));
+    QCOMPARE(artwork.pixelColor(15, 15), QColor(Qt::white));
+    cache.clear();
+    QCOMPARE(cache.pixelBytes(), 0);
+    UI::Detail::IconPixmapCache tiny(1);
+    QVERIFY(!tiny.get(icon, size, 1.0, QIcon::Normal, QIcon::Off, Qt::blue).isNull());
+    QCOMPARE(tiny.pixelBytes(), 0);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

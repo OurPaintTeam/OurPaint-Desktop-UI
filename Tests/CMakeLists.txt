@@ -209,3 +209,6 @@ set_tests_properties(tab_strip_snapshot PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=
 
 add_test(NAME tab_strip_fractional_dpr COMMAND ourpaint_ui_tests tabSnapshotLifetime)
 set_tests_properties(tab_strip_fractional_dpr PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.25")
+
+add_test(NAME icon_pixmap_budget COMMAND ourpaint_ui_tests iconPixmapsAreBounded)
+set_tests_properties(icon_pixmap_budget PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

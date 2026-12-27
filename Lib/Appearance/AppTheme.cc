@@ -28,6 +28,9 @@ QString loadInterfaceFont() {
 void UI::AppTheme::applyTo(QApplication& application, const ThemeVariant variant) {
     const auto& colors = palette(variant);
     if (auto* style = dynamic_cast<AppStyle*>(application.style())) {
+        if (style->currentPalette_ != &colors) {
+            style->icons_.clear();
+        }
         style->currentPalette_ = &colors;
     } else {
         application.setStyle(new AppStyle(colors));
