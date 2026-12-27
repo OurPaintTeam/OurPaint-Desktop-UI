@@ -30,7 +30,7 @@ public:
     void setSketchActionsActive(const QVector<SketchAction>& actions, bool active);
     void setStackPage(ToolStackPage page);
     void setSnapToolActive(SnapTool option, bool active);
-    void setSnapToolsEnabled(bool enabled);
+    void setSnapToolEnabled(SnapTool option, bool enabled);
     ToolStackPage stackPage() const;
 
 signals:

@@ -31,6 +31,9 @@ public:
 
     QAction *action(ActionId id) const;
     void setEnabled(ActionId id, bool enabled);
+    void activateDocument(DocumentID documentId);
+    void forgetDocument(DocumentID documentId);
+    void setDocumentEnabled(DocumentID documentId, ActionId id, bool enabled);
     void setActive(ActionId id, bool active);
     void setVisible(ActionId id, bool visible);
     void setUndoRedoShortcutsEnabled(bool enabled);
@@ -49,15 +52,23 @@ signals:
     void actionRequested(UI::ActionRequest request);
 
 private:
+    bool available(ActionId id) const;
+    void refreshAvailability(ActionId id);
     void createActions(Scope scope);
     void createAction(const ActionDefinition &definition);
     void connectAction(ActionId id, QAction *action);
     void createConstraintShortcut(ConstraintType constraint);
 
+    using Availability = QHash<ActionId, bool>;
+    DocumentID currentDocument_{};
+    Availability defaults_;
+    QHash<DocumentID, Availability> documentOverrides_;
+    QVector<SketchAction> disabledTools_;
+    bool snapContext_{true};
     QPointer<QWidget> shortcutScope_;
     QHash<ActionId, QAction *> actions_;
     QHash<ActionId, QList<QKeySequence>> historyShortcuts_;
-    QList<QAction *> snapToolActions_;
+    QList<ActionId> snapTools_;
     QActionGroup *sketchConstraintShortcutGroup_;
     QHash<ConstraintType, QAction *> sketchConstraintActions_;
 };

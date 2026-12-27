@@ -1,6 +1,7 @@
 #include "EditorPage.h"
 
 #include <QAbstractAnimation>
+#include <QAction>
 #include <QEasingCurve>
 #include <QPropertyAnimation>
 
@@ -28,7 +29,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     connect(editorTopBar_, &EditorTopBar::recentFilesHovered, this, &EditorPage::recentFilesHovered);
     setWindowTitleBar(editorTopBar_);
 
-    actionSystem_->setEnabled(ActionId::SaveDocumentAs, false);
+    actionSystem_->activateDocument(0);
     documentTabs_ = new TabPanelWidget(this);
     addWorkspaceHeaderWidget(documentTabs_);
     connect(documentTabs_, &TabPanelWidget::documentRenameRequested, this,
@@ -47,7 +48,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     connect(documentTabs_, &TabPanelWidget::activeTabChanged, this, [this](DocumentTabWidget* tab) {
         const DocumentID documentId = tab ? tab->document().id : 0;
         consolePanel_->setActiveTabName(tab ? tab->title() : QString());
-        actionSystem_->setEnabled(ActionId::SaveDocumentAs, documentId != 0);
+        actionSystem_->activateDocument(documentId);
         emit activeDocumentChanged(documentId);
     });
 
@@ -89,6 +90,11 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
 
     for (const SnapTool option : SNAP_TOOLS) {
         setSnapToolActive(option, true);
+        if (auto* action = actionSystem_->action(actionIdFor(option))) {
+            const auto updateButton = [this, option](bool enabled) { toolsWidget_->setSnapToolEnabled(option, enabled); };
+            connect(action, &QAction::enabledChanged, this, updateButton);
+            updateButton(action->isEnabled());
+        }
     }
 }
 
@@ -207,7 +213,10 @@ void UI::EditorPage::renameDocumentTab(const DocumentID documentId, const QStrin
     }
 }
 
-void UI::EditorPage::closeDocumentTab(const DocumentID documentId) { documentTabs_->closeDocumentTab(documentId); }
+void UI::EditorPage::closeDocumentTab(const DocumentID documentId) {
+    actionSystem_->forgetDocument(documentId);
+    documentTabs_->closeDocumentTab(documentId);
+}
 
 void UI::EditorPage::setConstructionTreeModel(QAbstractItemModel* model) { constructionTreePanel_->setModel(model); }
 
@@ -279,9 +288,6 @@ void UI::EditorPage::setSettings(const SettingsData& settings) {
         settingsPanel_->setSettings(settings);
     }
     snapEnabled_ = settings.snapEnabled();
-    if (toolsWidget_) {
-        toolsWidget_->setSnapToolsEnabled(snapEnabled_);
-    }
     updateShortcutContext();
 }
 

@@ -64,9 +64,69 @@ UI::ActionSystem::ActionSystem(QWidget *shortcutScope, QObject *parent, const Sc
 
 QAction *UI::ActionSystem::action(const ActionId id) const { return actions_.value(id, nullptr); }
 
+bool UI::ActionSystem::available(ActionId id) const {
+    if (id == ActionId::SaveDocumentAs && currentDocument_ == 0) {
+        return false;
+    }
+    if (!snapContext_ && snapToolForAction(id)) {
+        return false;
+    }
+    const auto doc = documentOverrides_.constFind(currentDocument_);
+    const bool fallback = defaults_.value(id, true);
+    return doc == documentOverrides_.cend() ? fallback : doc.value().value(id, fallback);
+}
+
+void UI::ActionSystem::refreshAvailability(ActionId id) {
+    if (auto *target = action(id)) {
+        target->setEnabled(available(id));
+    }
+}
+
 void UI::ActionSystem::setEnabled(const ActionId id, const bool enabled) {
-    if (QAction *target = action(id)) {
-        target->setEnabled(enabled);
+    if (static_cast<std::size_t>(id) >= actionDefinitions().size()) {
+        return;
+    }
+    defaults_.insert(id, enabled);
+    // A window-wide update replaces earlier per-document values for this command.
+    for (auto &overrides : documentOverrides_) {
+        overrides.remove(id);
+    }
+    refreshAvailability(id);
+}
+
+void UI::ActionSystem::activateDocument(DocumentID documentId) {
+    currentDocument_ = documentId;
+    if (documentId != 0 && !documentOverrides_.contains(documentId)) {
+        documentOverrides_.insert(documentId, Availability{});
+    }
+    // Snapshot the keys, as QAction::changed can synchronously publish new state.
+    const auto tracked = defaults_.keys();
+    for (const auto id : tracked) {
+        refreshAvailability(id);
+    }
+    if (!defaults_.contains(ActionId::SaveDocumentAs)) {
+        refreshAvailability(ActionId::SaveDocumentAs);
+    }
+}
+
+void UI::ActionSystem::forgetDocument(DocumentID documentId) {
+    documentOverrides_.remove(documentId);
+    if (currentDocument_ == documentId) {
+        activateDocument(0);
+    }
+}
+
+void UI::ActionSystem::setDocumentEnabled(DocumentID documentId, ActionId id, bool enabled) {
+    auto doc = documentOverrides_.find(documentId);
+    if (doc == documentOverrides_.end() || static_cast<std::size_t>(id) >= actionDefinitions().size()) {
+        return;
+    }
+    if (!defaults_.contains(id)) {
+        defaults_.insert(id, true);
+    }
+    doc.value().insert(id, enabled);
+    if (currentDocument_ == documentId) {
+        refreshAvailability(id);
     }
 }
 
@@ -92,8 +152,12 @@ void UI::ActionSystem::setUndoRedoShortcutsEnabled(const bool enabled) {
 }
 
 void UI::ActionSystem::setSnapShortcutsEnabled(const bool enabled) {
-    for (QAction *action : std::as_const(snapToolActions_)) {
-        action->setEnabled(enabled);
+    if (snapContext_ == enabled) {
+        return;
+    }
+    snapContext_ = enabled;
+    for (const auto id : std::as_const(snapTools_)) {
+        refreshAvailability(id);
     }
 }
 
@@ -108,6 +172,14 @@ void UI::ActionSystem::setSketchingShortcutsEnabled(const bool enabled) { setSke
 
 void UI::ActionSystem::setSketchActionsEnabled(const QVector<SketchAction> &actions, const bool enabled) {
     for (const auto &action : actions) {
+        if (!isValidSketchAction(action)) {
+            continue;
+        }
+        if (enabled) {
+            disabledTools_.removeOne(action);
+        } else if (!disabledTools_.contains(action)) {
+            disabledTools_.append(action);
+        }
         if (const auto *constraint = std::get_if<ConstraintType>(&action)) {
             if (auto *shortcut = sketchConstraintActions_.value(*constraint)) {
                 shortcut->setEnabled(enabled);
@@ -146,12 +218,17 @@ void UI::ActionSystem::dispatch(ActionRequest request) {
     if (static_cast<std::size_t>(request.id) >= actionDefinitions().size()) {
         return;
     }
+    // A request from a menu, a file drop or a control can bypass QAction::trigger.
+    const auto *target = action(request.id);
+    if (!available(request.id) || (target && !target->isEnabled())) {
+        return;
+    }
     if (request.id == ActionId::RenameDocument && !std::holds_alternative<DocumentRenamePayload>(request.payload) &&
         !std::holds_alternative<DocumentRenameByPathPayload>(request.payload)) {
         return;
     }
     const auto *tool = std::get_if<SketchAction>(&request.payload);
-    if (request.id == ActionId::ActivateSketchAction && (!tool || !isValidSketchAction(*tool))) {
+    if (request.id == ActionId::ActivateSketchAction && (!tool || !isValidSketchAction(*tool) || disabledTools_.contains(*tool))) {
         return;
     }
     if (snapToolForAction(request.id) && !std::holds_alternative<bool>(request.payload)) {
@@ -266,7 +343,7 @@ void UI::ActionSystem::connectAction(const ActionId id, QAction *action) {
     if (snapToolForAction(id)) {
         action->setCheckable(true);
         action->setAutoRepeat(false);
-        snapToolActions_.append(action);
+        snapTools_.append(id);
         connect(action, &QAction::triggered, this, [this, id, action](const bool enabled) {
             if (toolInputBlocked()) {
                 action->setChecked(!enabled);
