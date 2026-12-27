@@ -256,9 +256,12 @@ void UI::ToolsWidget::setSnapToolActive(const SnapTool option, const bool active
     }
 }
 
-void UI::ToolsWidget::setSnapToolsEnabled(const bool enabled) {
+void UI::ToolsWidget::setSnapToolEnabled(const SnapTool option, const bool enabled) {
     for (SnapToolButton *button : snapToolButtons_) {
-        button->setEnabled(enabled);
+        if (button->option() == option) {
+            button->setEnabled(enabled);
+            return;
+        }
     }
 }
 void UI::ToolsWidget::setStackPage(const ToolStackPage page) {

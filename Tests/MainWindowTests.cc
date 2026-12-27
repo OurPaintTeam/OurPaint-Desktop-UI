@@ -196,6 +196,7 @@ private slots:
     void callbacksAndDocumentText();
     void uiUpdateInvalidation();
     void tabInPlaceReorder();
+    void commandsFollowDocument();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -723,6 +724,50 @@ void MainWindowTests::tabInPlaceReorder() {
     right->dragFinished(right, toLeft, false);
     QTRY_VERIFY(right->x() < left->x() && left->x() < middle->x());
     QCOMPARE(panel.activeTab(), right);
+}
+
+void MainWindowTests::commandsFollowDocument() {
+    UI::UIManager manager;
+    const UI::DocumentInfo first{1, {}, QStringLiteral("First")};
+    const UI::DocumentInfo second{2, {}, QStringLiteral("Second")};
+    manager.showDocument(first);
+    auto *main = topLevelWindow<UI::MainWindow>();
+    QVERIFY(main);
+    auto *actions = main->findChild<UI::ActionSystem *>();
+    QVERIFY(actions);
+    auto *undo = actions->action(UI::ActionId::Undo);
+    auto *redo = actions->action(UI::ActionId::Redo);
+    QVERIFY(undo && redo);
+    manager.setUndoRedoEnabled(first.id, false, true);
+    manager.showDocument(second);
+    manager.setUndoRedoEnabled(second.id, true, false);
+    manager.setUndoRedoEnabled(first.id, false, false);
+    QVERIFY(undo->isEnabled() && !redo->isEnabled());
+    QVERIFY(manager.activateDocumentTab(first.id));
+    QVERIFY(!undo->isEnabled() && !redo->isEnabled());
+    QSignalSpy sent(&manager, &UI::UIManager::actionRequested);
+    actions->dispatch({UI::ActionId::Undo, {}});
+    QCOMPARE(sent.size(), 0);
+    manager.setActionEnabled(UI::ActionId::Undo, true);
+    QVERIFY(undo->isEnabled());
+    actions->dispatch({UI::ActionId::Undo, {}});
+    QCOMPARE(sent.size(), 1);
+    manager.setActionEnabled(UI::ActionId::OpenDocumentFile, false);
+    actions->dispatch({UI::ActionId::OpenDocumentFile, QStringLiteral("/ignored.ourp")});
+    QCOMPARE(sent.size(), 1);
+    const UI::SketchAction diameter{UI::ConstraintType::Diameter};
+    manager.setSketchActionsEnabled({diameter}, false);
+    actions->dispatch({UI::ActionId::ActivateSketchAction, diameter});
+    QCOMPARE(sent.size(), 1);
+    manager.closeDocumentTab(first.id);
+    manager.setUndoRedoEnabled(first.id, false, false);
+    manager.showDocument(first);
+    QVERIFY(undo->isEnabled() && redo->isEnabled());
+    const auto snap = UI::ActionId::ToggleMidpointSnapTool;
+    manager.setActionEnabled(snap, false);
+    actions->setSnapShortcutsEnabled(false);
+    actions->setSnapShortcutsEnabled(true);
+    QVERIFY(!actions->action(snap)->isEnabled());
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
