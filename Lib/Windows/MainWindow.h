@@ -41,6 +41,7 @@ public:
     void setStartPageDocuments(const QVector<DocumentFileInfo>& documents);
     void setRecentFiles(const QStringList& fullPaths);
     void renameStartPageDocument(const QString& path, const QString& newName);
+    DocumentInfo activeDocument() const;
     void showDocument(const DocumentInfo& document);
     void createDocumentTab(const DocumentInfo& document);
     void updateDocumentTabInfo(const DocumentInfo& document);

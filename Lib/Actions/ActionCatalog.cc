@@ -144,9 +144,10 @@ std::span<const UI::ActionDefinition> UI::actionDefinitions(){static constexpr A
     {ActionId::TogglePerpendicularSnapTool, "ui.action.snapTool.perpendicular", TextId::SettingsPerpendicular, std::nullopt, QKeySequence::UnknownKey, "8"},
     {ActionId::ToggleTangentSnapTool, "ui.action.snapTool.tangent", TextId::SettingsTangent, std::nullopt, QKeySequence::UnknownKey, "9"},
     {ActionId::ToggleHorizontalSnapTool, "ui.action.snapTool.horizontal", TextId::SettingsHorizontal, std::nullopt, QKeySequence::UnknownKey, "0"},
-    {ActionId::ToggleVerticalSnapTool, "ui.action.snapTool.vertical", TextId::SettingsVertical, std::nullopt, QKeySequence::UnknownKey, "Shift+1"}
+    {ActionId::ToggleVerticalSnapTool, "ui.action.snapTool.vertical", TextId::SettingsVertical, std::nullopt, QKeySequence::UnknownKey, "Shift+1"},
+    {ActionId::SaveDocumentAs, "ui.action.document.saveAs", TextId::FileSaveAs, std::nullopt}
 };
-static_assert(std::size(DEFINITIONS) == static_cast<std::size_t>(ActionId::ToggleVerticalSnapTool) + 1);
+static_assert(std::size(DEFINITIONS) == static_cast<std::size_t>(ActionId::SaveDocumentAs) + 1);
 static_assert([] {
     for (std::size_t index = 0; index < std::size(DEFINITIONS); ++index) {
         if (static_cast<std::size_t>(DEFINITIONS[index].id) != index) {

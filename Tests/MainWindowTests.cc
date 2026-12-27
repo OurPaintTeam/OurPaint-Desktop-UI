@@ -4,6 +4,7 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QContextMenuEvent>
+#include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QGuiApplication>
@@ -24,6 +25,7 @@
 #include <QScreen>
 #include <QSignalSpy>
 #include <QSlider>
+#include <QStandardPaths>
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
@@ -178,6 +180,7 @@ private slots:
     void fileSelectionPreservesSuppliedPath();
     void historySurvivesEdits();
     void tooltipPlaybackFollowsVisibility();
+    void saveAsUsesActiveTab();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -441,6 +444,57 @@ void MainWindowTests::tooltipPlaybackFollowsVisibility() {
     QCOMPARE(tip.findChildren<QMovie *>().size(), 1);
     tip.hide();
     QCOMPARE(tip.findChild<QMovie *>()->state(), QMovie::NotRunning);
+}
+
+void MainWindowTests::saveAsUsesActiveTab() {
+    UI::UIManager manager;
+    manager.showEditorPage();
+    auto *window = topLevelWindow<UI::MainWindow>();
+    QVERIFY(window);
+    auto *action = window->findChild<QAction *>(UI::actionObjectName(UI::ActionId::SaveDocumentAs));
+    QVERIFY(action);
+    QVERIFY(!action->isEnabled());
+    QVERIFY(action->shortcut().isEmpty());
+    QSignalSpy paths(&manager, &UI::UIManager::savePathSelected);
+    QSignalSpy choices(&manager, &UI::UIManager::unsavedChangesChoice);
+    QSignalSpy actions(&manager, &UI::UIManager::actionRequested);
+    const auto existing = QDir::home().filePath(QStringLiteral("Existing.ourp"));
+    manager.showDocument({1, existing, QStringLiteral("Existing")});
+    manager.showDocument({2, {}, QStringLiteral("Drawing.OURP.ourp")});
+    QVERIFY(action->isEnabled());
+    action->trigger();
+    QTRY_VERIFY(QApplication::activeModalWidget());
+    auto *dialog = QApplication::activeModalWidget();
+    QVERIFY(!dialog->findChild<QPushButton *>(QStringLiteral("ui.dialog.discardChanges")));
+    auto *input = dialog->findChild<QLineEdit *>();
+    QVERIFY(input);
+    QCOMPARE(input->text(), QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath(QStringLiteral("Drawing.ourp")));
+    clickModalButton(QStringLiteral("ui.dialog.cancel"));
+    QCOMPARE(paths.size(), 0);
+    QCOMPARE(choices.size(), 0);
+    QVERIFY(window->activeDocument().path.isEmpty());
+    QVERIFY(manager.activateDocumentTab(1));
+    action->trigger();
+    QTRY_VERIFY(QApplication::activeModalWidget());
+    input = QApplication::activeModalWidget()->findChild<QLineEdit *>();
+    QVERIFY(input);
+    QCOMPARE(input->text(), existing);
+    const auto updated = QDir::home().filePath(QStringLiteral("Copy.ourp"));
+    input->setText(updated);
+    clickModalButton(QStringLiteral("ui.dialog.accept"));
+    QCOMPARE(paths.size(), 1);
+    QCOMPARE(paths.first().first().toULongLong(), 1ULL);
+    QCOMPARE(paths.first().last().toString(), updated);
+    QCOMPARE(window->activeDocument().path, existing);
+    QCOMPARE(choices.size(), 0);
+    actions.clear();
+    for (auto id : {UI::ActionId::SaveDocument, UI::ActionId::SaveAllDocuments}) {
+        auto *ordinary = window->findChild<QAction *>(UI::actionObjectName(id));
+        QVERIFY(ordinary);
+        ordinary->trigger();
+        QCOMPARE(actions.size(), 1);
+        QCOMPARE(actions.takeFirst().first().value<UI::ActionRequest>().id, id);
+    }
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

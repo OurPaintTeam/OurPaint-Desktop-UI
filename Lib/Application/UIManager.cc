@@ -1,6 +1,9 @@
 #include "UIManager.h"
 
+#include <QDir>
+#include <QFileInfo>
 #include <QMetaMethod>
+#include <QStandardPaths>
 #include <QWindow>
 #include <memory>
 #include <utility>
@@ -16,9 +19,40 @@
 #endif
 #include "../Windows/MainWindow.h"
 
+#ifndef OURPAINT_WASM
+namespace {
+QString saveAsPath(const UI::DocumentInfo& document) {
+    if (!document.path.isEmpty()) {
+        return document.path;
+    }
+    const auto suffix = QStringLiteral(".ourp");
+    auto name = QFileInfo(QDir::fromNativeSeparators(document.name.trimmed())).fileName();
+    while (name.endsWith(suffix, Qt::CaseInsensitive)) {
+        name.chop(suffix.size());
+    }
+    auto directory = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if (directory.isEmpty()) {
+        directory = QDir::homePath();
+    }
+    return QDir(directory).filePath(name + suffix);
+}
+}  // namespace
+#endif
+
 UI::UIManager::UIManager() : mainWindow_(std::make_unique<MainWindow>()) {
     assignObjectName(*this, QStringLiteral("ui.manager"));
-    connect(mainWindow_.get(), &MainWindow::actionRequested, this, &UIManager::actionRequested);
+    connect(mainWindow_.get(), &MainWindow::actionRequested, this, [this](const ActionRequest& request) {
+        if (request.id == ActionId::SaveDocumentAs) {
+#ifndef OURPAINT_WASM
+            const auto document = mainWindow_->activeDocument();
+            if (document.id != 0) {
+                presentSavePathDialog(document, saveAsPath(document), {}, true);
+            }
+#endif
+            return;
+        }
+        emit actionRequested(request);
+    });
     connect(mainWindow_.get(), &MainWindow::consoleCommandEntered, this, &UIManager::submitConsoleCommand);
     connect(mainWindow_.get(), &MainWindow::recentFilesHovered, this, &UIManager::recentFilesHovered);
     connect(mainWindow_.get(), &MainWindow::startPageShown, this, &UIManager::startPageShown);
@@ -206,12 +240,19 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
     static_cast<void>(document);
     return false;
 #else
+    return presentSavePathDialog(document, suggestedPath, validationError, false);
+#endif
+}
+
+#ifndef OURPAINT_WASM
+bool UI::UIManager::presentSavePathDialog(const DocumentInfo& document, const QString& suggestedPath, const QString& validationError, bool saveAs) {
     auto* owner = dialogOwner(document.id);
     if (!owner || activateExistingModal()) {
         return false;
     }
     const DocumentInfo target{document.id, suggestedPath.isEmpty() ? document.path : suggestedPath, document.name};
-    auto* panel = new DocumentConfirmationPanel(DocumentConfirmationPanel::Operation::SavePath, target, owner);
+    auto* panel =
+        new DocumentConfirmationPanel(saveAs ? DocumentConfirmationPanel::Operation::SaveAs : DocumentConfirmationPanel::Operation::SavePath, target, owner);
     if (!validationError.isEmpty()) {
         panel->setValidationError(validationError);
     }
@@ -220,9 +261,11 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
         activeModal_.clear();
         emit savePathSelected(documentId, path);
     });
-    connect(panel, &DocumentConfirmationPanel::cancelled, this, [this](const DocumentID documentId) {
+    connect(panel, &DocumentConfirmationPanel::cancelled, this, [this, saveAs](const DocumentID documentId) {
         activeModal_.clear();
-        emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
+        if (!saveAs) {
+            emit unsavedChangesChoice(documentId, UnsavedChangesChoice::Cancel);
+        }
     });
     connect(panel, &DocumentConfirmationPanel::discarded, this, [this](const DocumentID documentId) {
         activeModal_.clear();
@@ -230,8 +273,8 @@ bool UI::UIManager::showSavePathDialog(const DocumentInfo& document, const QStri
     });
     panel->present();
     return true;
-#endif
 }
+#endif
 
 bool UI::UIManager::showDownloadDialog(const DocumentInfo& document) {
     auto* owner = dialogOwner(document.id);

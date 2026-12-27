@@ -29,6 +29,7 @@ class EditorPage final : public BaseEditorPage {
 
 public:
     explicit EditorPage(ActionSystem &actions, QWidget *parent = nullptr);
+    DocumentInfo activeDocument() const;
     DocumentID activeDocumentId() const;
     void finishConsoleSubmission(const QString &error);
     bool activateDocumentTab(DocumentID documentId);

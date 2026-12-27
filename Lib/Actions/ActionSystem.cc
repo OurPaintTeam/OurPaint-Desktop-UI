@@ -175,7 +175,7 @@ bool belongsToScope(const UI::ActionDefinition &definition, UI::ActionSystem::Sc
     }
 #ifdef OURPAINT_WASM
     static_cast<void>(scope);
-    return true;
+    return definition.id != UI::ActionId::SaveDocumentAs;
 #else
     using UI::ActionId;
     const auto id = definition.id;
