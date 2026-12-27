@@ -7,6 +7,8 @@ namespace {
 class NavigationLayer final : public QRhiWidget, public UI::Detail::NavigationLayer {
 public:
     explicit NavigationLayer(QWidget *owner) : QRhiWidget(owner) {
+        // A single opaque or translucent quad needs only a color attachment.
+        setAutoRenderTarget(false);
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setFocusPolicy(Qt::NoFocus);
         lower();
@@ -29,20 +31,50 @@ public:
 
 protected:
     void initialize(QRhiCommandBuffer *) override {
-        if (active_ && !renderer_.initialize(rhi(), renderTarget())) {
+        if (active_ && !prepareTarget()) {
             fallback();
         }
     }
 
     void render(QRhiCommandBuffer *commands) override {
-        if (active_ && !renderer_.render(rhi(), commands, renderTarget(), surface_)) {
+        if (active_ && !renderer_.render(rhi(), commands, target_.get(), surface_)) {
             fallback();
         }
     }
 
-    void releaseResources() override { renderer_.release(); }
+    void releaseResources() override {
+        renderer_.release();
+        target_.reset();
+        pass_.reset();
+        device_ = nullptr;
+    }
 
 private:
+    bool prepareTarget() {
+        auto *device = rhi();
+        auto *color = colorTexture();
+        if (!device || !color) {
+            return false;
+        }
+        if (device != device_ || format_ != color->format()) {
+            releaseResources();
+            device_ = device;
+            format_ = color->format();
+        }
+        // A resize can replace the native texture while keeping the QRhiTexture pointer.
+        // Reattach it on every initialize(), retaining the compatible pass and pipeline.
+        const QRhiTextureRenderTargetDescription description{QRhiColorAttachment(color)};
+        target_.reset(device->newTextureRenderTarget(description));
+        if (!pass_) {
+            pass_.reset(target_->newCompatibleRenderPassDescriptor());
+        }
+        target_->setRenderPassDescriptor(pass_.get());
+        return target_->create() && renderer_.initialize(device, target_.get());
+    }
+    QRhi *device_{};
+    QRhiTexture::Format format_{QRhiTexture::UnknownFormat};
+    std::unique_ptr<QRhiRenderPassDescriptor> pass_;
+    std::unique_ptr<QRhiTextureRenderTarget> target_;
     UI::Detail::PanelRenderer renderer_;
     void fallback() {
         if (!active_) {
