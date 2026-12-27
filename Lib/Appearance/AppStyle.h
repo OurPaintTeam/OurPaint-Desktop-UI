@@ -41,6 +41,7 @@ private:
     bool drawSettingsCheckBox(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     bool drawAssociationCheckBox(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     bool drawMenuPanel(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
+    void drawButtonBackground(const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     bool drawButtonSurface(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     void drawScrollBar(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
     void drawInputArrows(ComplexControl control, const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;

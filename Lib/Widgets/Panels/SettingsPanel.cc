@@ -433,8 +433,7 @@ QWidget *UI::SettingsPanel::createGeneralSettingsPage() {
 #else
         auto *openDirectoryButton = new ToolButton(iconButtonName, card);
         setWidgetName(*openDirectoryButton, buttonName);
-        openDirectoryButton->setIconSize(QSize(Metrics::Settings::SETTINGS_PATH_ICON_SIZE, Metrics::Settings::SETTINGS_PATH_ICON_SIZE));
-        openDirectoryButton->setFixedSize(Metrics::Settings::SETTINGS_PATH_BUTTON_SIZE, Metrics::Settings::SETTINGS_PATH_BUTTON_SIZE);
+        openDirectoryButton->setButtonStyle(ButtonVariant::SettingsPath);
         openDirectoryButton->setAccessibleName(TranslationManager::translatedText(TextId::SettingsSelectDirectory));
         row->addWidget(openDirectoryButton, 0, Qt::AlignTop);
         connect(openDirectoryButton, &QToolButton::clicked, this, [this, pathLabel, field] { browseForDirectory(field, pathLabel); });

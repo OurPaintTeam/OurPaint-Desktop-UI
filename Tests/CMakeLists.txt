@@ -156,3 +156,9 @@ set_tests_properties(project_list PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscr
 
 add_test(NAME pending_view COMMAND ourpaint_ui_tests pendingViewShowsStatus)
 set_tests_properties(pending_view PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME compiled_button_styles COMMAND ourpaint_ui_tests compiledButtonStyles)
+set_tests_properties(compiled_button_styles PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME style_generator COMMAND "${CMAKE_COMMAND}"
+        "-Dscratch=${CMAKE_CURRENT_BINARY_DIR}/style-test" -P "${CMAKE_CURRENT_SOURCE_DIR}/StyleGenerator.cmake")

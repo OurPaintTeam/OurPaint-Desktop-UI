@@ -187,6 +187,7 @@ private slots:
     void escapeRestoresDragSource();
     void projectRowsAreVirtualized();
     void pendingViewShowsStatus();
+    void compiledButtonStyles();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -601,6 +602,35 @@ void MainWindowTests::pendingViewShowsStatus() {
     QVERIFY(pending && !pending->isHidden());
     other->frameSwapped();
     QTRY_VERIFY(pending->isHidden());
+}
+
+void MainWindowTests::compiledButtonStyles() {
+    UI::ToolButton button(UI::ButtonName::OpenDirectory);
+    for (const auto variant : {UI::ButtonVariant::Path, UI::ButtonVariant::SettingsPath}) {
+        button.setButtonStyle(variant);
+        const auto *style = button.buttonStyle();
+        QVERIFY(style);
+        QCOMPARE(button.size(), QSize(34, 34));
+        QCOMPARE(button.iconSize(), QSize(20, 20));
+        for (const auto theme : {UI::ThemeVariant::Main, UI::ThemeVariant::Dark, UI::ThemeVariant::Light}) {
+            UI::AppTheme::applyTo(*qApp, theme);
+            const auto &palette = UI::AppTheme::currentPalette();
+            QCOMPARE(palette.*(style->foreground), palette.primaryText);
+            QCOMPARE(palette.*(style->hover), palette.surfaceHover);
+            for (const qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
+                QImage image(button.size() * dpr, QImage::Format_ARGB32_Premultiplied);
+                image.setDevicePixelRatio(dpr);
+                for (bool enabled : {false, true}) {
+                    button.setEnabled(enabled);
+                    image.fill(Qt::transparent);
+                    button.render(&image);
+                    QCOMPARE(button.size(), QSize(style->size, style->size));
+                    QVERIFY(!image.isNull());
+                }
+            }
+        }
+    }
+    UI::AppTheme::applyTo(*qApp);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

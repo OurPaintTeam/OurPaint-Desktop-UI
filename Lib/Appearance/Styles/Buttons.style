@@ -1,0 +1,11 @@
+pathButton: Button {
+    size: 34px;
+    iconSize: 20px;
+    radius: 6px;
+    foreground: primaryText;
+    hover: surfaceHover;
+}
+
+settingsPathButton: Button(pathButton) {
+    radius: 6px;
+}

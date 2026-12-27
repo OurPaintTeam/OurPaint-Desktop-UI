@@ -6,6 +6,9 @@
 #include "ButtonName.h"
 
 namespace UI {
+enum class ButtonVariant;
+struct ButtonStyle;
+
 class ToolButton final : public QToolButton {
     Q_OBJECT
 
@@ -14,6 +17,8 @@ public:
 
     ButtonName buttonName() const;
     void setButtonName(ButtonName name);
+    void setButtonStyle(ButtonVariant variant);
+    const ButtonStyle *buttonStyle() const { return style_; }
     void setNativeHover(bool hovered);
 
 protected:
@@ -21,6 +26,7 @@ protected:
 
 private:
     ButtonName name_;
+    const ButtonStyle *style_{};
     bool nativeHover_{false};
 };
 }  // namespace UI
