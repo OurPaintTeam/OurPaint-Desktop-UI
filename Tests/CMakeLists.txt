@@ -135,3 +135,6 @@ set_tests_properties(resize_geometry PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=off
 
 add_test(NAME panel_visibility COMMAND ourpaint_ui_tests panelVisibilitySharesPlacement)
 set_tests_properties(panel_visibility PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME file_selection COMMAND ourpaint_ui_tests fileSelectionPreservesSuppliedPath)
+set_tests_properties(file_selection PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

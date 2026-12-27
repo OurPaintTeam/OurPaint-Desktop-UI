@@ -1,32 +1,20 @@
 #include "MainWindow.h"
 
 #include <QCloseEvent>
-#include <QDir>
-#include <QFile>
-#include <QFileDialog>
-#include <QFileInfo>
 #include <QMoveEvent>
 #include <QResizeEvent>
 #include <QScreen>
-#include <QStandardPaths>
 #include <QWindow>
+#include <utility>
 
 #include "../Actions/ActionSystem.h"
 #include "../Appearance/Metrics/NotificationMetrics.h"
 #include "../Controls/WidgetName.h"
-#include "../Diagnostics/ApplicationLogger.h"
 #include "../Localization/LocalizationTypes.h"
-#include "../Localization/TranslationManager.h"
 #include "../Pages/EditorPage.h"
 #include "../Pages/StartPage.h"
 #include "../Widgets/NotificationToast.h"
 #include "WindowPlatform.h"
-
-#ifdef OURPAINT_WASM
-#include <QUuid>
-#endif
-
-#include <utility>
 
 UI::MainWindow::MainWindow(QWidget* parent)
     : BaseWindow(WidgetName::MainWindow, TextId::ApplicationName, parent),
@@ -36,25 +24,10 @@ UI::MainWindow::MainWindow(QWidget* parent)
     addPage(startPage_);
     addPage(editorPage_);
     connect(this, &BaseWindow::projectFileDropped, this, [this](const QString& path) {
-#ifdef OURPAINT_WASM
-        QFile droppedFile(path);
-        if (!droppedFile.open(QIODevice::ReadOnly)) {
-            ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this, QStringLiteral("Could not read the dropped project file."));
-            return;
+        const auto selected = files_.droppedProject(path);
+        if (!selected.isEmpty()) {
+            dispatchAction({ActionId::OpenDocumentFile, selected});
         }
-        const QByteArray contents = droppedFile.readAll();
-        if (droppedFile.error() != QFile::NoError) {
-            ApplicationLogger::write(LogLevel::Warning, LogCategory::Documents, this, QStringLiteral("Could not read the dropped project file."));
-            return;
-        }
-        const QString temporaryPath = createTemporaryFileCopy(QFileInfo(path).fileName(), contents);
-        if (temporaryPath.isEmpty()) {
-            return;
-        }
-        dispatchAction({ActionId::OpenDocumentFile, temporaryPath});
-#else
-        dispatchAction({ActionId::OpenDocumentFile, path});
-#endif
     });
     connect(actions_, &ActionSystem::actionRequested, this, &MainWindow::routeAction);
     connect(editorPage_, &EditorPage::consoleCommandEntered, this, &MainWindow::consoleCommandEntered);
@@ -83,69 +56,12 @@ void UI::MainWindow::routeAction(const ActionRequest& request) {
         emit actionRequested(request);
         return;
     }
-#ifdef OURPAINT_WASM
-    const auto filter = project ? TextId::ProjectFileFilter : TextId::ScriptFileFilter;
-    QFileDialog::getOpenFileContent(
-        TranslationManager::translatedText(filter),
-        [this, request](const QString& fileName, const QByteArray& contents) {
-            if (fileName.isEmpty()) {
-                return;
-            }
-            const QString filePath = createTemporaryFileCopy(QFileInfo(fileName).fileName(), contents);
-            if (filePath.isEmpty()) {
-                return;
-            }
-            emit actionRequested({request.id, filePath});
-        },
-        this);
-#else
-    QString directory = project ? projectsDirectory_ : scriptsDirectory_;
-    if (directory.isEmpty() || !QDir(directory).exists()) {
-        directory = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-        if (directory.isEmpty() || !QDir(directory).exists()) {
-            directory = QDir::homePath();
+    files_.choose(this, request.id, [window = QPointer<MainWindow>(this), id = request.id](const QString& path) {
+        if (window && !window->isClosing() && !path.isEmpty()) {
+            emit window->actionRequested({id, path});
         }
-    }
-    const auto title = project ? TextId::OpenProjectTitle : TextId::OpenScriptTitle;
-    const auto filter = project ? TextId::ProjectFileFilter : TextId::ScriptFileFilter;
-    const QString selectedPath =
-        QFileDialog::getOpenFileName(this, TranslationManager::translatedText(title), directory, TranslationManager::translatedText(filter));
-    if (!selectedPath.isEmpty()) {
-        emit actionRequested({request.id, selectedPath});
-    }
-#endif
+    });
 }
-#ifdef OURPAINT_WASM
-QString UI::MainWindow::createTemporaryFileCopy(const QString& fileName, const QByteArray& contents) {
-    if (!importedFilesDirectory_.isValid() || fileName.isEmpty() || fileName == QStringLiteral(".") || fileName == QStringLiteral("..") ||
-        fileName.contains(QChar::Null) || fileName.contains(QLatin1Char('/')) || fileName.contains(QLatin1Char('\\'))) {
-        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this, QStringLiteral("Could not prepare the selected file."));
-        return {};
-    }
-
-    const QString fileDirectory = QDir(importedFilesDirectory_.path()).filePath(QUuid::createUuid().toString(QUuid::WithoutBraces));
-    if (!QDir().mkpath(fileDirectory)) {
-        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this, QStringLiteral("Could not prepare the selected file."));
-        return {};
-    }
-
-    const QString filePath = QDir(fileDirectory).filePath(fileName);
-    QFile fileCopy(filePath);
-    if (!fileCopy.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
-        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this, QStringLiteral("Could not store the selected file."));
-        return {};
-    }
-    if (fileCopy.write(contents) != contents.size() || !fileCopy.flush()) {
-        fileCopy.close();
-        QFile::remove(filePath);
-        ApplicationLogger::write(LogLevel::Warning, LogCategory::General, this, QStringLiteral("Could not store the selected file."));
-        return {};
-    }
-
-    fileCopy.close();
-    return filePath;
-}
-#endif
 
 void UI::MainWindow::showStartPage() {
     if (isClosing()) {
@@ -264,8 +180,7 @@ void UI::MainWindow::setToolNavigationPage(const ToolStackPage page) { editorPag
 
 void UI::MainWindow::setSettings(const SettingsData& settings) {
     editorPage_->setSettings(settings);
-    projectsDirectory_ = settings.defaultProjectsDirectory();
-    scriptsDirectory_ = settings.defaultScriptsDirectory();
+    files_.setDirectories(settings.defaultProjectsDirectory(), settings.defaultScriptsDirectory());
 }
 
 void UI::MainWindow::clearMainEditorRender() {

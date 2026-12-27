@@ -116,6 +116,8 @@ set(UI_PAGE_SOURCES
 set(UI_WINDOW_SOURCES
         Windows/BaseWindow.cc
         Windows/BaseWindow.h
+        Windows/FileSelection.cc
+        Windows/FileSelection.h
         Windows/FirstFrameWaiter.cc
         Windows/FirstFrameWaiter.h
         Windows/MainWindow.cc
