@@ -104,14 +104,7 @@ protected:
 
         if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
             event->accept();
-            const auto line = document()->lastBlock().text();
-            if (event->isAutoRepeat() || !line.startsWith(prompt_)) {
-                return;
-            }
-            const auto command = line.sliced(prompt_.size());
-            if (!command.trimmed().isEmpty() && !command.contains(QChar::Null)) {
-                emit commandEntered(command);
-            }
+            submitInput(event->isAutoRepeat());
             return;
         }
 
@@ -198,6 +191,17 @@ protected:
     }
 
 private:
+    void submitInput(bool repeat) {
+        const auto line = document()->lastBlock().text();
+        if (repeat || !line.startsWith(prompt_)) {
+            return;
+        }
+        const auto command = line.sliced(prompt_.size());
+        if (!command.trimmed().isEmpty() && !command.contains(QChar::Null)) {
+            emit commandEntered(command);
+        }
+    }
+
     QTextCharFormat plainTextCharacterFormat() const {
         QTextCharFormat format;
         format.setBackground(Qt::NoBrush);
