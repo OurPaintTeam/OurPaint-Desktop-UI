@@ -4,7 +4,8 @@
 #include <QToolButton>
 
 #include "../../Actions/ActionSystem.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/GeometryMetrics.h"
+#include "../../Appearance/Metrics/WindowMetrics.h"
 #include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 
@@ -13,8 +14,8 @@ UI::TopBarLight::TopBarLight(const DocumentInfo& document, ActionSystem& actions
     setTitleText(document.name);
 
     auto* homeButton = new ToolButton(ButtonName::LightEditorHome, this);
-    homeButton->setFixedSize(Metrics::TITLE_BAR_HEIGHT, Metrics::TITLE_BAR_HEIGHT);
-    homeButton->setIconSize(QSize(Metrics::ICON_SIZE, Metrics::ICON_SIZE));
+    homeButton->setFixedSize(Metrics::Window::TITLE_BAR_HEIGHT, Metrics::Window::TITLE_BAR_HEIGHT);
+    homeButton->setIconSize(QSize(Metrics::Geometry::ICON_SIZE, Metrics::Geometry::ICON_SIZE));
     homeButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
     homeButton->setFocusPolicy(Qt::NoFocus);
     actions.bindButton(ActionId::ReturnDocumentToMain, *homeButton);

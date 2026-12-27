@@ -3,7 +3,6 @@
 #include <QCloseEvent>
 
 #include "../Actions/ActionSystem.h"
-#include "../Appearance/Metrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Localization/LocalizationTypes.h"
 #include "../Pages/LightEditorPage.h"

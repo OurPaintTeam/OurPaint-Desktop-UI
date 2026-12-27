@@ -4,14 +4,14 @@
 #include <QVBoxLayout>
 
 #include "../../Appearance/AppTheme.h"
-#include "../../Appearance/Metrics.h"
+#include "../../Appearance/Metrics/WorkspaceMetrics.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/LocalizationTypes.h"
 #include "../../Localization/TranslationManager.h"
 
 UI::AboutApplicationPanel::AboutApplicationPanel(QWidget *parent) : BaseFramelessPanel(TextId::AboutApplication, parent) {
     setWidgetName(*this, WidgetName::AboutApplicationPanel);
-    resize(Metrics::ABOUT_PANEL_WIDTH, Metrics::ABOUT_PANEL_HEIGHT);
+    resize(Metrics::Workspace::ABOUT_PANEL_WIDTH, Metrics::Workspace::ABOUT_PANEL_HEIGHT);
 
     auto *taglineLabel = new QLabel;
     setWidgetName(*taglineLabel, WidgetName::AboutApplicationContent);

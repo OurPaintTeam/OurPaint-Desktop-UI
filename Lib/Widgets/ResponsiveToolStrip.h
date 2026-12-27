@@ -7,7 +7,8 @@
 #include <QVector>
 #include <QWidget>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/ToolMetrics.h"
 
 class QEvent;
 class QResizeEvent;
@@ -48,9 +49,9 @@ private:
     QPointer<QWidget> overlayWindow_;
     QPointer<ToolOverflowPanel> overflowPanel_;
     ToolButton *overflowButton_{nullptr};
-    int stripHeight_{Metrics::ZERO_SIZE};
-    int buttonSize_{Metrics::ZERO_SIZE};
-    int spacing_{Metrics::TOOLBAR_BUTTON_GAP};
+    int stripHeight_{Metrics::Geometry::ZERO_SIZE};
+    int buttonSize_{Metrics::Geometry::ZERO_SIZE};
+    int spacing_{Metrics::Tools::TOOLBAR_BUTTON_GAP};
     QVector<int> widthsByHiddenCount_;
     QVector<QWidget *> overflowOrder_;
     bool restoringPanelItems_{false};

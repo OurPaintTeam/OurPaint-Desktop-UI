@@ -4,7 +4,8 @@
 #include <QPainter>
 #include <QVBoxLayout>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
+#include "../Appearance/Metrics/WorkspaceMetrics.h"
 #include "../Controls/WidgetName.h"
 #include "../Render/RenderHostWidget.h"
 
@@ -15,22 +16,25 @@ UI::WorkspaceWidget::WorkspaceWidget(QWidget *parent) : QWidget(parent) {
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
     contentLayout_ = new QVBoxLayout(this);
-    contentLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    contentLayout_->setSpacing(Metrics::ZERO_SPACING);
+    contentLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                       Metrics::Geometry::ZERO_INSET);
+    contentLayout_->setSpacing(Metrics::Geometry::ZERO_SPACING);
 
     controlsLayout_ = new QVBoxLayout;
-    controlsLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    controlsLayout_->setSpacing(Metrics::ZERO_SPACING);
+    controlsLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                        Metrics::Geometry::ZERO_INSET);
+    controlsLayout_->setSpacing(Metrics::Geometry::ZERO_SPACING);
     contentLayout_->addLayout(controlsLayout_);
 
     headerLayout_ = new QVBoxLayout;
-    headerLayout_->setContentsMargins(Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET, Metrics::ZERO_INSET);
-    headerLayout_->setSpacing(Metrics::ZERO_SPACING);
+    headerLayout_->setContentsMargins(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET,
+                                      Metrics::Geometry::ZERO_INSET);
+    headerLayout_->setSpacing(Metrics::Geometry::ZERO_SPACING);
     contentLayout_->addLayout(headerLayout_);
 
     auto *renderLayout = new QVBoxLayout;
-    renderLayout->setContentsMargins(Metrics::RENDER_HOST_OUTER_INSET, Metrics::RENDER_HOST_OUTER_INSET, Metrics::RENDER_HOST_OUTER_INSET,
-                                     Metrics::RENDER_HOST_OUTER_INSET);
+    renderLayout->setContentsMargins(Metrics::Workspace::RENDER_HOST_OUTER_INSET, Metrics::Workspace::RENDER_HOST_OUTER_INSET,
+                                     Metrics::Workspace::RENDER_HOST_OUTER_INSET, Metrics::Workspace::RENDER_HOST_OUTER_INSET);
     renderHostWidget_ = new RenderHostWidget(this);
     renderLayout->addWidget(renderHostWidget_);
     contentLayout_->addLayout(renderLayout, 1);
@@ -55,6 +59,7 @@ void UI::WorkspaceWidget::paintEvent(QPaintEvent *event) {
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(Qt::NoPen);
     painter.setBrush(palette().color(backgroundRole()));
-    painter.drawRoundedRect(rect().adjusted(Metrics::ZERO_INSET, Metrics::ZERO_INSET, -Metrics::ONE_PIXEL, -Metrics::ONE_PIXEL), Metrics::WORKSPACE_RADIUS,
-                            Metrics::WORKSPACE_RADIUS);
+    painter.drawRoundedRect(
+        rect().adjusted(Metrics::Geometry::ZERO_INSET, Metrics::Geometry::ZERO_INSET, -Metrics::Geometry::ONE_PIXEL, -Metrics::Geometry::ONE_PIXEL),
+        Metrics::Workspace::WORKSPACE_RADIUS, Metrics::Workspace::WORKSPACE_RADIUS);
 }

@@ -3,7 +3,7 @@
 
 #include <QWidget>
 
-#include "../Appearance/Metrics.h"
+#include "../Appearance/Metrics/GeometryMetrics.h"
 
 class QHBoxLayout;
 class QEvent;
@@ -36,7 +36,7 @@ private:
     QScrollArea *scrollArea_{nullptr};
     QWidget *contentWidget_{nullptr};
     QHBoxLayout *contentLayout_{nullptr};
-    int buttonSize_{Metrics::ZERO_SIZE};
+    int buttonSize_{Metrics::Geometry::ZERO_SIZE};
 };
 }  // namespace UI
 

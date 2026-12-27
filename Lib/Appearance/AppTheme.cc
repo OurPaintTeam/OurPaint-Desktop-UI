@@ -6,7 +6,7 @@
 
 #include "../Resources/ResourceInitializer.h"
 #include "AppStyle.h"
-#include "Metrics.h"
+#include "Metrics/TypographyMetrics.h"
 
 namespace {
 const QColor TRANSPARENT = QColor(0, 0, 0, 0);
@@ -163,20 +163,20 @@ QFont UI::AppTheme::font(const TypographyRole role) {
     QFont font(FAMILY);
     switch (role) {
         case TypographyRole::Body:
-            font.setPixelSize(Metrics::FONT_BODY_PIXEL_SIZE);
+            font.setPixelSize(Metrics::Typography::FONT_BODY_PIXEL_SIZE);
             break;
         case TypographyRole::NavigationLabel:
-            font.setPixelSize(Metrics::FONT_NAVIGATION_PIXEL_SIZE);
+            font.setPixelSize(Metrics::Typography::FONT_NAVIGATION_PIXEL_SIZE);
             break;
         case TypographyRole::ToolTip:
-            font.setPixelSize(Metrics::FONT_TOOLTIP_PIXEL_SIZE);
+            font.setPixelSize(Metrics::Typography::FONT_TOOLTIP_PIXEL_SIZE);
             break;
         case TypographyRole::SectionTitle:
-            font.setPixelSize(Metrics::FONT_SECTION_TITLE_PIXEL_SIZE);
+            font.setPixelSize(Metrics::Typography::FONT_SECTION_TITLE_PIXEL_SIZE);
             font.setWeight(QFont::DemiBold);
             break;
         case TypographyRole::DisplayTitle:
-            font.setPixelSize(Metrics::FONT_DISPLAY_TITLE_PIXEL_SIZE);
+            font.setPixelSize(Metrics::Typography::FONT_DISPLAY_TITLE_PIXEL_SIZE);
             font.setWeight(QFont::DemiBold);
             break;
     }
