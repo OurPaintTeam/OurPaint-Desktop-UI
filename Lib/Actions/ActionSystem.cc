@@ -31,18 +31,18 @@ public:
     using QAction::QAction;
 
 protected:
-    bool event(QEvent* event) override {
+    bool event(QEvent *event) override {
         if (event->type() == QEvent::Shortcut) {
             if (QApplication::activeModalWidget() || QApplication::activePopupWidget()) {
                 return true;
             }
             // Native text editing has priority, including focus proxies and editor viewports.
-            for (auto* focus = QApplication::focusWidget(); focus; focus = focus->parentWidget()) {
-                if (qobject_cast<QLineEdit*>(focus) || qobject_cast<QTextEdit*>(focus) || qobject_cast<QPlainTextEdit*>(focus) ||
-                    qobject_cast<QAbstractSpinBox*>(focus)) {
+            for (auto *focus = QApplication::focusWidget(); focus; focus = focus->parentWidget()) {
+                if (qobject_cast<QLineEdit *>(focus) || qobject_cast<QTextEdit *>(focus) || qobject_cast<QPlainTextEdit *>(focus) ||
+                    qobject_cast<QAbstractSpinBox *>(focus)) {
                     return true;
                 }
-                if (const auto* combo = qobject_cast<QComboBox*>(focus); combo && combo->isEditable()) {
+                if (const auto *combo = qobject_cast<QComboBox *>(focus); combo && combo->isEditable()) {
                     return true;
                 }
             }
