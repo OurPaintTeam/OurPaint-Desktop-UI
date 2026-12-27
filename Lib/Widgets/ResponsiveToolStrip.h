@@ -1,6 +1,7 @@
 #ifndef OURPAINT_UI_RESPONSIVETOOLSTRIP_H
 #define OURPAINT_UI_RESPONSIVETOOLSTRIP_H
 
+#include <QHash>
 #include <QList>
 #include <QPointer>
 #include <QVector>
@@ -26,6 +27,7 @@ public:
 
     void addItem(QWidget *item, bool canOverflow = true);
     void addSeparator(int height);
+    void setItemsAvailable(const QHash<QWidget *, bool> &changes);
     void setItemAvailable(QWidget *item, bool available);
 
 protected:
