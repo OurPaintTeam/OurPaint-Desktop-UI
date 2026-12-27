@@ -144,3 +144,6 @@ set_tests_properties(console_input_range PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM
 
 add_test(NAME tooltip_preview COMMAND ourpaint_ui_tests tooltipPlaybackFollowsVisibility)
 set_tests_properties(tooltip_preview PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME save_as COMMAND ourpaint_ui_tests saveAsUsesActiveTab)
+set_tests_properties(save_as PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

@@ -58,6 +58,7 @@ constexpr FileMenuIcon FILE_MENU_ICONS[]{{UI::ActionId::OpenDocumentFile, ":/Our
                                          {UI::ActionId::OpenScriptFile, ":/OurPaint/Icons/FileMenu/Script.svg"},
                                          {UI::ActionId::OpenExportMenu, ":/OurPaint/Icons/FileMenu/Export.svg"},
                                          {UI::ActionId::SaveDocument, ":/OurPaint/Icons/FileMenu/Save.svg"},
+                                         {UI::ActionId::SaveDocumentAs, ":/OurPaint/Icons/FileMenu/Save.svg"},
                                          {UI::ActionId::SaveAllDocuments, ":/OurPaint/Icons/FileMenu/SaveAll.svg"},
                                          {UI::ActionId::DownloadDocument, ":/OurPaint/Icons/FileMenu/Download.svg"},
                                          {UI::ActionId::DownloadAllDocuments, ":/OurPaint/Icons/FileMenu/DownloadAll.svg"}};
@@ -83,6 +84,9 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget* parent) : BaseMenu(p
     addAction(actionSystem.action(ActionId::OpenScriptFile));
     addSeparator();
     addAction(actionSystem.action(ActionId::SaveDocument));
+#ifndef OURPAINT_WASM
+    addAction(actionSystem.action(ActionId::SaveDocumentAs));
+#endif
     addAction(actionSystem.action(ActionId::SaveAllDocuments));
 #ifdef OURPAINT_WASM
     addSeparator();

@@ -132,7 +132,9 @@ enum class TextId {
     FileAssociationDontAskAgain,
     FileAssociationRegister,
     FileAssociationNotNow,
-    FileAssociationFailed
+    FileAssociationFailed,
+    FileSaveAs,
+    SaveFilePrompt
 };
 
 enum class UiLanguage { English, Russian, Belarusian };

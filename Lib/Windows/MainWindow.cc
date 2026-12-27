@@ -98,6 +98,8 @@ void UI::MainWindow::setRecentFiles(const QStringList& fullPaths) { editorPage_-
 
 void UI::MainWindow::renameStartPageDocument(const QString& path, const QString& newName) { startPage_->renameDocument(path, newName); }
 
+UI::DocumentInfo UI::MainWindow::activeDocument() const { return isPageCurrent(editorPage_) && !isClosing() ? editorPage_->activeDocument() : DocumentInfo{}; }
+
 void UI::MainWindow::showDocument(const DocumentInfo& document) {
     editorPage_->openDocument(document);
     presentEditorPage();

@@ -14,7 +14,7 @@ class DocumentConfirmationPanel final : public ModalPanel {
     Q_OBJECT
 
 public:
-    enum class Operation { SavePath, Download, Delete };
+    enum class Operation { SavePath, Download, Delete, SaveAs };
 
     DocumentConfirmationPanel(Operation operation, const DocumentInfo &document, QWidget *parent);
     void setValidationError(const QString &message);

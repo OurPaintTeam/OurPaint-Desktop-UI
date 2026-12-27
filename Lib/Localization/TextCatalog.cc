@@ -203,6 +203,10 @@ QString catalogText(const TextId textId) {
             return QCoreApplication::translate("UI", "Open script");
         case TextId::FileSave:
             return QCoreApplication::translate("UI", "Save");
+        case TextId::FileSaveAs:
+            return QCoreApplication::translate("UI", "Save As…");
+        case TextId::SaveFilePrompt:
+            return QCoreApplication::translate("UI", "Save file");
         case TextId::FileSaveAll:
             return QCoreApplication::translate("UI", "Save all");
         case TextId::FileRecentFiles:

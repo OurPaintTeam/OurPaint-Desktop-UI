@@ -28,6 +28,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     connect(editorTopBar_, &EditorTopBar::recentFilesHovered, this, &EditorPage::recentFilesHovered);
     setWindowTitleBar(editorTopBar_);
 
+    actionSystem_->setEnabled(ActionId::SaveDocumentAs, false);
     documentTabs_ = new TabPanelWidget(this);
     addWorkspaceHeaderWidget(documentTabs_);
     connect(documentTabs_, &TabPanelWidget::documentRenameRequested, this,
@@ -46,6 +47,7 @@ UI::EditorPage::EditorPage(ActionSystem& actions, QWidget* parent) : BaseEditorP
     connect(documentTabs_, &TabPanelWidget::activeTabChanged, this, [this](DocumentTabWidget* tab) {
         const DocumentID documentId = tab ? tab->document().id : 0;
         consolePanel_->setActiveTabName(tab ? tab->title() : QString());
+        actionSystem_->setEnabled(ActionId::SaveDocumentAs, documentId != 0);
         emit activeDocumentChanged(documentId);
     });
 
@@ -174,6 +176,11 @@ void UI::EditorPage::setPanelVisible(BaseFramelessPanel* panel, std::optional<bo
 void UI::EditorPage::openDocument(const DocumentInfo& document) { documentTabs_->addDocumentTab(document); }
 
 void UI::EditorPage::finishConsoleSubmission(const QString& error) { consolePanel_->finishSubmission(error); }
+
+UI::DocumentInfo UI::EditorPage::activeDocument() const {
+    const auto* tab = documentTabs_->activeTab();
+    return tab ? tab->document() : DocumentInfo{};
+}
 
 UI::DocumentID UI::EditorPage::activeDocumentId() const {
     const auto* tab = documentTabs_->activeTab();

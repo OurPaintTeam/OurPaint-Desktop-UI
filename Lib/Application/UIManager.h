@@ -123,6 +123,9 @@ private:
     LightEditorWindow* ensureLightEditorWindow(const DocumentInfo& document);
     void routeLightEditorAction(DocumentID documentId, ActionRequest request);
 #endif
+#ifndef OURPAINT_WASM
+    bool presentSavePathDialog(const DocumentInfo& document, const QString& suggestedPath, const QString& validationError, bool saveAs);
+#endif
     QWidget* dialogOwner(DocumentID documentId) const;
     bool activateExistingModal();
     void submitConsoleCommand(DocumentID documentId, const QString& command);
