@@ -220,3 +220,6 @@ set_tests_properties(light_action_initialization PROPERTIES ENVIRONMENT "QT_QPA_
 
 add_test(NAME menu_indicators COMMAND ourpaint_ui_tests menuIndicatorsReflectState)
 set_tests_properties(menu_indicators PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME recent_popup_bounds COMMAND ourpaint_ui_tests recentPopupFitsScreen)
+set_tests_properties(recent_popup_bounds PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

@@ -19,6 +19,7 @@ class RecentFilesMenu final : public BaseMenu {
 public:
     explicit RecentFilesMenu(ActionSystem &actionSystem, QWidget *parent = nullptr);
     void setRecentFiles(const QStringList &fullPaths);
+    static QRect popupGeometry(const QRect &available, const QRect &anchor, const QRect &proposed);
     int itemContentWidth(const QFont &font) const;
 
 protected:
