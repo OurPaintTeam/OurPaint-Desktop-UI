@@ -2,12 +2,14 @@
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QLineEdit>
+#include <QPushButton>
 #include <algorithm>
 #ifdef Q_OS_LINUX
 #include <sys/resource.h>
 #endif
 
 #include "Controls/WidgetName.h"
+#include "Widgets/Panels/SettingsPanel.h"
 #include "Widgets/ResponsiveToolStripLayout.h"
 #include "Widgets/Start/DocumentLoaderWidget.h"
 
@@ -16,6 +18,44 @@ constexpr int SERIES = 50;
 constexpr int WIDTHS = 1000;
 constexpr int MAX_ITEMS = 10000;
 constexpr double NANOSECONDS_PER_MS = 1.0e6;
+
+bool measureSettings() {
+    constexpr int WARM_UP = 5;
+    constexpr int SAMPLES = 100;
+    QVector<qint64> create, open, firstSnap;
+    for (int i = -WARM_UP; i < SAMPLES; ++i) {
+        QElapsedTimer timer;
+        timer.start();
+        UI::SettingsPanel panel;
+        const auto created = timer.nsecsElapsed();
+        auto *snap = panel.findChild<QPushButton *>(UI::objectNameFor(UI::WidgetName::SettingsSnapCategoryButton));
+        if (!snap) {
+            return false;
+        }
+        timer.restart();
+        panel.show();
+        QApplication::processEvents();
+        const auto opened = timer.nsecsElapsed();
+        timer.restart();
+        snap->click();
+        QApplication::processEvents();
+        const auto selected = timer.nsecsElapsed();
+        if (!panel.findChild<QWidget *>(UI::objectNameFor(UI::WidgetName::SettingsSnapPage))) {
+            return false;
+        }
+        if (i >= 0) {
+            create.append(created);
+            open.append(opened);
+            firstSnap.append(selected);
+        }
+    }
+    const auto p95 = [](QVector<qint64> &series) {
+        std::sort(series.begin(), series.end());
+        return series.at(94) / NANOSECONDS_PER_MS;
+    };
+    qInfo() << "settings samples" << SAMPLES << "create_p95_ms" << p95(create) << "show_p95_ms" << p95(open) << "snap_p95_ms" << p95(firstSnap);
+    return true;
+}
 
 void measureStrip(int count) {
     QVector<UI::Detail::ToolStripLayoutItem> tools;
@@ -78,6 +118,9 @@ bool measureProjects(int count) {
 
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
+    if (app.arguments().value(1) == QStringLiteral("settings")) {
+        return measureSettings() ? 0 : 1;
+    }
     int count = app.arguments().value(1).toInt();
     if (count < 1 || count > MAX_ITEMS) {
         qWarning() << "Pass an item count from 1 to" << MAX_ITEMS;
