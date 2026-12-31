@@ -111,6 +111,23 @@ int menuItemTextWidth(const QStyleOptionMenuItem &item, const int shortcutGap) {
     return width;
 }
 
+void drawTabFocus(QPainter &painter, const QRect &rect, const QColor &color) {
+    constexpr int INSET = Metrics::Geometry::TWO_PIXELS;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(color, INSET));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(rect.adjusted(INSET, INSET, -INSET, -INSET), Metrics::Geometry::BUTTON_RADIUS, Metrics::Geometry::BUTTON_RADIUS);
+    painter.restore();
+}
+
+void drawTabToolFocus(QPainter &painter, const QStyleOptionToolButton &option, const UI::ToolButton *button, const QColor &accent) {
+    if (button && (option.state & QStyle::State_HasFocus) &&
+        (button->buttonName() == UI::ButtonName::NewDocumentTab || button->property("uiTabCloseButton").toBool())) {
+        drawTabFocus(painter, option.rect, accent);
+    }
+}
+
 void drawButtonPanel(QPainter &painter, const QRect &rect, const QColor &color, const int radius = UI::Metrics::Geometry::BUTTON_RADIUS,
                      const bool inset = true) {
     painter.save();
@@ -294,6 +311,9 @@ bool UI::AppStyle::drawButtonLabel(ControlElement element, const QStyleOption *o
                 textColor = textColor.lighter(Metrics::Tabs::DOCUMENT_TAB_HOVER_TEXT_LIGHTENING);
             }
             painter->setPen(textColor);
+            if (button->state & State_HasFocus) {
+                drawTabFocus(*painter, button->rect, currentPalette_->accent);
+            }
             painter->drawText(button->rect, Qt::AlignCenter, button->text);
             painter->restore();
             return true;
@@ -1045,6 +1065,7 @@ void UI::AppStyle::drawToolButton(const QStyleOptionToolButton *tool, QPainter *
     const auto *style = button ? button->buttonStyle() : nullptr;
     const QColor &foreground = enabled ? (style ? colors.*(style->foreground) : colors.primaryText) : colors.disabledText;
     drawSymbol(*painter, *tool, danger ? colors.highlightedText : foreground, colors, icons_);
+    drawTabToolFocus(*painter, *tool, button, colors.accent);
     if (widget && widget->property("uiMenuIndicator").toBool()) {
         drawMenuIndicator(*painter, tool->rect, foreground);
     }

@@ -7,6 +7,7 @@
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QHash>
+#include <QKeyEvent>
 #include <QParallelAnimationGroup>
 #include <QPointer>
 #include <QPropertyAnimation>
@@ -95,7 +96,10 @@ UI::TabPanelWidget::TabPanelWidget(QWidget *parent) : ThemePanelWidget(ThemeColo
     addTabButton_ = new ToolButton(ButtonName::NewDocumentTab, this);
     addTabButton_->setFixedSize(Metrics::Tabs::DOCUMENT_TABS_HEIGHT, Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT);
     addTabButton_->setProperty("uiCreateTabButton", true);
-    addTabButton_->setFocusPolicy(Qt::NoFocus);
+    addTabButton_->setFocusPolicy(Qt::TabFocus);
+    const auto updateAddLabel = [this] { addTabButton_->setAccessibleName(TranslationManager::translatedText(TextId::NewTabTooltip)); };
+    connect(&TranslationManager::instance(), &TranslationManager::languageChanged, this, updateAddLabel);
+    updateAddLabel();
     row->addWidget(addTabButton_, 0, Qt::AlignBottom);
     row->addStretch();
     contentLayout()->addLayout(row);
@@ -249,7 +253,27 @@ bool UI::TabPanelWidget::eventFilter(QObject *watched, QEvent *event) {
     if (event && event->type() == QEvent::Resize && watched == tabViewport_->viewport()) {
         revealActiveTab();
     }
+    if (event && event->type() == QEvent::KeyPress && watched != tabViewport_->viewport()) {
+        const auto *key = static_cast<QKeyEvent *>(event);
+        if (key->modifiers() == Qt::NoModifier && (key->key() == Qt::Key_Left || key->key() == Qt::Key_Right)) {
+            return moveTabFocus(watched, key->key() == Qt::Key_Right ? 1 : -1);
+        }
+    }
     return ThemePanelWidget::eventFilter(watched, event);
+}
+
+bool UI::TabPanelWidget::moveTabFocus(const QObject *button, int step) {
+    for (qsizetype i = 0; i < tabs_.size(); ++i) {
+        if (tabs_.at(i)->nameButton() == button) {
+            auto *target = tabs_.at((i + step + tabs_.size()) % tabs_.size());
+            if (target->nameButton()->isVisible()) {
+                tabViewport_->ensureWidgetVisible(target, 0, 0);
+                target->nameButton()->setFocus(Qt::TabFocusReason);
+            }
+            return true;
+        }
+    }
+    return false;
 }
 
 UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo &document) {
@@ -258,6 +282,9 @@ UI::DocumentTabWidget *UI::TabPanelWidget::createTabWidget(const DocumentInfo &d
     connect(tab, &DocumentTabWidget::appearanceChanged, this, &TabPanelWidget::contentsChanged);
     tabs_.append(tab);
     buttonGroup_->addButton(tab->nameButton());
+    tab->nameButton()->installEventFilter(this);
+    setTabOrder(tab->nameButton(), tab->closeButton());
+    setTabOrder(tab->closeButton(), addTabButton_);
     tab->setHasLeftTab(tabs_.size() > 1);
     tabsLayout_->addWidget(tab, 0, Qt::AlignBottom);
     if (tabs_.size() == 1) {

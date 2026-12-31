@@ -226,3 +226,6 @@ set_tests_properties(recent_popup_bounds PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM
 
 add_test(NAME project_row_actions COMMAND ourpaint_ui_tests projectRowActions)
 set_tests_properties(project_row_actions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME tab_keyboard COMMAND ourpaint_ui_tests tabKeyboard)
+set_tests_properties(tab_keyboard PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

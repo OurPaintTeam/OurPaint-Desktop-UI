@@ -36,6 +36,10 @@ The first occurrence of each nonempty path supplies its name. Repeating the same
 
 With focus on a row, press Enter to open, F2 to rename, Delete to request deletion or Shift+F10 to open the action menu. The browser build also offers Ctrl+D for download.
 
+## Editor tabs
+
+Use Tab and Shift+Tab to reach tab labels, Close and New tab. While a label has focus, Left and Right follow the current strip order. Press Space to activate the focused control. New tab opens the name editor. Enter submits the name and Escape cancels. Closing still requires the host to accept the request. The strip registers no window-wide keyboard shortcuts.
+
 ## Close or detach
 
 Resolve pending work before calling `approveApplicationClose()` or `approveLightEditorClose(id)`. For a detach request, keep the source tab until the destination can display the document. Close only the source tab on success. A cancellation or renderer failure must leave the source document usable.

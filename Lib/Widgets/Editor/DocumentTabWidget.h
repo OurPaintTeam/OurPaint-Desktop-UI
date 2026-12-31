@@ -24,6 +24,7 @@ public:
     const DocumentInfo &document() const;
     void cancelDrag();
     QPushButton *nameButton() const;
+    QToolButton *closeButton() const { return closeButton_; }
     void beginRename();
     void cancelRename();
     void setDocumentName(const QString &name);
@@ -46,6 +47,7 @@ signals:
 private:
     void contextMenuEvent(QContextMenuEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
+    void updateCloseLabel();
     void updateNameGeometry();
     int tabHeight() const;
 

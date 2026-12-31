@@ -226,7 +226,7 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo &document, QWidget *
     nameButton_->setCheckable(true);
     nameButton_->setFlat(true);
     nameButton_->setAutoDefault(false);
-    nameButton_->setFocusPolicy(Qt::NoFocus);
+    nameButton_->setFocusPolicy(Qt::TabFocus);
     nameButton_->setAutoFillBackground(false);
     nameButton_->setAttribute(Qt::WA_TranslucentBackground);
     nameButton->setDoubleClickHandler([this]() { beginRename(); });
@@ -244,7 +244,9 @@ UI::DocumentTabWidget::DocumentTabWidget(const DocumentInfo &document, QWidget *
     setWidgetName(*closeButton_, WidgetName::DocumentTabCloseButton);
     closeButton_->setProperty("uiTabCloseButton", true);
     closeButton_->setAutoRaise(true);
-    closeButton_->setFocusPolicy(Qt::NoFocus);
+    closeButton_->setFocusPolicy(Qt::TabFocus);
+    TranslationManager::instance().registerToolTip(*closeButton_, TextId::TabClose);
+    connect(&TranslationManager::instance(), &TranslationManager::languageChanged, this, &DocumentTabWidget::updateCloseLabel);
     closeButton_->setFixedSize(Metrics::Tabs::DOCUMENT_TAB_CLOSE_BUTTON_SIZE, Metrics::Tabs::DOCUMENT_TAB_CLOSE_BUTTON_SIZE);
     closeButton_->setIconSize(QSize(Metrics::Tabs::DOCUMENT_TAB_CLOSE_ICON_SIZE, Metrics::Tabs::DOCUMENT_TAB_CLOSE_ICON_SIZE));
     closeButton_->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -377,11 +379,16 @@ void UI::DocumentTabWidget::paintEvent(QPaintEvent *event) {
 
 int UI::DocumentTabWidget::tabHeight() const { return active_ ? Metrics::Tabs::DOCUMENT_TABS_HEIGHT : Metrics::Tabs::DOCUMENT_TAB_INACTIVE_HEIGHT; }
 
+void UI::DocumentTabWidget::updateCloseLabel() {
+    closeButton_->setAccessibleName(TranslationManager::translatedText(TextId::TabClose) + QLatin1Char(' ') + document_.name);
+}
+
 void UI::DocumentTabWidget::updateNameGeometry() {
     emit appearanceChanged();
     const auto metrics = nameButton_->fontMetrics();
     const QString text = metrics.elidedText(document_.name, Qt::ElideMiddle, Metrics::Tabs::DOCUMENT_TAB_MAXIMUM_NAME_WIDTH);
     nameButton_->setText(text);
+    updateCloseLabel();
     nameButton_->setAccessibleName(document_.name);
     nameButton_->setToolTip(UI::Detail::plainToolTip(document_.path.isEmpty() ? document_.name : document_.path));
     const int nameWidth = metrics.horizontalAdvance(text) + Metrics::Tabs::DOCUMENT_TAB_TOTAL_NAME_PADDING;
