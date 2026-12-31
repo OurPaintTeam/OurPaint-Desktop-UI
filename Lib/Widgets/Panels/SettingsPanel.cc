@@ -301,11 +301,8 @@ UI::SettingsPanel::SettingsPanel(QWidget *parent) : BaseFramelessPanel(TextId::E
     setWidgetName(*settingsPages_, WidgetName::SettingsContentStack);
     informationLayout->addWidget(settingsPages_, 1);
 
-    QWidget *generalPage = createGeneralSettingsPage();
-    QWidget *snapPage = createSnapSettingsPage();
-    settingsPages_->addWidget(generalPage);
-    settingsPages_->addWidget(snapPage);
-    settingsPages_->setCurrentWidget(generalPage);
+    generalPage_ = createGeneralSettingsPage();
+    settingsPages_->addWidget(generalPage_);
 
     QPushButton *generalButton = addCategoryButton(TextId::SettingsGeneralCategory, WidgetName::SettingsGeneralCategoryButton, SettingsCategory::General,
                                                    categoryButtonsGroup, categoriesLayout);
@@ -319,6 +316,11 @@ UI::SettingsData UI::SettingsPanel::getSettings() const { return settingsData_; 
 
 void UI::SettingsPanel::setSettings(const SettingsData &settings) {
     settingsData_ = settings;
+    syncControls();
+}
+
+void UI::SettingsPanel::syncControls() {
+    const auto &settings = settingsData_;
     if (scriptsPathLabel_) {
         setPathLabelText(scriptsPathLabel_, settingsData_.defaultScriptsDirectory());
     }
@@ -377,14 +379,19 @@ QPushButton *UI::SettingsPanel::addCategoryButton(const TextId textId, const Wid
     button->setMinimumHeight(Metrics::Settings::SETTINGS_CATEGORY_BUTTON_MINIMUM_HEIGHT);
     button->setCheckable(true);
     button->setFlat(true);
-    button->setFocusPolicy(Qt::NoFocus);
+    button->setFocusPolicy(Qt::StrongFocus);
     button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     TranslationManager::instance().registerButtonText(*button, textId);
     group->addButton(button);
     layout->addWidget(button);
     connect(button, &QPushButton::clicked, this, [this, textId, category]() {
         TranslationManager::instance().registerLabel(*informationTitle_, textId);
-        settingsPages_->setCurrentIndex(category == SettingsCategory::General ? 0 : 1);
+        if (category == SettingsCategory::Snap && !snapPage_) {
+            snapPage_ = createSnapSettingsPage();
+            settingsPages_->addWidget(snapPage_);
+            syncControls();
+        }
+        settingsPages_->setCurrentWidget(category == SettingsCategory::General ? generalPage_ : snapPage_);
     });
     return button;
 }

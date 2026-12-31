@@ -33,6 +33,7 @@ signals:
 private:
     QPushButton *addCategoryButton(TextId textId, WidgetName widgetName, SettingsCategory category, QButtonGroup *group, QVBoxLayout *layout);
     QWidget *createGeneralSettingsPage();
+    void syncControls();
     QWidget *createSnapSettingsPage();
 #ifndef OURPAINT_WASM
     void browseForDirectory(SettingsField field, QLabel *pathLabel);
@@ -56,6 +57,8 @@ private:
     QLabel *scriptsPathLabel_{nullptr};
     QLabel *projectsPathLabel_{nullptr};
     QStackedWidget *settingsPages_{nullptr};
+    QWidget *generalPage_{nullptr};
+    QWidget *snapPage_{nullptr};
     QWidget *constraintSettings_{nullptr};
     QComboBox *solverCombo_{nullptr};
     QComboBox *languageCombo_{nullptr};

@@ -1579,6 +1579,19 @@ void MainWindowTests::stepSettingsStayIndependent() {
     panel.setSettings(expected);
     QVERIFY(changes.isEmpty());
 
+    const auto pageName = UI::objectNameFor(WidgetName::SettingsSnapPage);
+    QVERIFY(!panel.findChild<QWidget *>(pageName));
+    auto *generalButton = panel.findChild<QPushButton *>(UI::objectNameFor(WidgetName::SettingsGeneralCategoryButton));
+    auto *snapButton = panel.findChild<QPushButton *>(UI::objectNameFor(WidgetName::SettingsSnapCategoryButton));
+    QVERIFY(generalButton && snapButton);
+    QTest::keyClick(snapButton, Qt::Key_Space);
+    auto *page = panel.findChild<QWidget *>(pageName);
+    QVERIFY(page);
+    generalButton->click();
+    snapButton->click();
+    QCOMPARE(panel.findChildren<QWidget *>(pageName).size(), 1);
+    QCOMPARE(panel.findChild<QWidget *>(pageName), page);
+    QVERIFY(changes.isEmpty());
     auto *grid = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsGridStepControls));
     auto *snap = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsSnapStepControls));
     QVERIFY(grid && snap);
@@ -1624,6 +1637,9 @@ void MainWindowTests::stepControlsKeepLabelsAndToggles() {
     using UI::TextId;
     using UI::WidgetName;
     UI::SettingsPanel panel;
+    auto *category = panel.findChild<QPushButton *>(UI::objectNameFor(WidgetName::SettingsSnapCategoryButton));
+    QVERIFY(category);
+    category->click();
     auto *grid = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsGridStepCard));
     auto *snap = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsSnapStepCard));
     QVERIFY(grid && snap);
