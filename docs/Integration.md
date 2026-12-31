@@ -30,6 +30,12 @@ Construct the manager on the GUI thread after the application. Destroy it before
 4. Send command availability for this document. Undo and Redo shortcuts are opt-in. The host can keep handling them while using the UI buttons.
 5. On Save As, persist only after `savePathSelected`. Return the updated path and name after writing succeeds. A cancelled dialog leaves the document intact.
 
+## Project list
+
+The first occurrence of each nonempty path supplies its name. Repeating the same effective list preserves the rename editor and delete confirmation. Replacing the list closes a pending confirmation. The host still decides whether to rename or delete a file.
+
+With focus on a row, press Enter to open, F2 to rename, Delete to request deletion or Shift+F10 to open the action menu. The browser build also offers Ctrl+D for download.
+
 ## Close or detach
 
 Resolve pending work before calling `approveApplicationClose()` or `approveLightEditorClose(id)`. For a detach request, keep the source tab until the destination can display the document. Close only the source tab on success. A cancellation or renderer failure must leave the source document usable.

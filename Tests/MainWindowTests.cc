@@ -9,6 +9,7 @@
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QGuiApplication>
+#include <QHelpEvent>
 #include <QInputMethodEvent>
 #include <QKeySequence>
 #include <QLabel>
@@ -35,6 +36,7 @@
 #include <QTextDocument>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
 #include <QTreeView>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -48,6 +50,8 @@
 #include "../Lib/Appearance/Metrics/GeometryMetrics.h"
 #include "../Lib/Appearance/Metrics/MenuMetrics.h"
 #include "../Lib/Appearance/Metrics/NotificationMetrics.h"
+#include "../Lib/Appearance/Metrics/StartPageMetrics.h"
+#include "../Lib/Appearance/Metrics/ToolMetrics.h"
 #include "../Lib/Appearance/Metrics/WindowMetrics.h"
 #include "../Lib/Application/UIManager.h"
 #include "../Lib/Controls/ConstraintMenuButton.h"
@@ -207,6 +211,7 @@ private slots:
     void lightActionsStartWithHostState();
     void menuIndicatorsReflectState();
     void recentPopupFitsScreen();
+    void projectRowActions();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -1028,6 +1033,83 @@ void MainWindowTests::recentPopupFitsScreen() {
     popup.popup(parent.frameGeometry().bottomRight());
     QTRY_VERIFY(popup.isVisible());
     QTRY_VERIFY(parent.screen()->availableGeometry().contains(popup.frameGeometry()));
+}
+
+void MainWindowTests::projectRowActions() {
+    using namespace UI::Metrics::StartPage;
+    UI::DocumentLoaderWidget loader;
+    loader.resize(480, 600);
+    loader.show();
+    const UI::DocumentFileInfo file{QStringLiteral("Draft"), QStringLiteral("/docs/example.ourp")};
+    const UI::DocumentFileInfo duplicate{QStringLiteral("Ignored"), file.path};
+    const QVector<UI::DocumentFileInfo> repeated{{}, file, duplicate, {}};
+    loader.setDocuments(repeated);
+    auto *view = loader.findChild<QListView *>();
+    QVERIFY(view);
+    QTRY_VERIFY(view->isVisible());
+    const auto index = view->model()->index(0, 0);
+    view->setCurrentIndex(index);
+    QSignalSpy resets(view->model(), &QAbstractItemModel::modelReset);
+    loader.setDocuments(repeated);
+    QCOMPARE(resets.size(), 0);
+    const auto rect = view->visualRect(index);
+    const int side = DOCUMENT_FILE_ACTION_BUTTON_SIZE;
+    const int advance = side + UI::Metrics::Tools::TOOLBAR_BUTTON_GAP;
+    QPoint remove(rect.right() + 1 - DOCUMENT_FILE_INSET_RIGHT - side / 2, rect.top() + DOCUMENT_FILE_INSET_TOP + side / 2);
+#ifdef OURPAINT_WASM
+    remove.rx() -= advance;
+#endif
+    const auto rename = remove - QPoint(advance, 0);
+    auto *viewport = view->viewport();
+    const auto hint = [viewport](const QPoint &point) {
+        QHelpEvent help(QEvent::ToolTip, point, viewport->mapToGlobal(point));
+        QApplication::sendEvent(viewport, &help);
+        const auto text = QToolTip::text();
+        QToolTip::hideText();
+        return text;
+    };
+    QCOMPARE(hint(rename), UI::TranslationManager::translatedText(UI::TextId::EditDocumentTooltip));
+    QCOMPARE(hint(remove), UI::TranslationManager::translatedText(UI::TextId::DeleteDocumentTooltip));
+    QSignalSpy deleted(&loader, &UI::DocumentLoaderWidget::documentDeleteRequested);
+    QSignalSpy opened(&loader, &UI::DocumentLoaderWidget::documentOpenRequested);
+    QTest::mouseClick(viewport, Qt::LeftButton, Qt::NoModifier, rename);
+    QPointer<QLineEdit> input = view->findChild<QLineEdit *>();
+    QVERIFY(input);
+    input->setText(QStringLiteral("Pending"));
+    loader.setDocuments({file, duplicate});
+    QCOMPARE(resets.size(), 0);
+    QVERIFY(input && input->isVisible());
+    QCOMPARE(input->text(), QStringLiteral("Pending"));
+    QTest::keyClick(input, Qt::Key_Escape);
+    QTRY_VERIFY(!input || !input->isVisible());
+    QTest::mouseClick(viewport, Qt::LeftButton, Qt::NoModifier, remove);
+    QTRY_VERIFY(QApplication::activeModalWidget());
+    auto *panel = QApplication::activeModalWidget();
+    loader.setDocuments(repeated);
+    QCOMPARE(resets.size(), 0);
+    QCOMPARE(QApplication::activeModalWidget(), panel);
+    clickModalButton(QStringLiteral("ui.dialog.accept"));
+    QCOMPARE(deleted.size(), 1);
+    QCOMPARE(deleted.first().first().toString(), file.path);
+    QCOMPARE(opened.size(), 0);
+    QTest::keyClick(view, Qt::Key_F10, Qt::ShiftModifier);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+    QVERIFY(menu);
+    const auto actions = menu->actions();
+    QVERIFY(actions.size() >= 2);
+    QCOMPARE(actions.at(0)->text(), UI::TranslationManager::translatedText(UI::TextId::EditDocumentTooltip));
+    QCOMPARE(actions.at(1)->text(), UI::TranslationManager::translatedText(UI::TextId::DeleteDocumentTooltip));
+#ifdef OURPAINT_WASM
+    QCOMPARE(actions.at(2)->text(), UI::TranslationManager::translatedText(UI::TextId::FileDownload));
+#endif
+    menu->setActiveAction(actions.at(1));
+    QTest::keyClick(menu, Qt::Key_Return);
+    QTRY_VERIFY(QApplication::activeModalWidget());
+    loader.setDocuments({});
+    QCOMPARE(resets.size(), 1);
+    QTRY_VERIFY(!QApplication::activeModalWidget());
+    QCOMPARE(deleted.size(), 1);
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

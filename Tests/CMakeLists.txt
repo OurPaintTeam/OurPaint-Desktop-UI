@@ -223,3 +223,6 @@ set_tests_properties(menu_indicators PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=off
 
 add_test(NAME recent_popup_bounds COMMAND ourpaint_ui_tests recentPopupFitsScreen)
 set_tests_properties(recent_popup_bounds PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME project_row_actions COMMAND ourpaint_ui_tests projectRowActions)
+set_tests_properties(project_row_actions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
