@@ -47,18 +47,47 @@ QPixmap UI::Detail::IconPixmapCache::get(const QIcon &icon, QSize logicalSize, q
     if (const auto *cached = entries_.object(key)) {
         return *cached;
     }
-    auto result = icon.pixmap(logicalSize, dpr, mode, state);
+    auto result = rasterize(icon, key, tint);
     if (result.isNull()) {
         return {};
-    }
-    if (tint.isValid() && isLightMask(result.toImage().convertToFormat(QImage::Format_ARGB32))) {
-        QPainter painter(&result);
-        painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        painter.fillRect(result.rect(), tint);
     }
     const qint64 bytes = qint64(result.width()) * result.height() * qMax(1, result.depth() / BITS_PER_BYTE);
     if (bytes <= entries_.maxCost()) {
         entries_.insert(key, new QPixmap(result), static_cast<qsizetype>(bytes));
     }
+    return result;
+}
+
+QPixmap UI::Detail::IconPixmapCache::rasterize(const QIcon &icon, IconPixmapKey key, const QColor &tint) {
+    if (!tint.isValid()) {
+        return icon.pixmap(key.logicalSize, key.dpr, key.mode, key.state);
+    }
+    // Declared masks use the original SVG alpha. The style supplies the disabled color.
+    // Other QIcon engines can depend on the application palette and mode.
+    key.tint = 0;
+    if (icon.isMask()) {
+        key.palette = 0;
+    }
+    QPixmap result;
+    if (const auto *mask = masks_.object(key)) {
+        result = QPixmap::fromImage(mask->convertToFormat(QImage::Format_ARGB32_Premultiplied));
+    } else {
+        result = icon.pixmap(key.logicalSize, key.dpr, icon.isMask() ? QIcon::Normal : key.mode, key.state);
+        if (result.isNull()) {
+            return {};
+        }
+        const auto image = result.toImage();
+        if (!icon.isMask() && !isLightMask(image.convertToFormat(QImage::Format_ARGB32))) {
+            return result;
+        }
+        const auto alpha = image.convertToFormat(QImage::Format_Alpha8);
+        if (!alpha.isNull() && alpha.sizeInBytes() <= masks_.maxCost()) {
+            masks_.insert(key, new QImage(alpha), alpha.sizeInBytes());
+        }
+    }
+    QPainter painter(&result);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(result.rect(), tint);
+    painter.end();
     return result;
 }

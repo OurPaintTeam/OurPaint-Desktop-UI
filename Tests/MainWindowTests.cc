@@ -10,6 +10,7 @@
 #include <QFileDialog>
 #include <QGuiApplication>
 #include <QHelpEvent>
+#include <QIconEngine>
 #include <QInputMethodEvent>
 #include <QKeySequence>
 #include <QLabel>
@@ -45,6 +46,7 @@
 
 #include "../Lib/Actions/ActionCatalog.h"
 #include "../Lib/Actions/ActionSystem.h"
+#include "../Lib/Appearance/AppStyle.h"
 #include "../Lib/Appearance/AppTheme.h"
 #include "../Lib/Appearance/IconPixmapCache.h"
 #include "../Lib/Appearance/Metrics/GeometryMetrics.h"
@@ -63,6 +65,7 @@
 #include "../Lib/Menus/RecentFilesMenu.h"
 #include "../Lib/Models/ConstructionTreeModel.h"
 #include "../Lib/Pages/EditorPage.h"
+#include "../Lib/Resources/ResourceInitializer.h"
 #include "../Lib/Widgets/Editor/DocumentTabWidget.h"
 #include "../Lib/Widgets/Editor/TabPanelWidget.h"
 #include "../Lib/Widgets/Editor/TabStripSlide.h"
@@ -213,6 +216,8 @@ private slots:
     void recentPopupFitsScreen();
     void projectRowActions();
     void tabKeyboard();
+    void svgMaskReuse();
+    void themedSvgIcons();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -1175,6 +1180,127 @@ void MainWindowTests::tabKeyboard() {
     QTest::keyClick(input, Qt::Key_Return);
     QCOMPARE(creates.size(), 1);
     QCOMPARE(creates.first().first().toString(), QStringLiteral("Third"));
+}
+
+void MainWindowTests::svgMaskReuse() {
+    UI::initializeResources();
+    class CountingEngine final : public QIconEngine {
+    public:
+        explicit CountingEngine(int &requests) : requests_(&requests) {}
+        QIconEngine *clone() const override { return new CountingEngine(*requests_); }
+        void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override {
+            source_.paint(painter, rect, Qt::AlignCenter, mode, state);
+        }
+        QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override {
+            ++*requests_;
+            return source_.pixmap(size, 1.0, mode, state);
+        }
+
+    private:
+        QIcon source_{QStringLiteral(":/OurPaint/Icons/DocumentTabs/Add.svg")};
+        int *requests_;
+    };
+
+    UI::Detail::IconPixmapCache cache;
+    int requests = 0;
+    QIcon icon(new CountingEngine(requests));
+    icon.setIsMask(true);
+    const QSize size(24, 24);
+    const auto load = [&](QColor color) { return cache.get(icon, size, 1.0, QIcon::Normal, QIcon::Off, color); };
+    const auto blue = load(Qt::blue);
+    QVERIFY(!blue.isNull());
+    QCOMPARE(requests, 1);
+    const auto red = load(Qt::red);
+    QCOMPARE(requests, 1);
+    QCOMPARE(load(Qt::blue).cacheKey(), blue.cacheKey());
+    const auto center = size.width() / 2;
+    QCOMPARE(blue.toImage().pixelColor(center, center).rgb(), QColor(Qt::blue).rgb());
+    QCOMPARE(red.toImage().pixelColor(center, center).rgb(), QColor(Qt::red).rgb());
+    QCOMPARE(red.toImage().pixelColor(center, center).alpha(), blue.toImage().pixelColor(center, center).alpha());
+    QCOMPARE(red.toImage().pixelColor(0, 0).alpha(), 0);
+    cache.paletteChanged();
+    QVERIFY(cache.pixelBytes() > 0);
+    UI::AppTheme::applyTo(*qApp, UI::ThemeVariant::Light);
+    QVERIFY(!load(Qt::green).isNull());
+    QCOMPARE(requests, 1);
+    cache.clear();
+    QCOMPARE(cache.pixelBytes(), 0);
+    QVERIFY(!load(Qt::green).isNull());
+    QCOMPARE(requests, 2);
+
+    const QIcon svg = UI::buttonIcon(UI::ButtonName::NewDocumentTab);
+    QVERIFY(svg.isMask());
+    const QIcon logo(QStringLiteral(":/OurPaint/Icons/Logo/Logo.svg"));
+    for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
+        for (const QColor &color : {QColor(Qt::red), QColor(27, 128, 99, 150)}) {
+            auto expected = svg.pixmap(size, dpr);
+            QVERIFY(!expected.isNull());
+            {
+                QPainter painter(&expected);
+                painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+                painter.fillRect(expected.rect(), color);
+            }
+            const auto actual = cache.get(svg, size, dpr, QIcon::Normal, QIcon::Off, color);
+            QCOMPARE(actual.devicePixelRatioF(), expected.devicePixelRatioF());
+            QCOMPARE(actual.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied),
+                     expected.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied));
+            const auto artwork = cache.get(logo, size, dpr, QIcon::Normal, QIcon::Off, color);
+            QVERIFY(!artwork.isNull());
+            QCOMPARE(artwork.toImage(), logo.pixmap(size, dpr).toImage());
+        }
+    }
+    QVERIFY(cache.pixelBytes() <= UI::Detail::IconPixmapCache::DEFAULT_BUDGET);
+}
+
+void MainWindowTests::themedSvgIcons() {
+    UI::ToolButton add(UI::ButtonName::NewDocumentTab);
+    UI::ToolButton logo(UI::ButtonName::EditorLogo);
+    QVERIFY(add.icon().isMask());
+    QVERIFY(!logo.icon().isMask());
+    add.setIconSize(QSize(24, 24));
+    add.setFixedSize(40, 40);
+    UI::ActionSystem actions(&add);
+    UI::FileMenu menu(actions, &add);
+    const auto *open = actions.action(UI::ActionId::OpenDocumentFile);
+    QVERIFY(open && open->icon().isMask());
+    for (const auto variant : {UI::ThemeVariant::Main, UI::ThemeVariant::Dark, UI::ThemeVariant::Light, UI::ThemeVariant::Main}) {
+        UI::AppTheme::applyTo(*qApp, variant);
+        const auto &palette = UI::AppTheme::currentPalette();
+        const auto *style = dynamic_cast<const UI::AppStyle *>(qApp->style());
+        QVERIFY(style);
+        for (const bool enabled : {true, false}) {
+            add.setEnabled(enabled);
+            const auto ink = enabled ? palette.primaryText : palette.disabledText;
+            const auto verifyInk = [&](const QImage &icon) {
+                bool found = false;
+                for (int y = 0; y < icon.height(); ++y) {
+                    for (int x = 0; x < icon.width(); ++x) {
+                        auto pixel = icon.pixelColor(x, y);
+                        if (pixel.alpha() > 220) {
+                            found = true;
+                            QVERIFY(qAbs(pixel.red() - ink.red()) <= 2);
+                            QVERIFY(qAbs(pixel.green() - ink.green()) <= 2);
+                            QVERIFY(qAbs(pixel.blue() - ink.blue()) <= 2);
+                        }
+                    }
+                }
+                QVERIFY(found);
+            };
+            for (const auto &icon : {add.icon(), open->icon(), UI::buttonIcon(UI::ButtonName::EditDocument)}) {
+                QImage image(32, 32, QImage::Format_ARGB32_Premultiplied);
+                image.fill(Qt::transparent);
+                QPainter painter(&image);
+                style->paintIcon(painter, image.rect(), icon, enabled);
+                painter.end();
+                verifyInk(image);
+            }
+            QImage frame(add.size(), QImage::Format_ARGB32_Premultiplied);
+            frame.fill(Qt::transparent);
+            add.render(&frame);
+            const QColor middle = frame.pixelColor(20, 20);
+            QVERIFY(qAbs(middle.red() - ink.red()) < 10 && qAbs(middle.green() - ink.green()) < 10 && qAbs(middle.blue() - ink.blue()) < 10);
+        }
+    }
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

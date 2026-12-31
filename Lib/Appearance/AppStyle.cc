@@ -37,7 +37,7 @@ constexpr int ICON_RECOLOR_MIN_PANEL_LIGHTNESS = 180;
 const QColor DOCUMENT_SCROLLBAR_THUMB_COLOR(QStringLiteral("#D8D8F6"));
 
 const QIcon &submenuIndicatorIcon() {
-    static const QIcon icon(QStringLiteral(":/OurPaint/Icons/Controls/Overflow.svg"));
+    static const QIcon icon = UI::buttonIcon(UI::ButtonName::OverflowButtons);
     return icon;
 }
 
@@ -172,8 +172,8 @@ bool isFramelessPanelActionButton(const QWidget *widget) {
     return false;
 }
 
-QColor iconTint(const UI::ThemePalette &colors, const QColor &foreground) {
-    return colors.panelBackground.lightness() >= ICON_RECOLOR_MIN_PANEL_LIGHTNESS ? foreground : QColor{};
+QColor iconTint(const QIcon &icon, const UI::ThemePalette &colors, const QColor &foreground) {
+    return icon.isMask() || colors.panelBackground.lightness() >= ICON_RECOLOR_MIN_PANEL_LIGHTNESS ? foreground : QColor{};
 }
 
 void drawSymbol(QPainter &painter, const QStyleOptionToolButton &option, const QColor &color, const UI::ThemePalette &colors,
@@ -181,7 +181,7 @@ void drawSymbol(QPainter &painter, const QStyleOptionToolButton &option, const Q
     const auto mode = option.state & QStyle::State_Enabled ? QIcon::Normal : QIcon::Disabled;
     const auto scale = painter.device()->devicePixelRatioF();
     const auto state = option.state & QStyle::State_On ? QIcon::On : QIcon::Off;
-    const QPixmap symbol = icons.get(option.icon, option.iconSize, scale, mode, state, iconTint(colors, color));
+    const QPixmap symbol = icons.get(option.icon, option.iconSize, scale, mode, state, iconTint(option.icon, colors, color));
     if (symbol.isNull()) {
         painter.save();
         painter.setPen(color);
@@ -217,6 +217,13 @@ void drawMenuIndicator(QPainter &painter, const QRect &rect, const QColor &color
 }  // namespace
 
 UI::AppStyle::AppStyle(const ThemePalette &palette) : currentPalette_(&palette) {}
+
+void UI::AppStyle::paintIcon(QPainter &painter, const QRect &rect, const QIcon &icon, bool enabled, QIcon::State state) const {
+    const auto &colors = *currentPalette_;
+    const auto tint = iconTint(icon, colors, enabled ? colors.primaryText : colors.disabledText);
+    const auto pixmap = icons_.get(icon, rect.size(), painter.device()->devicePixelRatioF(), enabled ? QIcon::Normal : QIcon::Disabled, state, tint);
+    painter.drawPixmap(rect, pixmap);
+}
 
 QPalette UI::AppStyle::standardPalette() const { return currentPalette_->toQPalette(); }
 
@@ -337,8 +344,7 @@ bool UI::AppStyle::drawNavigationLabel(ControlElement element, const QStyleOptio
             const int left = toolButton->rect.left() + Metrics::Tools::TOOL_NAVIGATION_BUTTON_HORIZONTAL_INSET + (availableWidth - contentWidth) / 2;
             const QRect iconRect(left, toolButton->rect.center().y() - iconSize / 2, iconSize, iconSize);
             if (!toolButton->icon.isNull()) {
-                toolButton->icon.paint(painter, iconRect, Qt::AlignCenter, enabled ? QIcon::Normal : QIcon::Disabled,
-                                       toolButton->state & State_On ? QIcon::On : QIcon::Off);
+                paintIcon(*painter, iconRect, toolButton->icon, enabled, toolButton->state & State_On ? QIcon::On : QIcon::Off);
             }
             painter->setPen(textColor);
             painter->setFont(toolButton->font);
@@ -429,7 +435,6 @@ void drawMenuIndicator(const QStyleOptionMenuItem &item, const QRect &row, QPain
 }  // namespace
 
 void UI::AppStyle::drawMenuIcon(const QStyleOptionMenuItem *item, QPainter *painter, const QRect &menuItemRect, const QString &label, bool isFileMenu) const {
-    const auto &colors = *currentPalette_;
     const bool isRecentFilesAction = isFileMenu && label == TranslationManager::translatedText(TextId::FileRecentFiles);
     const int menuIconSize =
         isRecentFilesAction ? Metrics::Menus::MENU_RECENT_FILES_ICON_SIZE : (isFileMenu ? Metrics::Menus::MENU_FILE_ICON_SIZE : Metrics::Menus::MENU_ICON_SIZE);
@@ -437,9 +442,7 @@ void UI::AppStyle::drawMenuIcon(const QStyleOptionMenuItem *item, QPainter *pain
     const QRect iconRect(menuItemRect.left() + Metrics::Menus::MENU_ICON_LEFT_INSET, menuItemRect.center().y() - menuIconVerticalInset, menuIconSize,
                          menuIconSize);
     const bool enabled = item->state & State_Enabled;
-    const auto pixmap = icons_.get(item->icon, iconRect.size(), painter->device()->devicePixelRatioF(), enabled ? QIcon::Normal : QIcon::Disabled,
-                                   item->checked ? QIcon::On : QIcon::Off, iconTint(colors, enabled ? colors.primaryText : colors.disabledText));
-    painter->drawPixmap(iconRect, pixmap);
+    paintIcon(*painter, iconRect, item->icon, enabled, item->checked ? QIcon::On : QIcon::Off);
 }
 
 void UI::AppStyle::drawMenuContent(const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget, const QRect &menuItemRect) const {
@@ -481,7 +484,6 @@ void UI::AppStyle::drawMenuContent(const QStyleOptionMenuItem *item, QPainter *p
 
 void UI::AppStyle::drawSubmenuIndicator(const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget, const QRect &menuItemRect,
                                         const QRect &textRect) const {
-    const auto &colors = *currentPalette_;
     const bool enabled = item->state & State_Enabled;
     const auto *fileMenu = dynamic_cast<const FileMenu *>(widget);
     const QSize indicatorSize(Metrics::Menus::MENU_SUBMENU_INDICATOR_SIZE, Metrics::Menus::MENU_SUBMENU_INDICATOR_SIZE);
@@ -496,10 +498,7 @@ void UI::AppStyle::drawSubmenuIndicator(const QStyleOptionMenuItem *item, QPaint
     const QRect indicatorRect(indicatorRight - indicatorSize.width() + Metrics::Geometry::ONE_PIXEL + iconRightShift,
                               menuItemRect.center().y() - indicatorSize.height() / Metrics::Geometry::TWO_PIXELS, indicatorSize.width(),
                               indicatorSize.height());
-    const QIcon::Mode iconMode = enabled ? QIcon::Normal : QIcon::Disabled;
-    const QPixmap indicator = icons_.get(submenuIndicatorIcon(), indicatorSize, painter->device()->devicePixelRatioF(), iconMode, QIcon::Off,
-                                         iconTint(colors, enabled ? colors.primaryText : colors.disabledText));
-    painter->drawPixmap(indicatorRect, indicator);
+    paintIcon(*painter, indicatorRect, submenuIndicatorIcon(), enabled);
 }
 
 QRect UI::AppStyle::menuTextRect(const QStyleOptionMenuItem *item, const QWidget *widget, const QRect &menuItemRect) const {

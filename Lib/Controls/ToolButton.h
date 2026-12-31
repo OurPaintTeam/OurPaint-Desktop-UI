@@ -9,6 +9,8 @@ namespace UI {
 enum class ButtonVariant;
 struct ButtonStyle;
 
+QIcon buttonIcon(ButtonName name);
+
 class ToolButton final : public QToolButton {
     Q_OBJECT
 

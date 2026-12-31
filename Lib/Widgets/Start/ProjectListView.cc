@@ -11,10 +11,11 @@
 #include <QStyledItemDelegate>
 #include <QToolTip>
 
+#include "../../Appearance/AppStyle.h"
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics/StartPageMetrics.h"
 #include "../../Appearance/Metrics/ToolMetrics.h"
-#include "../../Controls/ButtonName.h"
+#include "../../Controls/ToolButton.h"
 #include "../../Controls/WidgetName.h"
 #include "../../Localization/TranslationManager.h"
 #include "ProjectListModel.h"
@@ -70,7 +71,7 @@ class ProjectDelegate final : public QStyledItemDelegate {
 public:
     explicit ProjectDelegate(QObject *parent) : QStyledItemDelegate(parent) {
         for (const auto id : ACTIONS) {
-            icons_.append(QIcon(buttonIconResourcePath(id)));
+            icons_.append(buttonIcon(id));
         }
     }
 
@@ -114,10 +115,15 @@ public:
         const QRect path(row.name.left(), row.name.bottom() + 1 + ACTION_GAP, row.name.width(), painter->fontMetrics().height());
         painter->drawText(path, Qt::AlignVCenter | Qt::AlignLeft,
                           painter->fontMetrics().elidedText(index.data(ProjectListModel::Path).toString(), Qt::ElideMiddle, path.width()));
+        const auto *style = option.widget ? dynamic_cast<const AppStyle *>(option.widget->style()) : nullptr;
         for (int i = 0; i < icons_.size(); ++i) {
             QRect icon(0, 0, DOCUMENT_FILE_ACTION_ICON_SIZE, DOCUMENT_FILE_ACTION_ICON_SIZE);
             icon.moveCenter(row.button(i).center());
-            icons_.at(i).paint(painter, icon);
+            if (style) {
+                style->paintIcon(*painter, icon, icons_.at(i), option.state & QStyle::State_Enabled);
+            } else {
+                icons_.at(i).paint(painter, icon);
+            }
         }
         painter->restore();
     }

@@ -12,6 +12,7 @@ class QStyleOptionToolButton;
 namespace UI {
 class AppStyle final : public QCommonStyle {
 public:
+    void paintIcon(QPainter &painter, const QRect &rect, const QIcon &icon, bool enabled, QIcon::State state = QIcon::Off) const;
     QPalette standardPalette() const override;
     void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget = nullptr) const override;
     QSize sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &contentsSize, const QWidget *widget = nullptr) const override;
