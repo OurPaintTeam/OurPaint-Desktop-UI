@@ -206,6 +206,7 @@ private slots:
     void iconPixmapsAreBounded();
     void lightActionsStartWithHostState();
     void menuIndicatorsReflectState();
+    void recentPopupFitsScreen();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -986,6 +987,34 @@ void MainWindowTests::menuIndicatorsReflectState() {
             QVERIFY(dot != indicator(QStyleOptionMenuItem::Exclusive, false, enabled));
         }
     }
+}
+
+void MainWindowTests::recentPopupFitsScreen() {
+    for (const QRect available : {QRect(0, 0, 800, 540), QRect(-1536, -120, 1536, 822), QRect(1920, 80, 1280, 680)}) {
+        for (const QPoint corner : {available.topLeft(), available.topRight(), available.bottomLeft(), available.bottomRight()}) {
+            QRect anchor(corner, QSize(100, 50));
+            if (corner.x() == available.right()) {
+                anchor.moveRight(corner.x());
+            }
+            if (corner.y() == available.bottom()) {
+                anchor.moveBottom(corner.y());
+            }
+            const auto one = UI::RecentFilesMenu::popupGeometry(available, anchor, QRect(corner - QPoint(2, 2), QSize(250, 220)));
+            QVERIFY(available.contains(one));
+            QVERIFY(!one.intersects(anchor));
+            const auto huge = UI::RecentFilesMenu::popupGeometry(available, anchor, QRect(corner, QSize(6000, 4000)));
+            QCOMPARE(huge, available);
+        }
+    }
+    QMenu parent;
+    UI::ActionSystem actions(&parent);
+    UI::RecentFilesMenu popup(actions, &parent);
+    popup.setRecentFiles({QString(2000, QChar('X')) + QStringLiteral(".ourp")});
+    parent.addMenu(&popup);
+    parent.popup(QGuiApplication::primaryScreen()->availableGeometry().bottomRight());
+    popup.popup(parent.frameGeometry().bottomRight());
+    QTRY_VERIFY(popup.isVisible());
+    QTRY_VERIFY(parent.screen()->availableGeometry().contains(popup.frameGeometry()));
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

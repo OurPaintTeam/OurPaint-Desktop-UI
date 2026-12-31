@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QFontMetrics>
 #include <QMenu>
+#include <QScreen>
 #include <QSet>
 #include <QShowEvent>
 #include <QToolTip>
@@ -95,21 +96,34 @@ int UI::RecentFilesMenu::itemContentWidth(const QFont &font) const {
     return Metrics::Menus::MENU_EXPORT_TEXT_LEFT_INSET + labelWidth + Metrics::Menus::MENU_EXPORT_TEXT_RIGHT_INSET;
 }
 
+QRect UI::RecentFilesMenu::popupGeometry(const QRect &available, const QRect &anchor, const QRect &proposed) {
+    if (available.isEmpty() || proposed.isEmpty()) {
+        return proposed;
+    }
+    const auto size = proposed.size().boundedTo(available.size());
+    const int left = anchor.x() - size.width();
+    const int right = anchor.x() + anchor.width();
+    const int lastX = available.x() + available.width() - size.width();
+    const int lastY = available.y() + available.height() - size.height();
+    const bool preferLeft = proposed.center().x() < anchor.right();
+    const bool fitsLeft = left >= available.left();
+    const bool fitsRight = right <= lastX;
+    const int x = (fitsLeft && preferLeft) || !fitsRight ? left : right;
+    return {QPoint(qBound(available.left(), x, lastX), qBound(available.top(), proposed.top(), lastY)), size};
+}
+
 void UI::RecentFilesMenu::showEvent(QShowEvent *event) {
     BaseMenu::showEvent(event);
     auto *parentMenu = qobject_cast<QMenu *>(parentWidget());
-    if (!parentMenu || !parentMenu->isVisible()) {
+    if (!parentMenu || !parentMenu->isVisible() || !parentMenu->screen()) {
         return;
     }
 
     const auto *fileMenu = dynamic_cast<const FileMenu *>(parentMenu);
     const int parentPanelWidth = fileMenu ? fileMenu->panelWidth(fileMenu->font()) : parentMenu->width();
-    const QRect parentFrame = parentMenu->frameGeometry();
-    const QRect menuFrame = frameGeometry();
-    const int panelRight = parentFrame.left() + parentPanelWidth - Metrics::Geometry::ONE_PIXEL;
-    const bool opensToLeft = menuFrame.center().x() < panelRight;
-    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width() : panelRight + Metrics::Geometry::ONE_PIXEL;
-    move(targetX, menuFrame.top());
+    auto anchor = parentMenu->frameGeometry();
+    anchor.setWidth(parentPanelWidth);
+    setGeometry(popupGeometry(parentMenu->screen()->availableGeometry(), anchor, frameGeometry()));
 }
 
 void UI::RecentFilesMenu::changeEvent(QEvent *event) {
