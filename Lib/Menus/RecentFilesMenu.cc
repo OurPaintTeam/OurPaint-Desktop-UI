@@ -86,14 +86,40 @@ void UI::RecentFilesMenu::setRecentFiles(const QStringList &fullPaths) {
     }
 }
 
-int UI::RecentFilesMenu::itemContentWidth(const QFont &font) const {
-    const QFontMetrics metrics(font);
-    int labelWidth = metrics.horizontalAdvance(TranslationManager::translatedText(TextId::NoRecentFiles));
-    for (const QString &path : recentFiles_) {
-        const QString fileName = QFileInfo(path).fileName();
-        labelWidth = qMax(labelWidth, metrics.horizontalAdvance(fileName.isEmpty() ? path : fileName));
+bool UI::RecentFilesMenu::event(QEvent *event) {
+    switch (event->type()) {
+        case QEvent::ActionAdded:
+        case QEvent::ActionRemoved:
+        case QEvent::ActionChanged:
+        case QEvent::LanguageChange:
+        case QEvent::StyleChange:
+        case QEvent::FontChange:
+        case QEvent::ApplicationFontChange:
+        case QEvent::ScreenChangeInternal:
+            measurements_.reset();
+            break;
+        default:
+            break;
     }
-    return Metrics::Menus::MENU_EXPORT_TEXT_LEFT_INSET + labelWidth + Metrics::Menus::MENU_EXPORT_TEXT_RIGHT_INSET;
+    return BaseMenu::event(event);
+}
+
+int UI::RecentFilesMenu::itemContentWidth(const QFont &font) const {
+    const auto dpi = logicalDpiY();
+    const auto scale = devicePixelRatioF();
+    if (measurements_ && measurements_->font == font && measurements_->dpi == dpi && measurements_->scale == scale) {
+        return measurements_->width;
+    }
+    const QFontMetrics metrics(font, this);
+    int labelWidth = 0;
+    for (const auto *action : actions()) {
+        if (!action->isSeparator()) {
+            labelWidth = qMax(labelWidth, metrics.horizontalAdvance(action->text()));
+        }
+    }
+    const auto width = Metrics::Menus::MENU_EXPORT_TEXT_LEFT_INSET + labelWidth + Metrics::Menus::MENU_EXPORT_TEXT_RIGHT_INSET;
+    measurements_ = Measurements{font, dpi, scale, width};
+    return width;
 }
 
 QRect UI::RecentFilesMenu::popupGeometry(const QRect &available, const QRect &anchor, const QRect &proposed) {

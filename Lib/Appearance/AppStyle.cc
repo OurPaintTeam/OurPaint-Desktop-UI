@@ -207,7 +207,8 @@ namespace {
 QSize menuItemSize(const QStyleOptionMenuItem &item, const QSize &contentsSize, const QWidget *widget) {
     const auto *fileMenu = dynamic_cast<const UI::FileMenu *>(widget);
     const auto *menu = dynamic_cast<const QMenu *>(widget);
-    const bool wideMenu = dynamic_cast<const UI::ExportMenu *>(widget) || dynamic_cast<const UI::RecentFilesMenu *>(widget);
+    const auto *recent = dynamic_cast<const UI::RecentFilesMenu *>(widget);
+    const bool wideMenu = dynamic_cast<const UI::ExportMenu *>(widget) || recent;
     const bool toolMenu = dynamic_cast<const UI::BaseToolsMenu *>(widget) || dynamic_cast<const UI::BaseConstraintMenu *>(widget);
     const bool separator = item.menuItemType == QStyleOptionMenuItem::Separator;
     const int gap = menuShortcutGap(widget);
@@ -217,6 +218,9 @@ QSize menuItemSize(const QStyleOptionMenuItem &item, const QSize &contentsSize, 
         const auto columns = fileMenu->textColumns(item.font);
         width = columns.labelWidth + gap + columns.shortcutWidth;
         extra = Metrics::Menus::MENU_FILE_TEXT_WIDTH_EXTRA;
+    } else if (recent) {
+        width = recent->itemContentWidth(item.font);
+        extra = 0;
     } else if (wideMenu && menu) {
         width = menuActionsTextWidth(*menu, item.font, gap);
         extra = Metrics::Menus::MENU_EXPORT_TEXT_WIDTH_EXTRA;
