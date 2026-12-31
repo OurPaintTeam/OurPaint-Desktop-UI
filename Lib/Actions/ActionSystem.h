@@ -32,6 +32,7 @@ public:
     QAction *action(ActionId id) const;
     void setEnabled(ActionId id, bool enabled);
     void activateDocument(DocumentID documentId);
+    bool tracksDocument(DocumentID id) const { return documentOverrides_.contains(id); }
     void forgetDocument(DocumentID documentId);
     void setDocumentEnabled(DocumentID documentId, ActionId id, bool enabled);
     void setActive(ActionId id, bool active);

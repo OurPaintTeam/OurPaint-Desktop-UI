@@ -146,6 +146,12 @@ private:
     bool undoRedoShortcutsEnabled_{false};
     std::unique_ptr<MainWindow> mainWindow_;
 #ifndef OURPAINT_WASM
+    void applyLightEditorActions(LightEditorWindow& window, DocumentID documentId) const;
+    using ActionValues = QHash<ActionId, bool>;
+    ActionValues actionDefaults_;
+    ActionValues actionVisibility_;
+    ActionValues actionChecks_;
+    QHash<DocumentID, ActionValues> lightEditorOverrides_;
     QHash<DocumentID, QPointer<LightEditorWindow>> lightEditorWindows_;
 #endif
 };
