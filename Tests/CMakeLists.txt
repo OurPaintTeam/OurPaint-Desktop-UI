@@ -214,3 +214,6 @@ set_tests_properties(tab_strip_fractional_dpr PROPERTIES ENVIRONMENT "QT_QPA_PLA
 
 add_test(NAME icon_pixmap_budget COMMAND ourpaint_ui_tests iconPixmapsAreBounded)
 set_tests_properties(icon_pixmap_budget PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME light_action_initialization COMMAND ourpaint_ui_tests lightActionsStartWithHostState)
+set_tests_properties(light_action_initialization PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

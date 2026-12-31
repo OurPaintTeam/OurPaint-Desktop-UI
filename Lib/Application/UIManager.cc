@@ -115,6 +115,11 @@ void UI::UIManager::renameDocumentTab(const DocumentID documentId, const QString
 
 void UI::UIManager::closeDocumentTab(const DocumentID documentId) {
     constructionTreeModels_.remove(documentId);
+#ifndef OURPAINT_WASM
+    if (!lightEditorWindows_.value(documentId)) {
+        lightEditorOverrides_.remove(documentId);
+    }
+#endif
     mainWindow_->closeDocumentTab(documentId);
 }
 
@@ -139,9 +144,15 @@ void UI::UIManager::setToolButtonsHighlighted(QVector<SketchAction> actions, con
 }
 
 void UI::UIManager::setActionEnabled(const ActionId actionId, const bool enabled) {
+#ifndef OURPAINT_WASM
+    actionDefaults_.insert(actionId, enabled);
+    for (auto& values : lightEditorOverrides_) {
+        values.remove(actionId);
+    }
+#endif
     mainWindow_->setActionEnabled(actionId, enabled);
 #ifndef OURPAINT_WASM
-    for (const auto& window : lightEditorWindows_) {
+    for (const auto& window : lightEditorWindows_.values()) {
         if (window && !window->isClosing()) {
             window->setDocumentActionEnabled(actionId, enabled);
         }
@@ -150,9 +161,12 @@ void UI::UIManager::setActionEnabled(const ActionId actionId, const bool enabled
 }
 
 void UI::UIManager::setActionActive(const ActionId actionId, const bool active) {
+#ifndef OURPAINT_WASM
+    actionChecks_.insert(actionId, active);
+#endif
     mainWindow_->setActionActive(actionId, active);
 #ifndef OURPAINT_WASM
-    for (const auto& window : lightEditorWindows_) {
+    for (const auto& window : lightEditorWindows_.values()) {
         if (window && !window->isClosing()) {
             window->setDocumentActionActive(actionId, active);
         }
@@ -163,9 +177,12 @@ void UI::UIManager::setActionActive(const ActionId actionId, const bool active) 
 void UI::UIManager::setSnapToolActive(const SnapTool option, const bool active) { mainWindow_->setSnapToolActive(option, active); }
 
 void UI::UIManager::setActionVisible(const ActionId actionId, const bool visible) {
+#ifndef OURPAINT_WASM
+    actionVisibility_.insert(actionId, visible);
+#endif
     mainWindow_->setActionVisible(actionId, visible);
 #ifndef OURPAINT_WASM
-    for (const auto& window : lightEditorWindows_) {
+    for (const auto& window : lightEditorWindows_.values()) {
         if (window && !window->isClosing()) {
             window->setDocumentActionVisible(actionId, visible);
         }
@@ -321,7 +338,7 @@ void UI::UIManager::approveLightEditorClose(const DocumentID documentId) {
 
 void UI::UIManager::approveApplicationClose() {
 #ifndef OURPAINT_WASM
-    for (const auto& window : lightEditorWindows_) {
+    for (const auto& window : lightEditorWindows_.values()) {
         if (window && !window->isClosing()) {
             window->approveClose();
         }
@@ -360,6 +377,10 @@ void UI::UIManager::setDocumentActionEnabled(const DocumentID documentId, const 
         mainWindow_->setDocumentActionEnabled(documentId, actionId, enabled);
     }
 #ifndef OURPAINT_WASM
+    if (documentId == 0) {
+        return;
+    }
+    lightEditorOverrides_[documentId].insert(actionId, enabled);
     const auto lightEditor = lightEditorWindows_.value(documentId);
     if (lightEditor && !lightEditor->isClosing()) {
         lightEditor->setDocumentActionEnabled(actionId, enabled);
@@ -393,6 +414,24 @@ void UI::UIManager::createAndShowLightEditorWindowWithRenderWindow(const Documen
     }
 }
 
+void UI::UIManager::applyLightEditorActions(LightEditorWindow& window, const DocumentID documentId) const {
+    const auto overrides = lightEditorOverrides_.value(documentId);
+    for (const auto [id, enabled] : actionDefaults_.asKeyValueRange()) {
+        if (!overrides.contains(id)) {
+            window.setDocumentActionEnabled(id, enabled);
+        }
+    }
+    for (const auto [id, enabled] : overrides.asKeyValueRange()) {
+        window.setDocumentActionEnabled(id, enabled);
+    }
+    for (const auto [id, active] : actionChecks_.asKeyValueRange()) {
+        window.setDocumentActionActive(id, active);
+    }
+    for (const auto [id, visible] : actionVisibility_.asKeyValueRange()) {
+        window.setDocumentActionVisible(id, visible);
+    }
+}
+
 UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo& document) {
     const DocumentID documentId = document.id;
     if (documentId == 0) {
@@ -401,6 +440,7 @@ UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo
     auto window = lightEditorWindows_.value(documentId);
     if (!window || window->isClosing()) {
         window = new LightEditorWindow(document);
+        applyLightEditorActions(*window, documentId);
         window->setUndoRedoShortcutsEnabled(undoRedoShortcutsEnabled_);
         window->setAttribute(Qt::WA_DeleteOnClose);
         lightEditorWindows_.insert(documentId, window);
@@ -419,6 +459,9 @@ UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo
             // A replacement may already exist while the previous window awaits deferred deletion.
             if (lightEditorWindows_.value(documentId).isNull()) {
                 lightEditorWindows_.remove(documentId);
+                if (!mainWindow_->tracksDocument(documentId)) {
+                    lightEditorOverrides_.remove(documentId);
+                }
             }
         });
     }

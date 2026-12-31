@@ -203,6 +203,7 @@ private slots:
     void commandsFollowDocument();
     void tabSnapshotLifetime();
     void iconPixmapsAreBounded();
+    void lightActionsStartWithHostState();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -913,6 +914,45 @@ void MainWindowTests::iconPixmapsAreBounded() {
     UI::Detail::IconPixmapCache tiny(1);
     QVERIFY(!tiny.get(icon, size, 1.0, QIcon::Normal, QIcon::Off, Qt::blue).isNull());
     QCOMPARE(tiny.pixelBytes(), 0);
+}
+
+void MainWindowTests::lightActionsStartWithHostState() {
+    using UI::ActionId;
+    UI::UIManager manager;
+    const UI::DocumentInfo drawing{TEST_DOCUMENT_ID, {}, QStringLiteral("Model")};
+    manager.showDocument(drawing);
+    manager.setActionEnabled(ActionId::SaveDocument, false);
+    manager.setActionVisible(ActionId::ReturnDocumentToMain, false);
+    manager.setActionActive(ActionId::Undo, true);
+    manager.setUndoRedoEnabled(drawing.id, false, true);
+    QSignalSpy sent(&manager, &UI::UIManager::actionRequested);
+    const auto checkWindow = [&](UI::LightEditorWindow *light) {
+        QVERIFY(light);
+        auto *actions = light->findChild<UI::ActionSystem *>();
+        QVERIFY(actions);
+        QVERIFY(!actions->action(ActionId::SaveDocument)->isEnabled());
+        QVERIFY(!actions->action(ActionId::Undo)->isEnabled());
+        QVERIFY(actions->action(ActionId::Undo)->isChecked());
+        QVERIFY(actions->action(ActionId::Redo)->isEnabled());
+        QVERIFY(!actions->action(ActionId::ReturnDocumentToMain)->isVisible());
+        actions->dispatch({ActionId::Undo, {}});
+        actions->dispatch({ActionId::SaveDocument, drawing.id});
+        QVERIFY(sent.isEmpty());
+    };
+    checkWindow(openNewLightEditor(manager, drawing));
+    manager.closeLightEditorWindow(drawing.id);
+    auto *current = openNewLightEditor(manager, drawing);
+    checkWindow(current);
+    manager.setActionEnabled(ActionId::Undo, true);
+    auto *actions = current->findChild<UI::ActionSystem *>();
+    actions->dispatch({ActionId::Undo, {}});
+    verifyDocumentAction(sent, ActionId::Undo, drawing.id);
+    manager.closeDocumentTab(drawing.id);
+    manager.setUndoRedoEnabled(drawing.id, true, false);
+    manager.closeLightEditorWindow(drawing.id);
+    auto *detached = openNewLightEditor(manager, drawing);
+    QVERIFY(detached);
+    QVERIFY(!detached->findChild<UI::ActionSystem *>()->action(ActionId::Redo)->isEnabled());
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
