@@ -34,6 +34,21 @@ cmake --build build-wasm --target ourpaint_ui
 
 Emscripten sets the CMake variable `EMSCRIPTEN`. When it is set, the library selects its Web-specific sources and exports the C++ macro `OURPAINT_WASM` to targets linked against `OurPaint::UI`. Do not pass either as a manual substitute for the WebAssembly toolchain. This builds only a static library. The host application supplies its own executable entry point and browser page. Its public UI entry point is still `UI::UIManager`. For browser downloads, call `showDownloadDialog()` and start the download in the host only on `documentDownloadConfirmed`. Canceling or dismissing the dialog emits `documentDownloadCancelled` instead.
 
+### Static MSVC parent
+
+For a Qt kit built with `-static -static-runtime`, set the runtime in the **parent** before creating its targets. Match all linked C++ objects with /MT for Release and /MTd for Debug. A child directory setting cannot configure its parent. Keep the existing runtime when using shared Qt.
+
+```cmake
+cmake_minimum_required(VERSION 3.22)
+if(OURPAINT_STATIC_BUILD)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+project(MyApp LANGUAGES CXX)
+add_subdirectory(third_party/UI)
+```
+
+See the [independent consumer](../Tests/Consumer/CMakeLists.txt) for the platform plugin and test setup.
+
 ## Run the parent application smoke test
 
 ```sh

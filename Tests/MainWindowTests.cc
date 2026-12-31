@@ -203,6 +203,7 @@ private slots:
     void commandsFollowDocument();
     void tabSnapshotLifetime();
     void iconPixmapsAreBounded();
+    void lightActionsStartWithHostState();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -915,6 +916,45 @@ void MainWindowTests::iconPixmapsAreBounded() {
     QCOMPARE(tiny.pixelBytes(), 0);
 }
 
+void MainWindowTests::lightActionsStartWithHostState() {
+    using UI::ActionId;
+    UI::UIManager manager;
+    const UI::DocumentInfo drawing{TEST_DOCUMENT_ID, {}, QStringLiteral("Model")};
+    manager.showDocument(drawing);
+    manager.setActionEnabled(ActionId::SaveDocument, false);
+    manager.setActionVisible(ActionId::ReturnDocumentToMain, false);
+    manager.setActionActive(ActionId::Undo, true);
+    manager.setUndoRedoEnabled(drawing.id, false, true);
+    QSignalSpy sent(&manager, &UI::UIManager::actionRequested);
+    const auto checkWindow = [&](UI::LightEditorWindow *light) {
+        QVERIFY(light);
+        auto *actions = light->findChild<UI::ActionSystem *>();
+        QVERIFY(actions);
+        QVERIFY(!actions->action(ActionId::SaveDocument)->isEnabled());
+        QVERIFY(!actions->action(ActionId::Undo)->isEnabled());
+        QVERIFY(actions->action(ActionId::Undo)->isChecked());
+        QVERIFY(actions->action(ActionId::Redo)->isEnabled());
+        QVERIFY(!actions->action(ActionId::ReturnDocumentToMain)->isVisible());
+        actions->dispatch({ActionId::Undo, {}});
+        actions->dispatch({ActionId::SaveDocument, drawing.id});
+        QVERIFY(sent.isEmpty());
+    };
+    checkWindow(openNewLightEditor(manager, drawing));
+    manager.closeLightEditorWindow(drawing.id);
+    auto *current = openNewLightEditor(manager, drawing);
+    checkWindow(current);
+    manager.setActionEnabled(ActionId::Undo, true);
+    auto *actions = current->findChild<UI::ActionSystem *>();
+    actions->dispatch({ActionId::Undo, {}});
+    verifyDocumentAction(sent, ActionId::Undo, drawing.id);
+    manager.closeDocumentTab(drawing.id);
+    manager.setUndoRedoEnabled(drawing.id, true, false);
+    manager.closeLightEditorWindow(drawing.id);
+    auto *detached = openNewLightEditor(manager, drawing);
+    QVERIFY(detached);
+    QVERIFY(!detached->findChild<UI::ActionSystem *>()->action(ActionId::Redo)->isEnabled());
+}
+
 void MainWindowTests::startPageIsVisibleOnLaunch() {
     UI::MainWindow window;
     window.show();
@@ -1539,6 +1579,19 @@ void MainWindowTests::stepSettingsStayIndependent() {
     panel.setSettings(expected);
     QVERIFY(changes.isEmpty());
 
+    const auto pageName = UI::objectNameFor(WidgetName::SettingsSnapPage);
+    QVERIFY(!panel.findChild<QWidget *>(pageName));
+    auto *generalButton = panel.findChild<QPushButton *>(UI::objectNameFor(WidgetName::SettingsGeneralCategoryButton));
+    auto *snapButton = panel.findChild<QPushButton *>(UI::objectNameFor(WidgetName::SettingsSnapCategoryButton));
+    QVERIFY(generalButton && snapButton);
+    QTest::keyClick(snapButton, Qt::Key_Space);
+    auto *page = panel.findChild<QWidget *>(pageName);
+    QVERIFY(page);
+    generalButton->click();
+    snapButton->click();
+    QCOMPARE(panel.findChildren<QWidget *>(pageName).size(), 1);
+    QCOMPARE(panel.findChild<QWidget *>(pageName), page);
+    QVERIFY(changes.isEmpty());
     auto *grid = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsGridStepControls));
     auto *snap = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsSnapStepControls));
     QVERIFY(grid && snap);
@@ -1584,6 +1637,9 @@ void MainWindowTests::stepControlsKeepLabelsAndToggles() {
     using UI::TextId;
     using UI::WidgetName;
     UI::SettingsPanel panel;
+    auto *category = panel.findChild<QPushButton *>(UI::objectNameFor(WidgetName::SettingsSnapCategoryButton));
+    QVERIFY(category);
+    category->click();
     auto *grid = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsGridStepCard));
     auto *snap = panel.findChild<QWidget *>(UI::objectNameFor(WidgetName::SettingsSnapStepCard));
     QVERIFY(grid && snap);
@@ -1707,8 +1763,7 @@ void MainWindowTests::reopenedLightEditorRoutesOnce() {
     auto *replacement = openNewLightEditor(manager, document);
     QVERIFY(replacement);
     QTRY_VERIFY(original.isNull());
-    QCOMPARE(closed.size(), 1);
-    QCOMPARE(closed.takeFirst().at(0).toULongLong(), document.id);
+    QCOMPARE(closed.size(), 0);
     QVERIFY(requests.isEmpty());
 
     const auto windowCount = QApplication::topLevelWidgets().size();
@@ -1721,6 +1776,13 @@ void MainWindowTests::reopenedLightEditorRoutesOnce() {
     returnToMain->trigger();
     verifyDocumentAction(requests, UI::ActionId::ReturnDocumentToMain, document.id);
     QVERIFY(requests.isEmpty());
+
+    QPointer<UI::LightEditorWindow> current(replacement);
+    manager.closeLightEditorWindow(document.id);
+    manager.closeLightEditorWindow(document.id);
+    QTRY_VERIFY(current.isNull());
+    QCOMPARE(closed.size(), 1);
+    QCOMPARE(closed.takeFirst().at(0).toULongLong(), document.id);
 }
 
 void MainWindowTests::dialogsFollowDocumentWindow() {

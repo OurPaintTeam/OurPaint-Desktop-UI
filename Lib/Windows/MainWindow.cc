@@ -255,6 +255,8 @@ bool UI::MainWindow::canHostDialog() const { return !isClosing() && phase_ != Ph
 
 void UI::MainWindow::setUndoRedoShortcutsEnabled(const bool enabled) { actions_->setUndoRedoShortcutsEnabled(enabled); }
 
+bool UI::MainWindow::tracksDocument(DocumentID documentId) const { return actions_->tracksDocument(documentId); }
+
 void UI::MainWindow::setDocumentActionEnabled(const DocumentID documentId, const ActionId actionId, const bool enabled) {
     actions_->setDocumentEnabled(documentId, actionId, enabled);
 }
