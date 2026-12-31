@@ -395,6 +395,13 @@ jobs:
       - name: Run UI tests with static Qt
         run: ctest --test-dir build-static -C Release --output-on-failure --no-tests=error --timeout 60
 
+      - name: Link and run independent static MSVC parent
+        if: matrix.compiler == 'MSVC'
+        run: |
+          cmake -S Tests/Consumer -B parent-static -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=${{ env.STATIC_QT_DIR }}" -DOURPAINT_STATIC_BUILD=ON -DBUILD_TESTING=ON
+          cmake --build parent-static --target ourpaint_consumer --parallel 3
+          ctest --test-dir parent-static --output-on-failure --timeout 60 --no-tests=error
+
   macos:
     needs: scope
     if: needs.scope.outputs.full == 'true'
