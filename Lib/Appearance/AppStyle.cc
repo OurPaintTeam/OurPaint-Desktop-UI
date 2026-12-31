@@ -360,6 +360,50 @@ void UI::AppStyle::drawMenuItem(const QStyleOptionMenuItem *item, QPainter *pain
     painter->restore();
 }
 
+namespace {
+void drawMenuIndicator(const QStyleOptionMenuItem &item, const QRect &row, QPainter &painter, const UI::ThemePalette &palette) {
+    if (item.checkType == QStyleOptionMenuItem::NotCheckable) {
+        return;
+    }
+    const bool badge = !item.icon.isNull();
+    if (badge && !item.checked) {
+        return;
+    }
+    constexpr int SIZE = 14;
+    constexpr int BADGE_SIZE = 10;
+    constexpr int DOT_INSET = 3;
+    const int side = badge ? BADGE_SIZE : SIZE;
+    const int offset = badge ? BADGE_SIZE : 0;
+    const QRectF box(row.left() + Metrics::Menus::MENU_ICON_LEFT_INSET + offset, row.center().y() - side / 2 + offset / 2, side, side);
+    const auto ink = item.state & QStyle::State_Enabled ? palette.primaryText : palette.disabledText;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(ink);
+    painter.setBrush(palette.panelBackground);
+    if (item.checkType == QStyleOptionMenuItem::Exclusive) {
+        painter.drawEllipse(box);
+        if (item.checked) {
+            painter.setBrush(ink);
+            painter.drawEllipse(box.adjusted(DOT_INSET, DOT_INSET, -DOT_INSET, -DOT_INSET));
+        }
+    } else {
+        painter.drawRect(box);
+        if (item.checked) {
+            constexpr qreal STROKE = 1.8;
+            QPainterPath tick;
+            const auto inner = box.adjusted(2, 2, -2, -2);
+            tick.moveTo(inner.left(), inner.center().y());
+            tick.lineTo(box.center().x() - 1, inner.bottom() - 1);
+            tick.lineTo(inner.right(), inner.top() + 1);
+            painter.setPen(QPen(ink, STROKE, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawPath(tick);
+        }
+    }
+    painter.restore();
+}
+}  // namespace
+
 void UI::AppStyle::drawMenuIcon(const QStyleOptionMenuItem *item, QPainter *painter, const QRect &menuItemRect, const QString &label, bool isFileMenu) const {
     const auto &colors = *currentPalette_;
     const bool isRecentFilesAction = isFileMenu && label == TranslationManager::translatedText(TextId::FileRecentFiles);
@@ -382,6 +426,7 @@ void UI::AppStyle::drawMenuContent(const QStyleOptionMenuItem *item, QPainter *p
     if (!item->icon.isNull()) {
         drawMenuIcon(item, painter, menuItemRect, text.label, fileMenu != nullptr);
     }
+    drawMenuIndicator(*item, menuItemRect, *painter, colors);
     const auto textRect = menuTextRect(item, widget, menuItemRect);
     painter->setPen(enabled ? colors.primaryText : colors.disabledText);
     if (text.shortcut.isEmpty()) {
@@ -448,7 +493,8 @@ QRect UI::AppStyle::menuTextRect(const QStyleOptionMenuItem *item, const QWidget
                                    : ((exportMenu || recentFilesMenu) ? Metrics::Menus::MENU_EXPORT_TEXT_RIGHT_INSET : Metrics::Menus::MENU_TEXT_RIGHT_INSET);
     const int submenuIndicatorSpace =
         item->menuItemType == QStyleOptionMenuItem::SubMenu && !isFileMenu ? Metrics::Menus::MENU_SUBMENU_INDICATOR_SPACE : Metrics::Geometry::ZERO_SIZE;
-    return menuItemRect.adjusted(textLeftInset, Metrics::Geometry::ZERO_INSET, -textRightInset - submenuIndicatorSpace, Metrics::Geometry::ZERO_INSET);
+    const int left = item->checkType == QStyleOptionMenuItem::NotCheckable ? textLeftInset : qMax(textLeftInset, Metrics::Menus::MENU_FILE_TEXT_LEFT_INSET);
+    return menuItemRect.adjusted(left, Metrics::Geometry::ZERO_INSET, -textRightInset - submenuIndicatorSpace, Metrics::Geometry::ZERO_INSET);
 }
 
 int UI::AppStyle::pixelMetric(const PixelMetric metric, const QStyleOption *option, const QWidget *widget) const {

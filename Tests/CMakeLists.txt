@@ -217,3 +217,6 @@ set_tests_properties(icon_pixmap_budget PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=
 
 add_test(NAME light_action_initialization COMMAND ourpaint_ui_tests lightActionsStartWithHostState)
 set_tests_properties(light_action_initialization PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME menu_indicators COMMAND ourpaint_ui_tests menuIndicatorsReflectState)
+set_tests_properties(menu_indicators PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
