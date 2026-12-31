@@ -11,6 +11,7 @@
 
 ### Rendering and performance
 
+- Project actions have localized hover hints and a keyboard menu. Equivalent list refreshes preserve inline rename and pending deletion.
 - Project rows share a model and delegate. Toolbar overflow uses precomputed thresholds. Reordering tabs moves existing layout entries.
 - Tab collapse and expansion can reuse a temporary image. Icon caching accounts for physical pixels and preserves multicolor icons.
 - Palettes and path button variants compile from [style sources](docs/Styles.md). An optional [QRhiWidget navigation surface](docs/Rendering.md) is available for evaluation.

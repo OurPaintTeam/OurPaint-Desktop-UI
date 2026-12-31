@@ -1,7 +1,5 @@
 #include "ProjectListModel.h"
 
-#include <algorithm>
-
 #include "../../Controls/PlainToolTip.h"
 #include "../../Localization/TranslationManager.h"
 
@@ -28,7 +26,7 @@ QVariant ProjectListModel::data(const QModelIndex &index, int role) const {
 #ifdef OURPAINT_WASM
             description += QStringLiteral("  Ctrl+D ") + TranslationManager::translatedText(TextId::FileDownload);
 #endif
-            return description;
+            return description + QStringLiteral("  Shift+F10");
         }
         default:
             return {};
@@ -49,9 +47,30 @@ bool ProjectListModel::setData(const QModelIndex &index, const QVariant &value, 
     return true;
 }
 
+bool ProjectListModel::matchesSnapshot(const QVector<DocumentFileInfo> &entries) const {
+    // All positions before next have already matched. Repeated paths keep their first name.
+    int next = 0;
+    for (const auto &file : entries) {
+        if (file.path.isEmpty()) {
+            continue;
+        }
+        const int position = paths_.value(file.path, -1);
+        if (position < 0) {
+            return false;
+        }
+        if (position < next) {
+            continue;
+        }
+        if (position != next || entries_.at(position).file.name != file.name) {
+            return false;
+        }
+        ++next;
+    }
+    return next == entries_.size();
+}
+
 void ProjectListModel::replace(const QVector<DocumentFileInfo> &entries) {
-    if (std::equal(entries_.cbegin(), entries_.cend(), entries.cbegin(), entries.cend(),
-                   [](const Entry &previous, const DocumentFileInfo &next) { return previous.file.name == next.name && previous.file.path == next.path; })) {
+    if (matchesSnapshot(entries)) {
         return;
     }
     beginResetModel();
