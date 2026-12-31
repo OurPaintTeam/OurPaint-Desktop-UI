@@ -271,14 +271,23 @@ jobs:
           if [ ! -d "$qt_host/lib/cmake/Qt6" ]; then
             qt_host="$(dirname "$QT_ROOT_DIR")/linux_gcc_64"
           fi
-          cmake -S . -B build-wasm -G Ninja \
+          cmake -S Tests/Consumer -B build-wasm -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
             "-DCMAKE_TOOLCHAIN_FILE=$QT_ROOT_DIR/lib/cmake/Qt6/qt.toolchain.cmake" \
             "-DQT_HOST_PATH=$qt_host" \
             "-DQT_CHAINLOAD_TOOLCHAIN_FILE=$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
 
-      - name: Build WebAssembly UI library
-        run: cmake --build build-wasm --target ourpaint_ui --parallel
+      - name: Link WebAssembly parent with the UI archive
+        run: cmake --build build-wasm --target ourpaint_consumer --parallel 3
+
+      - name: Check browser startup and SVG resource
+        run: |
+          npm install --ignore-scripts --no-save --prefix "$RUNNER_TEMP/smoke" playwright-core@1.52.0
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory build-wasm &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:8765/ourpaint_consumer.html
+          NODE_PATH="$RUNNER_TEMP/smoke/node_modules" node Tests/Consumer/Smoke.cjs
 
   static-qt:
     needs: scope
