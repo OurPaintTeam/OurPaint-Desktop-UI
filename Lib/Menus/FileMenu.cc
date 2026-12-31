@@ -65,7 +65,7 @@ UI::FileMenu::FileMenu(ActionSystem& actionSystem, QWidget* parent) : BaseMenu(p
     setWidgetName(*this, WidgetName::FileMenu);
     for (const auto& entry : FILE_MENU_ICONS) {
         if (QAction* action = actionSystem.action(entry.actionId)) {
-            action->setIcon(QIcon(QString::fromLatin1(entry.resourcePath)));
+            action->setIcon(maskIcon(QString::fromLatin1(entry.resourcePath)));
         }
     }
     addAction(actionSystem.action(ActionId::CreateDocument));

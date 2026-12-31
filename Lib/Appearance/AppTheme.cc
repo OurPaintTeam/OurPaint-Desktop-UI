@@ -29,7 +29,7 @@ void UI::AppTheme::applyTo(QApplication& application, const ThemeVariant variant
     const auto& colors = palette(variant);
     if (auto* style = dynamic_cast<AppStyle*>(application.style())) {
         if (style->currentPalette_ != &colors) {
-            style->icons_.clear();
+            style->icons_.paletteChanged();
         }
         style->currentPalette_ = &colors;
     } else {

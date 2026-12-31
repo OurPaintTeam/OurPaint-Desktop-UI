@@ -3,6 +3,7 @@
 #include <QCache>
 #include <QColor>
 #include <QIcon>
+#include <QImage>
 #include <QPixmap>
 
 namespace UI::Detail {
@@ -27,12 +28,20 @@ struct IconPixmapKey {
 class IconPixmapCache final {
 public:
     static constexpr int DEFAULT_BUDGET = 2 * 1024 * 1024;
-    explicit IconPixmapCache(int budget = DEFAULT_BUDGET) : entries_(budget) {}
+    explicit IconPixmapCache(int budget = DEFAULT_BUDGET) : masks_(budget / BYTES_PER_PAIR), entries_(budget - masks_.maxCost()) {}
     QPixmap get(const QIcon &icon, QSize logicalSize, qreal dpr, QIcon::Mode mode, QIcon::State state, const QColor &tint);
-    void clear() { entries_.clear(); }
-    qsizetype pixelBytes() const { return entries_.totalCost(); }
+    void clear() {
+        masks_.clear();
+        entries_.clear();
+    }
+    void paletteChanged() { entries_.clear(); }
+    qsizetype pixelBytes() const { return masks_.totalCost() + entries_.totalCost(); }
 
 private:
+    // Reserve one byte of alpha for every four bytes of finished color.
+    static constexpr int BYTES_PER_PAIR = 5;
+    QPixmap rasterize(const QIcon &icon, IconPixmapKey key, const QColor &tint);
+    QCache<IconPixmapKey, QImage> masks_;
     QCache<IconPixmapKey, QPixmap> entries_;
 };
 }  // namespace UI::Detail

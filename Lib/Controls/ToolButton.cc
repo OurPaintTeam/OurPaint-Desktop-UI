@@ -1,6 +1,5 @@
 #include "ToolButton.h"
 
-#include <QFile>
 #include <QStyleOptionToolButton>
 
 #include "../Appearance/AppTheme.h"
@@ -76,6 +75,11 @@ QString objectNameFor(const ButtonName name) { return QString::fromLatin1(defini
 
 QString buttonIconResourcePath(const ButtonName name) { return QString::fromLatin1(definitionFor(name).iconPath); }
 
+QIcon buttonIcon(const ButtonName name) {
+    const auto path = buttonIconResourcePath(name);
+    return name == ButtonName::EditorLogo ? QIcon(path) : maskIcon(path);
+}
+
 ToolButton::ToolButton(const ButtonName name, QWidget *parent) : QToolButton(parent), name_(name) {
     initializeResources();
     setAutoRaise(true);
@@ -90,14 +94,7 @@ void ToolButton::setButtonName(const ButtonName name) {
     const auto definition = definitionFor(name);
     name_ = name;
     assignObjectName(*this, objectNameFor(name));
-    const QString iconPath = QString::fromLatin1(definition.iconPath);
-    QIcon icon;
-    if (!iconPath.isEmpty()) {
-        QFile iconFile(iconPath);
-        if (iconFile.open(QIODevice::ReadOnly) && iconFile.size() > 0) {
-            icon = QIcon(iconPath);
-        }
-    }
+    const auto icon = buttonIcon(name);
     if (icon.pixmap(iconSize()).isNull()) {
         setIcon(QIcon());
         setText(QString(QChar(definition.fallback)));

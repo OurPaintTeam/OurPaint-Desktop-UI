@@ -15,3 +15,9 @@ void UI::initializeResources() {
     static std::once_flag registration;
     std::call_once(registration, registerResources);
 }
+
+QIcon UI::maskIcon(const QString &resourcePath) {
+    QIcon result(resourcePath);
+    result.setIsMask(true);
+    return result;
+}

@@ -312,10 +312,7 @@ void UI::ActionSystem::createAction(const ActionDefinition &definition) {
     assignObjectName(*action, actionObjectName(id));
     action->setProperty("uiActionName", QString::fromLatin1(definition.objectName));
     if (definition.buttonName) {
-        const QString iconPath = buttonIconResourcePath(*definition.buttonName);
-        if (!iconPath.isEmpty()) {
-            action->setIcon(QIcon(iconPath));
-        }
+        action->setIcon(buttonIcon(*definition.buttonName));
     }
     const auto shortcuts = shortcutsFor(definition);
     QString shortcutHint;
