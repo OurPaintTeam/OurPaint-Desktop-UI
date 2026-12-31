@@ -30,6 +30,7 @@ private:
         QString path;
         int row{-1};
     };
+    bool matchesSnapshot(const QVector<DocumentFileInfo> &entries) const;
     void rebuild();
     QVector<Entry> entries_;
     QHash<QString, int> paths_;

@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QFontMetrics>
 #include <QMenu>
+#include <QScreen>
 #include <QSet>
 #include <QShowEvent>
 #include <QToolTip>
@@ -85,31 +86,70 @@ void UI::RecentFilesMenu::setRecentFiles(const QStringList &fullPaths) {
     }
 }
 
-int UI::RecentFilesMenu::itemContentWidth(const QFont &font) const {
-    const QFontMetrics metrics(font);
-    int labelWidth = metrics.horizontalAdvance(TranslationManager::translatedText(TextId::NoRecentFiles));
-    for (const QString &path : recentFiles_) {
-        const QString fileName = QFileInfo(path).fileName();
-        labelWidth = qMax(labelWidth, metrics.horizontalAdvance(fileName.isEmpty() ? path : fileName));
+bool UI::RecentFilesMenu::event(QEvent *event) {
+    switch (event->type()) {
+        case QEvent::ActionAdded:
+        case QEvent::ActionRemoved:
+        case QEvent::ActionChanged:
+        case QEvent::LanguageChange:
+        case QEvent::StyleChange:
+        case QEvent::FontChange:
+        case QEvent::ApplicationFontChange:
+        case QEvent::ScreenChangeInternal:
+            measurements_.reset();
+            break;
+        default:
+            break;
     }
-    return Metrics::Menus::MENU_EXPORT_TEXT_LEFT_INSET + labelWidth + Metrics::Menus::MENU_EXPORT_TEXT_RIGHT_INSET;
+    return BaseMenu::event(event);
+}
+
+int UI::RecentFilesMenu::itemContentWidth(const QFont &font) const {
+    const auto dpi = logicalDpiY();
+    const auto scale = devicePixelRatioF();
+    if (measurements_ && measurements_->font == font && measurements_->dpi == dpi && measurements_->scale == scale) {
+        return measurements_->width;
+    }
+    const QFontMetrics metrics(font, this);
+    int labelWidth = 0;
+    for (const auto *action : actions()) {
+        if (!action->isSeparator()) {
+            labelWidth = qMax(labelWidth, metrics.horizontalAdvance(action->text()));
+        }
+    }
+    const auto width = Metrics::Menus::MENU_EXPORT_TEXT_LEFT_INSET + labelWidth + Metrics::Menus::MENU_EXPORT_TEXT_RIGHT_INSET;
+    measurements_ = Measurements{font, dpi, scale, width};
+    return width;
+}
+
+QRect UI::RecentFilesMenu::popupGeometry(const QRect &available, const QRect &anchor, const QRect &proposed) {
+    if (available.isEmpty() || proposed.isEmpty()) {
+        return proposed;
+    }
+    const auto size = proposed.size().boundedTo(available.size());
+    const int left = anchor.x() - size.width();
+    const int right = anchor.x() + anchor.width();
+    const int lastX = available.x() + available.width() - size.width();
+    const int lastY = available.y() + available.height() - size.height();
+    const bool preferLeft = proposed.center().x() < anchor.right();
+    const bool fitsLeft = left >= available.left();
+    const bool fitsRight = right <= lastX;
+    const int x = (fitsLeft && preferLeft) || !fitsRight ? left : right;
+    return {QPoint(qBound(available.left(), x, lastX), qBound(available.top(), proposed.top(), lastY)), size};
 }
 
 void UI::RecentFilesMenu::showEvent(QShowEvent *event) {
     BaseMenu::showEvent(event);
     auto *parentMenu = qobject_cast<QMenu *>(parentWidget());
-    if (!parentMenu || !parentMenu->isVisible()) {
+    if (!parentMenu || !parentMenu->isVisible() || !parentMenu->screen()) {
         return;
     }
 
     const auto *fileMenu = dynamic_cast<const FileMenu *>(parentMenu);
     const int parentPanelWidth = fileMenu ? fileMenu->panelWidth(fileMenu->font()) : parentMenu->width();
-    const QRect parentFrame = parentMenu->frameGeometry();
-    const QRect menuFrame = frameGeometry();
-    const int panelRight = parentFrame.left() + parentPanelWidth - Metrics::Geometry::ONE_PIXEL;
-    const bool opensToLeft = menuFrame.center().x() < panelRight;
-    const int targetX = opensToLeft ? parentFrame.left() - menuFrame.width() : panelRight + Metrics::Geometry::ONE_PIXEL;
-    move(targetX, menuFrame.top());
+    auto anchor = parentMenu->frameGeometry();
+    anchor.setWidth(parentPanelWidth);
+    setGeometry(popupGeometry(parentMenu->screen()->availableGeometry(), anchor, frameGeometry()));
 }
 
 void UI::RecentFilesMenu::changeEvent(QEvent *event) {

@@ -9,6 +9,7 @@
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QGuiApplication>
+#include <QHelpEvent>
 #include <QInputMethodEvent>
 #include <QKeySequence>
 #include <QLabel>
@@ -30,10 +31,12 @@
 #include <QSignalSpy>
 #include <QSlider>
 #include <QStandardPaths>
+#include <QStyleOptionMenuItem>
 #include <QTest>
 #include <QTextDocument>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
 #include <QTreeView>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -47,6 +50,8 @@
 #include "../Lib/Appearance/Metrics/GeometryMetrics.h"
 #include "../Lib/Appearance/Metrics/MenuMetrics.h"
 #include "../Lib/Appearance/Metrics/NotificationMetrics.h"
+#include "../Lib/Appearance/Metrics/StartPageMetrics.h"
+#include "../Lib/Appearance/Metrics/ToolMetrics.h"
 #include "../Lib/Appearance/Metrics/WindowMetrics.h"
 #include "../Lib/Application/UIManager.h"
 #include "../Lib/Controls/ConstraintMenuButton.h"
@@ -204,6 +209,10 @@ private slots:
     void tabSnapshotLifetime();
     void iconPixmapsAreBounded();
     void lightActionsStartWithHostState();
+    void menuIndicatorsReflectState();
+    void recentPopupFitsScreen();
+    void projectRowActions();
+    void tabKeyboard();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -691,6 +700,19 @@ void MainWindowTests::uiUpdateInvalidation() {
     QPointer<QAction> original = recent.actions().first();
     recent.setRecentFiles({path});
     QCOMPARE(recent.actions().first(), original.data());
+    const int normal = recent.itemContentWidth(font);
+    const auto label = original->text();
+    QCOMPARE(normal, QFontMetrics(font, &recent).horizontalAdvance(label) + UI::Metrics::Menus::MENU_EXPORT_TEXT_WIDTH_EXTRA);
+    original->setText(QString(120, QLatin1Char('X')));
+    QVERIFY(recent.itemContentWidth(font) > normal);
+    original->setText(label);
+    QCOMPARE(recent.itemContentWidth(font), normal);
+    QVERIFY(recent.itemContentWidth(large) > normal);
+    QCOMPARE(recent.itemContentWidth(font), normal);
+    auto *longName = recent.addAction(QString(120, QLatin1Char('Y')));
+    QVERIFY(recent.itemContentWidth(font) > normal);
+    recent.removeAction(longName);
+    QCOMPARE(recent.itemContentWidth(font), normal);
     UI::Detail::ProjectListModel projects;
     const QVector<UI::DocumentFileInfo> entries{{QStringLiteral("Alpha"), path}};
     projects.replace(entries);
@@ -731,6 +753,9 @@ void MainWindowTests::tabInPlaceReorder() {
     right->dragFinished(right, toLeft, false);
     QTRY_VERIFY(right->x() < left->x() && left->x() < middle->x());
     QCOMPARE(panel.activeTab(), right);
+    right->nameButton()->setFocus(Qt::TabFocusReason);
+    QTest::keyClick(right->nameButton(), Qt::Key_Right);
+    QTRY_VERIFY(left->nameButton()->hasFocus());
 }
 
 void MainWindowTests::commandsFollowDocument() {
@@ -953,6 +978,203 @@ void MainWindowTests::lightActionsStartWithHostState() {
     auto *detached = openNewLightEditor(manager, drawing);
     QVERIFY(detached);
     QVERIFY(!detached->findChild<UI::ActionSystem *>()->action(ActionId::Redo)->isEnabled());
+}
+
+void MainWindowTests::menuIndicatorsReflectState() {
+    UI::AppTheme::applyTo(*qApp);
+    QMenu plain;
+    UI::ActionSystem actions(&plain);
+    UI::FileMenu library(actions, &plain);
+    for (QMenu *menu : {&plain, static_cast<QMenu *>(&library)}) {
+        const auto indicator = [menu](QStyleOptionMenuItem::CheckType kind, bool checked, bool enabled) {
+            QImage image(180, 34, QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            QStyleOptionMenuItem item;
+            item.initFrom(menu);
+            item.rect = image.rect();
+            item.state.setFlag(QStyle::State_Enabled, enabled);
+            item.checkType = kind;
+            item.checked = checked;
+            item.text = QStringLiteral("Menu item");
+            menu->style()->drawControl(QStyle::CE_MenuItem, &item, &painter, menu);
+            painter.end();
+            return image.copy(0, 0, 26, image.height());
+        };
+        for (bool enabled : {true, false}) {
+            const auto tick = indicator(QStyleOptionMenuItem::NonExclusive, true, enabled);
+            const auto dot = indicator(QStyleOptionMenuItem::Exclusive, true, enabled);
+            QVERIFY(tick != dot);
+            QVERIFY(tick != indicator(QStyleOptionMenuItem::NonExclusive, false, enabled));
+            QVERIFY(dot != indicator(QStyleOptionMenuItem::Exclusive, false, enabled));
+        }
+    }
+}
+
+void MainWindowTests::recentPopupFitsScreen() {
+    for (const QRect available : {QRect(0, 0, 800, 540), QRect(-1536, -120, 1536, 822), QRect(1920, 80, 1280, 680)}) {
+        for (const QPoint corner : {available.topLeft(), available.topRight(), available.bottomLeft(), available.bottomRight()}) {
+            QRect anchor(corner, QSize(100, 50));
+            if (corner.x() == available.right()) {
+                anchor.moveRight(corner.x());
+            }
+            if (corner.y() == available.bottom()) {
+                anchor.moveBottom(corner.y());
+            }
+            const auto one = UI::RecentFilesMenu::popupGeometry(available, anchor, QRect(corner - QPoint(2, 2), QSize(250, 220)));
+            QVERIFY(available.contains(one));
+            QVERIFY(!one.intersects(anchor));
+            const auto huge = UI::RecentFilesMenu::popupGeometry(available, anchor, QRect(corner, QSize(6000, 4000)));
+            QCOMPARE(huge, available);
+        }
+    }
+    QMenu parent;
+    UI::ActionSystem actions(&parent);
+    UI::RecentFilesMenu popup(actions, &parent);
+    popup.setRecentFiles({QString(2000, QChar('X')) + QStringLiteral(".ourp")});
+    parent.addMenu(&popup);
+    parent.popup(QGuiApplication::primaryScreen()->availableGeometry().bottomRight());
+    popup.popup(parent.frameGeometry().bottomRight());
+    QTRY_VERIFY(popup.isVisible());
+    QTRY_VERIFY(parent.screen()->availableGeometry().contains(popup.frameGeometry()));
+}
+
+void MainWindowTests::projectRowActions() {
+    using namespace UI::Metrics::StartPage;
+    UI::DocumentLoaderWidget loader;
+    loader.resize(480, 600);
+    loader.show();
+    const UI::DocumentFileInfo file{QStringLiteral("Draft"), QStringLiteral("/docs/example.ourp")};
+    const UI::DocumentFileInfo duplicate{QStringLiteral("Ignored"), file.path};
+    const QVector<UI::DocumentFileInfo> repeated{{}, file, duplicate, {}};
+    loader.setDocuments(repeated);
+    auto *view = loader.findChild<QListView *>();
+    QVERIFY(view);
+    QTRY_VERIFY(view->isVisible());
+    const auto index = view->model()->index(0, 0);
+    view->setCurrentIndex(index);
+    QSignalSpy resets(view->model(), &QAbstractItemModel::modelReset);
+    loader.setDocuments(repeated);
+    QCOMPARE(resets.size(), 0);
+    const auto rect = view->visualRect(index);
+    const int side = DOCUMENT_FILE_ACTION_BUTTON_SIZE;
+    const int advance = side + UI::Metrics::Tools::TOOLBAR_BUTTON_GAP;
+    QPoint remove(rect.right() + 1 - DOCUMENT_FILE_INSET_RIGHT - side / 2, rect.top() + DOCUMENT_FILE_INSET_TOP + side / 2);
+#ifdef OURPAINT_WASM
+    remove.rx() -= advance;
+#endif
+    const auto rename = remove - QPoint(advance, 0);
+    auto *viewport = view->viewport();
+    const auto hint = [viewport](const QPoint &point) {
+        QHelpEvent help(QEvent::ToolTip, point, viewport->mapToGlobal(point));
+        QApplication::sendEvent(viewport, &help);
+        const auto text = QToolTip::text();
+        QToolTip::hideText();
+        return text;
+    };
+    QCOMPARE(hint(rename), UI::TranslationManager::translatedText(UI::TextId::EditDocumentTooltip));
+    QCOMPARE(hint(remove), UI::TranslationManager::translatedText(UI::TextId::DeleteDocumentTooltip));
+    QSignalSpy deleted(&loader, &UI::DocumentLoaderWidget::documentDeleteRequested);
+    QSignalSpy opened(&loader, &UI::DocumentLoaderWidget::documentOpenRequested);
+    QTest::mouseClick(viewport, Qt::LeftButton, Qt::NoModifier, rename);
+    QPointer<QLineEdit> input = view->findChild<QLineEdit *>();
+    QVERIFY(input);
+    input->setText(QStringLiteral("Pending"));
+    loader.setDocuments({file, duplicate});
+    QCOMPARE(resets.size(), 0);
+    QVERIFY(input && input->isVisible());
+    QCOMPARE(input->text(), QStringLiteral("Pending"));
+    QTest::keyClick(input, Qt::Key_Escape);
+    QTRY_VERIFY(!input || !input->isVisible());
+    QTest::mouseClick(viewport, Qt::LeftButton, Qt::NoModifier, remove);
+    QTRY_VERIFY(QApplication::activeModalWidget());
+    auto *panel = QApplication::activeModalWidget();
+    loader.setDocuments(repeated);
+    QCOMPARE(resets.size(), 0);
+    QCOMPARE(QApplication::activeModalWidget(), panel);
+    clickModalButton(QStringLiteral("ui.dialog.accept"));
+    QCOMPARE(deleted.size(), 1);
+    QCOMPARE(deleted.first().first().toString(), file.path);
+    QCOMPARE(opened.size(), 0);
+    QTest::keyClick(view, Qt::Key_F10, Qt::ShiftModifier);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+    QVERIFY(menu);
+    const auto actions = menu->actions();
+    QVERIFY(actions.size() >= 2);
+    QCOMPARE(actions.at(0)->text(), UI::TranslationManager::translatedText(UI::TextId::EditDocumentTooltip));
+    QCOMPARE(actions.at(1)->text(), UI::TranslationManager::translatedText(UI::TextId::DeleteDocumentTooltip));
+#ifdef OURPAINT_WASM
+    QCOMPARE(actions.at(2)->text(), UI::TranslationManager::translatedText(UI::TextId::FileDownload));
+#endif
+    menu->setActiveAction(actions.at(1));
+    QTest::keyClick(menu, Qt::Key_Return);
+    QTRY_VERIFY(QApplication::activeModalWidget());
+    loader.setDocuments({});
+    QCOMPARE(resets.size(), 1);
+    QTRY_VERIFY(!QApplication::activeModalWidget());
+    QCOMPARE(deleted.size(), 1);
+}
+
+void MainWindowTests::tabKeyboard() {
+    UI::AppTheme::applyTo(*qApp);
+    QWidget root;
+    auto *layout = new QVBoxLayout(&root);
+    auto *host = new QLineEdit(&root);
+    layout->addWidget(host);
+    auto *tabs = new UI::TabPanelWidget(&root);
+    layout->addWidget(tabs);
+    auto *first = tabs->addDocumentTab({1, {}, QStringLiteral("Drawing")});
+    auto *second = tabs->addDocumentTab({2, {}, QStringLiteral("Plan")});
+    auto *name = first->nameButton();
+    auto *close = first->findChild<QToolButton *>(UI::objectNameFor(UI::WidgetName::DocumentTabCloseButton));
+    auto *add = tabs->findChild<QToolButton *>(UI::objectNameFor(UI::ButtonName::NewDocumentTab));
+    QVERIFY(close && add);
+    root.resize(720, 140);
+    root.show();
+    host->setFocus();
+    QTRY_VERIFY(host->hasFocus());
+    QSignalSpy creates(tabs, &UI::TabPanelWidget::documentCreationRequested);
+    QSignalSpy closes(tabs, &UI::TabPanelWidget::documentCloseRequested);
+    QTest::keyClick(host, Qt::Key_Space);
+    QTest::keyClick(host, Qt::Key_Left);
+    QCOMPARE(host->text(), QStringLiteral(" "));
+    QCOMPARE(host->cursorPosition(), 0);
+    QCOMPARE(tabs->activeTab(), second);
+    QCOMPARE(creates.size(), 0);
+    QCOMPARE(closes.size(), 0);
+    QVERIFY(name->focusPolicy() & Qt::TabFocus);
+    QVERIFY(close->focusPolicy() & Qt::TabFocus);
+    QVERIFY(add->focusPolicy() & Qt::TabFocus);
+    QVERIFY(!add->accessibleName().isEmpty());
+    QVERIFY(close->accessibleName().contains(first->title()));
+    const auto unfocused = name->grab().toImage();
+    QTest::keyClick(host, Qt::Key_Tab);
+    QTRY_VERIFY(name->hasFocus());
+    QVERIFY(!tabs->canSnapshot());
+    QVERIFY(unfocused != name->grab().toImage());
+    QTest::keyClick(name, Qt::Key_Right);
+    QCOMPARE(QApplication::focusWidget(), second->nameButton());
+    QTest::keyClick(second->nameButton(), Qt::Key_Left);
+    QCOMPARE(QApplication::focusWidget(), name);
+    QTest::keyClick(name, Qt::Key_Space);
+    QCOMPARE(tabs->activeTab(), first);
+    QTest::keyClick(name, Qt::Key_Tab);
+    QTRY_VERIFY(close->hasFocus());
+    QTest::keyClick(close, Qt::Key_Space);
+    QCOMPARE(closes.size(), 1);
+    QCOMPARE(closes.first().first().toULongLong(), 1ULL);
+    for (int step = 0; step < 4 && !add->hasFocus(); ++step) {
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    }
+    QVERIFY(add->hasFocus());
+    QTest::keyClick(add, Qt::Key_Space);
+    auto *input = qobject_cast<QLineEdit *>(QApplication::focusWidget());
+    QVERIFY(input && input != host);
+    input->setText(QStringLiteral("Third"));
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(creates.size(), 1);
+    QCOMPARE(creates.first().first().toString(), QStringLiteral("Third"));
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {

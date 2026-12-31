@@ -2,6 +2,10 @@
 #include <QListView>
 #include <QPersistentModelIndex>
 
+namespace UI {
+enum class ButtonName;
+}
+
 namespace UI::Detail {
 class ProjectListView final : public QListView {
     Q_OBJECT
@@ -13,11 +17,14 @@ signals:
     void downloadRequested(QString path);
 
 protected:
+    void contextMenuEvent(QContextMenuEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
+    void showActions(const QModelIndex &index, const QPoint &globalPosition);
+    void activateAction(const QModelIndex &index, ButtonName action);
     QPersistentModelIndex pressed_;
     QPoint pressPoint_;
 };

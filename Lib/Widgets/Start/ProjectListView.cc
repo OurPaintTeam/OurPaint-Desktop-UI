@@ -1,11 +1,15 @@
 #include "ProjectListView.h"
 
 #include <QApplication>
+#include <QContextMenuEvent>
+#include <QHelpEvent>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QStyledItemDelegate>
+#include <QToolTip>
 
 #include "../../Appearance/AppTheme.h"
 #include "../../Appearance/Metrics/StartPageMetrics.h"
@@ -27,6 +31,19 @@ constexpr ButtonName ACTIONS[]{
 };
 constexpr int ACTION_GAP = Metrics::Tools::TOOLBAR_BUTTON_GAP;
 constexpr int ADVANCE = DOCUMENT_FILE_ACTION_BUTTON_SIZE + ACTION_GAP;
+
+QString actionLabel(ButtonName id) {
+    switch (id) {
+        case ButtonName::EditDocument:
+            return TranslationManager::translatedText(TextId::EditDocumentTooltip);
+        case ButtonName::DeleteDocument:
+            return TranslationManager::translatedText(TextId::DeleteDocumentTooltip);
+        case ButtonName::DownloadDocument:
+            return TranslationManager::translatedText(TextId::FileDownload);
+        default:
+            return {};
+    }
+}
 
 struct Row {
     explicit Row(const QRect &rect, const QFontMetrics &font)
@@ -60,6 +77,18 @@ public:
     QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &) const override {
         const int lines = option.fontMetrics.height() + ACTION_GAP + QFontMetrics(AppTheme::font(TypographyRole::ToolTip)).height();
         return {0, DOCUMENT_FILE_INSET_TOP + qMax(lines, DOCUMENT_FILE_ACTION_BUTTON_SIZE) + DOCUMENT_FILE_INSET_BOTTOM + Metrics::Geometry::ITEM_SPACING};
+    }
+
+    bool helpEvent(QHelpEvent *event, QAbstractItemView *view, const QStyleOptionViewItem &option, const QModelIndex &index) override {
+        if (event->type() == QEvent::ToolTip && index.isValid()) {
+            const Row row(option.rect, option.fontMetrics);
+            const int action = row.hit(event->pos());
+            if (action >= 0) {
+                QToolTip::showText(event->globalPos(), actionLabel(ACTIONS[action]), view->viewport(), row.button(action));
+                return true;
+            }
+        }
+        return QStyledItemDelegate::helpEvent(event, view, option, index);
     }
 
     void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override {
@@ -118,16 +147,62 @@ ProjectListView::ProjectListView(QWidget *parent) : QListView(parent) {
     viewport()->setCursor(Qt::PointingHandCursor);
 }
 
+void ProjectListView::contextMenuEvent(QContextMenuEvent *event) {
+    const bool keyboard = event->reason() == QContextMenuEvent::Keyboard;
+    const auto index = keyboard ? currentIndex() : indexAt(event->pos());
+    if (!index.isValid() || state() == EditingState) {
+        QListView::contextMenuEvent(event);
+        return;
+    }
+    event->accept();
+    showActions(index, keyboard ? viewport()->mapToGlobal(visualRect(index).center()) : event->globalPos());
+}
+
+void ProjectListView::showActions(const QModelIndex &index, const QPoint &globalPosition) {
+    const QPersistentModelIndex target(index);
+    setCurrentIndex(index);
+    if (!target.isValid()) {
+        return;
+    }
+    auto *menu = new QMenu(this);
+    menu->setAccessibleName(target.data().toString());
+    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+    connect(model(), &QAbstractItemModel::modelAboutToBeReset, menu, &QMenu::close);
+    for (const auto id : ACTIONS) {
+        menu->addAction(actionLabel(id), this, [this, target, id] {
+            if (target.isValid() && target.model() == model()) {
+                activateAction(target, id);
+            }
+        });
+    }
+    menu->popup(globalPosition);
+}
+
+void ProjectListView::activateAction(const QModelIndex &index, ButtonName action) {
+    const auto path = index.data(ProjectListModel::Path).toString();
+    if (action == ButtonName::EditDocument) {
+        edit(index);
+    } else if (action == ButtonName::DeleteDocument) {
+        emit deleteRequested(path, index.data().toString());
+    } else if (action == ButtonName::DownloadDocument) {
+        emit downloadRequested(path);
+    }
+}
+
 void ProjectListView::keyPressEvent(QKeyEvent *event) {
     const auto index = currentIndex();
     if (!index.isValid() || state() == EditingState) {
         QListView::keyPressEvent(event);
         return;
     }
+    if (event->key() == Qt::Key_Menu || (event->key() == Qt::Key_F10 && event->modifiers() == Qt::ShiftModifier)) {
+        showActions(index, viewport()->mapToGlobal(visualRect(index).center()));
+        return;
+    }
     const auto path = index.data(ProjectListModel::Path).toString();
 #ifdef OURPAINT_WASM
     if (event->key() == Qt::Key_D && event->modifiers() == Qt::ControlModifier) {
-        emit downloadRequested(path);
+        activateAction(index, ButtonName::DownloadDocument);
         return;
     }
 #endif
@@ -137,10 +212,10 @@ void ProjectListView::keyPressEvent(QKeyEvent *event) {
             emit openRequested(path);
             return;
         case Qt::Key_Delete:
-            emit deleteRequested(path, index.data().toString());
+            activateAction(index, ButtonName::DeleteDocument);
             return;
         case Qt::Key_F2:
-            edit(index);
+            activateAction(index, ButtonName::EditDocument);
             return;
         default:
             QListView::keyPressEvent(event);
@@ -166,15 +241,10 @@ void ProjectListView::mouseReleaseEvent(QMouseEvent *event) {
     if (action != row.hit(pressPoint_)) {
         return;
     }
-    const auto path = index.data(ProjectListModel::Path).toString();
     if (action < 0) {
-        emit openRequested(path);
-    } else if (ACTIONS[action] == ButtonName::EditDocument) {
-        edit(index);
-    } else if (ACTIONS[action] == ButtonName::DeleteDocument) {
-        emit deleteRequested(path, index.data().toString());
+        emit openRequested(index.data(ProjectListModel::Path).toString());
     } else {
-        emit downloadRequested(path);
+        activateAction(index, ACTIONS[action]);
     }
 }
 }  // namespace UI::Detail

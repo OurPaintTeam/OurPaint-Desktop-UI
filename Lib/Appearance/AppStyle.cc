@@ -111,6 +111,23 @@ int menuItemTextWidth(const QStyleOptionMenuItem &item, const int shortcutGap) {
     return width;
 }
 
+void drawTabFocus(QPainter &painter, const QRect &rect, const QColor &color) {
+    constexpr int INSET = Metrics::Geometry::TWO_PIXELS;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(color, INSET));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(rect.adjusted(INSET, INSET, -INSET, -INSET), Metrics::Geometry::BUTTON_RADIUS, Metrics::Geometry::BUTTON_RADIUS);
+    painter.restore();
+}
+
+void drawTabToolFocus(QPainter &painter, const QStyleOptionToolButton &option, const UI::ToolButton *button, const QColor &accent) {
+    if (button && (option.state & QStyle::State_HasFocus) &&
+        (button->buttonName() == UI::ButtonName::NewDocumentTab || button->property("uiTabCloseButton").toBool())) {
+        drawTabFocus(painter, option.rect, accent);
+    }
+}
+
 void drawButtonPanel(QPainter &painter, const QRect &rect, const QColor &color, const int radius = UI::Metrics::Geometry::BUTTON_RADIUS,
                      const bool inset = true) {
     painter.save();
@@ -207,7 +224,8 @@ namespace {
 QSize menuItemSize(const QStyleOptionMenuItem &item, const QSize &contentsSize, const QWidget *widget) {
     const auto *fileMenu = dynamic_cast<const UI::FileMenu *>(widget);
     const auto *menu = dynamic_cast<const QMenu *>(widget);
-    const bool wideMenu = dynamic_cast<const UI::ExportMenu *>(widget) || dynamic_cast<const UI::RecentFilesMenu *>(widget);
+    const auto *recent = dynamic_cast<const UI::RecentFilesMenu *>(widget);
+    const bool wideMenu = dynamic_cast<const UI::ExportMenu *>(widget) || recent;
     const bool toolMenu = dynamic_cast<const UI::BaseToolsMenu *>(widget) || dynamic_cast<const UI::BaseConstraintMenu *>(widget);
     const bool separator = item.menuItemType == QStyleOptionMenuItem::Separator;
     const int gap = menuShortcutGap(widget);
@@ -217,6 +235,9 @@ QSize menuItemSize(const QStyleOptionMenuItem &item, const QSize &contentsSize, 
         const auto columns = fileMenu->textColumns(item.font);
         width = columns.labelWidth + gap + columns.shortcutWidth;
         extra = Metrics::Menus::MENU_FILE_TEXT_WIDTH_EXTRA;
+    } else if (recent) {
+        width = recent->itemContentWidth(item.font);
+        extra = 0;
     } else if (wideMenu && menu) {
         width = menuActionsTextWidth(*menu, item.font, gap);
         extra = Metrics::Menus::MENU_EXPORT_TEXT_WIDTH_EXTRA;
@@ -290,6 +311,9 @@ bool UI::AppStyle::drawButtonLabel(ControlElement element, const QStyleOption *o
                 textColor = textColor.lighter(Metrics::Tabs::DOCUMENT_TAB_HOVER_TEXT_LIGHTENING);
             }
             painter->setPen(textColor);
+            if (button->state & State_HasFocus) {
+                drawTabFocus(*painter, button->rect, currentPalette_->accent);
+            }
             painter->drawText(button->rect, Qt::AlignCenter, button->text);
             painter->restore();
             return true;
@@ -360,6 +384,50 @@ void UI::AppStyle::drawMenuItem(const QStyleOptionMenuItem *item, QPainter *pain
     painter->restore();
 }
 
+namespace {
+void drawMenuIndicator(const QStyleOptionMenuItem &item, const QRect &row, QPainter &painter, const UI::ThemePalette &palette) {
+    if (item.checkType == QStyleOptionMenuItem::NotCheckable) {
+        return;
+    }
+    const bool badge = !item.icon.isNull();
+    if (badge && !item.checked) {
+        return;
+    }
+    constexpr int SIZE = 14;
+    constexpr int BADGE_SIZE = 10;
+    constexpr int DOT_INSET = 3;
+    const int side = badge ? BADGE_SIZE : SIZE;
+    const int offset = badge ? BADGE_SIZE : 0;
+    const QRectF box(row.left() + Metrics::Menus::MENU_ICON_LEFT_INSET + offset, row.center().y() - side / 2 + offset / 2, side, side);
+    const auto ink = item.state & QStyle::State_Enabled ? palette.primaryText : palette.disabledText;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(ink);
+    painter.setBrush(palette.panelBackground);
+    if (item.checkType == QStyleOptionMenuItem::Exclusive) {
+        painter.drawEllipse(box);
+        if (item.checked) {
+            painter.setBrush(ink);
+            painter.drawEllipse(box.adjusted(DOT_INSET, DOT_INSET, -DOT_INSET, -DOT_INSET));
+        }
+    } else {
+        painter.drawRect(box);
+        if (item.checked) {
+            constexpr qreal STROKE = 1.8;
+            QPainterPath tick;
+            const auto inner = box.adjusted(2, 2, -2, -2);
+            tick.moveTo(inner.left(), inner.center().y());
+            tick.lineTo(box.center().x() - 1, inner.bottom() - 1);
+            tick.lineTo(inner.right(), inner.top() + 1);
+            painter.setPen(QPen(ink, STROKE, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawPath(tick);
+        }
+    }
+    painter.restore();
+}
+}  // namespace
+
 void UI::AppStyle::drawMenuIcon(const QStyleOptionMenuItem *item, QPainter *painter, const QRect &menuItemRect, const QString &label, bool isFileMenu) const {
     const auto &colors = *currentPalette_;
     const bool isRecentFilesAction = isFileMenu && label == TranslationManager::translatedText(TextId::FileRecentFiles);
@@ -382,6 +450,7 @@ void UI::AppStyle::drawMenuContent(const QStyleOptionMenuItem *item, QPainter *p
     if (!item->icon.isNull()) {
         drawMenuIcon(item, painter, menuItemRect, text.label, fileMenu != nullptr);
     }
+    drawMenuIndicator(*item, menuItemRect, *painter, colors);
     const auto textRect = menuTextRect(item, widget, menuItemRect);
     painter->setPen(enabled ? colors.primaryText : colors.disabledText);
     if (text.shortcut.isEmpty()) {
@@ -448,7 +517,8 @@ QRect UI::AppStyle::menuTextRect(const QStyleOptionMenuItem *item, const QWidget
                                    : ((exportMenu || recentFilesMenu) ? Metrics::Menus::MENU_EXPORT_TEXT_RIGHT_INSET : Metrics::Menus::MENU_TEXT_RIGHT_INSET);
     const int submenuIndicatorSpace =
         item->menuItemType == QStyleOptionMenuItem::SubMenu && !isFileMenu ? Metrics::Menus::MENU_SUBMENU_INDICATOR_SPACE : Metrics::Geometry::ZERO_SIZE;
-    return menuItemRect.adjusted(textLeftInset, Metrics::Geometry::ZERO_INSET, -textRightInset - submenuIndicatorSpace, Metrics::Geometry::ZERO_INSET);
+    const int left = item->checkType == QStyleOptionMenuItem::NotCheckable ? textLeftInset : qMax(textLeftInset, Metrics::Menus::MENU_FILE_TEXT_LEFT_INSET);
+    return menuItemRect.adjusted(left, Metrics::Geometry::ZERO_INSET, -textRightInset - submenuIndicatorSpace, Metrics::Geometry::ZERO_INSET);
 }
 
 int UI::AppStyle::pixelMetric(const PixelMetric metric, const QStyleOption *option, const QWidget *widget) const {
@@ -995,6 +1065,7 @@ void UI::AppStyle::drawToolButton(const QStyleOptionToolButton *tool, QPainter *
     const auto *style = button ? button->buttonStyle() : nullptr;
     const QColor &foreground = enabled ? (style ? colors.*(style->foreground) : colors.primaryText) : colors.disabledText;
     drawSymbol(*painter, *tool, danger ? colors.highlightedText : foreground, colors, icons_);
+    drawTabToolFocus(*painter, *tool, button, colors.accent);
     if (widget && widget->property("uiMenuIndicator").toBool()) {
         drawMenuIndicator(*painter, tool->rect, foreground);
     }

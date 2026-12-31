@@ -63,6 +63,7 @@ private:
     enum class TabContextAction;
 
     DocumentTabWidget *createTabWidget(const DocumentInfo &document);
+    bool moveTabFocus(const QObject *button, int step);
     void beginNewDocumentTab();
     void showDeleteConfirmation(const DocumentInfo &document);
     void showTabContextMenu(DocumentTabWidget *tab, const QPoint &globalPosition);

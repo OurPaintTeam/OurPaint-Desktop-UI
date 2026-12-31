@@ -217,3 +217,15 @@ set_tests_properties(icon_pixmap_budget PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=
 
 add_test(NAME light_action_initialization COMMAND ourpaint_ui_tests lightActionsStartWithHostState)
 set_tests_properties(light_action_initialization PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME menu_indicators COMMAND ourpaint_ui_tests menuIndicatorsReflectState)
+set_tests_properties(menu_indicators PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME recent_popup_bounds COMMAND ourpaint_ui_tests recentPopupFitsScreen)
+set_tests_properties(recent_popup_bounds PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME project_row_actions COMMAND ourpaint_ui_tests projectRowActions)
+set_tests_properties(project_row_actions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME tab_keyboard COMMAND ourpaint_ui_tests tabKeyboard)
+set_tests_properties(tab_keyboard PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
