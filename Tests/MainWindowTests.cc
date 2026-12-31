@@ -1707,8 +1707,7 @@ void MainWindowTests::reopenedLightEditorRoutesOnce() {
     auto *replacement = openNewLightEditor(manager, document);
     QVERIFY(replacement);
     QTRY_VERIFY(original.isNull());
-    QCOMPARE(closed.size(), 1);
-    QCOMPARE(closed.takeFirst().at(0).toULongLong(), document.id);
+    QCOMPARE(closed.size(), 0);
     QVERIFY(requests.isEmpty());
 
     const auto windowCount = QApplication::topLevelWidgets().size();
@@ -1721,6 +1720,13 @@ void MainWindowTests::reopenedLightEditorRoutesOnce() {
     returnToMain->trigger();
     verifyDocumentAction(requests, UI::ActionId::ReturnDocumentToMain, document.id);
     QVERIFY(requests.isEmpty());
+
+    QPointer<UI::LightEditorWindow> current(replacement);
+    manager.closeLightEditorWindow(document.id);
+    manager.closeLightEditorWindow(document.id);
+    QTRY_VERIFY(current.isNull());
+    QCOMPARE(closed.size(), 1);
+    QCOMPARE(closed.takeFirst().at(0).toULongLong(), document.id);
 }
 
 void MainWindowTests::dialogsFollowDocumentWindow() {

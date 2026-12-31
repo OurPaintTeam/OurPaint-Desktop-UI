@@ -408,7 +408,12 @@ UI::LightEditorWindow* UI::UIManager::ensureLightEditorWindow(const DocumentInfo
                 [this](const QString& path) { mainWindow_->dispatchAction({ActionId::OpenDocumentFile, path}); });
         connect(window, &LightEditorWindow::actionRequested, this,
                 [this, documentId](ActionRequest request) { routeLightEditorAction(documentId, std::move(request)); });
-        connect(window, &LightEditorWindow::closedRequested, this, &UIManager::lightEditorClosed);
+        connect(window, &LightEditorWindow::closedRequested, this, [this, documentId, window] {
+            // The previous editor can finish fading after a replacement was presented.
+            if (window && lightEditorWindows_.value(documentId) == window) {
+                emit lightEditorClosed(documentId);
+            }
+        });
         connect(window, &LightEditorWindow::closeRequested, this, &UIManager::lightEditorCloseRequested);
         connect(window, &QObject::destroyed, this, [this, documentId]() {
             // A replacement may already exist while the previous window awaits deferred deletion.
