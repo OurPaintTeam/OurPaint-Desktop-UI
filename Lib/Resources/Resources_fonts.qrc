@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/OurPaint/Fonts">
+        <file alias="Inter-Regular.ttf">Fonts/Inter-Regular.ttf</file>
+        <file alias="Inter-SemiBold.ttf">Fonts/Inter-SemiBold.ttf</file>
+        <file alias="OFL.txt">Fonts/OFL.txt</file>
+    </qresource>
+</RCC>

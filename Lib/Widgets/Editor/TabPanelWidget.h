@@ -1,0 +1,96 @@
+#ifndef OURPAINT_UI_TABPANELWIDGET_H
+#define OURPAINT_UI_TABPANELWIDGET_H
+
+#include <QHash>
+#include <QPointer>
+#include <QRect>
+#include <QVector>
+
+#include "../../Documents/DocumentInfo.h"
+#include "../ThemePanelWidget.h"
+#include "TabDragSession.h"
+
+class QButtonGroup;
+class QHBoxLayout;
+class QParallelAnimationGroup;
+class QScrollArea;
+
+namespace UI {
+class BaseMenu;
+class DocumentTabWidget;
+class DocumentConfirmationPanel;
+class ToolButton;
+
+class TabPanelWidget final : public ThemePanelWidget {
+    Q_OBJECT
+
+public:
+    explicit TabPanelWidget(QWidget *parent = nullptr);
+    bool canSnapshot() const;
+    void setDocumentTabCreationEnabled(bool enabled);
+    void setDocumentTabCreationVisible(bool visible);
+
+    DocumentTabWidget *addDocumentTab(const DocumentInfo &document);
+    void createDocumentTab(const DocumentInfo &document);
+    void updateDocumentTabInfo(const DocumentInfo &document);
+    void renameDocumentTab(DocumentID documentId, const QString &newName);
+    void closeDocumentTab(DocumentID documentId);
+#ifndef OURPAINT_WASM
+    void requestDocumentDetach(DocumentID documentId);
+#endif
+    void setActiveTab(DocumentTabWidget *tab);
+    bool activateDocumentTab(DocumentID documentId);
+    DocumentTabWidget *activeTab() const;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+signals:
+    void contentsChanged();
+    void activeTabChanged(UI::DocumentTabWidget *tab);
+    void documentRenameRequested(UI::DocumentID documentId, const QString &newName);
+    void documentCreationRequested(const QString &name);
+    void documentCloseRequested(UI::DocumentID documentId);
+    void documentDeleteRequested(UI::DocumentID documentId);
+#ifndef OURPAINT_WASM
+    void documentDetachRequested(UI::DocumentID documentId);
+#endif
+    void documentTabsEmpty();
+
+private:
+    friend class TabDragSession;
+    TabDragSession drag_{*this};
+    enum class TabContextAction;
+
+    DocumentTabWidget *createTabWidget(const DocumentInfo &document);
+    bool moveTabFocus(const QObject *button, int step);
+    void beginNewDocumentTab();
+    void showDeleteConfirmation(const DocumentInfo &document);
+    void showTabContextMenu(DocumentTabWidget *tab, const QPoint &globalPosition);
+    BaseMenu *buildTabContextMenu(DocumentTabWidget &tab);
+    void handleTabContextAction(TabContextAction action, QPointer<DocumentTabWidget> tab, DocumentID documentId);
+    QVector<DocumentID> tabContextCloseTargets(TabContextAction action, qsizetype selectedTabIndex) const;
+    void rebuildTabStripLayout();
+    void stopReorderAnimation();
+    void updateAddTabSpacing();
+    QHash<QWidget *, QRect> captureTabStripGeometries() const;
+    void animateTabStripShift(const QHash<QWidget *, QRect> &startingGeometries, const QVector<QWidget *> &animatedWidgets, QWidget *excludedWidget = nullptr);
+    void removeTabWidget(DocumentTabWidget *tab);
+
+    void revealActiveTab();
+
+    bool revealPending_{false};
+    QScrollArea *tabViewport_{nullptr};
+    QHBoxLayout *tabsLayout_{nullptr};
+    QParallelAnimationGroup *reorderAnimation_{nullptr};
+    QWidget *addTabSpacing_{nullptr};
+    ToolButton *addTabButton_{nullptr};
+    QButtonGroup *buttonGroup_{nullptr};
+    QVector<DocumentTabWidget *> tabs_;
+    DocumentTabWidget *activeTab_{nullptr};
+    DocumentTabWidget *pendingNewTab_{nullptr};
+    QPointer<DocumentConfirmationPanel> deleteConfirmationPanel_;
+};
+}  // namespace UI
+
+#endif  // OURPAINT_UI_TABPANELWIDGET_H
