@@ -212,6 +212,7 @@ private slots:
     void menuIndicatorsReflectState();
     void recentPopupFitsScreen();
     void projectRowActions();
+    void tabKeyboard();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -752,6 +753,9 @@ void MainWindowTests::tabInPlaceReorder() {
     right->dragFinished(right, toLeft, false);
     QTRY_VERIFY(right->x() < left->x() && left->x() < middle->x());
     QCOMPARE(panel.activeTab(), right);
+    right->nameButton()->setFocus(Qt::TabFocusReason);
+    QTest::keyClick(right->nameButton(), Qt::Key_Right);
+    QTRY_VERIFY(left->nameButton()->hasFocus());
 }
 
 void MainWindowTests::commandsFollowDocument() {
@@ -1110,6 +1114,67 @@ void MainWindowTests::projectRowActions() {
     QCOMPARE(resets.size(), 1);
     QTRY_VERIFY(!QApplication::activeModalWidget());
     QCOMPARE(deleted.size(), 1);
+}
+
+void MainWindowTests::tabKeyboard() {
+    UI::AppTheme::applyTo(*qApp);
+    QWidget root;
+    auto *layout = new QVBoxLayout(&root);
+    auto *host = new QLineEdit(&root);
+    layout->addWidget(host);
+    auto *tabs = new UI::TabPanelWidget(&root);
+    layout->addWidget(tabs);
+    auto *first = tabs->addDocumentTab({1, {}, QStringLiteral("Drawing")});
+    auto *second = tabs->addDocumentTab({2, {}, QStringLiteral("Plan")});
+    auto *name = first->nameButton();
+    auto *close = first->findChild<QToolButton *>(UI::objectNameFor(UI::WidgetName::DocumentTabCloseButton));
+    auto *add = tabs->findChild<QToolButton *>(UI::objectNameFor(UI::ButtonName::NewDocumentTab));
+    QVERIFY(close && add);
+    root.resize(720, 140);
+    root.show();
+    host->setFocus();
+    QTRY_VERIFY(host->hasFocus());
+    QSignalSpy creates(tabs, &UI::TabPanelWidget::documentCreationRequested);
+    QSignalSpy closes(tabs, &UI::TabPanelWidget::documentCloseRequested);
+    QTest::keyClick(host, Qt::Key_Space);
+    QTest::keyClick(host, Qt::Key_Left);
+    QCOMPARE(host->text(), QStringLiteral(" "));
+    QCOMPARE(host->cursorPosition(), 0);
+    QCOMPARE(tabs->activeTab(), second);
+    QCOMPARE(creates.size(), 0);
+    QCOMPARE(closes.size(), 0);
+    QVERIFY(name->focusPolicy() & Qt::TabFocus);
+    QVERIFY(close->focusPolicy() & Qt::TabFocus);
+    QVERIFY(add->focusPolicy() & Qt::TabFocus);
+    QVERIFY(!add->accessibleName().isEmpty());
+    QVERIFY(close->accessibleName().contains(first->title()));
+    const auto unfocused = name->grab().toImage();
+    QTest::keyClick(host, Qt::Key_Tab);
+    QTRY_VERIFY(name->hasFocus());
+    QVERIFY(!tabs->canSnapshot());
+    QVERIFY(unfocused != name->grab().toImage());
+    QTest::keyClick(name, Qt::Key_Right);
+    QCOMPARE(QApplication::focusWidget(), second->nameButton());
+    QTest::keyClick(second->nameButton(), Qt::Key_Left);
+    QCOMPARE(QApplication::focusWidget(), name);
+    QTest::keyClick(name, Qt::Key_Space);
+    QCOMPARE(tabs->activeTab(), first);
+    QTest::keyClick(name, Qt::Key_Tab);
+    QTRY_VERIFY(close->hasFocus());
+    QTest::keyClick(close, Qt::Key_Space);
+    QCOMPARE(closes.size(), 1);
+    QCOMPARE(closes.first().first().toULongLong(), 1ULL);
+    for (int step = 0; step < 4 && !add->hasFocus(); ++step) {
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    }
+    QVERIFY(add->hasFocus());
+    QTest::keyClick(add, Qt::Key_Space);
+    auto *input = qobject_cast<QLineEdit *>(QApplication::focusWidget());
+    QVERIFY(input && input != host);
+    input->setText(QStringLiteral("Third"));
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(creates.size(), 1);
+    QCOMPARE(creates.first().first().toString(), QStringLiteral("Third"));
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
