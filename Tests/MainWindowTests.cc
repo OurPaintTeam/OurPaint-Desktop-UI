@@ -30,6 +30,7 @@
 #include <QSignalSpy>
 #include <QSlider>
 #include <QStandardPaths>
+#include <QStyleOptionMenuItem>
 #include <QTest>
 #include <QTextDocument>
 #include <QTimer>
@@ -204,6 +205,7 @@ private slots:
     void tabSnapshotLifetime();
     void iconPixmapsAreBounded();
     void lightActionsStartWithHostState();
+    void menuIndicatorsReflectState();
     void startPageIsVisibleOnLaunch();
     void frameCompletesWaitOnce();
     void timeoutCompletesWaitOnce();
@@ -953,6 +955,37 @@ void MainWindowTests::lightActionsStartWithHostState() {
     auto *detached = openNewLightEditor(manager, drawing);
     QVERIFY(detached);
     QVERIFY(!detached->findChild<UI::ActionSystem *>()->action(ActionId::Redo)->isEnabled());
+}
+
+void MainWindowTests::menuIndicatorsReflectState() {
+    UI::AppTheme::applyTo(*qApp);
+    QMenu plain;
+    UI::ActionSystem actions(&plain);
+    UI::FileMenu library(actions, &plain);
+    for (QMenu *menu : {&plain, static_cast<QMenu *>(&library)}) {
+        const auto indicator = [menu](QStyleOptionMenuItem::CheckType kind, bool checked, bool enabled) {
+            QImage image(180, 34, QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            QStyleOptionMenuItem item;
+            item.initFrom(menu);
+            item.rect = image.rect();
+            item.state.setFlag(QStyle::State_Enabled, enabled);
+            item.checkType = kind;
+            item.checked = checked;
+            item.text = QStringLiteral("Menu item");
+            menu->style()->drawControl(QStyle::CE_MenuItem, &item, &painter, menu);
+            painter.end();
+            return image.copy(0, 0, 26, image.height());
+        };
+        for (bool enabled : {true, false}) {
+            const auto tick = indicator(QStyleOptionMenuItem::NonExclusive, true, enabled);
+            const auto dot = indicator(QStyleOptionMenuItem::Exclusive, true, enabled);
+            QVERIFY(tick != dot);
+            QVERIFY(tick != indicator(QStyleOptionMenuItem::NonExclusive, false, enabled));
+            QVERIFY(dot != indicator(QStyleOptionMenuItem::Exclusive, false, enabled));
+        }
+    }
 }
 
 void MainWindowTests::startPageIsVisibleOnLaunch() {
