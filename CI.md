@@ -56,7 +56,7 @@ The advisory checks are `readability-function-cognitive-complexity` (threshold 2
 - Link and run with static Qt 6.8.3 on Linux GCC, Windows MSVC and MinGW. The independent Linux parent project disables Qt Test discovery.
 - Linux repeats the tab snapshot, project list, compiled button and icon tests at 125%, 150% and 200%. The mixed-screen fixture supplies its own pair of 100% and 125% displays and isolates their ratios from the outer scale.
 - Linux sanitizers check addresses, leaks and undefined behavior. Linux software OpenGL verifies three QRhi framebuffer sizes and colors. Neither job validates native presentation on the user's GPU.
-- WebAssembly currently compiles the library. Browser runtime, Windows sanitizer and physical multi-monitor checks need separate evidence. See [the review](IntegrationReview.md) for platform limitations.
+- WebAssembly links the external consumer and opens its generated page in headless Chrome. The page reports success after manager creation, SVG decoding and teardown. Windows sanitizer and physical multi-monitor checks need separate evidence. See [the review](IntegrationReview.md) for platform limitations.
 
 ## Documentation pipeline
 
